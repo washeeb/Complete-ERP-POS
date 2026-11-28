@@ -3,6 +3,7 @@
 namespace App\Domain\Office;
 
 use App\Domain\Org\ArchiveService;
+use App\Domain\Org\MergeService;
 use App\Domain\Purchasing\SupplierMessages;
 use App\Domain\Purchasing\SupplierOnboarding;
 use App\Domain\Purchasing\SupplierPortal;
@@ -174,7 +175,7 @@ final class SuppliersScreen
             'currency' => $cur, 'exponent' => Money::exponent($cur),
             'id' => $s->id, 'code' => $s->code, 'name' => $s->name, 'status' => $s->status, 'status_label' => Supplier::STATUSES[$s->status] ?? $s->status,
             'blocked_reason' => $s->blocked_reason, 'gaps' => $onboarding->gaps($s), 'approval_on' => $onboarding->approvalOn($s->tenant_id),
-            'archived' => $s->archived_at !== null,
+            'archived' => $s->archived_at !== null, 'merge' => app(MergeService::class)->block('supplier', $s, Erp::user()),
             'archive_note' => $s->archived_at ? trim('Archived '.$s->archived_at->format('j M Y').(($by = User::find($s->archived_by)?->name) ? " by {$by}" : '')
                 .($s->archive_reason ? ": {$s->archive_reason}" : '')) : null,
             'facts' => array_filter([

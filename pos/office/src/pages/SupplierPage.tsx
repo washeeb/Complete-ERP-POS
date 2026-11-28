@@ -2,9 +2,9 @@ import {
   Badge, Button, Checkbox, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Field, makeStyles, Menu, MenuItem, MenuList,
   MenuPopover, MenuTrigger, MessageBar, MessageBarBody, Radio, RadioGroup, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
+import { MergeDialog, MergeNotes } from '../form/Merge'
 import {
-  ArchiveRegular, ArrowDownloadRegular, ArrowLeftRegular, ArrowUndoRegular, ChartMultipleRegular, CheckmarkCircleRegular, DeleteRegular, DocumentCheckmarkRegular,
-  EditRegular, GlobeRegular, MoreHorizontalRegular, OpenRegular, AttachRegular, ProhibitedRegular, ShieldCheckmarkRegular,
+  ArchiveRegular, ArrowDownloadRegular, ArrowLeftRegular, ArrowUndoRegular, AttachRegular, ChartMultipleRegular, CheckmarkCircleRegular, DeleteRegular, DocumentCheckmarkRegular, EditRegular, GlobeRegular, MergeRegular, MoreHorizontalRegular, OpenRegular, ProhibitedRegular, ShieldCheckmarkRegular,
 } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type Scorecard, type SupplierAction, type SupplierActionResult, type SupplierDetail, type SupplierDoc } from '../api'
@@ -38,7 +38,7 @@ const END = { style: { justifyContent: 'flex-end' } }
 const TONE: Record<string, 'success' | 'danger' | 'warning'> = { approved: 'success', blocked: 'danger', pending: 'warning' }
 const day = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 const today = () => new Date().toISOString().slice(0, 10)
-type Dialogs = 'approve' | 'block' | 'unblock' | 'verify_bank' | 'portal' | 'scorecard' | 'opening' | 'archive' | 'restore' | 'add_doc'
+type Dialogs = 'approve' | 'block' | 'unblock' | 'verify_bank' | 'portal' | 'scorecard' | 'opening' | 'archive' | 'restore' | 'add_doc' | 'merge'
 type Run = (body: Record<string, unknown>) => Promise<SupplierActionResult>
 
 /**
@@ -70,6 +70,7 @@ export function SupplierPage({ id, onTitle }: { id: string; onTitle: (t: string)
     a.block && { key: 'block', icon: <ProhibitedRegular />, label: 'Block', on: () => setDialog('block') },
     a.unblock && { key: 'unblock', icon: <ArrowUndoRegular />, label: 'Unblock', on: () => setDialog('unblock') },
     a.opening && { key: 'opening', icon: <ArrowDownloadRegular />, label: 'Opening balance', on: () => setDialog('opening') },
+    sup.merge?.can && { key: 'merge', icon: <MergeRegular />, label: 'Merge into…', on: () => setDialog('merge') },
     a.archive && { key: 'archive', icon: <ArchiveRegular />, label: 'Archive', on: () => setDialog('archive') },
     a.restore && { key: 'restore', icon: <ArrowUndoRegular />, label: 'Restore', on: () => setDialog('restore') },
   ].filter(Boolean) as { key: string; icon: ReactNode; label: string; on: () => void }[]
@@ -104,7 +105,9 @@ export function SupplierPage({ id, onTitle }: { id: string; onTitle: (t: string)
         Waiting for approval: someone other than the person who added them checks their TIN and documents, then presses Approve. Orders go to approved suppliers only.
       </MessageBarBody></MessageBar>}
       {sup.gaps.length > 0 && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>Missing or out of date: {sup.gaps.join(', ')}.</MessageBarBody></MessageBar>}
-      {sup.archive_note && <MessageBar intent="info" style={{ marginBottom: 12 }}><MessageBarBody>{sup.archive_note}. Restore it to order from them again.</MessageBarBody></MessageBar>}
+      {dialog === 'merge' && <MergeDialog kind="supplier" record={sup} onClose={() => setDialog(null)} onDone={(k) => navigate(`/office/suppliers/${k.id}`)} />}
+      <MergeNotes kind="supplier" block={sup.merge} />
+      {!sup.merge?.into && sup.archive_note && <MessageBar intent="info" style={{ marginBottom: 12 }}><MessageBarBody>{sup.archive_note}. Restore it to order from them again.</MessageBarBody></MessageBar>}
 
       <div className={s.tiles}>
         {sup.owed !== null && <Tile label="We owe" value={m(sup.owed)} tone={sup.owed > 0 ? 'var(--zx-warn)' : undefined} />}

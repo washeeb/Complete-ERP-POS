@@ -44,6 +44,7 @@ use App\Http\Controllers\Office\InvoicesController as OfficeInvoicesController;
 use App\Http\Controllers\Office\JournalsController as OfficeJournalsController;
 use App\Http\Controllers\Office\MaintenanceController as OfficeMaintenanceController;
 use App\Http\Controllers\Office\ManufacturingController as OfficeManufacturingController;
+use App\Http\Controllers\Office\MergeController as OfficeMergeController;
 use App\Http\Controllers\Office\MessagingController as OfficeMessagingController;
 use App\Http\Controllers\Office\NotificationsController as OfficeNotificationsController;
 use App\Http\Controllers\Office\OfficeController;
@@ -375,6 +376,12 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', Office
     Route::post('message-templates/{template}/{step}', [OfficeMessagingController::class, 'archiveTemplate'])->whereUuid('template')->whereIn('step', ['archive', 'restore']);
     Route::get('message-log', [OfficeMessagingController::class, 'log']);
     Route::post('message-log/{message}/retry', [OfficeMessagingController::class, 'retry'])->whereUuid('message');
+    // Duplicates: likely ones while typing, Possible duplicates, Merge into… (owner 2026-11-28)
+    Route::get('merge/{kind}/similar', [OfficeMergeController::class, 'similar'])->whereIn('kind', ['product', 'supplier', 'customer', 'category', 'brand']);
+    Route::get('merge/{kind}/groups', [OfficeMergeController::class, 'groups'])->whereIn('kind', ['product', 'supplier', 'customer', 'category', 'brand']);
+    Route::get('merge/{kind}/preview', [OfficeMergeController::class, 'preview'])->whereIn('kind', ['product', 'supplier', 'customer', 'category', 'brand']);
+    Route::get('merge/{kind}/candidates', [OfficeMergeController::class, 'candidates'])->whereIn('kind', ['product', 'supplier', 'customer', 'category', 'brand']);
+    Route::post('merge/{kind}', [OfficeMergeController::class, 'merge'])->whereIn('kind', ['product', 'supplier', 'customer', 'category', 'brand']);
     Route::get('devices', [OfficeDevicesController::class, 'index']);
     Route::get('devices/options', [OfficeDevicesController::class, 'options']);
     Route::post('devices', [OfficeDevicesController::class, 'store']);

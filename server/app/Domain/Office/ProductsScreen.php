@@ -4,6 +4,7 @@ namespace App\Domain\Office;
 
 use App\Domain\Catalog\Labels;
 use App\Domain\Modules\ModuleService;
+use App\Domain\Org\MergeService;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\StockCostRuns\StockCostRunResource;
 use App\Filament\Resources\StockLevels\StockLevelResource;
@@ -277,6 +278,7 @@ final class ProductsScreen
             'below_cost' => $canPrices && ProductResource::belowCost($p),
             'stock_shown' => $stockShown, 'stock' => $stock, 'stock_total' => $total, 'batches' => $batches, 'movements' => $movements,
             'actions' => ['edit' => $manage ? '/office/products/'.$p->id.'/edit' : null, 'labels' => true, 'change_unit' => $manage],
+            'merge' => app(MergeService::class)->block('product', $p, Erp::user()),
             'change_unit_note' => $manage ? 'Counted in '.$p->baseUom?->code.' now, '.($total ?? self::qty((string) DB::table('stock_levels')->where('product_id', $p->id)->sum('on_hand')))
                 .' in stock. Past receipts and documents keep what they showed.' : null,
         ];

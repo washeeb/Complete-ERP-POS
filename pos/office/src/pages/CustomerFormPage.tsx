@@ -1,4 +1,5 @@
 import { Button, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
+import { SimilarWarning } from '../form/Merge'
 import { ArrowLeftRegular, SaveRegular } from '@fluentui/react-icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type CustomerForm, type CustomerValues } from '../api'
@@ -62,6 +63,7 @@ export function CustomerFormPage({ id, onTitle }: { id: string | null; onTitle: 
         </div>
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
+      <SimilarWarning kind="customer" except={id} fields={{ name: v.name, phone: v.phone, email: v.email, tax_no: v.tax_no, industry_id: v.industry_id }} />
 
       <Panel title="Customer">
         <div className={f.grid}>

@@ -290,6 +290,10 @@
    "office": "/office/drug-interactions"
   },
   {
+   "admin": "/admin/duplicates",
+   "office": "/office/duplicates"
+  },
+  {
    "admin": "/admin/employee-loans",
    "office": "/office/loans"
   },
