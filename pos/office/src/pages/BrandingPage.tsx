@@ -1,4 +1,4 @@
-import { Button, Checkbox, Field, Input, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
+import { Button, Checkbox, Dropdown, Field, Input, makeStyles, MessageBar, MessageBarBody, Option, Spinner, Text, tokens } from '@fluentui/react-components'
 import { ArrowUploadRegular, DeleteRegular, SaveRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type BrandingData } from '../api'
@@ -33,6 +33,9 @@ const lightNote = (hex: string) => {
  * Company → Branding (part 20), as the current page: the logo for light and dark backgrounds and the square icon
  * (upload, replace, remove; images are resized and cleaned on upload), the brand colour (with one taken from the logo
  * offered), the menu colour, the logo on till receipts, and a preview of the till header.
+ *
+ * With two industries or more, each can have its own brand (owner 2026-11-28): "Brand for" picks the company or an
+ * industry; an industry adds a trading name, and anything it leaves empty uses the company's.
  */
 export function BrandingPage() {
   const page = usePageStyles()
@@ -41,12 +44,14 @@ export function BrandingPage() {
   const [b, setB] = useState<BrandingData | null>(null)
   const [color, setColor] = useState('')
   const [menu, setMenu] = useState('')
-  const [receipt, setReceipt] = useState(true)
+  const [receipt, setReceipt] = useState<boolean | null>(true)
+  const [trading, setTrading] = useState('')
+  const [industry, setIndustry] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
   const [busy, setBusy] = useState('')
-  const take = (x: BrandingData) => { setB(x); setColor(x.color); setMenu(x.menu_color); setReceipt(x.receipt_logo) }
-  useEffect(() => { api.branding().then(take).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))) }, [])
+  const take = (x: BrandingData) => { setB(x); setColor(x.color); setMenu(x.menu_color); setReceipt(x.receipt_logo); setTrading(x.trading_name) }
+  useEffect(() => { api.branding(industry).then(take).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))) }, [industry])
 
   if (error && !b) return <div className={page.page}><MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar></div>
   if (!b) return <div className={page.page}><Spinner label="Opening your brand…" /></div>
@@ -55,9 +60,9 @@ export function BrandingPage() {
     setError('')
     setDone('')
     p2.then((x) => {
-      const before = { color, menu, receipt }
+      const before = { color, menu, receipt, trading }
       take(x.branding)
-      if (keepColour) { setColor(before.color); setMenu(before.menu); setReceipt(before.receipt) } // what is typed and not saved yet stays
+      if (keepColour) { setColor(before.color); setMenu(before.menu); setReceipt(before.receipt); setTrading(before.trading) } // what is typed and not saved yet stays
       setDone(x.message)
       if (what === 'logo' && !before.color && x.branding.suggestion) { // offered, saved only with "Save colour and receipts"
         setColor(x.branding.suggestion)
@@ -71,6 +76,17 @@ export function BrandingPage() {
   return (
     <div className={page.page}>
       <PageHead title="Your brand" hint="Your logo and colour on the back office, tills, receipts, invoices, PDFs and the online shop." />
+      {b.industries.length > 0 && (
+        <div className={s.row}>
+          <Field label="Brand for" hint={industry ? `Tills, receipts, documents, the online shop and messages of ${b.industry_name}'s branches, and the back office when ${b.industry_name} is chosen. What is left empty uses the company's.` : 'The company: used everywhere an industry has not set its own.'}>
+            <Dropdown value={industry ? (b.industry_name ?? '') : 'The company (all industries)'} selectedOptions={[industry ?? '']} style={{ minWidth: 280 }}
+              onOptionSelect={(_, d) => { setDone(''); setError(''); setIndustry(d.optionValue || null) }}>
+              <Option value="">The company (all industries)</Option>
+              {b.industries.map((i) => <Option key={i.id} value={i.id}>{i.name}</Option>)}
+            </Dropdown>
+          </Field>
+        </div>
+      )}
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
       <Panel title="Logo and icon" about="PNG with a transparent background, or SVG, work best. Images are resized and cleaned when you upload them; up to 2 MB.">
@@ -80,7 +96,7 @@ export function BrandingPage() {
               <Text weight="semibold">{a.label}</Text>
               <div className={`${s.preview} ${a.kind === 'logo_dark' ? s.dark : ''}`}>
                 {a.url ? <img src={a.url} alt={a.label} /> : a.kind === 'icon' ? <img src={b.icon_url} alt="Monogram placeholder" />
-                  : <Text size={200} className={p.muted}>No logo yet{a.kind === 'logo_dark' ? ' — the normal logo is used' : ''}</Text>}
+                  : <Text size={200} className={p.muted}>{industry ? 'The company’s is used' : <>No logo yet{a.kind === 'logo_dark' ? ' — the normal logo is used' : ''}</>}</Text>}
               </div>
               <Text size={200}>{a.hint}</Text>
               {a.about && <Text size={200} className={p.muted}>{a.about}</Text>}
@@ -89,15 +105,22 @@ export function BrandingPage() {
                   {busy === a.kind ? 'Uploading…' : a.url ? 'Replace' : 'Upload'}
                 </Button>
                 <input id={`brand-${a.kind}`} type="file" hidden accept="image/png,image/jpeg,image/webp,image/svg+xml,.svg" aria-label={`Upload ${a.label}`}
-                  onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) doing(a.kind, api.brandUpload(a.kind, file)) }} />
+                  onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) doing(a.kind, api.brandUpload(a.kind, file, industry)) }} />
                 {a.url && <Button size="small" appearance="subtle" icon={<DeleteRegular />} disabled={!!busy}
-                  onClick={() => { if (window.confirm('Remove this image?')) doing(a.kind, api.brandRemove(a.kind)) }}>Remove</Button>}
+                  onClick={() => { if (window.confirm('Remove this image?')) doing(a.kind, api.brandRemove(a.kind, industry)) }}>Remove</Button>}
               </div>
             </div>
           ))}
         </div>
       </Panel>
-      <Panel title="Colour and receipts">
+      <Panel title={industry ? 'Name, colour and receipts' : 'Colour and receipts'}>
+        {industry && (
+          <div className={s.row}>
+            <Field label="Trading name (optional)" hint={`The name customers see on this industry's tills, receipts, documents and messages, e.g. “${b.legal_name} Pharmacy”. The legal name (${b.legal_name}) and TIN stay on receipts and invoices, beneath it.`}>
+              <Input value={trading} maxLength={120} placeholder={b.legal_name} onChange={(_, d) => setTrading(d.value)} style={{ minWidth: 320 }} aria-label="Trading name" />
+            </Field>
+          </div>
+        )}
         <div className={s.row}>
           <Field label="Brand colour">
             <div style={{ display: 'flex', gap: 6 }}>
@@ -119,11 +142,22 @@ export function BrandingPage() {
           </Field>
           {menu !== '' && <Button size="small" onClick={() => setMenu('')}>Automatic (from the brand colour)</Button>}
         </div>
-        <Checkbox checked={receipt} onChange={(_, d) => setReceipt(!!d.checked)} label="Print the logo at the top of till receipts (thermal printers print it in black and white)" />
+        {industry ? (
+          <Field label="Logo on till receipts">
+            <Dropdown value={receipt === null ? `As the company (${b.company_receipt_logo ? 'printed' : 'not printed'})` : receipt ? 'Printed' : 'Not printed'}
+              selectedOptions={[receipt === null ? '' : receipt ? 'yes' : 'no']} style={{ maxWidth: 320 }}
+              onOptionSelect={(_, d) => setReceipt(d.optionValue === '' ? null : d.optionValue === 'yes')}>
+              <Option value="">{`As the company (${b.company_receipt_logo ? 'printed' : 'not printed'})`}</Option>
+              <Option value="yes">Printed</Option>
+              <Option value="no">Not printed</Option>
+            </Dropdown>
+          </Field>
+        ) : <Checkbox checked={!!receipt} onChange={(_, d) => setReceipt(!!d.checked)} label="Print the logo at the top of till receipts (thermal printers print it in black and white)" />}
         <div style={{ marginTop: 12 }}>
           <Button appearance="primary" icon={<SaveRegular />} disabled={!!busy || (color !== '' && !HEX.test(color)) || (menu !== '' && !HEX.test(menu))}
-            onClick={() => doing('save', api.saveBranding({ color: color || null, menu_color: menu || null, receipt_logo: receipt }), false)}>
-            {busy === 'save' ? 'Saving…' : 'Save colour and receipts'}
+            onClick={() => doing('save', api.saveBranding({ color: color || null, menu_color: menu || null, receipt_logo: receipt,
+              ...(industry ? { industry, trading_name: trading.trim() || null } : {}) }), false)}>
+            {busy === 'save' ? 'Saving…' : industry ? `Save ${b.industry_name}'s brand` : 'Save colour and receipts'}
           </Button>
         </div>
       </Panel>

@@ -3,6 +3,7 @@ import type { Raster } from './brand'
 import type { Bootstrap, PostedSale } from './types'
 import { sdcLines } from './evat'
 import { footerLines } from './footer'
+import { legalBeneath, tradeName } from './tradeName'
 
 /**
  * ESC/POS receipts for 80 mm thermal printers (48 characters a line in font A; 32 on 58 mm), used by the desktop till for silent
@@ -129,9 +130,13 @@ export function receiptEscPos(sale: PostedSale, boot: Bootstrap, logo: Raster | 
   const when = new Date(sale.occurred_at).toLocaleString('en-GB', { timeZone: boot.company.timezone, dateStyle: 'medium', timeStyle: 'short' })
   const p = new EscPos(width).align('center')
   if (logo) p.image(logo).feed()
-  // The company's name large when it fits on one line at double width; otherwise in bold, broken between words.
-  if (boot.company.name.length <= Math.floor(p.room / 2)) p.bold(true).double(true).line(boot.company.name).double(false).bold(false)
-  else p.bold(true).wrapped(boot.company.name).bold(false)
+  // The name customers see (an industry's trading name, else the company's) large when it fits on one line at double
+  // width; otherwise in bold, broken between words. The legal name follows a trading name.
+  const name = tradeName(boot)
+  if (name.length <= Math.floor(p.room / 2)) p.bold(true).double(true).line(name).double(false).bold(false)
+  else p.bold(true).wrapped(name).bold(false)
+  const legal = legalBeneath(boot)
+  if (legal) p.wrapped(legal)
   p.wrapped(boot.branch.name + (boot.branch.phone ? ` · Tel ${boot.branch.phone}` : ''))
   if (boot.company.tin || boot.company.vat_no) p.line([boot.company.tin && `TIN ${boot.company.tin}`, boot.company.vat_no && `VAT ${boot.company.vat_no}`].filter(Boolean).join(' '))
   p.rule().bold(true).line(`${sale.kind === 'return' ? 'RETURN' : 'Receipt'} ${sale.receipt_no}`).bold(false).wrapped(`${when} · ${sale.cashier}`)

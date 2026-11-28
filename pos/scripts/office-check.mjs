@@ -1452,6 +1452,17 @@ try {
           await Promise.race([page.getByText('Nothing looks duplicated here.').waitFor({ timeout: 20000 }), page.getByText(/ to check\.$/).waitFor({ timeout: 20000 })])
             .catch(() => problems.push('Possible duplicates showed neither groups nor "Nothing looks duplicated"'))
           await page.screenshot({ path: out('duplicates'), fullPage: true })
+          // Branding per industry (2026-11-28): "Brand for" picks an industry; its trading name field shows. Nothing is saved.
+          await page.goto(`${base}/office/branding`)
+          await page.getByRole('heading', { name: 'Your brand', level: 1 }).waitFor({ timeout: 15000 }).catch(() => problems.push('Branding did not open'))
+          const brandFor = page.getByRole('combobox', { name: 'Brand for' })
+          if (await brandFor.isVisible({ timeout: 5000 }).catch(() => false)) {
+            await brandFor.click()
+            await page.getByRole('option').nth(1).click()
+            await page.getByRole('textbox', { name: 'Trading name' }).waitFor({ timeout: 10000 }).catch(() => problems.push('Branding: an industry shows no trading name field'))
+            await page.screenshot({ path: out('branding-industry'), fullPage: true })
+          }
+          await page.goBack()
           await page.goBack()
         }
         // Edit opens the new form; typing keeps its place (a field rebuilt on each key would lose it); Cancel goes back.

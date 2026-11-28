@@ -10,6 +10,7 @@ import { sdcLines } from '../evat'
 import { isDesktop, openHardwareSetup, printDosageLabels, printReceipt } from '../hardware'
 import { formatMoney, prettyQty, toMilli } from '../money'
 import type { Bootstrap, PostedSale } from '../types'
+import { legalBeneath, tradeName } from '../tradeName'
 
 const METHOD: Record<string, string> = { cash: 'Cash', momo: 'Mobile money', card: 'Card', account: 'On account', points: 'Points', gift_card: 'Gift card', store_credit: 'Store credit', nhis: 'NHIS' }
 const NETWORK: Record<string, string> = { mtn: 'MTN', telecel: 'Telecel', at: 'AT' }
@@ -40,7 +41,7 @@ function ReceiptLogo({ boot }: { boot: Bootstrap }) {
     void cachedImage(url).then((s) => { if (live) setSrc(s) })
     return () => { live = false }
   }, [url])
-  return src ? <img className="receipt-logo" src={src} alt={boot.company.name} /> : null
+  return src ? <img className="receipt-logo" src={src} alt={tradeName(boot)} /> : null
 }
 
 const CHANNEL: Record<string, string> = { sms: 'SMS', whatsapp: 'WhatsApp', email: 'E-mail' }
@@ -120,7 +121,7 @@ function PrintButton({ sale, boot }: { sale: PostedSale; boot: Bootstrap }) {
 function DosageLabelsPaper({ sale, boot }: { sale: PostedSale; boot: Bootstrap }) {
   return <>{dosageLabels(sale).map((l, i) => (
     <div key={i} className="receipt dosage-label">
-      <p className="center"><strong>{boot.company.name}</strong><br />{boot.branch.name}{boot.branch.phone ? ` · Tel ${boot.branch.phone}` : ''}</p>
+      <p className="center"><strong>{tradeName(boot)}</strong><br />{boot.branch.name}{boot.branch.phone ? ` · Tel ${boot.branch.phone}` : ''}</p>
       <p>Patient: {sale.walk_in?.name ?? '______________________'}</p>
       <p><strong>{l.name}</strong><br />Quantity: {l.qty}</p>
       <p className="dosage-text">{l.dosage}</p>
@@ -179,7 +180,8 @@ export function Receipt({ sale, boot, onNew }: { sale: PostedSale; boot: Bootstr
       <div className="receipt" aria-label={`Receipt ${sale.receipt_no}`}>
         <header className="center">
           <ReceiptLogo boot={boot} />
-          <h2>{boot.company.name}</h2>
+          <h2>{tradeName(boot)}</h2>
+          {legalBeneath(boot) && <p>{legalBeneath(boot)}</p>}
           <p>{boot.branch.name}{boot.branch.phone ? ` · Tel ${boot.branch.phone}` : ''}</p>
           {(boot.company.tin || boot.company.vat_no) && <p>{boot.company.tin && `TIN ${boot.company.tin}`} {boot.company.vat_no && `VAT ${boot.company.vat_no}`}</p>}
           <hr />

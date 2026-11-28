@@ -213,18 +213,30 @@ final class CompanyScreen
     public const ASSET_HINTS = ['logo' => 'Wide logo with the name, at least 600 pixels wide.', 'logo_dark' => 'A light version for dark mode and dark headers (optional).',
         'icon' => 'The symbol alone, square, at least 256 × 256. Until you add one, your initials are used.'];
 
-    public function branding(): array
+    /**
+     * The company's brand, or one industry's own (owner 2026-11-28): what is set, what shows, and the industries to
+     * choose from. An industry's empty field or missing image uses the company's.
+     */
+    public function branding(?string $industryId = null): array
     {
         $t = Tenant::find($this->user->tenant_id);
-        $b = Branding::forTenant($t);
-        $have = BrandAsset::where('bytes', '>', 0)->get(['kind', 'mime', 'width', 'height', 'bytes', 'sha256'])->keyBy('kind');
+        $industry = $industryId ? Industry::findOrFail($industryId) : null;
+        $b = Branding::forTenant($t, $industry?->id);
+        $have = BrandAsset::where('bytes', '>', 0)->where('industry_id', $industry?->id)->get(['kind', 'mime', 'width', 'height', 'bytes', 'sha256'])->keyBy('kind');
         $type = ['image/svg+xml' => 'SVG', 'image/png' => 'PNG', 'image/jpeg' => 'JPEG', 'image/webp' => 'WebP'];
+        $own = $industry ?? $t;
+        $list = Industry::where('is_active', true)->whereNull('archived_at')->orderBy('sort')->orderBy('name')->get(['id', 'name']);
 
-        return ['company' => $b['company'], 'color' => (string) ($t->brand_color ?? ''), 'menu_color' => (string) ($t->brand_menu_color ?? ''),
-            'default_color' => (string) config('brand.color'), 'shown_color' => $b['color'], 'receipt_logo' => (bool) $t->brand_receipt_logo,
+        return ['company' => $b['company'], 'legal_name' => $t->name, 'color' => (string) ($own->brand_color ?? ''), 'menu_color' => (string) ($own->brand_menu_color ?? ''),
+            'default_color' => $industry ? ($t->brand_color ?: (string) config('brand.color')) : (string) config('brand.color'), 'shown_color' => $b['color'],
+            'receipt_logo' => $industry ? ($industry->brand_receipt_logo === null ? null : (bool) $industry->brand_receipt_logo) : (bool) $t->brand_receipt_logo,
+            'company_receipt_logo' => (bool) $t->brand_receipt_logo,
             'suggestion' => Branding::suggestColor($t->id), 'logo_url' => $b['logo_url'], 'logo_dark_url' => $b['logo_dark_url'], 'icon_url' => $b['icon_url'],
+            'industry' => $industry?->id, 'industry_name' => $industry?->name, 'trading_name' => (string) ($industry?->trading_name ?? ''),
+            // An industry gets its own brand once there are two or more (with one, the company's brand is its brand).
+            'industries' => $list->count() > 1 ? $list->map(fn ($i) => ['id' => $i->id, 'name' => $i->name])->all() : [],
             'assets' => collect(BrandAsset::KINDS)->map(fn ($label, $kind) => ['kind' => $kind, 'label' => $label, 'hint' => self::ASSET_HINTS[$kind] ?? '',
-                'url' => isset($have[$kind]) ? "/brand/{$t->slug}/{$kind}?v=".substr($have[$kind]->sha256, 0, 12) : null,
+                'url' => isset($have[$kind]) ? "/brand/{$t->slug}/{$kind}?v=".substr($have[$kind]->sha256, 0, 12).($industry ? "&i={$industry->id}" : '') : null,
                 'about' => isset($have[$kind]) ? ($type[$have[$kind]->mime] ?? $have[$kind]->mime).' · '.$have[$kind]->width.'×'.$have[$kind]->height.' · '.number_format($have[$kind]->bytes / 1024).' KB' : null])
                 ->values()->all()];
     }

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { cachedImage } from '../brand'
 import { db, type CacheRecord } from '../db'
 import type { Bootstrap } from '../types'
+import { tradeName } from '../tradeName'
 
 /**
  * The sign-in screen in the new look (part 5a): the company on one side, in its colour (logo, branch and till, the
@@ -28,9 +29,9 @@ export function SignInSide({ children }: { children: ReactNode }) {
   const tz = boot.company.timezone
   return (
     <div className="signin-layout">
-      <aside className="signin-brand" aria-label={boot.company.name}>
+      <aside className="signin-brand" aria-label={tradeName(boot)}>
         {logo ? <img className="signin-logo" src={logo} alt="" /> : null}
-        <p className="signin-company">{boot.company.name}</p>
+        <p className="signin-company">{tradeName(boot)}</p>
         <p className="signin-where">{boot.branch.name}{boot.till ? ` · ${boot.till.name}` : ''}</p>
         <p className="signin-time" aria-live="off">{now.toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' })}</p>
         <p className="signin-date">{now.toLocaleDateString('en-GB', { timeZone: tz, weekday: 'long', day: 'numeric', month: 'long' })}</p>

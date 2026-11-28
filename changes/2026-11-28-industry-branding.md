@@ -1,0 +1,2 @@
+### Added
+- **Each industry's own brand** (owner, 2026-11-28): on **Company → Branding**, *Brand for* an industry sets a trading name, logo, dark logo, icon, brand colour, menu colour and the receipt logo, each falling back to the company's. Used on that industry's tills (screen, sign-in, receipts printed by the browser or the desktop till, slips, dosage labels), invoices and other printed documents, its online shop, receipts and invoice/payment messages to its customers, and the back office when that industry is chosen. The legal name and TIN stay beneath the trading name.

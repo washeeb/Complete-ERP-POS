@@ -1,6 +1,7 @@
 import { EscPos, WIDTH } from './escpos'
 import { formatMoney } from './money'
 import type { Bootstrap } from './types'
+import { tradeName } from './tradeName'
 
 /**
  * The slip printed after a drawer movement (cash drop, pay-out, pay-in): what moved, how much, who did it, who
@@ -40,7 +41,7 @@ export function slipRows(s: DrawerSlip, boot: Bootstrap): [string, string][] {
 }
 
 export function slipEscPos(s: DrawerSlip, boot: Bootstrap, width = WIDTH): EscPos {
-  const p = new EscPos(width).align('center').bold(true).line(boot.company.name).bold(false).line(boot.branch.name)
+  const p = new EscPos(width).align('center').bold(true).line(tradeName(boot)).bold(false).line(boot.branch.name)
   p.feed().bold(true).double(true).line(SLIP_TITLES[s.kind]).line(formatMoney(s.amountMinor, boot.company.currency, boot.company.exponent)).double(false).bold(false)
   p.align('left').rule()
   for (const [label, value] of slipRows(s, boot)) {

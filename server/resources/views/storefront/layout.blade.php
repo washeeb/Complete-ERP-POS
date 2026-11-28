@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title ?? $shop->name }}</title>
-    @php($brand = \App\Domain\Branding\Branding::forTenant(\App\Models\Tenant::find($shop->tenant_id)))
+    @php($brand = \App\Domain\Branding\Branding::forTenant(\App\Models\Tenant::find($shop->tenant_id), \App\Domain\Branding\Branding::industryOfBranch($shop->branch_id)))
     <link rel="icon" href="{{ $brand['icon_url'] }}">
     <meta name="theme-color" content="{{ $brand['color'] }}">
     <script>try{var t=localStorage.getItem('shop-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t;}catch(e){}</script>
