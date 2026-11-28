@@ -1,6 +1,7 @@
 import { EscPos } from './escpos'
 import { prettyQty, toMilli } from './money'
 import type { Bootstrap, PostedSale } from './types'
+import { tradeName } from './tradeName'
 
 /**
  * Dosage labels (owner request 2026-10-22): one small label per medicine with directions, stuck on the pack — the
@@ -22,7 +23,7 @@ export function labelDate(sale: PostedSale, boot: Bootstrap): string {
 export function dosageEscPos(sale: PostedSale, boot: Bootstrap): EscPos {
   const p = new EscPos()
   for (const label of dosageLabels(sale)) {
-    p.align('center').bold(true).line(boot.company.name).bold(false).line(boot.branch.name + (boot.branch.phone ? ` · Tel ${boot.branch.phone}` : ''))
+    p.align('center').bold(true).line(tradeName(boot)).bold(false).line(boot.branch.name + (boot.branch.phone ? ` · Tel ${boot.branch.phone}` : ''))
     p.align('left').rule()
     p.line(`Patient: ${sale.walk_in?.name ?? '______________________'}`)
     p.bold(true).line(label.name).bold(false).line(`Quantity: ${label.qty}`)

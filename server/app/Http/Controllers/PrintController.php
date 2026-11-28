@@ -17,6 +17,7 @@ use App\Models\CustomerOrder;
 use App\Models\CustomerPayment;
 use App\Models\Employee;
 use App\Models\GoodsReceipt;
+use App\Models\Industry;
 use App\Models\Invoice;
 use App\Models\LegalEntity;
 use App\Models\Markdown;
@@ -80,8 +81,12 @@ class PrintController extends Controller
         $branch = $branchId ? Branch::withoutGlobalScopes()->find($branchId) : Branch::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('is_hq', true)->first();
         $entity = $branch?->legal_entity_id ? LegalEntity::find($branch->legal_entity_id) : LegalEntity::primary();
 
+        $industry = $branch?->industry_id ? Industry::withoutGlobalScopes()->find($branch->industry_id) : null;
+
+        // name/TIN: the legal ones (the law asks for them); trading_name: the industry's own name, shown above them.
         return ['name' => $entity->name ?? $tenant->name, 'tin' => $entity->tin ?? null, 'vat_no' => $entity->vat_no ?? null,
-            'address' => $branch?->address, 'phone' => $branch?->phone, 'branch' => $branch?->name];
+            'address' => $branch?->address, 'phone' => $branch?->phone, 'branch' => $branch?->name,
+            'industry_id' => $industry?->id, 'trading_name' => $industry?->trading_name ?: null];
     }
 
     public function invoice(Request $request, Invoice $invoice): View

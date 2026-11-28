@@ -2,6 +2,7 @@
 
 namespace App\Domain\Messaging;
 
+use App\Domain\Branding\Branding;
 use App\Domain\Channels\OutboxConsumers;
 use App\Models\Customer;
 use App\Models\OutboxEvent;
@@ -67,7 +68,7 @@ final class NotificationRelay
             return;
         }
         $tenant = Tenant::find($e->tenant_id);
-        $this->messenger->toCustomer($e->tenant_id, 'invoice_issued', $customer->phone, $customer->email, ['company' => $tenant->name, 'customer' => $customer->name,
+        $this->messenger->toCustomer($e->tenant_id, 'invoice_issued', $customer->phone, $customer->email, ['company' => Branding::nameForBranch($tenant, $row['branch_id'] ?? null), 'customer' => $customer->name,
             'number' => $row['number'] ?? '', 'total' => Money::display((int) ($row['total_minor'] ?? 0), $row['currency_code'] ?? $tenant->currency_code),
             'due_on' => $row['due_on'] ?? ''], $row['number'] ?? null, 'Invoice messages');
     }
@@ -81,7 +82,7 @@ final class NotificationRelay
         }
         $tenant = Tenant::find($e->tenant_id);
         $balance = (int) DB::table('customer_balances')->where('customer_id', $customer->id)->value('balance_minor');
-        $this->messenger->toCustomer($e->tenant_id, 'payment_received', $customer->phone, $customer->email, ['company' => $tenant->name, 'customer' => $customer->name,
+        $this->messenger->toCustomer($e->tenant_id, 'payment_received', $customer->phone, $customer->email, ['company' => Branding::nameForBranch($tenant, $row['branch_id'] ?? null), 'customer' => $customer->name,
             'amount' => Money::display((int) ($row['amount_minor'] ?? 0), $tenant->currency_code), 'number' => $row['number'] ?? '',
             'balance' => Money::display($balance, $tenant->currency_code)], $row['number'] ?? null, 'Payment messages');
     }

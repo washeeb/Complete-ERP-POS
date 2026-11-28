@@ -110,4 +110,11 @@ describe('ESC/POS receipts', () => {
     expect(lines).toContain('BIG ORDER')
     expect(lines.some((l) => /^  1 x GHS 999,148,140\.00 +GHS 999,148,140\.00$/.test(l))).toBe(true)
   })
+
+  it('prints an industry’s trading name first and the legal name beneath it (owner 2026-11-28)', () => {
+    const traded = { ...shop, brand: { trading_name: 'OheneBa Pharmacy' } } as unknown as Bootstrap
+    const lines = printed(receiptEscPos(sale([]), traded).toBytes())
+    expect(lines.slice(0, 2)).toEqual(['OheneBa Pharmacy', 'OheneBa Plaza Supermarket'])
+    expect(printed(receiptEscPos(sale([]), shop).toBytes())[1]).toMatch(/^Supermarket Bogre /) // no trading name: the branch follows
+  })
 })

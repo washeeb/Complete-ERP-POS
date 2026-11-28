@@ -68,6 +68,13 @@ The wizard opens by itself the first time.
 
 **Why:** customers trust a receipt or invoice that carries the shop's own logo, and staff recognise their own system. The images are checked and made smaller when you upload them, and they reach branch servers and backups like the rest of your data.
 
+**Each industry's own brand (when you run two or more industries).** At the top of **Company → Branding**, **Brand for** chooses *The company* or one industry. For an industry you can set:
+
+- a **trading name** — the name its customers know, e.g. *OheneBa Pharmacy*. It leads on that industry's tills, receipts, invoices, statements, its online shop and the messages its customers receive; the legal name and TIN stay printed beneath it, as the law asks;
+- its own **logo, dark logo and icon**, **brand colour**, **menu colour**, and whether its **receipts print the logo** (*As the company* follows the company's choice).
+
+Anything left empty uses the company's. The back office takes an industry's brand when that industry is chosen at the top (*All industries* shows the company's). **Why:** a group that runs a pharmacy and a supermarket presents each under the name and look its customers know, from one system.
+
 **Note:** a small line *“Powered by ZionEX”* stays at the bottom of the back office, receipts and documents. A **white-label licence** removes it (ask SyncLytics).
 
 ## Step 4b — Industries (if you run more than one kind of business)

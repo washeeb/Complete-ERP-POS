@@ -2,6 +2,7 @@
 
 namespace App\Domain\Messaging;
 
+use App\Domain\Branding\Branding;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
 use App\Models\Branch;
@@ -41,7 +42,7 @@ final class ReceiptSender
         $lines = $sale->lines->map(fn ($l) => Qty::format(Qty::toMilli((string) $l->qty))." × {$l->name}  ".$m((int) $l->line_total_minor))->implode("\n");
 
         return $this->messenger->fromTemplate($sale->tenant_id, $channel, $to, $template, [
-            'company' => $tenant->name, 'branch' => $branch?->name ?? '', 'receipt_no' => $sale->receipt_no,
+            'company' => Branding::nameForBranch($tenant, $sale->branch_id), 'branch' => $branch?->name ?? '', 'receipt_no' => $sale->receipt_no,
             'date' => Carbon::parse($sale->occurred_at)->setTimezone($branch?->timezone ?: ($tenant->timezone ?: 'UTC'))->format('j M Y H:i'),
             'total' => $m((int) $sale->total_minor), 'items' => $sale->lines->count(), 'lines' => $lines,
         ], $sale->receipt_no, $user->name);

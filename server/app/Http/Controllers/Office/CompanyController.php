@@ -193,19 +193,22 @@ class CompanyController extends Controller
 
     public function branding(Request $request): JsonResponse
     {
-        return response()->json($this->screen($request, CompanyScreen::canBranding())->branding());
+        $i = $request->validate(['industry' => ['nullable', 'uuid']])['industry'] ?? null;
+
+        return response()->json($this->screen($request, CompanyScreen::canBranding())->branding($i));
     }
 
     public function brandUpload(Request $request, string $kind, Branding $brand): JsonResponse
     {
         $screen = $this->screen($request, CompanyScreen::canBranding());
         abort_unless(isset(BrandAsset::KINDS[$kind]), 404);
-        $d = $request->validate(['file' => ['required', 'file', 'max:2048']], ['file.required' => 'Choose the image.', 'file.max' => 'The image is larger than 2 MB.']);
+        $d = $request->validate(['file' => ['required', 'file', 'max:2048'], 'industry' => ['nullable', 'uuid']], ['file.required' => 'Choose the image.', 'file.max' => 'The image is larger than 2 MB.']);
+        $i = $d['industry'] ?? null;
 
-        return $this->act(function (Actor $actor) use ($brand, $kind, $d, $screen) {
-            $brand->upload($actor, $kind, $d['file']->getRealPath());
+        return $this->act(function (Actor $actor) use ($brand, $kind, $d, $screen, $i) {
+            $brand->upload($actor, $kind, $d['file']->getRealPath(), $i);
 
-            return ['message' => BrandAsset::KINDS[$kind].' saved.', 'branding' => $screen->branding()];
+            return ['message' => BrandAsset::KINDS[$kind].' saved.', 'branding' => $screen->branding($i)];
         });
     }
 
@@ -213,24 +216,32 @@ class CompanyController extends Controller
     {
         $screen = $this->screen($request, CompanyScreen::canBranding());
         abort_unless(isset(BrandAsset::KINDS[$kind]), 404);
+        $i = $request->validate(['industry' => ['nullable', 'uuid']])['industry'] ?? null;
 
-        return $this->act(function (Actor $actor) use ($brand, $kind, $screen) {
-            $brand->remove($actor, $kind);
+        return $this->act(function (Actor $actor) use ($brand, $kind, $screen, $i) {
+            $brand->remove($actor, $kind, $i);
 
-            return ['message' => 'Removed.', 'branding' => $screen->branding()];
+            return ['message' => 'Removed.', 'branding' => $screen->branding($i)];
         });
     }
 
     public function brandSave(Request $request, Branding $brand): JsonResponse
     {
         $screen = $this->screen($request, CompanyScreen::canBranding());
-        $d = $request->validate(['color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'menu_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'receipt_logo' => ['boolean']],
+        $d = $request->validate(['color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'menu_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'receipt_logo' => ['nullable', 'boolean'],
+            'industry' => ['nullable', 'uuid'], 'trading_name' => ['nullable', 'string', 'max:120']],
             ['color.*' => 'A colour is # and six letters or digits, e.g. #B5471B.', 'menu_color.*' => 'A colour is # and six letters or digits, e.g. #1C2A3A.']);
+        $i = $d['industry'] ?? null;
 
-        return $this->act(function (Actor $actor) use ($brand, $d, $screen) {
-            $brand->saveSettings($actor, ($d['color'] ?? '') ?: null, (bool) ($d['receipt_logo'] ?? false), ($d['menu_color'] ?? '') ?: null);
+        return $this->act(function (Actor $actor) use ($brand, $d, $screen, $i) {
+            if ($i) { // an industry's own brand; empty fields use the company's
+                $brand->saveIndustry($actor, Industry::findOrFail($i), $d['trading_name'] ?? null, ($d['color'] ?? '') ?: null, ($d['menu_color'] ?? '') ?: null,
+                    isset($d['receipt_logo']) ? (bool) $d['receipt_logo'] : null);
+            } else {
+                $brand->saveSettings($actor, ($d['color'] ?? '') ?: null, (bool) ($d['receipt_logo'] ?? false), ($d['menu_color'] ?? '') ?: null);
+            }
 
-            return ['message' => 'Saved — refresh the page to see the new colour everywhere.', 'branding' => $screen->branding()];
+            return ['message' => 'Saved — refresh the page to see the new colour everywhere.', 'branding' => $screen->branding($i)];
         });
     }
 }

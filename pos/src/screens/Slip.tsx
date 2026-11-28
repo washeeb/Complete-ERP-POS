@@ -4,12 +4,13 @@ import { printSlip } from '../hardware'
 import { formatMoney } from '../money'
 import { SLIP_TITLES, slipRows, slipSignatures, type DrawerSlip } from '../slip'
 import type { Bootstrap } from '../types'
+import { tradeName } from '../tradeName'
 
 /** The slip as it prints: also used for the browser's print window. */
 function SlipPaper({ slip, boot }: { slip: DrawerSlip; boot: Bootstrap }) {
   return (
     <div className="receipt slip">
-      <p className="center"><strong>{boot.company.name}</strong><br />{boot.branch.name}</p>
+      <p className="center"><strong>{tradeName(boot)}</strong><br />{boot.branch.name}</p>
       <h2 className="center">{SLIP_TITLES[slip.kind]}<br />{formatMoney(slip.amountMinor, boot.company.currency, boot.company.exponent)}</h2>
       <table className="slip-rows"><tbody>
         {slipRows(slip, boot).map(([label, value]) => <tr key={label}><th scope="row">{label}</th><td>{value}</td></tr>)}

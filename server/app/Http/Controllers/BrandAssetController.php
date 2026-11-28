@@ -18,11 +18,14 @@ class BrandAssetController extends Controller
     public function __invoke(Request $request, string $slug, string $kind): Response
     {
         $tenant = Tenant::where('slug', $slug)->firstOrFail();
+        $industry = preg_match('/^[0-9a-f-]{36}$/', (string) $request->query('i')) ? (string) $request->query('i') : null; // an industry's own (?i=)
         if ($kind === 'monogram.svg') {
-            return $this->send(Branding::monogram($tenant->name, $tenant->brand_color ?: (string) config('brand.color')), 'image/svg+xml', $request);
+            $b = Branding::forTenant($tenant, $industry);
+
+            return $this->send(Branding::monogram($b['company'], $b['color']), 'image/svg+xml', $request);
         }
         abort_unless(isset(BrandAsset::KINDS[$kind]), 404);
-        $asset = BrandAsset::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('kind', $kind)->where('bytes', '>', 0)->first();
+        $asset = BrandAsset::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('kind', $kind)->where('industry_id', $industry)->where('bytes', '>', 0)->first();
         abort_unless($asset, 404);
 
         return $this->send(base64_decode($asset->data), $asset->mime, $request);
