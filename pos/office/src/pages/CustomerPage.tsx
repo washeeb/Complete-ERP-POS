@@ -2,9 +2,9 @@ import {
   Badge, Button, Link, makeStyles, Menu, MenuItem, MenuList, MenuPopover, MenuTrigger,
   MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
+import { MergeDialog, MergeNotes } from '../form/Merge'
 import {
-  ArchiveRegular, ArrowLeftRegular, ArrowUndoRegular, BriefcaseRegular, CreditCardPersonRegular, DocumentTextRegular, EditRegular, HeartPulseRegular,
-  MoneyRegular, MoreHorizontalRegular, AlertRegular, ArrowDownloadRegular,
+  AlertRegular, ArchiveRegular, ArrowDownloadRegular, ArrowLeftRegular, ArrowUndoRegular, BriefcaseRegular, CreditCardPersonRegular, DocumentTextRegular, EditRegular, HeartPulseRegular, MergeRegular, MoneyRegular, MoreHorizontalRegular,
 } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type CustomerAction, type CustomerDetail } from '../api'
@@ -34,7 +34,7 @@ const useStyles = makeStyles({
 const END = { style: { justifyContent: 'flex-end' } }
 const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 const today = () => new Date().toISOString().slice(0, 10)
-type Dialogs = 'pay' | 'statement' | 'credit' | 'opening' | 'patient' | 'follow_up' | 'archive' | 'restore'
+type Dialogs = 'pay' | 'statement' | 'credit' | 'opening' | 'patient' | 'follow_up' | 'archive' | 'restore' | 'merge'
 
 /**
  * One customer (release 4): their details, account (balance, overdue, credit limit and what is left of it, terms) and
@@ -64,12 +64,14 @@ export function CustomerPage({ id, onTitle }: { id: string; onTitle: (t: string)
     a.opening && { key: 'opening', icon: <ArrowDownloadRegular />, label: 'Opening balance', on: () => setDialog('opening') },
     a.follow_up && { key: 'follow', icon: <AlertRegular />, label: 'Follow-up', on: () => setDialog('follow_up') },
     a.new_deal && { key: 'deal', icon: <BriefcaseRegular />, label: 'New deal', on: () => navigate(appPathFor(a.new_deal!)) },
+    c.merge?.can && { key: 'merge', icon: <MergeRegular />, label: 'Merge into…', on: () => setDialog('merge') },
     a.archive && { key: 'archive', icon: <ArchiveRegular />, label: 'Archive', on: () => setDialog('archive') },
     a.restore && { key: 'restore', icon: <ArrowUndoRegular />, label: 'Restore', on: () => setDialog('restore') },
   ].filter(Boolean) as { key: string; icon: ReactNode; label: string; on: () => void }[]
 
   return (
     <div className={page.page}>
+      {dialog === 'merge' && <MergeDialog kind="customer" record={c} onClose={() => setDialog(null)} onDone={(k) => navigate(`/office/customers/${k.id}`)} />}
       <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/customers'))}>Customers</Button>
       <div className={s.head}>
         <h1 className={s.title}>
@@ -93,7 +95,8 @@ export function CustomerPage({ id, onTitle }: { id: string; onTitle: (t: string)
         </div>
       </div>
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
-      {c.archive_note && <MessageBar intent="info" style={{ marginBottom: 12 }}><MessageBarBody>{c.archive_note}. Restore it to sell to them on account again.</MessageBarBody></MessageBar>}
+      <MergeNotes kind="customer" block={c.merge} />
+      {!c.merge?.into && c.archive_note && <MessageBar intent="info" style={{ marginBottom: 12 }}><MessageBarBody>{c.archive_note}. Restore it to sell to them on account again.</MessageBarBody></MessageBar>}
 
       <div className={s.tiles}>
         <Tile label="Balance" value={m(c.account.balance)} tone={c.account.balance > 0 ? 'var(--zx-warn)' : undefined} />

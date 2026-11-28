@@ -29,6 +29,11 @@ export type Scope = {
 }
 /** Sales → Till favourites: the tiles a branch's tills show first, in order. */
 export type TillFavourite = { id: string; name: string; sku: string; price: string | null }
+/** Duplicates (owner 2026-11-28): likely ones while typing, Possible duplicates, Merge into… */
+export type MergeKind = 'product' | 'supplier' | 'customer' | 'category' | 'brand'
+export type MergeMatch = { id: string; name: string; detail: string | null; why: string }
+export type MergeGroup = { why: string; records: { id: string; name: string; detail: string | null; created_at: string | null }[] }
+export type MergeBlock = { into: { id: string; name: string } | null; from: { id: string; name: string; detail: string | null }[]; can: boolean }
 export type TillFavourites = { branches: { id: string; label: string }[]; branch: string | null; max: number; favourites: TillFavourite[] }
 export type SearchResult = { group: string; title: string; url: string; details: string }
 export type TodoItem = {
@@ -95,6 +100,7 @@ export type ProductsOptions = {
   brands: Option[]; tax_groups: Option[]; uoms: Option[]; industry_choices: Option[]; medicine_schedules: Option[]
 }
 export type ProductDetail = {
+  merge?: MergeBlock
   currency: string; exponent: number; id: string; sku: string; name: string; active: boolean; schedule: string | null; description: string | null
   unit: string | null; tracked: boolean; facts: Record<string, string>; medicine: Record<string, string>
   units: { unit: string; factor: string; base: boolean; sold: boolean; bought: boolean; barcodes: string[] }[]
@@ -181,6 +187,7 @@ export type CustomerList = {
 export type CustomerOptions = { types: Option[]; per: number[]; can_create: boolean; import: string | null }
 export type PatientValues = { date_of_birth: string; sex: string; allergies: string[]; conditions: string; nhis_no: string; nhis_expires_on: string }
 export type CustomerDetail = {
+  merge?: MergeBlock
   currency: string; exponent: number; id: string; code: string; name: string; archived: boolean; hold: boolean; archive_note: string | null
   facts: Record<string, string>; notes: string | null
   account: { balance: number; overdue: number; limit: number | null; available: number | null; terms: string }
@@ -247,6 +254,7 @@ export type Scorecard = {
   score: number | null; grade: string | null
 }
 export type SupplierDetail = {
+  merge?: MergeBlock
   currency: string; exponent: number; id: string; code: string; name: string; status: string; status_label: string; blocked_reason: string | null
   gaps: string[]; approval_on: boolean; archived: boolean; archive_note: string | null; facts: Record<string, string>; notes: string | null; owed: number | null
   bank: { details: Record<string, string>; checked: string | null; unchecked: boolean }
@@ -1308,6 +1316,15 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const api = {
   me: () => call<Me>('/office-api/me'),
+  mergeSimilar: (kind: MergeKind, q: Record<string, string | null | undefined>, signal?: AbortSignal) =>
+    call<{ matches: MergeMatch[] }>(`/office-api/merge/${kind}/similar?${new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][])}`, { signal }),
+  mergeGroups: (kind: MergeKind) => call<{ groups: MergeGroup[] }>(`/office-api/merge/${kind}/groups`),
+  mergePreview: (kind: MergeKind, copy: string, keep: string) => call<{ moves: string[]; blockers: string[] }>(`/office-api/merge/${kind}/preview?copy=${copy}&keep=${keep}`),
+  mergeCandidates: (kind: MergeKind, except: string) => (q: string, signal?: AbortSignal) =>
+    call<{ options: { value: string; label: string; detail: string | null }[] }>(`/office-api/merge/${kind}/candidates?except=${except}&q=${encodeURIComponent(q)}`, { signal })
+      .then((r) => ({ results: r.options.map((o) => ({ id: o.value, label: o.label, detail: o.detail ?? undefined })) })),
+  merge: (kind: MergeKind, copy: string, keep: string, reason: string) =>
+    call<{ keep: { id: string; name: string }; message: string }>(`/office-api/merge/${kind}`, { method: 'POST', body: JSON.stringify({ copy, keep, reason }) }),
   tillFavourites: (branch: string) => call<TillFavourites>(`/office-api/till-favourites${branch ? `?branch=${encodeURIComponent(branch)}` : ''}`),
   tillFavouriteProducts: (branch: string) => (q: string, signal?: AbortSignal) => call<{ results: { id: string; label: string; detail?: string }[] }>(`/office-api/till-favourites/products?branch=${encodeURIComponent(branch)}&q=${encodeURIComponent(q)}`, { signal }),
   saveTillFavourites: (branch: string, products: string[]) => call<{ message: string; favourites: TillFavourite[] }>(`/office-api/till-favourites/${branch}`, { method: 'POST', body: JSON.stringify({ products }) }),

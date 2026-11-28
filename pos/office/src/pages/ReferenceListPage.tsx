@@ -1,6 +1,7 @@
 import {
   Badge, Button, Checkbox, Dropdown, Field, makeStyles, Menu, MenuItem, MenuList, MenuPopover, MenuTrigger, MessageBar, MessageBarBody, Option, SearchBox, Switch, Text, tokens,
 } from '@fluentui/react-components'
+import { MergeDialog } from '../form/Merge'
 import {
   AddRegular, ArchiveRegular, MergeRegular, ArrowSwapRegular, ArrowUndoRegular, CheckmarkCircleRegular, DeleteRegular, EditRegular, MoreHorizontalRegular,
 } from '@fluentui/react-icons'
@@ -57,6 +58,7 @@ export function ReferenceListPage({ kind }: { kind: RefKind }) {
   const [params, set] = useQueryParams()
   const [nonce, setNonce] = useState(0)
   const [doing, setDoing] = useState<Doing>(null)
+  const [merging, setMerging] = useState<RefRow | null>(null)
   const [done, setDone] = useState('')
   const [options, setOptions] = useState<RefOptions | null>(null)
   const { data, loading, error } = useList((q, signal) => api.refList(kind, q, signal), serialize(params), nonce)
@@ -77,6 +79,7 @@ export function ReferenceListPage({ kind }: { kind: RefKind }) {
         {r.can_edit && <MenuItem icon={<EditRegular />} onClick={() => setDoing({ kind: 'edit', row: r })}>Change</MenuItem>}
         {r.can_move && <MenuItem icon={<ArrowSwapRegular />} onClick={() => setDoing({ kind: 'move', row: r })}>Move products</MenuItem>}
         {!!r.can_merge && <MenuItem icon={<MergeRegular />} onClick={() => setDoing({ kind: 'merge', row: r })}>Merge into…</MenuItem>}
+        {!!r.can_merge_record && <MenuItem icon={<MergeRegular />} onClick={() => { setDone(''); setMerging(r) }}>Merge into…</MenuItem>}
         {!!r.can_verify && <MenuItem icon={<CheckmarkCircleRegular />} onClick={() => setDoing({ kind: 'verify', row: r })}>Record accountant check</MenuItem>}
         {r.can_delete && <MenuItem icon={<DeleteRegular />} onClick={() => setDoing({ kind: 'delete', row: r })}>Delete</MenuItem>}
         {r.can_archive && <MenuItem icon={<ArchiveRegular />} onClick={() => setDoing({ kind: 'archive', row: r })}>Archive</MenuItem>}
@@ -101,6 +104,8 @@ export function ReferenceListPage({ kind }: { kind: RefKind }) {
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
       <DataTable label={k.title} columns={columns} rows={data?.rows ?? []} sort="name" dir="asc" loading={loading} empty={`No ${k.title.toLowerCase()} match.`}
         onSort={() => undefined} onOpen={(r) => { if (r.can_edit) { setDone(''); setDoing({ kind: 'edit', row: r }) } }} />
+      {merging && <MergeDialog kind={kind === 'categories' ? 'category' : 'brand'} record={merging} onClose={() => setMerging(null)}
+        onDone={(k) => { setMerging(null); setNonce((n) => n + 1); setDone(`Merged “${merging.name}” into “${k.name}”.`) }} />}
       {doing && options && (doing.kind === 'edit'
         ? <RefForm kind={kind} one={k.one} row={doing.row} options={options} onClose={() => setDoing(null)} onDone={finish} />
         : <RefAction kind={kind} doing={doing} options={options} onClose={() => setDoing(null)} onDone={finish} />)}

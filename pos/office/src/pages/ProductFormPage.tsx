@@ -2,6 +2,7 @@ import {
   Button, Combobox, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Dropdown, Field, Input, makeStyles, MessageBar, MessageBarBody,
   Option, Spinner, Text, Textarea, tokens,
 } from '@fluentui/react-components'
+import { SimilarWarning } from '../form/Merge'
 import { AddRegular, ArrowLeftRegular, DeleteRegular, SaveRegular, SparkleRegular } from '@fluentui/react-icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Option as Choice, type PriceRow, type ProductFormData, type ProductValues, type UnitRow } from '../api'
@@ -86,6 +87,7 @@ export function ProductFormPage({ id, onTitle }: { id: string | null; onTitle: (
         </div>
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
+      <SimilarWarning kind="product" except={id} fields={{ name: v.name, barcode: v.base_barcodes[0] ?? null, industry_id: v.industry_id }} />
 
       <Panel title="Product">
         <div className={f.grid}>

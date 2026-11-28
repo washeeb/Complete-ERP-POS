@@ -291,6 +291,8 @@ What's there:
 
 **A shift left open by a wiped till is never stuck.** A till added in place of one that was wiped, reinstalled or replaced offers to continue the shift left open on it (a manager approves by PIN), and a manager can close any open shift from the back office, also on cash control (vaults). See chapter 9.13. **Why:** before, a vault shift whose till was gone could not be closed anywhere.
 
+**Duplicates are caught and merged.** The new-customer, new-supplier and new-product forms warn when what you type looks like a record you already have; **System → Possible duplicates** lists those that look alike; **Merge into…** keeps one and archives the other, moving what is current (barcodes, points, gift cards, supplier links, products of a category) while past documents stay unchanged. See chapter 14.2a. **Why:** a customer, supplier or product entered twice splits its history and its stock.
+
 **Export on the rebuilt lists.** Till sales, Till shifts, Till drawer, Products, Stock on hand, the Stock ledger, Stock adjustments, Stock counts, Transfers, Stock requests, Customers, Invoices, Suppliers, Purchase orders, Goods received, Direct purchases, Invoices from suppliers, Reorder levels, Expense claims, Supplier bills and Supplier payments each have **Export**, as every list does.
 - **Excel**, **CSV** or **PDF** of what the list shows: its search, filters and order, all pages, not only the one on screen.
 - A PDF holds about 800 rows; for a longer list **Export to PDF** is greyed out and says so. Narrow the list (for example to a date range), or use Excel or CSV, which take everything. **Why:** a PDF is laid out in the server's memory, and a very long one would stop it.

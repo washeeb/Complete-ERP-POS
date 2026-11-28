@@ -156,8 +156,10 @@ final class ReferenceListsScreen
             'values' => $this->values($r)];
 
         return $base + match ($this->kind) {
-            'categories' => ['parent' => $r->parent?->name, 'industry' => $r->industry_id ? Industry::find($r->industry_id)?->name : 'Shared'],
-            'brands' => ['industry' => $r->industry_id ? Industry::find($r->industry_id)?->name : 'Shared'],
+            // A category or brand typed twice: merged into the other with its products (MergeService).
+            'categories' => ['parent' => $r->parent?->name, 'industry' => $r->industry_id ? Industry::find($r->industry_id)?->name : 'Shared',
+                'can_merge_record' => $manage && ! $r->archived_at && ! $r->merged_into_id],
+            'brands' => ['industry' => $r->industry_id ? Industry::find($r->industry_id)?->name : 'Shared', 'can_merge_record' => $manage],
             'units' => ['code' => $r->code, 'decimals' => (int) $r->decimals, 'merged_into' => $r->merged_into_id ? Uom::find($r->merged_into_id)?->code : null,
                 'can_merge' => Erp::canAnywhere('catalog.manage') && ! $r->merged_into_id],
             'tax-rates' => ['code' => $r->code, 'rate' => number_format($r->rate_bp / 100, 2).'%'],

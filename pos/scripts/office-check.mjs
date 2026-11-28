@@ -1438,6 +1438,22 @@ try {
         await page.waitForURL(/\/office\/products\/[0-9a-f-]{36}$/, { timeout: 15000 }).catch(() => problems.push(`${look} ${w}: a product did not open`))
         await page.getByRole('heading', { name: 'Barcodes and units', level: 2 }).waitFor({ timeout: 15000 }).catch(() => problems.push(`${look} ${w}: the product shows no units`))
         await page.screenshot({ path: out(`product-${look}-${w}`), fullPage: true })
+        if (look === 'top' && w === 1366) { // Merge into… (duplicates, 2026-11-28): opens its dialog; nothing is merged
+          const merge = page.getByRole('button', { name: 'Merge into…' })
+          if (await merge.isVisible().catch(() => false)) {
+            await merge.click()
+            const dlg = page.getByRole('dialog', { name: /^Merge “.*” into another product$/ })
+            await dlg.getByRole('combobox', { name: /The product to keep/ }).waitFor({ timeout: 5000 }).catch(() => problems.push('product: Merge into… did not open its dialog'))
+            await page.screenshot({ path: out('product-merge') })
+            await dlg.getByRole('button', { name: 'Back' }).click()
+          } else problems.push('product: no Merge into… for the owner')
+          await page.goto(`${base}/office/duplicates`)
+          await page.getByRole('heading', { name: 'Possible duplicates', level: 1 }).waitFor({ timeout: 15000 }).catch(() => problems.push('Possible duplicates did not open'))
+          await Promise.race([page.getByText('Nothing looks duplicated here.').waitFor({ timeout: 20000 }), page.getByText(/ to check\.$/).waitFor({ timeout: 20000 })])
+            .catch(() => problems.push('Possible duplicates showed neither groups nor "Nothing looks duplicated"'))
+          await page.screenshot({ path: out('duplicates'), fullPage: true })
+          await page.goBack()
+        }
         // Edit opens the new form; typing keeps its place (a field rebuilt on each key would lose it); Cancel goes back.
         await page.getByRole('button', { name: 'Edit', exact: true }).click()
         await page.waitForURL(/\/office\/products\/[0-9a-f-]{36}\/edit$/, { timeout: 15000 }).catch(() => problems.push(`${look} ${w}: Edit did not open the new form (${page.url()})`))

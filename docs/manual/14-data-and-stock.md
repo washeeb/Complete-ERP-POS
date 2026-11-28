@@ -102,6 +102,18 @@ The migration imports are explained in Chapter 17.2. **Coming from** (QuickBooks
 
 **Warning:** Only import customers who agreed to be on your records, and never use real customer data in a test system.
 
+## 14.2a Duplicates: the same thing entered twice
+
+The same customer, supplier, product, category or brand is easily entered twice: imported twice, typed at two branches, written differently (*Kasapreko Ltd* and *KASAPREKO COMPANY LIMITED*, *024 111 2222* and *+233 24 111 2222*).
+
+- **While you type:** the new-customer, new-supplier and new-product forms warn *This looks like … you already have* when the name is the same or nearly, or the phone, e-mail, TIN or barcode is the same, with a link to open the existing one. **Why:** stopping a duplicate before it is made is easier than merging it later. It never stops the save: two different shops may share a name.
+- **System → Possible duplicates:** the records that look alike, in groups, per kind (customers, suppliers, products, categories, brands). Open them to compare.
+- **Merge into…** (on the record's page, on *Possible duplicates*, and on the category and brand lists): choose the one to keep, read *What happens*, give the reason, press **Merge**.
+  - **What moves to the kept record:** barcodes (scanning them sells the kept product), supplier links, loyalty points, gift cards and store credit, memberships, the patient record (when the kept customer has none), CRM leads, deals and notes, refill reminders, documents, and the products of a category or brand.
+  - **What stays:** past sales, invoices, bills, payments and stock movements stay on the copy. The copy is archived and marked *Merged into …*; the kept record's page lists it with a link. **Why:** posted documents are never changed, so the books and the audit trail stay exactly as they were.
+  - **What must be done first** (the dialog says so): stock still on hand on a product (adjust it to 0 and add it to the kept one, or transfer it); money owed to or by a customer or supplier (a payment or a credit note); a supplier's open purchase orders (finish or cancel them). Only the same product counted in the same unit can be merged.
+  - Who: whoever may manage products (products, categories, brands), suppliers, or customers. Everything is in the audit log.
+
 ## 14.3 Stock adjustments
 
 **Stock → Stock adjustments.** A stock adjustment changes stock outside sales and purchases — breakage, theft, expiry, samples, items found, or correcting a mistake. One adjustment covers one warehouse and has as many lines as you need.

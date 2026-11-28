@@ -1,7 +1,10 @@
 import {
   Badge, Button, Link, makeStyles, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, CheckmarkRegular, EditRegular, QrCodeRegular, ScalesRegular } from '@fluentui/react-icons'
+import { MergeDialog, MergeNotes } from '../form/Merge'
+import {
+  ArrowLeftRegular, CheckmarkRegular, EditRegular, MergeRegular, QrCodeRegular, ScalesRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type ProductDetail, type ProductsOptions } from '../api'
 import { money } from '../home/format'
@@ -41,6 +44,7 @@ export function ProductPage({ id, onTitle }: { id: string; onTitle: (t: string) 
   const [p, setP] = useState<ProductDetail | null>(null)
   const [options, setOptions] = useState<ProductsOptions | null>(null)
   const [error, setError] = useState('')
+  const [merging, setMerging] = useState(false)
   const [action, setAction] = useState<ProductActionKind | null>(null)
 
   const load = useCallback(() => {
@@ -68,9 +72,12 @@ export function ProductPage({ id, onTitle }: { id: string; onTitle: (t: string) 
           {p.actions.edit && <Button appearance="primary" icon={<EditRegular />} onClick={() => navigate(p.actions.edit!)}>Edit</Button>}
           {p.actions.labels && <Button icon={<QrCodeRegular />} disabled={!options} onClick={() => setAction('labels')}>Print labels</Button>}
           {p.actions.change_unit && <Button icon={<ScalesRegular />} disabled={!options} onClick={() => setAction('unit')}>Change the unit</Button>}
+          {p.merge?.can && <Button icon={<MergeRegular />} onClick={() => setMerging(true)}>Merge into…</Button>}
         </div>
       </div>
       <Text className={s.muted}>SKU {p.sku}{p.description ? ` · ${p.description}` : ''}</Text>
+      <div style={{ marginTop: 8 }}><MergeNotes kind="product" block={p.merge} /></div>
+      {merging && <MergeDialog kind="product" record={p} onClose={() => setMerging(false)} onDone={(k) => { setMerging(false); navigate(`/office/products/${k.id}`) }} />}
 
       <div className={s.tiles}>
         {p.stock_total !== null && <Tile label="On hand (where you can see)" value={`${p.stock_total} ${p.unit ?? ''}`} tone={Number(p.stock_total) <= 0 ? 'var(--zx-bad)' : undefined} />}

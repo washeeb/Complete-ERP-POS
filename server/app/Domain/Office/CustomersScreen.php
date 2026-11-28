@@ -7,6 +7,7 @@ use App\Domain\Customers\CustomerService;
 use App\Domain\Customers\Loyalty;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Org\ArchiveService;
+use App\Domain\Org\MergeService;
 use App\Domain\Sales\ReceivablesService;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Support\CrmUi;
@@ -183,6 +184,7 @@ final class CustomersScreen
             'id' => $c->id, 'code' => $c->code, 'name' => $c->name, 'archived' => $c->archived_at !== null, 'hold' => (bool) $c->credit_hold,
             'archive_note' => $c->archived_at ? trim('Archived '.$c->archived_at->format('j M Y').(($by = User::find($c->archived_by)?->name) ? " by {$by}" : '')
                 .($c->archive_reason ? ": {$c->archive_reason}" : '')) : null,
+            'merge' => app(MergeService::class)->block('customer', $c, Erp::user()),
             'facts' => $facts, 'notes' => $c->notes,
             'account' => [
                 'balance' => $c->balanceMinor(), 'overdue' => $ledger->overdueMinor($c->id), 'limit' => $c->credit_limit_minor,
