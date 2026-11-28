@@ -1,7 +1,9 @@
 import {
   Badge, Button, Link, makeStyles, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, CheckmarkRegular, DismissRegular } from '@fluentui/react-icons'
+import {
+  CheckmarkRegular, DismissRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type SbDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -10,6 +12,7 @@ import { money } from '../home/format'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { SB_TONE } from './SupplierBillsPage'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -50,7 +53,7 @@ export function SupplierBillPage({ id, onTitle }: { id: string; onTitle: (t: str
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/supplier-bills'))}>Supplier bills</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/supplier-bills'))}>Supplier bills</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           <span style={{ fontFamily: tokens.fontFamilyMonospace }}>{b.number}</span>

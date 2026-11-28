@@ -1,5 +1,7 @@
 import { Button, Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, ArrowSyncRegular, DeleteRegular, HandRightRegular, ListRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, ArrowSyncRegular, DeleteRegular, HandRightRegular, ListRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type RepairDetail, type UnitOption } from '../api'
 import { Ask } from '../form/Ask'
@@ -10,6 +12,7 @@ import { money } from '../home/format'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Action = 'progress' | 'lines' | 'hand_over'
 type Line = { unit: Pick<UnitOption, 'id' | 'label'> | null; qty: string }
@@ -47,7 +50,7 @@ export function RepairPage({ id, onTitle }: { id: string; onTitle: (t: string) =
   const back = () => (history.length > 1 ? history.back() : navigate('/office/electronics/repairs'))
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Repairs</Button>
+      <BackLink onClick={back}>Repairs</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span>{d.device}<ToneBadge tone={d.tone} label={d.status_label} /></h1>
         <div className={s.actions}>

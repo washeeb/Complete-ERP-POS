@@ -1,5 +1,7 @@
 import { Badge, Button, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, CheckmarkRegular, DismissRegular, MoneyRegular, OpenRegular } from '@fluentui/react-icons'
+import {
+  CheckmarkRegular, DismissRegular, MoneyRegular, OpenRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, ApiError, type EcDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -9,6 +11,7 @@ import { money } from '../home/format'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { EC_TONE } from './ExpenseClaimsPage'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -49,7 +52,7 @@ export function ExpenseClaimPage({ id, onTitle }: { id: string; onTitle: (t: str
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/expense-claims'))}>Expense claims</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/expense-claims'))}>Expense claims</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           <span style={{ fontFamily: tokens.fontFamilyMonospace }}>{c.number}</span>

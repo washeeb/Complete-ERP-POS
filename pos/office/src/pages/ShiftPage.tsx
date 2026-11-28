@@ -2,13 +2,16 @@ import {
   Badge, Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Field, Input, makeStyles, MessageBar, MessageBarBody,
   Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, MoneyHandRegular, DocumentPdfRegular, EditRegular, LockClosedRegular } from '@fluentui/react-icons'
+import {
+  MoneyHandRegular, DocumentPdfRegular, EditRegular, LockClosedRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type ShiftDetail } from '../api'
 import { money } from '../home/format'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { VaultCount } from './VaultCount'
+import { BackLink } from '../list/BackLink'
 
 const TONE: Record<string, string> = { good: 'var(--zx-good)', warn: 'var(--zx-warn)', bad: 'var(--zx-bad)' }
 
@@ -52,7 +55,7 @@ export function ShiftPage({ id, onTitle }: { id: string; onTitle: (t: string) =>
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/shifts'))}>Till shifts</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/shifts'))}>Till shifts</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           Shift {shift.where}{shift.shift_name ? ` · ${shift.shift_name}` : ''}

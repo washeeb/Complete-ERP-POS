@@ -1,5 +1,7 @@
 import { Badge, Button, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { AddRegular, ArchiveRegular, ArrowLeftRegular, ArrowUndoRegular, EditRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, ArchiveRegular, ArrowUndoRegular, EditRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type BranchDetail, type OwnSetting } from '../api'
 import { Ask } from '../form/Ask'
@@ -9,6 +11,7 @@ import { navigate } from '../nav'
 import { ArchiveAsk, type ArchiveKind, Status } from './CompanyParts'
 import { Panel, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 type Archiving = { kind: ArchiveKind; id: string; name: string; restore: boolean } | null
 type Editing = { what: 'store' | 'till'; id: string | null; name: string; warehouse_id: string } | null
@@ -68,7 +71,7 @@ export function BranchPage({ id, onTitle }: { id: string | null; onTitle: (t: st
   const stores = b.stores ?? []
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Branches</Button>
+      <BackLink onClick={back}>Branches</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           {b.id && <span style={{ fontFamily: tokens.fontFamilyMonospace }}>{b.code}</span>}{b.id ? b.values.name : 'New branch'}

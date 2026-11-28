@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Text } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, DeleteRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, DeleteRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState } from 'react'
 import { api, type PrForm, type SpendLine } from '../api'
 import { Choose, LongText, TextField, useFieldStyles } from '../form/Fields'
@@ -8,6 +10,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 type Line = SpendLine & { qty: string; est_unit_cost: string; note: string }
 const blank = (kind: 'stock' | 'service' = 'stock'): Line => ({ ...blankSpend(kind), qty: '', est_unit_cost: '', note: '' })
@@ -52,7 +55,7 @@ export function PurchaseRequestFormPage() {
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Purchase requests</Button>
+      <BackLink onClick={back}>Purchase requests</BackLink>
       <h1 className={s.title} style={{ marginBottom: 4 }}>New purchase request</h1>
       <Text className={s.muted}>What the store needs. A buyer orders it or asks suppliers for prices.</Text>
       {error && <MessageBar intent="error" style={{ margin: '12px 0' }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}

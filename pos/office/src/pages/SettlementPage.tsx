@@ -1,5 +1,7 @@
 import { Button, Input, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { ArrowDownloadRegular, ArrowLeftRegular, CheckmarkCircleRegular, DismissCircleRegular, EditRegular, SendRegular } from '@fluentui/react-icons'
+import {
+  ArrowDownloadRegular, CheckmarkCircleRegular, DismissCircleRegular, EditRegular, SendRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type SettlementDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -8,6 +10,7 @@ import { money } from '../home/format'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Dialog = 'count' | 'submit' | 'post' | 'cancel'
 
@@ -46,7 +49,7 @@ export function SettlementPage({ id, onTitle }: { id: string; onTitle: (t: strin
   const over = d.cash_counted === null ? null : d.cash_counted - (d.cash_expected ?? 0)
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Van settlements</Button>
+      <BackLink onClick={back}>Van settlements</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span>{d.van}<ToneBadge tone={d.tone} label={d.status_label} /></h1>
         <div className={s.actions}>

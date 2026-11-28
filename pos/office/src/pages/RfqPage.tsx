@@ -1,7 +1,9 @@
 import {
   Button, Input, Link, MessageBar, MessageBarBody, Radio, RadioGroup, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens, Field,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, DismissRegular, EditRegular, LinkRegular, LockOpenRegular, PersonAddRegular, SendRegular, TrophyRegular } from '@fluentui/react-icons'
+import {
+  DismissRegular, EditRegular, LinkRegular, LockOpenRegular, PersonAddRegular, SendRegular, TrophyRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type RfqDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -10,6 +12,7 @@ import { money } from '../home/format'
 import { usePageStyles, when } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Dialog = 'send' | 'links' | 'invite' | 'quote' | 'close' | 'award' | 'cancel' | null
 
@@ -60,7 +63,7 @@ export function RfqPage({ id, onTitle }: { id: string; onTitle: (t: string) => v
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/rfqs'))}>Requests for quotation</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/rfqs'))}>Requests for quotation</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{r.number}</span><ToneBadge tone={r.tone} label={r.status_label} /></h1>
         <div className={s.actions}>

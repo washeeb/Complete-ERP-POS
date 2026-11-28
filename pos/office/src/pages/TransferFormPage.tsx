@@ -1,5 +1,7 @@
 import { Button, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, DeleteRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, DeleteRegular, SaveRegular, VehicleTruckProfileRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type TransferForm, type TransferLine, type UnitStock } from '../api'
 import { Choose, LongText, Tags, TextField, useFieldStyles } from '../form/Fields'
@@ -8,6 +10,9 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { repeated } from './CountPage'
 import { SaveBar } from '../form/SaveBar'
+import { setFlash } from '../flash'
+import { Ask } from '../form/Ask'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -43,6 +48,7 @@ export function TransferFormPage({ id, onTitle }: { id: string | null; onTitle: 
   const [lines, setLines] = useState<Line[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState(false) // "Save and post" / "Save and dispatch" asks first: it cannot be undone
   const top = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -59,10 +65,17 @@ export function TransferFormPage({ id, onTitle }: { id: string | null; onTitle: 
   const same = !!head.from_warehouse_id && head.from_warehouse_id === head.to_warehouse_id
   const ready = !!head.from_warehouse_id && !!head.to_warehouse_id && !same && lines.every((l) => l.product_uom_id && l.qty.trim() !== '')
   const back = () => (history.length > 1 ? history.back() : navigate(id ? `/office/transfers/${id}` : '/office/transfers'))
-  const save = () => {
+  // Save, then (optionally) dispatch in the same go (owner 2026-11-28).
+  const save = (dispatch = false) => {
     setBusy(true)
     setError('')
-    api.saveTransfer(id, { ...head, lines: lines.map(({ k: _k, ...l }) => l) }).then((r) => navigate(`/office/transfers/${r.id}`, true))
+    api.saveTransfer(id, { ...head, lines: lines.map(({ k: _k, ...l }) => l) }).then(async (r) => {
+      if (dispatch) {
+        await api.transferAction(r.id, 'dispatch').then(() => setFlash({ intent: 'success', text: 'Dispatched: the goods are in transit.' }))
+          .catch((e: unknown) => setFlash({ intent: 'warning', text: `Saved as a draft, not dispatched: ${e instanceof Error ? e.message : String(e)}` }))
+      }
+      navigate(`/office/transfers/${r.id}`, true)
+    })
       .catch((e: unknown) => { setError(e instanceof Error ? e.message : String(e)); top.current?.scrollIntoView({ behavior: 'smooth' }) })
       .finally(() => setBusy(false))
   }
@@ -70,7 +83,7 @@ export function TransferFormPage({ id, onTitle }: { id: string | null; onTitle: 
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>{id ? 'The transfer' : 'Transfers'}</Button>
+      <BackLink onClick={back}>{id ? 'The transfer' : 'Transfers'}</BackLink>
       <div className={s.head}>
         <div>
           <h1 className={s.title}>{form.number ? `Edit transfer ${form.number}` : 'New transfer'}</h1>
@@ -97,10 +110,15 @@ export function TransferFormPage({ id, onTitle }: { id: string | null; onTitle: 
         <Button icon={<AddRegular />} appearance="subtle" onClick={() => setLines((ls) => [...ls, blank()])}>Add line</Button>
       </Panel>
 
-      <SaveBar value={[head, lines]}>
+      <SaveBar value={[head, lines]} hint={busy ? null : !head.from_warehouse_id || !head.to_warehouse_id ? 'Choose where from and where to.' : same ? 'Choose two different warehouses.'
+        : !lines.every((l) => l.product_uom_id && l.qty.trim() !== '') ? 'Choose a product and type the quantity on each line.' : null}>
         <Button onClick={back}>Cancel</Button>
-        <Button appearance="primary" icon={<SaveRegular />} disabled={busy || !ready} onClick={save}>{busy ? 'Saving…' : id ? 'Save the draft' : 'Create the draft'}</Button>
+        <Button data-save icon={<SaveRegular />} disabled={busy || !ready} onClick={() => save()}>{busy ? 'Saving…' : 'Save draft'}</Button>
+        <Button appearance="primary" icon={<VehicleTruckProfileRegular />} disabled={busy || !ready} onClick={() => setConfirm(true)}>Save and dispatch</Button>
       </SaveBar>
+      {confirm && <Ask title="Save and dispatch" go="Dispatch" ready onClose={() => setConfirm(false)} run={async () => { setConfirm(false); save(true) }}>
+        <Text block>Takes the goods out of the sending warehouse now. They show as in transit until received.</Text>
+      </Ask>}
     </div>
   )
 }

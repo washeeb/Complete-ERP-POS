@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, CheckmarkStarburstRegular, DeleteRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, CheckmarkStarburstRegular, DeleteRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type PayrollRules, type PayrollRuleValues } from '../api'
 import { Ask } from '../form/Ask'
@@ -8,6 +10,7 @@ import { ExportMenu } from '../list/ExportMenu'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { END, Panel, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 /**
  * Payroll → Tax and SSNIT rules (part 38), as the current page: the monthly PAYE bands, SSNIT and pension rates, Tier 3
@@ -31,7 +34,7 @@ export function PayrollRulesPage() {
     && [v.employee, v.employer, v.tier1, v.tier3_relief, v.ot_threshold, v.ot_low, v.ot_high, v.hours].every((x) => x !== '')
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => navigate('/office/payroll')}>Payroll</Button>
+      <BackLink onClick={() => navigate('/office/payroll')}>Payroll</BackLink>
       <PageHead title="Tax and SSNIT rules" hint="The PAYE bands and SSNIT rates payroll uses. An accountant checks and confirms them." />
       <div className={s.bar}>
         <span className={s.grow} />

@@ -1,7 +1,9 @@
 import {
   Badge, Button, Link, makeStyles, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, ArrowUndoRegular, CheckmarkRegular, PrintRegular, ProhibitedRegular, TagRegular, VehicleTruckProfileRegular } from '@fluentui/react-icons'
+import {
+  ArrowUndoRegular, CheckmarkRegular, PrintRegular, ProhibitedRegular, TagRegular, VehicleTruckProfileRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type GrnDetail, type ProductsOptions } from '../api'
 import { Ask } from '../form/Ask'
@@ -11,6 +13,7 @@ import { usePageStyles, when } from '../list/ListParts'
 import { navigate } from '../nav'
 import { appPathFor } from '../paths'
 import { ProductAction } from './ProductActions'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -54,7 +57,7 @@ export function GoodsReceiptPage({ id, onTitle }: { id: string; onTitle: (t: str
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/goods-received'))}>Goods received</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/goods-received'))}>Goods received</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           <span style={{ fontFamily: tokens.fontFamilyMonospace }}>{g.number}</span>

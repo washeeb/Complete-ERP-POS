@@ -3,8 +3,7 @@ import {
   Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
 import {
-  ArrowLeftRegular, ArrowRepeatAllRegular, BoxCheckmarkRegular, CheckmarkCircleRegular, ClipboardTaskRegular, DismissCircleRegular, DocumentTextRegular,
-  EditRegular, MoreHorizontalRegular, SendRegular, PrintRegular, ArrowUndoRegular, ArchiveRegular,
+  ArrowRepeatAllRegular, BoxCheckmarkRegular, CheckmarkCircleRegular, ClipboardTaskRegular, DismissCircleRegular, DocumentTextRegular, EditRegular, MoreHorizontalRegular, SendRegular, PrintRegular, ArrowUndoRegular, ArchiveRegular,
 } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type PoAction, type PoActionResult, type PoDetail, type PoReceiveLine } from '../api'
@@ -13,8 +12,10 @@ import { Choose, LongText, Tags, TextField } from '../form/Fields'
 import { money } from '../home/format'
 import { usePageStyles, when } from '../list/ListParts'
 import { navigate } from '../nav'
+import { takeFlash } from '../flash'
 import { appPathFor } from '../paths'
 import { PO_TONE } from './PurchaseOrdersPage'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -52,7 +53,10 @@ export function PurchaseOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
   const [po, setPo] = useState<PoDetail | null>(null)
   const [error, setError] = useState('')
   const [dialog, setDialog] = useState<Dialogs | null>(null)
-  const [done, setDone] = useState<{ text: string; intent: 'success' | 'warning'; open?: string | null } | null>(null)
+  const [done, setDone] = useState<{ text: string; intent: 'success' | 'warning'; open?: string | null } | null>(() => { // the form's message: submitted, or why not
+    const f = takeFlash()
+    return f ? { text: f.text, intent: f.intent === 'success' ? 'success' : 'warning' } : null
+  })
   const load = useCallback(() => {
     api.purchaseOrder(id).then((x) => { setPo(x); onTitle(x.number) }).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }, [id, onTitle])
@@ -82,7 +86,7 @@ export function PurchaseOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/purchase-orders'))}>Purchase orders</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/purchase-orders'))}>Purchase orders</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           <span style={{ fontFamily: tokens.fontFamilyMonospace }}>{po.number}</span>

@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Tag, TagGroup, Text } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, CalculatorRegular, DeleteRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, CalculatorRegular, DeleteRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState } from 'react'
 import { api, type CostRunForm, type CostRunValues } from '../api'
 import { Choose, ChooseMany, LongText, TextField, Toggle, useFieldStyles } from '../form/Fields'
@@ -8,6 +10,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 type Override = { kind: 'category' | 'brand'; id: string; value: string }
 const FOR = [{ id: 'category', label: 'Category' }, { id: 'brand', label: 'Brand' }]
@@ -51,7 +54,7 @@ export function CostRunFormPage() {
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Cost runs</Button>
+      <BackLink onClick={back}>Cost runs</BackLink>
       <h1 className={s.title} style={{ marginBottom: 4 }}>New cost run</h1>
       <Text className={s.muted}>Saving works out a preview. Nothing changes until it is posted.</Text>
       {error && <MessageBar intent="error" style={{ margin: '12px 0' }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}

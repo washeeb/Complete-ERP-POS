@@ -1,5 +1,7 @@
 import { Button, Menu, MenuItem, MenuList, MenuPopover, MenuTrigger, MessageBar, MessageBarBody, Text } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, MoreHorizontalRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, MoreHorizontalRegular,
+} from '@fluentui/react-icons'
 import { useState } from 'react'
 import { api, type DepartmentList } from '../api'
 import { Ask } from '../form/Ask'
@@ -11,6 +13,7 @@ import { useList } from '../list/useList'
 import { navigate } from '../nav'
 import { ShowFilter, Status } from './CompanyParts'
 import { useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Row = DepartmentList['rows'][number]
 
@@ -31,7 +34,7 @@ export function DepartmentsPage() {
   const finish = (x: { message: string }) => { setEdit(null); setAsk(null); setDone(x.message); setRefresh((n) => n + 1) }
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => navigate('/office/employees')}>Employees</Button>
+      <BackLink onClick={() => navigate('/office/employees')}>Employees</BackLink>
       <PageHead title="Departments" hint="Employees, costs and purchases are put under a department, so each one's spending can be followed." />
       <div className={s.bar}>
         <ShowFilter value={str(params, 'show')} onChange={(v) => set({ show: v })} />

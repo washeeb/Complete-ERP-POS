@@ -1,5 +1,7 @@
 import { Button, Dropdown, Field, makeStyles, MessageBar, MessageBarBody, Option, Spinner, Text, tokens } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, DeleteRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, DeleteRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type SbBillable, type SbExpenseLine, type SbForm, type SbValues } from '../api'
 import { Ask } from '../form/Ask'
@@ -7,6 +9,7 @@ import { Choose, LongText, TextField, useFieldStyles } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -81,7 +84,7 @@ export function SupplierBillFormPage({ onTitle }: { onTitle: (t: string) => void
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Supplier bills</Button>
+      <BackLink onClick={back}>Supplier bills</BackLink>
       <div className={s.head}>
         <div>
           <h1 className={s.title}>Enter a supplier bill</h1>

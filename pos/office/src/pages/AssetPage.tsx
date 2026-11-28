@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { AddRegular, ArchiveRegular, ArrowLeftRegular, ArrowUndoRegular, ClockRegular, SaveRegular, WarningRegular, WrenchRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, ArchiveRegular, ArrowUndoRegular, ClockRegular, SaveRegular, WarningRegular, WrenchRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type EquipmentDetail, type PlanValuesM } from '../api'
 import { Ask } from '../form/Ask'
@@ -10,6 +12,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, END, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 const OWNERS = [{ id: 'own', label: 'Ours' }, { id: 'customer', label: 'A customer’s (sold or serviced by us)' }]
 const METERS = [{ id: 'hours', label: 'Running hours' }, { id: 'km', label: 'Kilometres' }]
@@ -62,7 +65,7 @@ export function AssetPage({ id, onTitle }: { id: string | null; onTitle: (t: str
   const putPlan = <K extends keyof PlanValuesM>(k: K) => (x: PlanValuesM[K]) => setPlan((o) => (o ? { ...o, v: { ...o.v, [k]: x } } : o))
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Equipment</Button>
+      <BackLink onClick={back}>Equipment</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>{d.id && <span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span>}{d.id ? d.values.name : 'New equipment'}
           {d.id && d.status_label && <ToneBadge tone={d.tone ?? 'subtle'} label={d.status_label} />}</h1>

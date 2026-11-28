@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { ArchiveRegular, ArrowLeftRegular, ArrowSyncRegular, ArrowUndoRegular, ClipboardTaskRegular, LinkRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  ArchiveRegular, ArrowSyncRegular, ArrowUndoRegular, ClipboardTaskRegular, LinkRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type SensorDetail, type SensorValues } from '../api'
 import { Ask } from '../form/Ask'
@@ -9,6 +11,7 @@ import { navigate } from '../nav'
 import { Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { AlarmTable, DayChart } from './SensorParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 type Dialog = 'check' | 'address' | 'new_address' | 'archive' | 'restore'
 
@@ -57,7 +60,7 @@ export function SensorPage({ id, onTitle }: { id: string | null; onTitle: (t: st
   const ready = v.name.trim() !== '' && !!v.branch_id && (v.connection === 'direct' || (!!v.connection_id && v.external_id.trim() !== ''))
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Sensors</Button>
+      <BackLink onClick={back}>Sensors</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>{d.id && <span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span>}{d.id ? d.values.name : 'New sensor'}
           {d.id && d.status_label && <ToneBadge tone={d.tone ?? 'subtle'} label={d.status_label} />}</h1>

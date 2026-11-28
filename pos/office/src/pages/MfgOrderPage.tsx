@@ -1,6 +1,7 @@
 import { Button, Checkbox, Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { AddRegular, ArrowDownloadRegular, ArrowLeftRegular, ArrowUndoRegular, ArrowUploadRegular, CheckmarkCircleRegular, ClockRegular, DeleteRegular, DismissCircleRegular,
-  FlagRegular, PlayRegular, ShieldCheckmarkRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, ArrowDownloadRegular, ArrowUndoRegular, ArrowUploadRegular, CheckmarkCircleRegular, ClockRegular, DeleteRegular, DismissCircleRegular, FlagRegular, PlayRegular, ShieldCheckmarkRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type MfgOrderDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -10,6 +11,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { MfgRows } from './MfgParts'
 import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Action = 'release' | 'output' | 'inspect' | 'issue' | 'return' | 'time' | 'finish' | 'cancel'
 type Check = { check: string; result: 'pass' | 'fail'; value: string }
@@ -49,7 +51,7 @@ export function MfgOrderPage({ id, onTitle }: { id: string; onTitle: (t: string)
   const put = (k: keyof typeof BLANK) => (x: string) => setF({ ...f, [k]: x })
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Work orders</Button>
+      <BackLink onClick={back}>Work orders</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span>{d.product}<ToneBadge tone={d.tone} label={d.status_label} /></h1>
         <div className={s.actions}>

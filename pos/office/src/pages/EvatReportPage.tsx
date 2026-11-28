@@ -1,10 +1,13 @@
 import { Badge, Button, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, SendRegular } from '@fluentui/react-icons'
+import {
+  SendRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type EvatDetail } from '../api'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { EVAT_TONE } from './EvatPage'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -43,7 +46,7 @@ export function EvatReportPage({ id }: { id: string }) {
     <div className={page.page}>
       <PageHead title={`${r.type_label} ${r.number}`} hint="What was reported to GRA for this document, and GRA's answer." />
       <div className={s.bar}>
-        <Button icon={<ArrowLeftRegular />} onClick={() => navigate('/office/gra-evat')}>GRA E-VAT</Button>
+        <BackLink onClick={() => navigate('/office/gra-evat')}>GRA E-VAT</BackLink>
         <span className={s.grow} />
         {r.can_retry && <Button appearance="primary" icon={busy ? <Spinner size="tiny" /> : <SendRegular />} disabled={busy} onClick={send}>{busy ? 'Sending…' : 'Send again'}</Button>}
       </div>

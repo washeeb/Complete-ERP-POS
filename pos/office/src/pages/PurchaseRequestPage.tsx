@@ -1,5 +1,7 @@
 import { Button, Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, CartRegular, DismissRegular, ProhibitedRegular, ScalesRegular } from '@fluentui/react-icons'
+import {
+  CartRegular, DismissRegular, ProhibitedRegular, ScalesRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type PrDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -8,6 +10,7 @@ import { money } from '../home/format'
 import { usePageStyles, when } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Dialog = 'order' | 'quotes' | 'reject' | 'cancel' | null
 
@@ -44,7 +47,7 @@ export function PurchaseRequestPage({ id, onTitle }: { id: string; onTitle: (t: 
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/purchase-requests'))}>Purchase requests</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/purchase-requests'))}>Purchase requests</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{r.number}</span><ToneBadge tone={r.tone} label={r.status_label} /></h1>
         <div className={s.actions}>

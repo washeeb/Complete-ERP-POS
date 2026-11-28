@@ -3,7 +3,7 @@ import {
 } from '@fluentui/react-components'
 import { MergeDialog, MergeNotes } from '../form/Merge'
 import {
-  ArrowLeftRegular, CheckmarkRegular, EditRegular, MergeRegular, QrCodeRegular, ScalesRegular,
+  CheckmarkRegular, EditRegular, MergeRegular, QrCodeRegular, ScalesRegular,
 } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type ProductDetail, type ProductsOptions } from '../api'
@@ -11,6 +11,7 @@ import { money } from '../home/format'
 import { usePageStyles, when } from '../list/ListParts'
 import { navigate } from '../nav'
 import { ProductAction, type ProductActionKind } from './ProductActions'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '4px' },
@@ -61,7 +62,7 @@ export function ProductPage({ id, onTitle }: { id: string; onTitle: (t: string) 
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/products'))}>Products</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/products'))}>Products</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           {p.name}

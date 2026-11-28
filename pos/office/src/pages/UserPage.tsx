@@ -2,7 +2,7 @@ import {
   Avatar, Badge, Button, Field, Input, makeStyles, MessageBar, MessageBarBody, Radio, RadioGroup, Spinner, Switch, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
 import {
-  AddRegular, ArchiveRegular, ArrowLeftRegular, ArrowUndoRegular, EditRegular, ContactCardRegular, KeyRegular, ProhibitedRegular, ShieldErrorRegular,
+  AddRegular, ArchiveRegular, ArrowUndoRegular, EditRegular, ContactCardRegular, KeyRegular, ProhibitedRegular, ShieldErrorRegular,
 } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type UserDetail, type UserDone, type UserGrant, type UserOptions } from '../api'
@@ -11,6 +11,7 @@ import { Choose, TextField } from '../form/Fields'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { UserForm, useReconfirm } from './UserForm'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -56,7 +57,7 @@ export function UserPage({ id }: { id: string }) {
     <div className={page.page}>
       <PageHead title={u.name} hint="Their details, how they sign in, and their access: which roles they have and where those apply." />
       <div className={s.bar}>
-        <Button icon={<ArrowLeftRegular />} onClick={() => navigate('/office/users')}>Users</Button>
+        <BackLink onClick={() => navigate('/office/users')}>Users</BackLink>
         <span className={s.grow} />
         {u.can_edit && <>
           <Button appearance="primary" icon={<EditRegular />} onClick={go('change')}>Change</Button>

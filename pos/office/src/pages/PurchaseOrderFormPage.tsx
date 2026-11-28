@@ -1,5 +1,7 @@
 import { Button, makeStyles, MessageBar, MessageBarBody, Spinner, Text, ToggleButton, tokens } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, DeleteRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, DeleteRegular, SaveRegular, SendRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type PoForm, type PoLine, type PoValues } from '../api'
 import { Ask } from '../form/Ask'
@@ -8,6 +10,8 @@ import { UnitPicker } from '../form/UnitPicker'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { SaveBar } from '../form/SaveBar'
+import { setFlash } from '../flash'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -78,10 +82,17 @@ export function PurchaseOrderFormPage({ id, onTitle }: { id: string | null; onTi
   const back = () => (history.length > 1 ? history.back() : navigate(id ? `/office/purchase-orders/${id}` : '/office/purchase-orders'))
   const ok = (l: Line) => Number(l.qty) > 0 && (l.kind === 'stock' ? !!l.product_uom_id : !!l.description.trim() && !!l.account_id)
   const ready = !!v.supplier_id && !!v.warehouse_id && v.lines.length > 0 && v.lines.every(ok)
-  const save = () => {
+  // Save, then (optionally) submit it for approval in the same go (owner 2026-11-28).
+  const save = (submit = false) => {
     setBusy(true)
     setError('')
-    api.savePurchaseOrder(id, { ...v, lines: v.lines.map(({ pid: _pid, ...l }) => l) }).then((r) => navigate(`/office/purchase-orders/${r.id}`, true))
+    api.savePurchaseOrder(id, { ...v, lines: v.lines.map(({ pid: _pid, ...l }) => l) }).then(async (r) => {
+      if (submit) {
+        await api.purchaseOrderAction(r.id, 'submit').then(() => setFlash({ intent: 'success', text: 'Submitted for approval.' }))
+          .catch((e: unknown) => setFlash({ intent: 'warning', text: `Saved as a draft, not submitted: ${e instanceof Error ? e.message : String(e)}` }))
+      }
+      navigate(`/office/purchase-orders/${r.id}`, true)
+    })
       .catch((e: unknown) => { setError(e instanceof Error ? e.message : String(e)); top.current?.scrollIntoView({ behavior: 'smooth' }) })
       .finally(() => setBusy(false))
   }
@@ -89,11 +100,11 @@ export function PurchaseOrderFormPage({ id, onTitle }: { id: string | null; onTi
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>{id ? 'The order' : 'Purchase orders'}</Button>
+      <BackLink onClick={back}>{id ? 'The order' : 'Purchase orders'}</BackLink>
       <div className={s.head}>
         <div>
           <h1 className={s.title}>{id ? `Edit ${form.number}` : 'New purchase order'}</h1>
-          <Text className={s.muted}>{form.number ? 'A draft: it can change until it is submitted for approval.' : 'Saved as a draft; submit it for approval from its page.'}</Text>
+          <Text className={s.muted}>{form.number ? 'A draft: it can change until it is submitted for approval.' : 'Save it as a draft, or save and submit it for approval in one go.'}</Text>
         </div>
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
@@ -151,9 +162,11 @@ export function PurchaseOrderFormPage({ id, onTitle }: { id: string | null; onTi
         <Button icon={<AddRegular />} style={{ marginTop: 10 }} onClick={() => setV({ ...v, lines: [...v.lines, blank()] })}>Add line</Button>
       </Panel>
 
-      <SaveBar value={v}>
+      <SaveBar value={v} hint={busy ? null : !v.supplier_id ? 'Choose the supplier.' : !v.warehouse_id ? 'Choose the store it is delivered to.'
+        : v.lines.length === 0 ? 'Add a line.' : !v.lines.every(ok) ? 'Each line needs its product (or description and account) and a quantity.' : null}>
         <Button onClick={back}>Cancel</Button>
-        <Button appearance="primary" icon={<SaveRegular />} disabled={busy || !ready} onClick={save}>{busy ? 'Saving…' : 'Save draft'}</Button>
+        <Button data-save icon={<SaveRegular />} disabled={busy || !ready} onClick={() => save()}>{busy ? 'Saving…' : 'Save draft'}</Button>
+        <Button appearance="primary" icon={<SendRegular />} disabled={busy || !ready} onClick={() => save(true)}>Save and submit for approval</Button>
       </SaveBar>
 
       {adding && <AddSupplier onClose={() => setAdding(false)} onAdded={(sup) => {

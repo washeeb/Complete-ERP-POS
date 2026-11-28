@@ -10,6 +10,7 @@ import { PageHead, usePageStyles } from '../list/ListParts'
 import { str, useQueryParams } from '../list/query'
 import { ReportTable } from '../list/ReportTables'
 import { navigate } from '../nav'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   panel: { backgroundColor: tokens.colorNeutralBackground1, borderRadius: tokens.borderRadiusXLarge, border: `1px solid ${tokens.colorNeutralStroke2}`,
@@ -101,7 +102,7 @@ export function ReportBuilderPage() {
       <PageHead title={saved?.name ?? 'Report builder'} hint="Choose the data, what to group it by and the figures. Click a line of a grouped report to see the rows behind it; save it to run again or send it on a schedule."
         />
       <div className={s.bar}>
-        <Button icon={<ArrowLeftRegular />} onClick={() => navigate('/office/saved-reports')}>Saved reports</Button>
+        <BackLink onClick={() => navigate('/office/saved-reports')}>Saved reports</BackLink>
         {saved && <Button icon={<AddRegular />} onClick={() => { set({ report: '' }); setResult(null) }}>New report</Button>}
         <span className={s.grow} />
         {running && <Spinner size="tiny" />}

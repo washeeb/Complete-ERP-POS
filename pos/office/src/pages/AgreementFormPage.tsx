@@ -1,5 +1,7 @@
 import { Button, Field, MessageBar, MessageBarBody, Spinner, Text } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, DeleteRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, DeleteRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState } from 'react'
 import { api, type AgreementForm, type AgreementLine, type AgreementValues } from '../api'
 import { Choose, LongText, TextField, useFieldStyles } from '../form/Fields'
@@ -8,6 +10,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 const blank = (kind: 'stock' | 'service' = 'stock'): AgreementLine => ({ ...blankSpend(kind), unit_cost: '', max_qty: '', note: '' })
 
@@ -53,7 +56,7 @@ export function AgreementFormPage({ id, onTitle }: { id: string | null; onTitle:
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>{id ? 'The agreement' : 'Contracts and blanket orders'}</Button>
+      <BackLink onClick={back}>{id ? 'The agreement' : 'Contracts and blanket orders'}</BackLink>
       <h1 className={s.title} style={{ marginBottom: 4 }}>{id ? `Edit ${form.number}` : 'New agreement'}</h1>
       <Text className={s.muted}>A draft: someone other than who made it puts it in force from its page.</Text>
       {error && <MessageBar intent="error" style={{ margin: '12px 0' }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
