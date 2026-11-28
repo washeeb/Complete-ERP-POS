@@ -1,5 +1,7 @@
 import { Button, Link, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, ArrowUndoRegular, DismissCircleRegular, DocumentTextRegular, SaveRegular, TrophyRegular } from '@fluentui/react-icons'
+import {
+  ArrowUndoRegular, DismissCircleRegular, DocumentTextRegular, SaveRegular, TrophyRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type CrmDealDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -10,6 +12,7 @@ import { navigate } from '../nav'
 import { Activities } from './CrmParts'
 import { Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 /**
  * One deal (part 25), as the current form: what they want, stage, customer (or a lead, for someone not yet a customer),
@@ -53,7 +56,7 @@ export function CrmDealPage({ id, onTitle }: { id: string | null; onTitle: (t: s
   })
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Deals</Button>
+      <BackLink onClick={back}>Deals</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>{d.id && <span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span>}{d.id ? d.values.title : 'New deal'}
           {d.id && <ToneBadge tone={d.tone} label={d.status === 'open' ? d.stage ?? d.status_label : d.status_label} />}</h1>

@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Text } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, DeleteRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, DeleteRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState } from 'react'
 import { api, type RfqForm } from '../api'
 import { Choose, ChooseMany, LongText, TextField, useFieldStyles } from '../form/Fields'
@@ -8,6 +10,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 type Line = { product_uom_id: string; label: string | null; qty: string; note: string }
 const blank = (): Line => ({ product_uom_id: '', label: null, qty: '', note: '' })
@@ -52,7 +55,7 @@ export function RfqFormPage() {
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Requests for quotation</Button>
+      <BackLink onClick={back}>Requests for quotation</BackLink>
       <h1 className={s.title} style={{ marginBottom: 4 }}>New request for quotation</h1>
       <Text className={s.muted}>The same list to several suppliers; their prices stay sealed until the closing time.</Text>
       {error && <MessageBar intent="error" style={{ margin: '12px 0' }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}

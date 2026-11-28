@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Text } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, DeleteRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, DeleteRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type BomForm, type BomLineValues, type BomOperationValues, type BomValues } from '../api'
 import { Choose, LongText, TextField, Toggle, useFieldStyles } from '../form/Fields'
@@ -9,6 +11,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 const LINE: BomLineValues = { kind: 'material', product_uom_id: '', unit: null, qty: '', scrap_pct: '0', backflush: true }
 const STEP: BomOperationValues = { name: '', work_centre_id: '', setup_minutes: '0', run_minutes: '0', backflush: true }
@@ -46,7 +49,7 @@ export function BomFormPage({ id, onTitle }: { id: string | null; onTitle: (t: s
   }
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>{id ? 'Bill of materials' : 'Bills of materials'}</Button>
+      <BackLink onClick={back}>{id ? 'Bill of materials' : 'Bills of materials'}</BackLink>
       <h1 className={s.title} style={{ marginBottom: 8 }}>{d.code ? `Change ${d.code}` : 'New bill of materials'}</h1>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       <Panel title="Bill of materials">

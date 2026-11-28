@@ -1,5 +1,7 @@
 import { Button, Checkbox, MessageBar, MessageBarBody, Spinner } from '@fluentui/react-components'
-import { ArrowLeftRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type WorkOrderForm, type WorkOrderValues } from '../api'
 import { Choose, LongText, TextField, useFieldStyles } from '../form/Fields'
@@ -7,6 +9,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 /**
  * Maintenance → New work order (part 31), as the current form: the equipment (chosen already when it comes from the
@@ -38,7 +41,7 @@ export function WorkOrderNewPage() {
   }
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Work orders</Button>
+      <BackLink onClick={back}>Work orders</BackLink>
       <h1 className={s.title} style={{ marginBottom: 8 }}>New work order</h1>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       <Panel title="Work order">

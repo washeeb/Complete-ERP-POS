@@ -1,12 +1,15 @@
 import { Button, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
 import { SimilarWarning } from '../form/Merge'
-import { ArrowLeftRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type CustomerForm, type CustomerValues } from '../api'
 import { Choose, LongText, Tags, TextField, Toggle, useFieldStyles } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -55,7 +58,7 @@ export function CustomerFormPage({ id, onTitle }: { id: string | null; onTitle: 
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>{id ? 'The customer' : 'Customers'}</Button>
+      <BackLink onClick={back}>{id ? 'The customer' : 'Customers'}</BackLink>
       <div className={s.head}>
         <div>
           <h1 className={s.title}>{id ? `Edit ${form.name}` : 'New customer'}</h1>

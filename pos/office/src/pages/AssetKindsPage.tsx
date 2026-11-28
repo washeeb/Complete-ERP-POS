@@ -1,12 +1,15 @@
 import {
   Button, Dropdown, Field, Input, makeStyles, MessageBar, MessageBarBody, Option, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, EditRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, EditRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type AssetKind, type AssetKinds } from '../api'
 import { Ask } from '../form/Ask'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -34,7 +37,7 @@ export function AssetKindsPage() {
     <div className={page.page}>
       <PageHead title="Kinds of asset" hint="Each kind's useful life (the default for new assets) and the accounts its cost and depreciation go to." />
       <div className={s.bar}>
-        <Button icon={<ArrowLeftRegular />} onClick={() => navigate('/office/fixed-assets')}>Fixed assets</Button>
+        <BackLink onClick={() => navigate('/office/fixed-assets')}>Fixed assets</BackLink>
         <span className={s.grow} />
         {data.can_manage && <Button appearance="primary" icon={<AddRegular />} onClick={() => { setDone(''); setEditing('new') }}>New kind</Button>}
       </div>

@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { ArchiveRegular, ArrowLeftRegular, ArrowUndoRegular, EditRegular, GridRegular, TagRegular } from '@fluentui/react-icons'
+import {
+  ArchiveRegular, ArrowUndoRegular, EditRegular, GridRegular, TagRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type StyleDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -9,6 +11,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Status } from './CompanyParts'
 import { Fact, Panel, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Action = 'generate' | 'price' | 'archive' | 'restore'
 
@@ -39,7 +42,7 @@ export function StylePage({ id, onTitle }: { id: string; onTitle: (t: string) =>
   const back = () => (history.length > 1 ? history.back() : navigate('/office/fashion/styles'))
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Styles</Button>
+      <BackLink onClick={back}>Styles</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.code}</span>{d.name}<Status r={d} /></h1>
         <div className={s.actions}>

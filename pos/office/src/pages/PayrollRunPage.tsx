@@ -1,5 +1,7 @@
 import { Button, Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { ArrowDownloadRegular, ArrowLeftRegular, ArrowSyncRegular, CheckmarkRegular, ClipboardTaskListLtrRegular, MoneyRegular, PrintRegular } from '@fluentui/react-icons'
+import {
+  ArrowDownloadRegular, ArrowSyncRegular, CheckmarkRegular, ClipboardTaskListLtrRegular, MoneyRegular, PrintRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type PayrollDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -8,6 +10,7 @@ import { money } from '../home/format'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 /**
  * One month's payroll (part 21), as the current page: gross, PAYE, SSNIT, net, who prepared, approved and paid it, the
@@ -35,7 +38,7 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
   const act = (action: 'recalculate' | 'approve' | 'pay', body: Record<string, unknown> = {}) => api.payrollAction(r.id, action, body).then((x) => { setR(x.run); setDialog(null); setDone(x.message) })
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/payroll'))}>Payroll</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/payroll'))}>Payroll</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{r.number}</span>{r.month}<ToneBadge tone={r.tone} label={r.status_label} /></h1>
         <div className={s.actions}>

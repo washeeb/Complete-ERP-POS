@@ -1,7 +1,9 @@
 import {
   Badge, Button, Field, Link, makeStyles, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, CheckmarkCircleRegular, DismissRegular, PrintRegular, VehicleTruckProfileRegular } from '@fluentui/react-icons'
+import {
+  CheckmarkCircleRegular, DismissRegular, PrintRegular, VehicleTruckProfileRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type WaybillDoc } from '../api'
 import { Ask } from '../form/Ask'
@@ -9,6 +11,7 @@ import { LongText, TextField } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { WB_TONE } from './WaybillsPage'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -59,7 +62,7 @@ export function WaybillPage({ id, onTitle }: { id: string; onTitle: (t: string) 
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/waybills'))}>Waybills</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/waybills'))}>Waybills</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{w.number}</span><Badge appearance="tint" color={WB_TONE[w.status] ?? 'informative'}>{w.status_label}</Badge></h1>
         <div className={s.actions}>

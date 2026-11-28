@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Text } from '@fluentui/react-components'
-import { ArrowLeftRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type TicketForm, type TicketValues } from '../api'
 import { Choose, LongText, TextField, useFieldStyles } from '../form/Fields'
@@ -8,6 +10,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 /**
  * Service desk → New ticket (part 28), as the current form: what kind, priority, how it came, in a few words and what
@@ -39,7 +42,7 @@ export function TicketNewPage() {
   }
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>{d.staff_only ? 'My requests' : 'Tickets'}</Button>
+      <BackLink onClick={back}>{d.staff_only ? 'My requests' : 'Tickets'}</BackLink>
       <h1 className={s.title} style={{ marginBottom: 8 }}>{d.staff_only ? 'Ask for help' : 'New ticket'}</h1>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       <Panel title="Ticket">

@@ -1,13 +1,16 @@
 import {
   Badge, Button, Dropdown, Field, Input, makeStyles, MessageBar, MessageBarBody, Option, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, DeleteRegular } from '@fluentui/react-icons'
+import {
+  DeleteRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type AssetDetail, type AssetOptions } from '../api'
 import { Ask } from '../form/Ask'
 import { money } from '../home/format'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -48,7 +51,7 @@ export function FixedAssetPage({ id }: { id: string }) {
     <div className={page.page}>
       <PageHead title={`${a.number} ${a.name}`} hint="A fixed asset: what it cost, its value now, and the depreciation charged so far." />
       <div className={s.bar}>
-        <Button icon={<ArrowLeftRegular />} onClick={() => navigate('/office/fixed-assets')}>Fixed assets</Button>
+        <BackLink onClick={() => navigate('/office/fixed-assets')}>Fixed assets</BackLink>
         <span className={s.grow} />
         {a.can_dispose && options && <Button icon={<DeleteRegular />} style={{ color: 'var(--zx-bad)' }} onClick={() => { setDone(''); setDisposing(true) }}>Dispose of</Button>}
       </div>

@@ -1,5 +1,7 @@
 import { Button, Dropdown, Link, MessageBar, MessageBarBody, Option, SearchBox, Spinner, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, ArrowSwapRegular, ArrowSyncRegular, ArrowUndoRegular, CheckmarkCircleRegular, DismissRegular, SendRegular } from '@fluentui/react-icons'
+import {
+  ArrowSwapRegular, ArrowSyncRegular, ArrowUndoRegular, CheckmarkCircleRegular, DismissRegular, SendRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type CostRunDetail, type CostRunLine } from '../api'
 import { Ask } from '../form/Ask'
@@ -9,6 +11,7 @@ import { DataTable, Pager } from '../list/DataTable'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Dialog = 'replace' | 'submit' | 'post' | 'cancel' | 'undo' | null
 type Action = 'recalculate' | 'replace' | 'submit' | 'post' | 'cancel' | 'undo'
@@ -59,7 +62,7 @@ export function CostRunPage({ id, onTitle }: { id: string; onTitle: (t: string) 
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/cost-runs'))}>Cost runs</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/cost-runs'))}>Cost runs</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{r.number}</span><ToneBadge tone={r.tone} label={r.status_label} /></h1>
         <div className={s.actions}>

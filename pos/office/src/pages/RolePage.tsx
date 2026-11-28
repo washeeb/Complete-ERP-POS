@@ -1,5 +1,7 @@
 import { Badge, Button, Checkbox, makeStyles, MessageBar, MessageBarBody, SearchBox, Spinner, Switch, Text, tokens } from '@fluentui/react-components'
-import { ArchiveRegular, ArrowLeftRegular, ArrowUndoRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  ArchiveRegular, ArrowUndoRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useMemo, useState } from 'react'
 import { api, ApiError, type RoleDetail, type RoleForm, type UserDone } from '../api'
 import { Ask } from '../form/Ask'
@@ -7,6 +9,7 @@ import { Choose, TextField } from '../form/Fields'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { useReconfirm } from './UserForm'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -78,7 +81,7 @@ export function RolePage({ id }: { id: string | null }) {
     <div className={page.page}>
       <PageHead title={role ? role.name : 'Add a role'} hint="What the role may do and its level. Only people cleared to this level or higher can hold it." />
       <div className={s.bar}>
-        <Button icon={<ArrowLeftRegular />} onClick={() => navigate('/office/roles')}>Roles</Button>
+        <BackLink onClick={() => navigate('/office/roles')}>Roles</BackLink>
         <span className={s.grow} />
         {role?.can_archive && <Button icon={<ArchiveRegular />} onClick={() => setDoing('archive')}>Archive</Button>}
         {role?.can_restore && <Button icon={<ArrowUndoRegular />} onClick={() => setDoing('restore')}>Restore</Button>}

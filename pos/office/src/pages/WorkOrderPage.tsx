@@ -1,6 +1,7 @@
 import { Button, Checkbox, Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { AddRegular, ArrowDownloadRegular, ArrowLeftRegular, ArrowUploadRegular, CheckmarkCircleRegular, ClockRegular, DeleteRegular, DismissCircleRegular, DocumentTextRegular,
-  PauseRegular, PlayRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, ArrowDownloadRegular, ArrowUploadRegular, CheckmarkCircleRegular, ClockRegular, DeleteRegular, DismissCircleRegular, DocumentTextRegular, PauseRegular, PlayRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type UnitOption, type WorkOrderDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -11,6 +12,7 @@ import { money } from '../home/format'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Action = 'start' | 'labour' | 'parts' | 'parts_back' | 'wait' | 'complete' | 'invoice' | 'cancel'
 type Parts = { warehouse_id: string; lines: { unit: UnitOption | null; qty: string }[] }
@@ -54,7 +56,7 @@ export function WorkOrderPage({ id, onTitle }: { id: string; onTitle: (t: string
   const unchecked = checklist.some((c) => !c.done)
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Work orders</Button>
+      <BackLink onClick={back}>Work orders</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span>{d.title}<ToneBadge tone={d.tone} label={d.status_label} /></h1>
         <div className={s.actions}>

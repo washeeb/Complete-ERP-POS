@@ -2,12 +2,15 @@ import {
   Badge, Button, Combobox, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Field, Input, Link, makeStyles, MessageBar, MessageBarBody,
   Option, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, CheckmarkCircleRegular, DismissCircleRegular, PrintRegular, ProhibitedRegular, VehicleTruckProfileRegular } from '@fluentui/react-icons'
+import {
+  CheckmarkCircleRegular, DismissCircleRegular, PrintRegular, ProhibitedRegular, VehicleTruckProfileRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type Option as Choice, type RequestDetail } from '../api'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { REQUEST_STATUS } from './RequestsPage'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -61,7 +64,7 @@ export function RequestPage({ id, onTitle }: { id: string; onTitle: (t: string) 
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/requests'))}>Stock requests</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/requests'))}>Stock requests</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           Stock request {r.number}

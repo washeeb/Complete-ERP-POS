@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { saveAsked, setLeaveGuard } from '../unsaved'
 
 const useStyles = makeStyles({
+  hint: { color: tokens.colorNeutralForeground3, textAlign: 'right', minWidth: 0 },
   // Fixed to the bottom of the window while the form scrolls, edge to edge: the page's own padding (its --zx-pad-*
   // values) is taken back, so nothing of the form shows below or beside it (owner report 2026-11-26).
   bar: {
@@ -29,7 +30,11 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
  * - asks before the person moves away with unsaved changes (unsaved.ts).
  * A change counts only after the person has typed or clicked in the page, so values filled in while it loads do not.
  */
-export function SaveBar({ value, saveKey = true, children }: { value?: unknown; saveKey?: boolean; children: ReactNode }) {
+/**
+ * `hint`: why the buttons are off, beside them (e.g. "Choose the warehouse"). Ctrl+S and the leave dialog's Save press
+ * the button marked `data-save` (a plain save), else the last one: never "Save and post" by a shortcut.
+ */
+export function SaveBar({ value, saveKey = true, hint, children }: { value?: unknown; saveKey?: boolean; hint?: string | null; children: ReactNode }) {
   const s = useStyles()
   const base = useRef<string>(JSON.stringify(value))
   const now = useRef(value)
@@ -48,7 +53,7 @@ export function SaveBar({ value, saveKey = true, children }: { value?: unknown; 
     // The person's own input anywhere in the page this bar belongs to (not the menus or the top bar).
     const press = () => {
       const buttons = bar.current?.querySelectorAll('button')
-      const last = buttons?.[buttons.length - 1]
+      const last = bar.current?.querySelector<HTMLButtonElement>('button[data-save]') ?? buttons?.[buttons.length - 1]
       if (last && !last.disabled && last.getAttribute('aria-disabled') !== 'true') last.click()
     }
     const page = bar.current?.closest('main') ?? bar.current?.parentElement
@@ -87,12 +92,21 @@ export function SaveBar({ value, saveKey = true, children }: { value?: unknown; 
 
   useEffect(() => { if (dirty) setJustSaved(false) }, [dirty])
 
+  // The main (last) button greyed out and not busy ("Saving…"): say why, so it never looks as if the page has no buttons.
+  const [off, setOff] = useState(false)
+  useEffect(() => {
+    const buttons = bar.current?.querySelectorAll('button')
+    const main = buttons?.[buttons.length - 1]
+    setOff(!!main && main.disabled && !(main.textContent ?? '').trim().endsWith('…'))
+  })
+
   return (
     <div ref={bar} className={s.bar} role="region" aria-label="Save" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) saveAsked() }}>
       {value !== undefined && (dirty
         ? <Text className={s.note} role="status"><CircleSmallFilled />Unsaved changes{saveKey ? ' · Ctrl+S saves' : ''}</Text>
         : justSaved ? <Text className={s.saved} role="status">Saved</Text> : null)}
       <span className={s.grow} />
+      {(hint || off) && <Text size={200} className={s.hint}>{hint || 'Fill in the boxes marked * to save.'}</Text>}
       <div className={mergeClasses(s.buttons)}>{children}</div>
     </div>
   )

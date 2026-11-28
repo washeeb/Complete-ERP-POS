@@ -1,5 +1,7 @@
 import { Button, makeStyles, MessageBar, MessageBarBody, SearchBox, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, CheckmarkRegular, DismissRegular } from '@fluentui/react-icons'
+import {
+  CheckmarkRegular, DismissRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type SuggestionRow } from '../api'
 import { money } from '../home/format'
@@ -8,6 +10,7 @@ import { PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { navigate } from '../nav'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -56,7 +59,7 @@ export function PricesToReviewPage() {
     <div className={page.page}>
       <PageHead title="Prices to review" hint="New prices from the pricing rules, waiting for your approval. Approve them (several at once with the boxes) or keep the current price." />
       <div className={s.bar}>
-        <Button icon={<ArrowLeftRegular />} onClick={() => navigate('/office/pricing-rules')}>Pricing rules</Button>
+        <BackLink onClick={() => navigate('/office/pricing-rules')}>Pricing rules</BackLink>
         <SearchBox className={s.search} placeholder="Product name or code" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search prices to review" />
         <span className={s.grow} />
         <Button icon={<DismissRegular />} disabled={busy || ticked.size === 0} onClick={() => void decide('keep', [...ticked])}>Keep current prices</Button>

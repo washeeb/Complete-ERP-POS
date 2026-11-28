@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { ArchiveRegular, ArrowLeftRegular, CheckmarkCircleRegular, DismissCircleRegular } from '@fluentui/react-icons'
+import {
+  ArchiveRegular, CheckmarkCircleRegular, DismissCircleRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type OnlineOrderDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -7,6 +9,7 @@ import { Choose, TextField } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 /**
  * One online order (part 33), as the current page: channel, placed, customer, pickup or delivery and branch, payment,
@@ -35,7 +38,7 @@ export function OnlineOrderPage({ id, onTitle }: { id: string; onTitle: (t: stri
   const back = () => (history.length > 1 ? history.back() : navigate('/office/online/orders'))
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Online orders</Button>
+      <BackLink onClick={back}>Online orders</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span><ToneBadge tone={d.tone} label={d.status_label} /></h1>
         <div className={s.actions}>

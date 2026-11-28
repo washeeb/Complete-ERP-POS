@@ -1,5 +1,7 @@
 import { Button, Field, MessageBar, MessageBarBody, Radio, RadioGroup, Spinner, Text } from '@fluentui/react-components'
-import { ArrowLeftRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type CrmCampaignForm } from '../api'
 import { Choose, LongText, Tags, TextField, Toggle, useFieldStyles } from '../form/Fields'
@@ -7,6 +9,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 /**
  * A campaign (part 25), as the current form: the message (name, industry, SMS / WhatsApp / e-mail, subject or template,
@@ -48,7 +51,7 @@ export function CrmCampaignPage({ id, onTitle }: { id: string | null; onTitle: (
   }
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Campaigns</Button>
+      <BackLink onClick={back}>Campaigns</BackLink>
       <h1 className={s.title} style={{ marginBottom: 4 }}>{d.id ? `Change ${d.number}` : 'New campaign'}</h1>
       <Text className={s.muted}>Saved as a draft: send it from the list after a last look.</Text>
       {error && <MessageBar intent="error" style={{ margin: '12px 0' }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}

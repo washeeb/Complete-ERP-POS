@@ -1,13 +1,16 @@
 import {
   Badge, Button, Field, Input, Link, makeStyles, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, ArrowUndoRegular } from '@fluentui/react-icons'
+import {
+  ArrowUndoRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type JournalDetail } from '../api'
 import { Ask } from '../form/Ask'
 import { money } from '../home/format'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -46,7 +49,7 @@ export function JournalPage({ id }: { id: string }) {
     <div className={page.page}>
       <PageHead title={`Journal ${j.number}`} hint={j.memo ?? 'A journal in the ledger.'} />
       <div className={s.bar}>
-        <Button icon={<ArrowLeftRegular />} onClick={() => navigate('/office/journals')}>Journals</Button>
+        <BackLink onClick={() => navigate('/office/journals')}>Journals</BackLink>
         <span className={s.grow} />
         {j.can_reverse && <Button icon={<ArrowUndoRegular />} onClick={() => setReversing(true)} style={{ color: 'var(--zx-bad)' }}>Reverse</Button>}
       </div>

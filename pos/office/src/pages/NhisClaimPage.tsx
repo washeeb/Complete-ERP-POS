@@ -1,7 +1,9 @@
 import {
   Badge, Button, Dropdown, Field, Input, Link, makeStyles, MessageBar, MessageBarBody, Option, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { ArrowDownloadRegular, ArrowLeftRegular, MoneyRegular, SendRegular, DismissCircleRegular } from '@fluentui/react-icons'
+import {
+  ArrowDownloadRegular, MoneyRegular, SendRegular, DismissCircleRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, type NhisClaimDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -10,6 +12,7 @@ import { Pager } from '../list/DataTable'
 import { PageHead, usePageStyles, when } from '../list/ListParts'
 import { navigate } from '../nav'
 import { CLAIM_COLOUR, day } from './NhisClaimsPage'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -48,7 +51,7 @@ export function NhisClaimPage({ id, onTitle }: { id: string; onTitle: (t: string
     <div className={page.page}>
       <PageHead title={`NHIS claim ${c.number}`} hint="What was claimed from the NHIA, what it paid, and the sales on the claim." />
       <div className={s.bar}>
-        <Button icon={<ArrowLeftRegular />} onClick={() => navigate('/office/nhis-claims')}>NHIS claims</Button>
+        <BackLink onClick={() => navigate('/office/nhis-claims')}>NHIS claims</BackLink>
         <span className={s.grow} />
         {c.download && <Button icon={<ArrowDownloadRegular />} onClick={() => { window.location.href = c.download! }}>Download the list (CSV)</Button>}
         {c.status === 'open' && <Button icon={<DismissCircleRegular />} onClick={() => { setDone(''); setStep('withdraw') }}>Withdraw</Button>}

@@ -3,13 +3,16 @@ import {
   Option, Spinner, Text, Textarea, tokens,
 } from '@fluentui/react-components'
 import { SimilarWarning } from '../form/Merge'
-import { AddRegular, ArrowLeftRegular, DeleteRegular, SaveRegular, SparkleRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, DeleteRegular, SaveRegular, SparkleRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Option as Choice, type PriceRow, type ProductFormData, type ProductValues, type UnitRow } from '../api'
 import { Choose, ChooseMany, LongText, Tags, TextField, Toggle, useFieldStyles } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -76,7 +79,7 @@ export function ProductFormPage({ id, onTitle }: { id: string | null; onTitle: (
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>{id ? 'The product' : 'Products'}</Button>
+      <BackLink onClick={back}>{id ? 'The product' : 'Products'}</BackLink>
       <div className={s.head}>
         <div>
           <h1 className={s.title}>{id ? `Edit ${form.name}` : 'New product'}</h1>

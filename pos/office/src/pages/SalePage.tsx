@@ -2,12 +2,15 @@ import {
   Badge, Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Field, Input, makeStyles, MessageBar, MessageBarBody,
   Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, ArrowUndoRegular, EyeRegular, PersonAddRegular, PrintRegular } from '@fluentui/react-icons'
+import {
+  ArrowUndoRegular, EyeRegular, PersonAddRegular, PrintRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type SaleDetail } from '../api'
 import { money } from '../home/format'
 import { navigate } from '../nav'
 import { ReturnGoods } from './ReturnGoods'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   page: { flex: '1 1 auto', overflowY: 'auto', padding: '16px 20px 32px', '--zx-pad-t': '16px', '--zx-pad-x': '20px', '--zx-pad-b': '32px',
@@ -49,7 +52,7 @@ export function SalePage({ id, onTitle }: { id: string; onTitle: (t: string) => 
 
   return (
     <div className={s.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/sales'))}>Till sales</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/sales'))}>Till sales</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>Sale {sale.receipt_no} {sale.kind === 'return' && <Badge appearance="tint" color="warning">Return{sale.return_reason ? `: ${sale.return_reason}` : ''}</Badge>}</h1>
         <div className={s.actions}>

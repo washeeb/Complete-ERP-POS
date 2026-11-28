@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { ArchiveRegular, ArrowLeftRegular, ArrowUndoRegular, PersonDeleteRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  ArchiveRegular, ArrowUndoRegular, PersonDeleteRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState } from 'react'
 import { api, type EmployeeForm } from '../api'
 import { Ask } from '../form/Ask'
@@ -8,6 +10,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 type Dialog = 'terminate' | 'archive' | 'restore' | null
 
@@ -50,7 +53,7 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Employees</Button>
+      <BackLink onClick={back}>Employees</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           {form.id && <span style={{ fontFamily: tokens.fontFamilyMonospace }}>{form.number}</span>}{form.id ? t('name') : 'New employee'}

@@ -1,5 +1,7 @@
 import { Button, Input, Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { ArchiveRegular, ArrowLeftRegular, CartRegular, CheckmarkCircleRegular, EditRegular } from '@fluentui/react-icons'
+import {
+  ArchiveRegular, CartRegular, CheckmarkCircleRegular, EditRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type AgreementDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -8,6 +10,7 @@ import { money } from '../home/format'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Dialog = 'activate' | 'release' | 'close' | null
 
@@ -44,7 +47,7 @@ export function AgreementPage({ id, onTitle }: { id: string; onTitle: (t: string
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/agreements'))}>Contracts and blanket orders</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/agreements'))}>Contracts and blanket orders</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{a.number}</span><ToneBadge tone={a.tone} label={a.status_label} /></h1>
         <div className={s.actions}>

@@ -1,11 +1,14 @@
 import { Button, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, type Option } from '../api'
 import { Choose, LongText, TextField, useFieldStyles } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   title: { fontSize: '22px', fontWeight: tokens.fontWeightSemibold, margin: '0 0 4px' },
@@ -46,7 +49,7 @@ export function WaybillFormPage() {
   }
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/waybills'))}>Waybills</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/waybills'))}>Waybills</BackLink>
       <h1 className={s.title}>New waybill</h1>
       <Text className={s.muted}>The goods are copied from the document, as sent.</Text>
       {error && <MessageBar intent="error" style={{ marginTop: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}

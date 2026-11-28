@@ -1,5 +1,7 @@
 import { Badge, Button, Dropdown, makeStyles, MessageBar, MessageBarBody, Option, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, CheckmarkRegular, DismissRegular, ArrowUndoRegular } from '@fluentui/react-icons'
+import {
+  CheckmarkRegular, DismissRegular, ArrowUndoRegular,
+} from '@fluentui/react-icons'
 import { useState } from 'react'
 import { api, type AccessRequestRow, type UserDone } from '../api'
 import { Ask } from '../form/Ask'
@@ -10,6 +12,7 @@ import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { navigate } from '../nav'
 import { useReconfirm } from './UserForm'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -54,7 +57,7 @@ export function AccessRequestsPage() {
     <div className={page.page}>
       <PageHead title="Access requests" hint="Changes IT Admin asked for. They happen only when the owner or SyncLytics support approves, and lapse after 72 hours. Taking access away is done at once." />
       <div className={s.bar}>
-        <Button icon={<ArrowLeftRegular />} onClick={() => navigate('/office/roles')}>Roles</Button>
+        <BackLink onClick={() => navigate('/office/roles')}>Roles</BackLink>
         <Dropdown aria-label="Status" style={{ minWidth: 220 }} value={statuses.find((x) => x[0] === status)?.[1] ?? ''} selectedOptions={[status]} onOptionSelect={(_, d) => set({ status: d.optionValue ?? '' })}>
           {statuses.map(([k, l]) => <Option key={k} value={k}>{l}</Option>)}
         </Dropdown>

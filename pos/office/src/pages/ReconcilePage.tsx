@@ -2,13 +2,16 @@ import {
   Accordion, AccordionHeader, AccordionItem, AccordionPanel, Badge, Button, Checkbox, Dropdown, Field, Input, makeStyles, MessageBar, MessageBarBody, Option, Spinner,
   Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, LinkRegular, SparkleRegular } from '@fluentui/react-icons'
+import {
+  LinkRegular, SparkleRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type BankForms, type Reconcile, type RecLine } from '../api'
 import { money } from '../home/format'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { str, useQueryParams } from '../list/query'
 import { navigate } from '../nav'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'flex-end', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -94,7 +97,7 @@ export function ReconcilePage({ id }: { id: string }) {
     <div className={page.page}>
       <PageHead title={`Reconcile ${data.bank.name}`} hint={`The books (${data.bank.ledger ?? ''}) against the bank's statement. Tick matching lines on both sides, or let the suggestions match themselves.`}
         />
-      <div className={s.bar}><Button icon={<ArrowLeftRegular />} onClick={() => navigate('/office/bank-accounts')}>Bank & cash</Button></div>
+      <div className={s.bar}><BackLink onClick={() => navigate('/office/bank-accounts')}>Bank & cash</BackLink></div>
       <div className={s.sum} role="group" aria-label="Reconciliation">
         <Field label="As at"><Input type="date" value={data.as_at} onChange={(_, d) => d.value && set({ as_at: d.value })} /></Field>
         {fig('Ledger balance', m(sum.ledger))}

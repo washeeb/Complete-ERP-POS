@@ -1,11 +1,14 @@
 import { Button, Field, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type EcForm } from '../api'
 import { Choose, TextField, useFieldStyles } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   title: { fontSize: '22px', fontWeight: tokens.fontWeightSemibold, margin: '0 0 4px' },
@@ -50,7 +53,7 @@ export function ExpenseClaimFormPage({ onTitle }: { onTitle: (t: string) => void
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/expense-claims'))}>Expense claims</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/expense-claims'))}>Expense claims</BackLink>
       <h1 className={s.title}>New expense claim</h1>
       <Text className={s.muted}>Someone else approves it, then it is paid back. Attach the receipt so they can check it.</Text>
       {error && <MessageBar intent="error" style={{ marginTop: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}

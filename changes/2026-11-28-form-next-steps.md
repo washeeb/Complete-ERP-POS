@@ -1,0 +1,3 @@
+### Changed
+- **Forms finish in one go** (owner, 2026-11-28: the stock adjustment page had no button to post). Stock adjustment: **Save draft** and **Save and post** (asks first), or **Save and submit for approval** above the approval limit; transfer: **Save and dispatch** (asks first); purchase order: **Save and submit for approval**. When the next step cannot be done, the draft is kept and its page says why. Greyed-out save buttons say what is missing ("Choose the warehouse.", or "Fill in the boxes marked *"). Ctrl+S saves only the draft.
+- **The back link (← Stock adjustments, ← Till shifts…) is one shared piece, at the top left of every page** (76 pages); a sweep of 182 pages and 41 record pages found every one at the left.

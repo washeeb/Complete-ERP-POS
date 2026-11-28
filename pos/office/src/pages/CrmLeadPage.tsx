@@ -1,5 +1,7 @@
 import { Button, Link, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, DismissCircleRegular, PeopleAddRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  DismissCircleRegular, PeopleAddRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type CrmLeadDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -9,6 +11,7 @@ import { navigate } from '../nav'
 import { Activities } from './CrmParts'
 import { Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 /**
  * One lead (part 25), as the current form: who they are and how to reach them, where they came from, status, what they
@@ -44,7 +47,7 @@ export function CrmLeadPage({ id, onTitle }: { id: string | null; onTitle: (t: s
   }
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Leads</Button>
+      <BackLink onClick={back}>Leads</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>{d.id && <span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span>}{d.id ? d.values.name : 'New lead'}
           {d.status_label && <ToneBadge tone={d.open ? 'warning' : 'subtle'} label={d.status_label} />}</h1>

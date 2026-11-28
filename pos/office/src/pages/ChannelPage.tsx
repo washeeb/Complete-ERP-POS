@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Text } from '@fluentui/react-components'
-import { ArchiveRegular, ArrowLeftRegular, ArrowSyncRegular, ArrowUndoRegular, PauseRegular, PlayRegular, SaveRegular, ScalesRegular } from '@fluentui/react-icons'
+import {
+  ArchiveRegular, ArrowSyncRegular, ArrowUndoRegular, PauseRegular, PlayRegular, SaveRegular, ScalesRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type ChannelDetail, type ChannelValues } from '../api'
 import { Ask } from '../form/Ask'
@@ -8,6 +10,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 type Dialog = 'activate' | 'pause' | 'reconcile' | 'retry' | 'archive' | 'restore'
 
@@ -52,7 +55,7 @@ export function ChannelPage({ id, onTitle }: { id: string | null; onTitle: (t: s
   const ready = v.name.trim() !== '' && !!v.branch_id && !!v.warehouse_id && !!v.price_list_id && (shop || v.base_url.trim() !== '' || fields.length === 0)
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Channels</Button>
+      <BackLink onClick={back}>Channels</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>{d.id ? d.values.name : 'New channel'}{d.status && <ToneBadge tone={d.status === 'active' ? 'success' : d.status === 'paused' ? 'warning' : 'subtle'} label={d.status} />}</h1>
         {a && <div className={s.actions}>

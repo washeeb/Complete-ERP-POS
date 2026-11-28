@@ -3,7 +3,7 @@ import {
   MenuTrigger, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
 import {
-  ArrowDownloadRegular, ArrowLeftRegular, ArrowUndoRegular, ArrowUploadRegular, CheckmarkCircleRegular, DismissCircleRegular, EditRegular, PrintRegular, SendRegular,
+  ArrowDownloadRegular, ArrowUndoRegular, ArrowUploadRegular, CheckmarkCircleRegular, DismissCircleRegular, EditRegular, PrintRegular, SendRegular,
 } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type AdjDetail } from '../api'
@@ -11,7 +11,9 @@ import { money } from '../home/format'
 import { download } from '../list/ExportMenu'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
+import { takeFlash } from '../flash'
 import { ADJ_STATUS } from './AdjustmentsPage'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -40,6 +42,7 @@ export function AdjustmentPage({ id, onTitle }: { id: string; onTitle: (t: strin
   const [error, setError] = useState('')
   const [ask, setAsk] = useState<Ask | null>(null)
   const [done, setDone] = useState('')
+  const [flash] = useState(takeFlash) // from the form: posted / dispatched, or why not
   const load = useCallback(() => {
     api.adjustment(id).then((x) => { setA(x); onTitle(`Adjustment ${x.number}`) }).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }, [id, onTitle])
@@ -52,7 +55,7 @@ export function AdjustmentPage({ id, onTitle }: { id: string; onTitle: (t: strin
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/adjustments'))}>Stock adjustments</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/adjustments'))}>Stock adjustments</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           Adjustment {a.number}
@@ -81,6 +84,7 @@ export function AdjustmentPage({ id, onTitle }: { id: string; onTitle: (t: strin
         </div>
       </div>
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
+      {!done && flash && <MessageBar intent={flash.intent} style={{ marginBottom: 12 }}><MessageBarBody>{flash.text}</MessageBarBody></MessageBar>}
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {a.over_limit && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>
         Worth more than {a.over_limit}: someone other than the person who prepared it must approve it. Submit it for approval.

@@ -2,12 +2,16 @@ import {
   Badge, Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Dropdown, Field, Input, makeStyles, MessageBar, MessageBarBody, Option,
   Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, Textarea, tokens,
 } from '@fluentui/react-components'
-import { ArrowLeftRegular, BoxCheckmarkRegular, DismissCircleRegular, EditRegular, PrintRegular, VehicleTruckProfileRegular } from '@fluentui/react-icons'
+import {
+  BoxCheckmarkRegular, DismissCircleRegular, EditRegular, PrintRegular, VehicleTruckProfileRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type TransferDetail } from '../api'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
+import { takeFlash } from '../flash'
 import { TRANSFER_STATUS } from './TransfersPage'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -36,6 +40,7 @@ export function TransferPage({ id, onTitle }: { id: string; onTitle: (t: string)
   const [error, setError] = useState('')
   const [dialog, setDialog] = useState<'dispatch' | 'receive' | 'cancel' | null>(null)
   const [done, setDone] = useState('')
+  const [flash] = useState(takeFlash) // from the form: posted / dispatched, or why not
   const load = useCallback(() => {
     api.transfer(id).then((x) => { setT(x); onTitle(`Transfer ${x.number}`) }).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }, [id, onTitle])
@@ -47,7 +52,7 @@ export function TransferPage({ id, onTitle }: { id: string; onTitle: (t: string)
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/transfers'))}>Transfers</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/transfers'))}>Transfers</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           Transfer {t.number}
@@ -64,6 +69,7 @@ export function TransferPage({ id, onTitle }: { id: string; onTitle: (t: string)
         </div>
       </div>
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
+      {!done && flash && <MessageBar intent={flash.intent} style={{ marginBottom: 12 }}><MessageBarBody>{flash.text}</MessageBarBody></MessageBar>}
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {t.difference && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>What arrived differs from what was sent: it is in Sales → Review for someone to look into.</MessageBarBody></MessageBar>}
 

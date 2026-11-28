@@ -3,7 +3,7 @@ import {
   MenuTrigger, MessageBar, MessageBarBody, Option, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
 import {
-  AddRegular, ArrowDownloadRegular, ArrowLeftRegular, ArrowUploadRegular, CheckmarkCircleRegular, DeleteRegular, DismissCircleRegular, EditRegular, SendRegular,
+  AddRegular, ArrowDownloadRegular, ArrowUploadRegular, CheckmarkCircleRegular, DeleteRegular, DismissCircleRegular, EditRegular, SendRegular,
 } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type CountDetail, type Option as Choice } from '../api'
@@ -12,6 +12,7 @@ import { download } from '../list/ExportMenu'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { COUNT_STATUS } from './CountsPage'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -62,7 +63,7 @@ export function CountPage({ id, onTitle }: { id: string; onTitle: (t: string) =>
 
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={() => (history.length > 1 ? history.back() : navigate('/office/counts'))}>Stock counts</Button>
+      <BackLink onClick={() => (history.length > 1 ? history.back() : navigate('/office/counts'))}>Stock counts</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>
           Count {c.number}

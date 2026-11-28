@@ -1,6 +1,7 @@
 import { Button, Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { AddRegular, ArrowDownloadRegular, ArrowLeftRegular, ArrowUndoRegular, ArrowUploadRegular, CheckmarkCircleRegular, DeleteRegular, DismissCircleRegular, DocumentTextRegular,
-  SaveRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, ArrowDownloadRegular, ArrowUndoRegular, ArrowUploadRegular, CheckmarkCircleRegular, DeleteRegular, DismissCircleRegular, DocumentTextRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type MilestoneValues, type ProjectDetail, type TaskValues, type UnitOption } from '../api'
 import { Ask } from '../form/Ask'
@@ -14,6 +15,7 @@ import { navigate } from '../nav'
 import { Pick } from './CrmLeadsPage'
 import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 type Stock = { return: boolean; warehouse_id: string; note: string; lines: { unit: UnitOption | null; qty: string }[] }
 const blankTask: TaskValues = { name: '', assigned_to: '', status: 'todo', due_on: '', estimate_hours: '', billable: true, sort: '0' }
@@ -72,7 +74,7 @@ export function ProjectPage({ id, onTitle }: { id: string | null; onTitle: (t: s
   const canTick = !!a.invoice_time && d.values.billing === 'time'
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Projects</Button>
+      <BackLink onClick={back}>Projects</BackLink>
       <div className={s.head}>
         <h1 className={s.title}>{d.id && <span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span>}{d.id ? d.values.name : 'New project'}
           {d.id && d.status_label && <ToneBadge tone={d.tone ?? 'subtle'} label={d.status_label} />}</h1>

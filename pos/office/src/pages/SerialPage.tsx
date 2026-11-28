@@ -1,10 +1,11 @@
-import { Button, Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular } from '@fluentui/react-icons'
+import { Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens } from '@fluentui/react-components'
+
 import { useEffect, useState } from 'react'
 import { api, type SerialDetail } from '../api'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 /**
  * One serial / IMEI number (part 36), as the current page: the product, where it is, when and to whom it was sold, the
@@ -24,7 +25,7 @@ export function SerialPage({ id, onTitle }: { id: string; onTitle: (t: string) =
   const back = () => (history.length > 1 ? history.back() : navigate('/office/electronics/serials'))
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Serial numbers</Button>
+      <BackLink onClick={back}>Serial numbers</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.serial}</span><ToneBadge tone={d.tone} label={d.status_label} /></h1>
       </div>

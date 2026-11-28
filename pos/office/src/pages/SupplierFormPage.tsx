@@ -1,6 +1,8 @@
 import { Button, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
 import { SimilarWarning } from '../form/Merge'
-import { AddRegular, ArrowLeftRegular, DeleteRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, DeleteRegular, SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, type SupplierForm, type SupplierProductLine, type SupplierValues } from '../api'
 import { ConfirmItsYou } from '../form/ConfirmItsYou'
@@ -9,6 +11,7 @@ import { UnitPicker } from '../form/UnitPicker'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -69,7 +72,7 @@ export function SupplierFormPage({ id, onTitle }: { id: string | null; onTitle: 
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>{id ? 'The supplier' : 'Suppliers'}</Button>
+      <BackLink onClick={back}>{id ? 'The supplier' : 'Suppliers'}</BackLink>
       <div className={s.head}>
         <div>
           <h1 className={s.title}>{id ? `Edit ${form.name}` : 'New supplier'}</h1>

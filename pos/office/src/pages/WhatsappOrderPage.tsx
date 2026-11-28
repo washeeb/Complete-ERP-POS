@@ -1,5 +1,7 @@
 import { Button, Link, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, ChatRegular, DeleteRegular, DismissCircleRegular, PersonSupportRegular, ShoppingBagRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, ChatRegular, DeleteRegular, DismissCircleRegular, PersonSupportRegular, ShoppingBagRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type UnitOption, type WhatsappDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -8,6 +10,7 @@ import { UnitPicker } from '../form/UnitPicker'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Dialog = 'make_order' | 'reply' | 'decline' | 'ticket'
 const FULFIL = [{ id: 'pickup', label: 'Picks it up' }, { id: 'delivery', label: 'Gets it delivered' }]
@@ -49,7 +52,7 @@ export function WhatsappOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
   const orderReady = !!f.branch_id && (f.fulfilment !== 'delivery' || f.address.trim() !== '') && lines.length > 0 && lines.every((l) => l.unit && Number(l.qty) > 0)
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>WhatsApp orders</Button>
+      <BackLink onClick={back}>WhatsApp orders</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span>{d.from}<ToneBadge tone={d.tone} label={d.status_label} /></h1>
         <div className={s.actions}>

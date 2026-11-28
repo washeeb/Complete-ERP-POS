@@ -1,5 +1,7 @@
 import { Button, Checkbox, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, ArrowUndoRegular, ChatRegular, CheckmarkCircleRegular, EditRegular, PersonAddRegular, WrenchRegular } from '@fluentui/react-icons'
+import {
+  ArrowUndoRegular, ChatRegular, CheckmarkCircleRegular, EditRegular, PersonAddRegular, WrenchRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type TicketClock, type TicketDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -7,6 +9,7 @@ import { Choose, LongText } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   thread: { display: 'grid', gap: '10px' },
@@ -62,7 +65,7 @@ export function TicketPage({ id, onTitle }: { id: string; onTitle: (t: string) =
   const back = () => (history.length > 1 ? history.back() : navigate('/office/tickets'))
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Tickets</Button>
+      <BackLink onClick={back}>Tickets</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span>{d.subject}<ToneBadge tone={d.tone} label={d.status_label} /></h1>
         <div className={s.actions}>

@@ -1,5 +1,7 @@
 import { Button, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, DeleteRegular, SendRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, DeleteRegular, SendRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type Held, type RequestForm, type RequestLine } from '../api'
 import { Choose, LongText, TextField, useFieldStyles } from '../form/Fields'
@@ -8,6 +10,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { repeated } from './CountPage'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -71,7 +74,7 @@ export function RequestFormPage({ onTitle }: { onTitle: (t: string) => void }) {
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Stock requests</Button>
+      <BackLink onClick={back}>Stock requests</BackLink>
       <div className={s.head}>
         <div>
           <h1 className={s.title}>Ask for stock</h1>

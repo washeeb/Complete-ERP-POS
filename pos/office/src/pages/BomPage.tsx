@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { ArrowLeftRegular, CheckmarkCircleRegular, CopyRegular, DismissCircleRegular, EditRegular, WrenchRegular } from '@fluentui/react-icons'
+import {
+  CheckmarkCircleRegular, CopyRegular, DismissCircleRegular, EditRegular, WrenchRegular,
+} from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type BomDetail } from '../api'
 import { Ask } from '../form/Ask'
@@ -9,6 +11,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { MfgRows } from './MfgParts'
 import { Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { BackLink } from '../list/BackLink'
 
 type Action = 'activate' | 'revise' | 'make' | 'archive'
 
@@ -42,7 +45,7 @@ export function BomPage({ id, onTitle }: { id: string; onTitle: (t: string) => v
   const back = () => (history.length > 1 ? history.back() : navigate('/office/manufacturing/boms'))
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>Bills of materials</Button>
+      <BackLink onClick={back}>Bills of materials</BackLink>
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.code}</span>{d.product}<ToneBadge tone={d.tone} label={d.status_label} /></h1>
         <div className={s.actions}>

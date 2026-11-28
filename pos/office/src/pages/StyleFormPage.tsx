@@ -1,5 +1,7 @@
 import { Button, MessageBar, MessageBarBody, Spinner, Text } from '@fluentui/react-components'
-import { ArrowLeftRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  SaveRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type StyleForm, type StyleValues } from '../api'
 import { Choose, LongText, Tags, TextField, Toggle, useFieldStyles } from '../form/Fields'
@@ -7,6 +9,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { BackLink } from '../list/BackLink'
 
 /**
  * New style or change one (part 36), as the current form: name (the code is made from it once and never changes; SKUs
@@ -39,7 +42,7 @@ export function StyleFormPage({ id, onTitle }: { id: string | null; onTitle: (t:
   }
   return (
     <div className={page.page}>
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>{id ? 'Style' : 'Styles'}</Button>
+      <BackLink onClick={back}>{id ? 'Style' : 'Styles'}</BackLink>
       <h1 className={s.title} style={{ marginBottom: 8 }}>{d.code ? `Change ${d.code}` : 'New style'}</h1>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       <Panel title="Style">

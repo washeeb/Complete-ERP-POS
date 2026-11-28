@@ -1,5 +1,7 @@
 import { Button, Field, Input, makeStyles, MessageBar, MessageBarBody, Spinner, Text, tokens } from '@fluentui/react-components'
-import { AddRegular, ArrowLeftRegular, CameraRegular, ChevronDownRegular, ChevronUpRegular, DeleteRegular, SaveRegular } from '@fluentui/react-icons'
+import {
+  AddRegular, CameraRegular, CheckmarkCircleRegular, ChevronDownRegular, ChevronUpRegular, DeleteRegular, SaveRegular, SendRegular,
+} from '@fluentui/react-icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type AdjForm, type AdjLine, type UnitStock } from '../api'
 import { Choose, LongText, Tags, TextField, useFieldStyles } from '../form/Fields'
@@ -8,6 +10,9 @@ import { money } from '../home/format'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { SaveBar } from '../form/SaveBar'
+import { setFlash } from '../flash'
+import { Ask } from '../form/Ask'
+import { BackLink } from '../list/BackLink'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -68,6 +73,7 @@ export function AdjustmentFormPage({ id, onTitle }: { id: string | null; onTitle
   const [values, setValues] = useState<Record<number, number | null>>({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [confirm, setConfirm] = useState(false) // "Save and post" / "Save and dispatch" asks first: it cannot be undone
   const top = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -86,11 +92,19 @@ export function AdjustmentFormPage({ id, onTitle }: { id: string | null; onTitle
   const back = () => (history.length > 1 ? history.back() : navigate(id ? `/office/adjustments/${id}` : '/office/adjustments'))
   const ready = !!head.warehouse_id && !!head.reason_code && lines.length > 0 && lines.every((l) => l.product_uom_id && l.qty.trim() !== '')
 
-  const save = () => {
+  // Save, then (optionally) the next step in the same go, so nobody has to find the draft again (owner 2026-11-28).
+  const save = (next: 'post' | 'submit' | null = null) => {
     setBusy(true)
     setError('')
     api.saveAdjustment(id, { ...head, lines: lines.map(({ k: _k, ...l }) => l) })
-      .then((r) => navigate(`/office/adjustments/${r.id}`, true))
+      .then(async (r) => {
+        if (next) {
+          await api.adjustmentAction(r.id, next)
+            .then(() => setFlash({ intent: 'success', text: next === 'post' ? 'Posted: the stock is updated.' : 'Submitted: a manager approves and posts it.' }))
+            .catch((e: unknown) => setFlash({ intent: 'warning', text: `Saved as a draft, not ${next === 'post' ? 'posted' : 'submitted'}: ${e instanceof Error ? e.message : String(e)}` }))
+        }
+        navigate(`/office/adjustments/${r.id}`, true)
+      })
       .catch((e: unknown) => { setError(e instanceof Error ? e.message : String(e)); top.current?.scrollIntoView({ behavior: 'smooth' }) })
       .finally(() => setBusy(false))
   }
@@ -98,7 +112,7 @@ export function AdjustmentFormPage({ id, onTitle }: { id: string | null; onTitle
   return (
     <div className={page.page}>
       <div ref={top} />
-      <Button appearance="transparent" icon={<ArrowLeftRegular />} onClick={back}>{id ? 'The adjustment' : 'Stock adjustments'}</Button>
+      <BackLink onClick={back}>{id ? 'The adjustment' : 'Stock adjustments'}</BackLink>
       <div className={s.head}>
         <div>
           <h1 className={s.title}>{form.number ? `Edit adjustment ${form.number}` : 'New stock adjustment'}</h1>
@@ -131,10 +145,17 @@ export function AdjustmentFormPage({ id, onTitle }: { id: string | null; onTitle
         </Text>
       </Panel>
 
-      <SaveBar value={[head, lines, values]}>
+      <SaveBar value={[head, lines, values]} hint={busy ? null : !head.warehouse_id ? 'Choose the warehouse.' : !head.reason_code ? 'Choose the reason.'
+        : !lines.every((l) => l.product_uom_id && l.qty.trim() !== '') ? 'Choose a product and type the quantity on each line.' : null}>
         <Button onClick={back}>Cancel</Button>
-        <Button appearance="primary" icon={<SaveRegular />} disabled={busy || !ready} onClick={save}>{busy ? 'Saving…' : id ? 'Save the draft' : 'Create the draft'}</Button>
+        <Button data-save icon={<SaveRegular />} disabled={busy || !ready} onClick={() => save()}>{busy ? 'Saving…' : 'Save draft'}</Button>
+        {total > form.approval_limit
+          ? <Button appearance="primary" icon={<SendRegular />} disabled={busy || !ready} onClick={() => save('submit')}>Save and submit for approval</Button>
+          : <Button appearance="primary" icon={<CheckmarkCircleRegular />} disabled={busy || !ready} onClick={() => setConfirm(true)}>Save and post</Button>}
       </SaveBar>
+      {confirm && <Ask title="Save and post" go="Post" ready onClose={() => setConfirm(false)} run={async () => { setConfirm(false); save('post') }}>
+        <Text block>The changes are booked in the stock ledger now, against the stock on hand at this moment. A posted adjustment cannot be changed — correct it with another adjustment.</Text>
+      </Ask>}
     </div>
   )
 }
