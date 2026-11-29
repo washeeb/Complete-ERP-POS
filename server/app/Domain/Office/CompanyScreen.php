@@ -214,29 +214,40 @@ final class CompanyScreen
         'icon' => 'The symbol alone, square, at least 256 × 256. Until you add one, your initials are used.'];
 
     /**
-     * The company's brand, or one industry's own (owner 2026-11-28): what is set, what shows, and the industries to
-     * choose from. An industry's empty field or missing image uses the company's.
+     * The company's brand, or one industry's or one branch's own (owner 2026-11-28 and 2026-11-29): what is set, what
+     * shows (an empty field or a missing image uses the level above: branch → industry → company), and the industries
+     * and branches to choose from.
      */
-    public function branding(?string $industryId = null): array
+    public function branding(?string $industryId = null, ?string $branchId = null): array
     {
         $t = Tenant::find($this->user->tenant_id);
-        $industry = $industryId ? Industry::findOrFail($industryId) : null;
-        $b = Branding::forTenant($t, $industry?->id);
-        $have = BrandAsset::where('bytes', '>', 0)->where('industry_id', $industry?->id)->get(['kind', 'mime', 'width', 'height', 'bytes', 'sha256'])->keyBy('kind');
+        $branch = $branchId ? Branch::findOrFail($branchId) : null;
+        $industry = ! $branch && $industryId ? Industry::findOrFail($industryId) : null;
+        $b = Branding::forTenant($t, $industry?->id, $branch?->id);
+        $above = $branch ? Branding::forTenant($t, $branch->industry_id) : ($industry ? Branding::forTenant($t) : null); // what an empty field takes
+        $have = BrandAsset::where('bytes', '>', 0)->where('industry_id', $industry?->id)->where('branch_id', $branch?->id)
+            ->get(['kind', 'mime', 'width', 'height', 'bytes', 'sha256'])->keyBy('kind');
         $type = ['image/svg+xml' => 'SVG', 'image/png' => 'PNG', 'image/jpeg' => 'JPEG', 'image/webp' => 'WebP'];
-        $own = $industry ?? $t;
-        $list = Industry::where('is_active', true)->whereNull('archived_at')->orderBy('sort')->orderBy('name')->get(['id', 'name']);
+        $own = $branch ?? $industry ?? $t;
+        $level = $branch ? "&b={$branch->id}" : ($industry ? "&i={$industry->id}" : '');
+        $industries = Industry::where('is_active', true)->whereNull('archived_at')->orderBy('sort')->orderBy('name')->get(['id', 'name']);
+        $branches = Branch::where('is_active', true)->whereNull('archived_at')->orderBy('code')->get(['id', 'code', 'name', 'industry_id']);
 
-        return ['company' => $b['company'], 'legal_name' => $t->name, 'color' => (string) ($own->brand_color ?? ''), 'menu_color' => (string) ($own->brand_menu_color ?? ''),
-            'default_color' => $industry ? ($t->brand_color ?: (string) config('brand.color')) : (string) config('brand.color'), 'shown_color' => $b['color'],
-            'receipt_logo' => $industry ? ($industry->brand_receipt_logo === null ? null : (bool) $industry->brand_receipt_logo) : (bool) $t->brand_receipt_logo,
-            'company_receipt_logo' => (bool) $t->brand_receipt_logo,
+        return ['company' => $b['company'], 'legal_name' => $b['legal_name'], 'color' => (string) ($own->brand_color ?? ''), 'menu_color' => (string) ($own->brand_menu_color ?? ''),
+            'default_color' => $above ? $above['color'] : (string) config('brand.color'), 'shown_color' => $b['color'],
+            'receipt_logo' => $own instanceof Tenant ? (bool) $t->brand_receipt_logo : ($own->brand_receipt_logo === null ? null : (bool) $own->brand_receipt_logo),
+            // What "as above" means for the receipt logo: for a branch, its industry's choice, else the company's.
+            'company_receipt_logo' => (bool) (($branch?->industry_id ? Industry::whereKey($branch->industry_id)->value('brand_receipt_logo') : null) ?? $t->brand_receipt_logo),
+            'above' => $branch ? ($branch->industry_id ? 'its industry' : 'the company') : 'the company', 'above_name' => $above['company'] ?? null,
             'suggestion' => Branding::suggestColor($t->id), 'logo_url' => $b['logo_url'], 'logo_dark_url' => $b['logo_dark_url'], 'icon_url' => $b['icon_url'],
-            'industry' => $industry?->id, 'industry_name' => $industry?->name, 'trading_name' => (string) ($industry?->trading_name ?? ''),
-            // An industry gets its own brand once there are two or more (with one, the company's brand is its brand).
-            'industries' => $list->count() > 1 ? $list->map(fn ($i) => ['id' => $i->id, 'name' => $i->name])->all() : [],
+            'industry' => $industry?->id, 'industry_name' => $industry?->name, 'branch' => $branch?->id, 'branch_name' => $branch ? "{$branch->code} · {$branch->name}" : null,
+            'trading_name' => (string) ($own instanceof Tenant ? '' : ($own->trading_name ?? '')),
+            // An industry gets its own brand once there are two or more; a branch whenever there are two or more branches.
+            'industries' => $industries->count() > 1 ? $industries->map(fn ($i) => ['id' => $i->id, 'name' => $i->name])->all() : [],
+            'branches' => $branches->count() > 1 ? $branches->map(fn ($x) => ['id' => $x->id, 'name' => "{$x->code} · {$x->name}",
+                'industry' => $industries->firstWhere('id', $x->industry_id)?->name])->all() : [],
             'assets' => collect(BrandAsset::KINDS)->map(fn ($label, $kind) => ['kind' => $kind, 'label' => $label, 'hint' => self::ASSET_HINTS[$kind] ?? '',
-                'url' => isset($have[$kind]) ? "/brand/{$t->slug}/{$kind}?v=".substr($have[$kind]->sha256, 0, 12).($industry ? "&i={$industry->id}" : '') : null,
+                'url' => isset($have[$kind]) ? "/brand/{$t->slug}/{$kind}?v=".substr($have[$kind]->sha256, 0, 12).$level : null,
                 'about' => isset($have[$kind]) ? ($type[$have[$kind]->mime] ?? $have[$kind]->mime).' · '.$have[$kind]->width.'×'.$have[$kind]->height.' · '.number_format($have[$kind]->bytes / 1024).' KB' : null])
                 ->values()->all()];
     }

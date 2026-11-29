@@ -41,10 +41,10 @@
 <body>
 <div class="page">
     <p class="no-print"><button onclick="window.print()">Print / Save as PDF</button> <button type="button" data-zx-leave onclick="history.length > 1 ? history.back() : window.close()">Close</button><script>document.querySelectorAll('[data-zx-leave]').forEach((b) => { if (history.length > 1) b.textContent = 'Back' })</script></p>
-    @php($brand = \App\Domain\Branding\Branding::forTenant(\App\Models\Tenant::find($tenantId ?? auth()->user()?->tenant_id), $company['industry_id'] ?? null))
+    @php($brand = \App\Domain\Branding\Branding::forTenant(\App\Models\Tenant::find($tenantId ?? auth()->user()?->tenant_id), $company['industry_id'] ?? null, $company['branch_id'] ?? null))
     <header style="border-bottom-color: {{ $brand['color'] }}">
         <div class="brand-block">
-            @if ($brand['logo_url'])<img class="brand-logo" src="{{ \App\Domain\Branding\Branding::logoDataUri($tenantId ?? auth()->user()?->tenant_id, svgOk: empty($pdf), industryId: $company['industry_id'] ?? null) }}" alt="{{ $brand['company'] }}">@endif
+            @if ($brand['logo_url'])<img class="brand-logo" src="{{ \App\Domain\Branding\Branding::logoDataUri($tenantId ?? auth()->user()?->tenant_id, svgOk: empty($pdf), industryId: $company['industry_id'] ?? null, branchId: $company['branch_id'] ?? null) }}" alt="{{ $brand['company'] }}">@endif
             {{-- An industry's trading name leads; the legal name stays beneath it (owner 2026-11-28). --}}
             @if (! empty($company['trading_name']))
                 <h1>{{ \App\Domain\Licensing\Watermark::stamp($company['trading_name']) }}</h1>

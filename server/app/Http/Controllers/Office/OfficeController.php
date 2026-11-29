@@ -17,6 +17,7 @@ use App\Models\Tenant;
 use App\Models\TillApproval;
 use App\Models\User;
 use App\Security\ReconfirmNeeded;
+use App\Support\BranchContext;
 use App\Support\IndustryContext;
 use App\Support\Look;
 use App\Support\OfficeUrl;
@@ -88,12 +89,13 @@ class OfficeController extends Controller
     {
         $user = $this->panel($request);
         $tenant = Tenant::find($user->tenant_id);
-        $brand = Branding::forTenant($tenant, IndustryContext::selected()); // one industry chosen: its brand
+        // One branch or industry chosen at the top: its brand and its name (trading name, else the legal entity's).
+        $brand = Branding::forTenant($tenant, IndustryContext::selected(), BranchContext::selected());
 
         return response()->json([
             'user' => ['id' => $user->id, 'name' => $user->name, 'role' => Look::roleLine(), 'photo' => $user->getFilamentAvatarUrl(),
                 'initials' => collect(preg_split('/\s+/', trim($user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('')],
-            'company' => ['name' => $brand['company'], 'color' => $brand['color'], 'on_color' => $brand['on_color'], 'menu_color' => ($brand['industry_id'] ? $brand['menu_color'] : null) ?? Look::menuColor(),
+            'company' => ['name' => $brand['company'], 'color' => $brand['color'], 'on_color' => $brand['on_color'], 'menu_color' => ($brand['industry_id'] || $brand['branch_id'] ? $brand['menu_color'] : null) ?? Look::menuColor(),
                 'logo' => $brand['logo_url'], 'logo_dark' => $brand['logo_dark_url'], 'icon' => $brand['icon_url']],
             'prefs' => UserPrefs::for($user),
             'favourites' => Look::favourites(),

@@ -1,5 +1,5 @@
 @php
-    $brand = \App\Domain\Branding\Branding::forTenant(\App\Models\Tenant::find($sale->tenant_id), $company['industry_id'] ?? null);
+    $brand = \App\Domain\Branding\Branding::forTenant(\App\Models\Tenant::find($sale->tenant_id), $company['industry_id'] ?? null, $company['branch_id'] ?? null);
     $m = fn (int $minor) => \App\Support\Money::format($minor, $sale->currency_code);
     $q = fn ($qty) => \App\Support\Qty::format(\App\Support\Qty::toMilli((string) $qty));
 @endphp
@@ -32,7 +32,7 @@
 <p class="no-print"><button onclick="window.print()">Print copy</button><button type="button" data-zx-leave onclick="history.length > 1 ? history.back() : window.close()">Close</button><script>document.querySelectorAll('[data-zx-leave]').forEach((b) => { if (history.length > 1) b.textContent = 'Back' })</script></p>
 <div class="receipt">
     <div class="center">
-        @if ($brand['logo_url'])<img class="logo" src="{{ \App\Domain\Branding\Branding::logoDataUri($sale->tenant_id, industryId: $company['industry_id'] ?? null) }}" alt="">@endif
+        @if ($brand['logo_url'])<img class="logo" src="{{ \App\Domain\Branding\Branding::logoDataUri($sale->tenant_id, industryId: $company['industry_id'] ?? null, branchId: $company['branch_id'] ?? null) }}" alt="">@endif
         @if (! empty($company['trading_name']))
             <h1>{{ \App\Domain\Licensing\Watermark::stamp($company['trading_name']) }}</h1>
             <div class="small">{{ $company['name'] }}</div>

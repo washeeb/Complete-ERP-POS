@@ -299,6 +299,8 @@ What's there:
 
 **This guide follows the new back office.** Menu paths read *Tab → Page* as the menu shows them across the top (for example **Setup → Devices**, **Stock → Stock adjustments**, **Industries → Pharmacy → NHIS claims**); the pictures are of the new screens. The app's own messages and hints name the same paths. **Why:** the old back office is retired, and a guide that names menus no longer there sends people looking in the wrong place.
 
+**Each branch can have its own brand, and the back office shows the chosen branch's name.** **Setup → Branding → Brand for** a branch: its trading name, logos, colours and receipt logo, each falling back to its industry's and then the company's. Choosing a branch or an industry at the top shows its brand and its name: the trading name, else the legal entity it trades as. **Why:** before, the back office showed the group's name whatever was chosen, though the old back office showed the legal entity's.
+
 **Export on the rebuilt lists.** Till sales, Till shifts, Till drawer, Products, Stock on hand, the Stock ledger, Stock adjustments, Stock counts, Transfers, Stock requests, Customers, Invoices, Suppliers, Purchase orders, Goods received, Direct purchases, Invoices from suppliers, Reorder levels, Expense claims, Supplier bills and Supplier payments each have **Export**, as every list does.
 - **Excel**, **CSV** or **PDF** of what the list shows: its search, filters and order, all pages, not only the one on screen.
 - A PDF holds about 800 rows; for a longer list **Export to PDF** is greyed out and says so. Narrow the list (for example to a date range), or use Excel or CSV, which take everything. **Why:** a PDF is laid out in the server's memory, and a very long one would stop it.
