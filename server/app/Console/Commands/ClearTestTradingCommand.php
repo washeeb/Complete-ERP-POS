@@ -56,7 +56,7 @@ class ClearTestTradingCommand extends Command
                 return self::FAILURE;
             }
             if (! in_array($run->status, ['ok', 'partial'], true)) {
-                $this->error('The backup failed ('.($run->error ?: 'see System → Backups').'). Nothing was cleared.');
+                $this->error('The backup failed ('.($run->error ?: 'see Setup → Backups').'). Nothing was cleared.');
 
                 return self::FAILURE;
             }

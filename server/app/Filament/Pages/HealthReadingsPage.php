@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 /**
- * Pharmacy → Health checks: every reading taken, by person, kind and result, with a patient's history and trend, and
+ * Industries → Pharmacy → Health checks: every reading taken, by person, kind and result, with a patient's history and trend, and
  * setting up a fee service such as a blood pressure check. Health data: only people who may see patients.
  */
 class HealthReadingsPage extends Page implements HasTable

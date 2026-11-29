@@ -76,7 +76,7 @@ it('says what is not wrapped up, and closes the day only with a reason until it 
     expect($text)->toContain($this->hq->name.' — by '.$this->owner->name)->toContain('not yet');
 });
 
-it('closes the day from Cash → Close the day', function () {
+it('closes the day from Sales → Close the day', function () {
     $this->actingAs(withMfa($this->owner));
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     Livewire::test(CloseDay::class, ['branch' => $this->hq->id])->assertSee('Every till closed')->assertSee('Backup')

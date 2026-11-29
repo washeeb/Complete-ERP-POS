@@ -124,6 +124,8 @@ const shot = (page, name) => page.screenshot({ path: resolve(out, `${name}.png`)
     ['/admin/equipment', 'equipment', null],
     ['/admin/sensors', 'sensors', null],
     ['/admin/temperature-log', 'temperature-log', null],
+    ['/admin/duplicates', 'duplicates', null],
+    ['/admin/till-favourites', 'till-favourites', null],
   ]) {
     await page.goto(base + office(path))
     await page.waitForLoadState('networkidle')
@@ -148,6 +150,20 @@ const shot = (page, name) => page.screenshot({ path: resolve(out, `${name}.png`)
     await shot(page, name)
     if (action) await page.keyboard.press('Escape')
   }
+
+  // Import: a small file with one good row and one with a unit that does not exist, checked (Check file saves nothing): the result.
+  await page.goto(base + office('/admin/import-data?type=products'))
+  await page.waitForLoadState('networkidle')
+  await page.locator('input[type=file]').setInputFiles({ name: 'products.csv', mimeType: 'text/csv',
+    buffer: Buffer.from(['sku,name,base_unit', 'GUIDE-001,Sample product for the guide,PC', 'GUIDE-002,A unit that does not exist,BOXX', ''].join('\n')) })
+  await page.waitForTimeout(800)
+  const industry = page.getByRole('combobox', { name: /For which industry/ })
+  if (await industry.isVisible().catch(() => false)) { await industry.click(); await page.getByRole('option').first().click() }
+  await page.getByRole('button', { name: 'Check file (nothing is saved)' }).click()
+  await page.getByRole('region', { name: 'Import result' }).waitFor({ timeout: 20000 })
+  await page.getByRole('region', { name: 'Import result' }).scrollIntoViewIfNeeded()
+  await page.waitForTimeout(400)
+  await shot(page, 'import-check')
 
   // My profile: the look, then the preferences.
   await page.goto(`${base}/office/profile`)

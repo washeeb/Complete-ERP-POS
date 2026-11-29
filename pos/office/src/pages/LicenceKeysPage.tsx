@@ -16,7 +16,7 @@ import { ShownOnceDialog } from './ShownOnce'
 type Row = KeyList['rows'][number]
 
 /**
- * Services → Licence keys (part 26): software keys loaded per product and branch, handed out one per unit sold (printed on
+ * More → Licence keys (part 26): software keys loaded per product and branch, handed out one per unit sold (printed on
  * the receipt). The list shows only each key's last characters. Load keys, Hand out keys still owed (sales made while a
  * product had none left), Show key and Void.
  */

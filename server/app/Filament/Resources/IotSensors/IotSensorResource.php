@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 use UnitEnum;
 
-/** Sensors → Sensors: each fridge, cold room, freezer, room, power line or door watched, with its range and state now. */
+/** Stock → Sensors: each fridge, cold room, freezer, room, power line or door watched, with its range and state now. */
 class IotSensorResource extends Resource
 {
     protected static ?string $model = IotSensor::class;

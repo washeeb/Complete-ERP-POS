@@ -21,7 +21,7 @@ use Illuminate\Support\Collection;
 use UnitEnum;
 
 /**
- * Pricing & tax → Prices to review: prices the pricing rules worked out that wait for a manager — drops by default,
+ * Stock → Prices to review: prices the pricing rules worked out that wait for a manager — drops by default,
  * or every change when a rule says so. Approve (one, or many at once) or dismiss.
  */
 class PricesToReview extends Page implements HasTable

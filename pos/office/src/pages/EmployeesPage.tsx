@@ -13,7 +13,7 @@ import { day, ToneBadge, useProcStyles } from './ProcurementParts'
 const STATUS: [string, string][] = [['active', 'Active'], ['terminated', 'Left'], ['all', 'Everyone']]
 
 /**
- * HR & payroll → Employees (part 21): staff number, name and job, branch, department, type, start date and whether they
+ * People → Employees (part 21): staff number, name and job, branch, department, type, start date and whether they
  * still work here. Someone who manages HR opens an employee (person, job, pay, how they are paid); pay and bank details
  * only reach them. Departments are kept on their own page.
  */

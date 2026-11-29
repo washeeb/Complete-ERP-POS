@@ -10,7 +10,7 @@ import { END, Panel, useProcStyles } from './ProcurementParts'
 const KINDS = [{ id: 'in', label: 'Clock in' }, { id: 'out', label: 'Clock out' }]
 
 /**
- * HR & payroll → Timesheets (part 21): hours from clock-ins on the tills, per employee of a branch for a month — days,
+ * People → Timesheets (part 21): hours from clock-ins on the tills, per employee of a branch for a month — days,
  * hours, overtime and clock-ins without a clock-out. A name opens their clock events: a manager adds a missing
  * clock-in or clock-out, or cancels a mistake, each with the reason. Branch, month and person live in the address.
  */

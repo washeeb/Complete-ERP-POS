@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A branch's day, closed by the owner or a manager (Cash → Close the day). */
+/** A branch's day, closed by the owner or a manager (Sales → Close the day). */
 class DayClose extends Model
 {
     use BelongsToTenant, HasOriginNode, HasUuids;

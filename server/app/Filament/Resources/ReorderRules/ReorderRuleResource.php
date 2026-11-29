@@ -141,7 +141,7 @@ class ReorderRuleResource extends Resource
     public static function table(Table $table): Table
     {
         return $table
-            ->description(fn () => 'Every stock product without its own figure follows the company default (System → Settings → Stock: '
+            ->description(fn () => 'Every stock product without its own figure follows the company default (Setup → Settings → Stock: '
                 .app(Settings::class)->get('stock.default_min_qty', Erp::user()?->tenant_id).' of its buying unit, ordered up to twice that). Figures here replace it in one store.')
             ->columns([
                 TextColumn::make('product.name')->label('Product')->searchable()->description(fn (ReorderRule $record) => $record->product->sku),

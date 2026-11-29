@@ -35,7 +35,7 @@ final class OrderSender
 
     public function __construct(private readonly Messenger $messenger, private readonly Recorder $recorder, private readonly Authorizer $authz) {}
 
-    /** The channels this business can use now: WhatsApp by the system needs a WhatsApp provider (System → Messaging). */
+    /** The channels this business can use now: WhatsApp by the system needs a WhatsApp provider (Setup → Messaging). */
     public function channels(string $tenantId): array
     {
         return $this->messenger->provider($tenantId, 'whatsapp') ? self::CHANNELS : array_diff_key(self::CHANNELS, ['whatsapp' => 1]);
@@ -67,13 +67,13 @@ final class OrderSender
             'note' => trim((string) $note), 'link' => $link];
         $open = null;
         if ($channel === 'whatsapp_link') {
-            $template = Templates::find($po->tenant_id, 'purchase_order', 'whatsapp') ?? throw new DomainException('The purchase order wording is missing (Messages → Templates).');
+            $template = Templates::find($po->tenant_id, 'purchase_order', 'whatsapp') ?? throw new DomainException('The purchase order wording is missing (Setup → Templates).');
             [, $body] = Templates::render($template, $vars);
             $open = 'https://wa.me/'.ltrim(Phone::international($to), '+').'?text='.rawurlencode(trim($body."\n\n".$vars['note']));
         } else {
             $template = Templates::find($po->tenant_id, 'purchase_order', $channel);
             if (! $template?->is_active) {
-                throw new DomainException('Purchase orders by '.($channel === 'email' ? 'e-mail' : 'WhatsApp').' are switched off (Messages → Templates).');
+                throw new DomainException('Purchase orders by '.($channel === 'email' ? 'e-mail' : 'WhatsApp').' are switched off (Setup → Templates).');
             }
             $this->messenger->fromTemplate($po->tenant_id, $channel, $to, $template, $vars, $po->number, $actor->name,
                 attachmentPath: $channel === 'email' ? $path : null, attachmentName: $channel === 'email' ? "{$po->number}.pdf" : null);

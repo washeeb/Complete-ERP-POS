@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A customer's WhatsApp order or prescription photo, waiting for staff (Online → WhatsApp orders). */
+/** A customer's WhatsApp order or prescription photo, waiting for staff (Sales → WhatsApp orders). */
 class WhatsappOrder extends Model
 {
     use BelongsToTenant, HasUuids;

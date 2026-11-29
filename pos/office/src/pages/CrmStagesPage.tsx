@@ -16,7 +16,7 @@ type Row = CrmStageList['rows'][number]
 const TONE: Record<string, string> = { won: 'success', lost: 'subtle', open: 'informative' }
 
 /**
- * CRM → Pipeline stages (part 25): the steps a deal goes through, each with its chance of winning (for the weighted value
+ * Sales → Pipeline stages (part 25): the steps a deal goes through, each with its chance of winning (for the weighted value
  * of the pipeline); one Won and one Lost. Add, change, archive (when no deal sits in it) and restore.
  */
 export function CrmStagesPage() {

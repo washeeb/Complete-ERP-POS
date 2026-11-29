@@ -64,7 +64,7 @@ final class AccountingExport
         }
         $sheet = $this->sheet($actor->tenantId, $format, $from, $to);
         if (! $sheet['rows']) {
-            throw new DomainException('No journal entries in that period. Post to the accounts first (Finance → Posting).');
+            throw new DomainException('No journal entries in that period. Post to the accounts first (Finance → Journals → Post now).');
         }
 
         return $this->exporter->csv($actor, ucfirst($format)." journals {$from} to {$to}", [['title' => 'Journals'] + $sheet], ["From {$from}", "To {$to}", self::FORMATS[$format]]);

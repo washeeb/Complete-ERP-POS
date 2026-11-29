@@ -22,7 +22,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** CRM → Pipeline stages: the steps a deal goes through, each with its chance of winning; one Won and one Lost. */
+/** Sales → Pipeline stages: the steps a deal goes through, each with its chance of winning; one Won and one Lost. */
 class CrmStageResource extends Resource
 {
     protected static ?string $model = CrmStage::class;

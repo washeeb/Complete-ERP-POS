@@ -11,7 +11,7 @@ import { navigate } from '../nav'
 import { Panel, useProcStyles } from './ProcurementParts'
 
 /**
- * System → Import data (part 24), as the current page: 1. what you are importing (and from where, for which industry,
+ * Setup → Import data (part 24), as the current page: 1. what you are importing (and from where, for which industry,
  * as of which date, into which count or adjustment), 2. the template, the column guide or your current data to edit,
  * 3. upload the file (its first rows, and match any column not found under its own name), Check file (nothing is saved)
  * or Import — a large file runs in the background and its progress shows here — then the result, the error report and

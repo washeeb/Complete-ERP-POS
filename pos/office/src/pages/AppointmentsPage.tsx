@@ -11,7 +11,7 @@ import { ToneBadge, useProcStyles } from './ProcurementParts'
 import { ApptMenu, BookAsk } from './ServicesParts'
 
 /**
- * Services → Appointments (part 26): services booked with a staff member — when, the customer, the service, with whom
+ * More → Appointments (part 26): services booked with a staff member — when, the customer, the service, with whom
  * and the status; from today by default. Book appointment, and on each: Arrived, No-show, Change and Cancel. Paid at the
  * till.
  */

@@ -55,7 +55,7 @@ class EditUser extends EditRecord
                 ])
                 ->action(fn (array $data) => Erp::run(fn ($actor) => app(AccessService::class)
                     ->setPin($actor, $this->record, $data['pin']), 'PIN set')),
-            // Staff card: scanned at the till instead of typing the username. Printed at once (People & access → Staff cards for many).
+            // Staff card: scanned at the till instead of typing the username. Printed at once (People → Staff cards for many).
             Action::make('staffCard')->label(fn () => $this->record->badge_hash ? 'New staff card' : 'Staff card')->icon(Heroicon::OutlinedIdentification)->color('gray')
                 ->modalDescription(fn () => ($this->record->badge_hash ? 'Their current card stops working at once. ' : '')
                     .'The card is scanned on the till instead of typing the username. It opens in a new tab, ready to print; that page works once.')

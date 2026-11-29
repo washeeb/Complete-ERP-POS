@@ -19,7 +19,7 @@ use Illuminate\Support\Collection;
 use UnitEnum;
 
 /**
- * CRM → Pipeline: the open deals as cards in a column per stage, with each column's total and weighted value (value ×
+ * Sales → Pipeline: the open deals as cards in a column per stage, with each column's total and weighted value (value ×
  * the stage's chance). Drag a card to another stage, or onto Won / Lost. "Mine" shows only the person's own deals.
  */
 class CrmPipeline extends Page

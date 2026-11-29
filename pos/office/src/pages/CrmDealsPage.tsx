@@ -13,7 +13,7 @@ import { Pick } from './CrmLeadsPage'
 import { ToneBadge, useProcStyles } from './ProcurementParts'
 
 /**
- * CRM → Deals (part 25): sales being worked on — what they want and for whom, stage, value (and weighted by the stage's
+ * Sales → Deals (part 25): sales being worked on — what they want and for whom, stage, value (and weighted by the stage's
  * chance), expected close, quotation and who works it. In progress by default. A row opens the deal.
  */
 export function CrmDealsPage() {

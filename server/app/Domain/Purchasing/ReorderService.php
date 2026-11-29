@@ -142,7 +142,7 @@ final class ReorderService
 
     /**
      * For each product, the other store (of the same line of business) with the most stock above its own maximum — what
-     * it can spare without falling short itself. Off with System → Settings → Stock → Suggest moves between stores.
+     * it can spare without falling short itself. Off with Setup → Settings → Stock → Suggest moves between stores.
      *
      * @param  list<string>  $productIds
      * @return array<string, array{warehouse_id: string, name: string, qty: int}> qty in base milli-units

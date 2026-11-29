@@ -1,6 +1,6 @@
 {{-- The look chosen for this person (App\Support\Look), set on the page's root before anything is drawn, and the
      new look's styles (scoped to html.zx-new, so the classic look is untouched). The menu colour is the company's own
-     when it set one (Company → Branding), placed after the styles so it wins in light and dark mode; otherwise the
+     when it set one (Setup → Branding), placed after the styles so it wins in light and dark mode; otherwise the
      styles take a dark shade of the brand colour.
      Their preferences (App\Support\UserPrefs): compact lists, and light/dark — applied once on each computer whenever
      it changes, so the light/dark switcher in their menu still works for that computer afterwards. --}}

@@ -145,7 +145,7 @@ final class InsightsScreen
             ReportTables::table('Low margins', ['SKU', 'Product', '#Price', '#Average cost', '#Margin', '#Price for target margin'],
                 ReportTables::rows($p->margins($tenant), fn ($m) => [$m['sku'], $m['below_cost'] ? self::bad("{$m['name']} — below cost", true) : $m['name'], $this->m($m['price_minor']),
                     $this->m($m['cost_minor']), "{$m['margin_pct']} %", $this->m($m['price_for_target_minor'])]),
-                hint: 'Default price list, price before tax against average cost. Change prices under Catalog → Price lists.', empty: 'Every priced product meets the margin target.'),
+                hint: 'Default price list, price before tax against average cost. Change prices under Stock → Price lists.', empty: 'Every priced product meets the margin target.'),
             ReportTables::table('Markdown suggestions', ['SKU', 'Product', '#On hand', 'Why', '#Suggested markdown'],
                 ReportTables::rows($scope ? $p->markdowns($tenant, $scope) : [], fn ($m) => [$m['sku'], $m['name'], $this->q($m['on_hand']), $m['reason'], "{$m['markdown_pct']} %"]),
                 hint: 'Slow movers and dead stock at this warehouse. Near-expiry stock is under Stock health.', empty: 'No slow movers.'),

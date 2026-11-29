@@ -19,7 +19,7 @@ use Livewire\Attributes\Url;
 use UnitEnum;
 
 /**
- * Cash → Close the day (owner request 2026-10-23): before leaving, one screen per branch says whether the day is wrapped
+ * Sales → Close the day (owner request 2026-10-23): before leaving, one screen per branch says whether the day is wrapped
  * up, and closes it with the cash banked (and slip) or kept in the safe (DayCloseService). Past closes are listed below.
  */
 class CloseDay extends Page

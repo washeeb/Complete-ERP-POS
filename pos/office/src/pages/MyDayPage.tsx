@@ -65,7 +65,7 @@ export function MyDayPage() {
       {c.on && (
         <section className={s.panel} aria-label="Today's cycle count">
           <h2 className={s.h2}>Today's cycle count</h2>
-          <Text block className={s.muted} style={{ marginBottom: 8 }}>A few products a day instead of a big stock-take: fast-moving and valuable ones more often. Up to {c.per_day} a day (System → Settings → Stock).</Text>
+          <Text block className={s.muted} style={{ marginBottom: 8 }}>A few products a day instead of a big stock-take: fast-moving and valuable ones more often. Up to {c.per_day} a day (Setup → Settings → Stock).</Text>
           {c.started ? <Text>Started: <Link onClick={() => navigate(c.started!.open)}>{c.started.number}</Link> — {c.started.status}.</Text>
             : c.due.length === 0 ? <Text>Nothing is due today. Well done.</Text> : (
               <>

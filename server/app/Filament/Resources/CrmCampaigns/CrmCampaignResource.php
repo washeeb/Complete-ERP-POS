@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 /**
- * CRM → Campaigns: one message to many customers (and leads) by SMS, WhatsApp or e-mail, chosen by tags, branch, when
+ * Sales → Campaigns: one message to many customers (and leads) by SMS, WhatsApp or e-mail, chosen by tags, branch, when
  * they last bought and how much they spent — sent only to those who agreed to that channel.
  */
 class CrmCampaignResource extends Resource

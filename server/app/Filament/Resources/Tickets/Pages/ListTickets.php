@@ -39,12 +39,12 @@ class ListTickets extends ListRecords
     {
         $tenant = Erp::user()->tenant;
         $s = app(Settings::class);
-        $form = $s->get('service.web_form', $tenant->id) ? e(route('service.help', ['company' => $tenant->slug])) : 'off — switch it on under System → Settings → Service desk and maintenance';
+        $form = $s->get('service.web_form', $tenant->id) ? e(route('service.help', ['company' => $tenant->slug])) : 'off — switch it on under Setup → Settings → Service desk and maintenance';
         $key = (string) $s->get('service.email_key', $tenant->id);
-        $mail = strlen($key) >= 24 ? e(route('service.email', ['key' => $key])) : 'off — set a key under System → Settings → Service desk and maintenance';
+        $mail = strlen($key) >= 24 ? e(route('service.email', ['key' => $key])) : 'off — set a key under Setup → Settings → Service desk and maintenance';
 
         return '<div class="space-y-3 text-sm">'
-            .'<p><b>WhatsApp</b>: messages to your WhatsApp Business number arrive under Online → WhatsApp orders; turn one into a ticket there. A customer with a ticket open on WhatsApp has their next messages added to it.</p>'
+            .'<p><b>WhatsApp</b>: messages to your WhatsApp Business number arrive under Sales → WhatsApp orders; turn one into a ticket there. A customer with a ticket open on WhatsApp has their next messages added to it.</p>'
             .'<p><b>Web form</b>: '.$form.'</p>'
             .'<p><b>E-mail</b>: have your mail provider forward incoming mail (inbound parse / route) to '.$mail.'. Keep this address private.</p>'
             .'<p><b>Staff</b>: “New ticket” here, for a customer at the counter or on the phone; staff ask for help for themselves the same way.</p></div>';

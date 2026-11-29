@@ -18,7 +18,7 @@ use Filament\Tables\Table;
 use UnitEnum;
 
 /**
- * System → Computers: every computer (browser) that used the back office, with who used it last and from which address.
+ * Setup → Computers: every computer (browser) that used the back office, with who used it last and from which address.
  * Name each one ("Front desk PC") so the audit log says which computer did what.
  */
 class ComputerResource extends Resource

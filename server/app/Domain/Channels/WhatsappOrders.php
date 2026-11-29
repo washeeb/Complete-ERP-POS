@@ -317,7 +317,7 @@ final class WhatsappOrders
         $channel = SalesChannel::where('type', 'whatsapp')->where('branch_id', $branch->id)->first();
         if ($channel) {
             if (! $channel->isActive()) {
-                throw new DomainException("The WhatsApp channel of {$branch->name} is paused (Online → Channels).");
+                throw new DomainException("The WhatsApp channel of {$branch->name} is paused (Sales → Channels).");
             }
 
             return $channel;

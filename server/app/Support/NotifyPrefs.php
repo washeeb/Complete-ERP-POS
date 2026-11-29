@@ -6,7 +6,7 @@ use App\Models\User;
 
 /**
  * Which notifications reach a person, and how (Profile → Notifications; interface stage 1b). Each topic lists only the
- * channels its senders really use; the company decides whether a channel is used at all (System → Settings), the
+ * channels its senders really use; the company decides whether a channel is used at all (Setup → Settings), the
  * person may then turn a topic or a channel off for themselves. Nothing chosen = everything the company sends.
  * Security notices (SyncLytics support signing in or being added) cannot be turned off.
  */

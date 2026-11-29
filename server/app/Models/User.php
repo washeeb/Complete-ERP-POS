@@ -88,7 +88,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return VendorLicensing::allowed($this);
         }
 
-        // The company can switch the SyncLytics support account off (System → Settings → Security).
+        // The company can switch the SyncLytics support account off (Setup → Settings → Security).
         if ($this->isSupport() && ! app(Settings::class)->get('security.support_account', $this->tenant_id)) {
             return false;
         }
@@ -99,7 +99,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
 
     /** How a person may sign in, chosen by the administrator (owner request 2026-10-22). */
     public const SIGNIN_METHODS = [
-        'default' => 'Company rule (System → Settings → Security)',
+        'default' => 'Company rule (Setup → Settings → Security)',
         'app' => 'Password and the authenticator app',
         'code' => 'Password and a code by WhatsApp or e-mail',
         'password' => 'Password only',

@@ -36,7 +36,7 @@
                     </td>
                 </tr>
             @empty
-                <tr><td colspan="5" class="cd-muted">No vaults: the branch has no active tills, or no active shifts (Cash → Shifts and vaults).</td></tr>
+                <tr><td colspan="5" class="cd-muted">No vaults: the branch has no active tills, or no active shifts (Sales → Shifts and vaults).</td></tr>
             @endforelse
             </tbody>
         </table>

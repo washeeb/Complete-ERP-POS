@@ -16,7 +16,7 @@ const NO_VALUE = ['bp', 'hiv', 'typhoid', 'wound']
 type Reading = { customer: { id: string; label: string } | null; branch_id: string; kind: string; systolic: string; diastolic: string; pulse: string; value: string; result: string; note: string }
 
 /**
- * Pharmacy → Health checks (part 20): every reading taken, by date, what was measured, result and patient (a patient's
+ * Industries → Pharmacy → Health checks (part 20): every reading taken, by date, what was measured, result and patient (a patient's
  * name in a row shows their history). Record a reading, and Add a fee service (sold at the till like a product, with
  * no stock; with a reading, the till asks for it). Health data: only people who may see patients. Flags follow common
  * screening limits, to prompt a referral; they are not a diagnosis.

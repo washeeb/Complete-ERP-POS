@@ -11,7 +11,7 @@ import { END, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 type Row = CrmCampaignList['rows'][number]
 
 /**
- * CRM → Campaigns (part 25): one message to many customers (and leads) by SMS, WhatsApp or e-mail — only to those who
+ * Sales → Campaigns (part 25): one message to many customers (and leads) by SMS, WhatsApp or e-mail — only to those who
  * agreed. Each campaign with its status, how many it went to and how many arrived. Send now (or Schedule), Cancel, Copy;
  * a draft or scheduled one opens to change it.
  */

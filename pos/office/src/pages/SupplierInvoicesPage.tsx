@@ -86,7 +86,7 @@ export function SupplierInvoicesPage() {
         { label: 'To enter', value: data.waiting.toLocaleString('en-GB'), tone: data.waiting ? 'var(--zx-warn)' : undefined },
       ]} />}
       <DataTable label="Invoices from suppliers" columns={columns} rows={data?.rows ?? []} sort="created_at" dir={data?.dir ?? 'desc'} loading={loading}
-        empty="No invoices from suppliers here. Suppliers send them from their portal page (Settings → Purchasing → Supplier portal)."
+        empty="No invoices from suppliers here. Suppliers send them from their portal page (Setup → Settings → Purchasing → Supplier portal)."
         onSort={(_, dir) => set({ dir })} onOpen={(r) => { setDone(''); setOpen(r) }} />
       {data && <Pager page={data.page} per={data.per} total={data.total} options={options?.per ?? [10, 25, 50, 100]}
         onPage={(p) => set({ page: String(p) })} onPer={(n) => set({ per: String(n) })} />}

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** The NHIS parts of a branch's sales, claimed from the NHIA together (Pharmacy → NHIS claims). */
+/** The NHIS parts of a branch's sales, claimed from the NHIA together (Industries → Pharmacy → NHIS claims). */
 class NhisClaim extends Model
 {
     use BelongsToTenant, HasOriginNode, HasUuids;

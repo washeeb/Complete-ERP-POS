@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** CRM → Deals: sales being worked on, with their stage, value, expected close and quotation. */
+/** Sales → Deals: sales being worked on, with their stage, value, expected close and quotation. */
 class CrmDealResource extends Resource
 {
     protected static ?string $model = CrmDeal::class;

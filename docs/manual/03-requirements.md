@@ -21,7 +21,7 @@
 | Medium | 2–5 branches, up to 15 tills, under 20,000 products | 16 GB | 4–6 cores | 512 GB SSD |
 | Large | 6+ branches or 30+ tills, or several industries with separate books | 32 GB | 8 cores | 1 TB NVMe SSD |
 
-Branch servers (Setup E) need the *Small* size. If **System → Health → Slow pages** keeps filling up, add memory first.
+Branch servers (Setup E) need the *Small* size. If **Setup → Health → Slow pages** keeps filling up, add memory first.
 
 Also needed for an on-site server:
 - A **UPS** (battery backup) so a power cut does not switch the server off mid-write. At least 15 minutes, with enough time to shut down safely.

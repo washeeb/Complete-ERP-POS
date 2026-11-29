@@ -639,7 +639,7 @@ final class SaleService
     {
         $amount = array_sum(array_map(fn ($x) => $x['method'] === 'nhis' ? $x['amount_minor'] : 0, $payments));
         if (! $this->settings->forBranch('pharmacy.nhis_at_till', $branch, $branch->tenant_id)) {
-            throw new DomainException('NHIS is not taken at this branch (System → Settings → Pharmacy).', 'nhis_refused');
+            throw new DomainException('NHIS is not taken at this branch (Setup → Settings → Pharmacy).', 'nhis_refused');
         }
         $patient = $customer ? PatientProfile::find($customer->id) : null;
         if (! $patient?->nhis_no) {
@@ -750,7 +750,7 @@ final class SaleService
                 continue;
             }
             if ($method === 'momo' && $tenantId && ! $offline && app(MomoCollections::class)->mode($tenantId) === 'prompt_only') {
-                throw new DomainException('Mobile money is taken with a payment request to the customer’s phone here (System → Settings → Mobile money).', 'momo_request_required');
+                throw new DomainException('Mobile money is taken with a payment request to the customer’s phone here (Setup → Settings → Mobile money).', 'momo_request_required');
             }
             if ($method === 'momo') {
                 if (! array_key_exists($pay['provider'] ?? '', SalePayment::MOMO_PROVIDERS)) {

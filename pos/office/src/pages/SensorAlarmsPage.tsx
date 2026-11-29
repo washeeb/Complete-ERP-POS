@@ -11,7 +11,7 @@ import { AlarmTable } from './SensorParts'
 const OPEN = [{ id: '1', label: 'Not closed' }, { id: '0', label: 'Closed' }, { id: 'all', label: 'All' }]
 
 /**
- * Sensors → Alarms (part 32): every alarm, not closed by default, refreshed every minute. People on duty are told at once
+ * Stock → Alarms (part 32): every alarm, not closed by default, refreshed every minute. People on duty are told at once
  * and every 15 minutes until someone acknowledges with what was done; managers after 30 minutes. An alarm closes when it
  * is acknowledged and the reading is back in range.
  */

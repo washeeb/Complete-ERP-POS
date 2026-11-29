@@ -15,7 +15,7 @@ This guide is for shops that use **cash control with vaults**: each till has a c
 ## Cashier: start of the day
 
 1. Count each float into its tray, for example GH₵200 for *T01 · Morning*.
-2. Open **Cash → Cash desk**. If you work for more than one branch, choose the branch at the top.
+2. Open **Sales → Cash desk**. If you work for more than one branch, choose the branch at the top.
 3. On each tray, click **Issue float**, choose the teller who works that till and shift, and check the amount. **Issue float**.
 4. Hand the tray to the teller. Only that teller can open that till on that tray.
 
@@ -49,7 +49,7 @@ At the end of the day (or of your shift):
 
 ## Income Controller: receiving the day
 
-1. Open **Cash → Income control**. Under *Handovers to receive*, click **Receive and count** on the bundle.
+1. Open **Sales → Income control**. Under *Handovers to receive*, click **Receive and count** on the bundle.
 2. Count all the cash and enter it note by note. If it differs from the Cashier's total, you are asked to count once more; the second count stands, and any difference is recorded against the Cashier.
 3. *Received: reconciliation* shows, for each tray:
    - what the system expected, from the sales;

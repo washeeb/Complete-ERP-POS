@@ -32,7 +32,7 @@ const catalogBody = { version: 'v1', generated_at: new Date().toISOString(), utc
 async function serve(page: Page, opts: { practice?: boolean; problems?: unknown[]; brand?: boolean } = {}) {
   const json = (route: Route, status: number, body: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
   await page.route('**/up', (r) => r.fulfill({ status: 200, body: 'ok' }))
-  // The company logo (Company → Branding), as the server serves it.
+  // The company logo (Setup → Branding), as the server serves it.
   await page.route('**/brand/demo/logo*', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml',
     body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 100"><rect width="300" height="100" fill="#fff"/><rect x="10" y="10" width="80" height="80" fill="#B45309"/><rect x="110" y="40" width="180" height="20" fill="#111"/></svg>' }))
   await page.route('**/api/v1/**', async (route) => {

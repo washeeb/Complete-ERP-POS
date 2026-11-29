@@ -10,7 +10,7 @@ import { useList } from '../list/useList'
 import { Fact, ToneBadge, useProcStyles } from './ProcurementParts'
 
 /**
- * System → Problem reports (part 22): problems staff reported from the back office or a till ("Report a problem"), open
+ * Setup → Problem reports (part 22): problems staff reported from the back office or a till ("Report a problem"), open
  * ones first. A row opens the report (what happened, the screen picture, details for support); Close says what was
  * done; Send again retries the e-mail to support.
  */

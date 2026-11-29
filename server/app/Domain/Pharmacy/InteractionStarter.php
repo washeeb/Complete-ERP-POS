@@ -5,7 +5,7 @@ namespace App\Domain\Pharmacy;
 /**
  * A starter list of well-known interactions between medicines common in community pharmacies (owner request
  * 2026-10-24), so warnings work from day one. NOT a complete reference and not checked for this pharmacy: the
- * superintendent pharmacist reviews it (Pharmacy → Interactions), changes or removes rows, and adds others.
+ * superintendent pharmacist reviews it (Industries → Pharmacy → Interactions), changes or removes rows, and adds others.
  * Ingredient names are international generic names, lower case, as on the medicines' generic name or active
  * ingredients; a combination with its own generic name (co-trimoxazole) is listed under that name too.
  *

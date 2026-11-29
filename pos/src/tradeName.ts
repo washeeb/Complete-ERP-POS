@@ -1,7 +1,7 @@
 import type { Bootstrap } from './types'
 
 /**
- * The name customers see at this till: its industry's trading name (Company → Branding, per industry) or the company's.
+ * The name customers see at this till: its industry's trading name (Setup → Branding, per industry) or the company's.
  * When they differ, receipts print the legal name beneath it, with the TIN (owner 2026-11-28).
  */
 export function tradeName(boot: Pick<Bootstrap, 'company' | 'brand'>): string {

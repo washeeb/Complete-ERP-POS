@@ -30,7 +30,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** Pharmacy → NHIS claims: the NHIS parts of sales claimed from the NHIA, sent, and settled with what it paid. */
+/** Industries → Pharmacy → NHIS claims: the NHIS parts of sales claimed from the NHIA, sent, and settled with what it paid. */
 class NhisClaimResource extends Resource
 {
     protected static ?string $model = NhisClaim::class;

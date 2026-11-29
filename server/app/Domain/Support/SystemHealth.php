@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
- * The launch-checklist health checks, run by `erp:health` (exit code for monitoring) and shown under System → Health.
+ * The launch-checklist health checks, run by `erp:health` (exit code for monitoring) and shown under Setup → Health.
  * Each check is ok, warning or fail, with what to do in plain words.
  */
 final class SystemHealth
@@ -42,11 +42,11 @@ final class SystemHealth
         $last = BackupRun::latest('started_at')->first();
         $ok = BackupRun::where('status', 'ok')->latest('started_at')->first();
         $add('Backups', ! $ok ? 'fail' : ($ok->started_at->lt(now()->subHours(26)) ? 'fail' : ($last?->status === 'ok' ? 'ok' : 'warning')),
-            ! $ok ? 'No successful backup yet: set the passphrase and a destination (System → Backups).'
+            ! $ok ? 'No successful backup yet: set the passphrase and a destination (Setup → Backups).'
                 : 'Last good backup '.$ok->started_at->diffForHumans().($last && $last->status !== 'ok' ? "; the latest one is {$last->status}: {$last->error}" : ''));
         $verified = BackupRun::whereNotNull('verified_at')->latest('verified_at')->first();
         $add('Restore check', ! $verified ? 'warning' : (str_starts_with((string) $verified->verify_result, 'FAILED') ? 'fail' : ($verified->verified_at->lt(now()->subDays(8)) ? 'warning' : 'ok')),
-            $verified ? $verified->verified_at->diffForHumans().': '.$verified->verify_result : 'No backup has been checked yet (weekly, or System → Backups → Check the newest backup).');
+            $verified ? $verified->verified_at->diffForHumans().': '.$verified->verify_result : 'No backup has been checked yet (weekly, or Setup → Backups → Check the newest backup).');
         $add('Backup passphrase', mb_strlen((string) config('backup.passphrase')) >= 12 ? 'ok' : 'fail', mb_strlen((string) config('backup.passphrase')) >= 12 ? 'Set' : 'Missing: run php artisan erp:backup:key');
 
         $free = @disk_free_space(storage_path());
@@ -90,7 +90,7 @@ final class SystemHealth
         if ($wantsMomo->isNotEmpty()) {
             $missing = $wantsMomo->diff(DB::table('momo_gateways')->where('is_active', true)->pluck('tenant_id'));
             $add('Mobile money requests', $missing->isEmpty() ? 'ok' : 'warning', $missing->isEmpty() ? 'Provider set up'
-                : 'Payment requests are chosen in Settings but no provider is set up (System → Mobile money → Payment provider): tills take typed transaction IDs meanwhile.');
+                : 'Payment requests are chosen in Settings but no provider is set up (Setup → Mobile money → Payment provider): tills take typed transaction IDs meanwhile.');
         }
 
         $stuck = [

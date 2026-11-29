@@ -93,7 +93,7 @@ class BranchResource extends Resource
                 Select::make('legal_entity_id')->label('Legal entity')->options(fn ($state) => LegalEntity::choices($state)),
                 Select::make('industry_id')->label('Industry')->options(fn () => Industry::licensed()->orderBy('sort')->pluck('name', 'id'))
                     ->placeholder('Company-level (head office, central warehouse)')->visibleOn('edit')
-                    ->helperText('One industry per branch: switching its industry module on (Company → Modules) sets it too.'),
+                    ->helperText('One industry per branch: switching its industry module on (Setup → Modules) sets it too.'),
                 TextInput::make('phone')->tel()->maxLength(30),
                 TextInput::make('address')->maxLength(255)->columnSpanFull(),
                 TextInput::make('tills')->label('Tills to create')->numeric()->minValue(0)->maxValue(50)->default(1)
@@ -102,13 +102,13 @@ class BranchResource extends Resource
             ]),
             // Only on a branch that runs Pharmacy (owner 2026-11-07: a grocery branch was shown pharmacy rules).
             Section::make('Pharmacy rules for this branch')->visibleOn('edit')->visible(fn ($record) => $record && app(ModuleService::class)->isEnabled($record, 'pharmacy'))->collapsible()
-                ->description('Empty = the company setting (System → Settings → Pharmacy). Set a value only where this branch works differently, e.g. a shop without a pharmacist on duty.')
+                ->description('Empty = the company setting (Setup → Settings → Pharmacy). Set a value only where this branch works differently, e.g. a shop without a pharmacist on duty.')
                 ->columns(2)->schema(self::ownSettingFields('pharmacy.')),
             Section::make('Tills at this branch')->visibleOn('edit')->collapsible()->collapsed()
-                ->description('Empty = the company setting (System → Settings → Tills and cash).')
+                ->description('Empty = the company setting (Setup → Settings → Tills and cash).')
                 ->columns(2)->schema(self::ownSettingFields('pos.')),
             Section::make('Remote connections at this branch')->visibleOn('edit')->collapsible()->collapsed()
-                ->description('Empty = the company setting (System → Settings → Remote access).')
+                ->description('Empty = the company setting (Setup → Settings → Remote access).')
                 ->columns(2)->schema(self::ownSettingFields('remote.')),
         ]);
     }

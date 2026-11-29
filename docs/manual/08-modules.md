@@ -14,7 +14,7 @@ When a company runs more than one kind of business, each kind is an **industry**
 
 **Why:** each industry has its own staff, products and figures. Separating them keeps a pharmacist's screens free of grocery items, and gives the owners each industry's results on its own as well as the whole company's.
 
-- **An industry appears by itself** when its module is switched on for a branch (8.1). The branch then belongs to it. *Company → Industries* lists the industries. You rarely need to add one by hand: switching on a module for a branch creates it. Its **code** is given automatically from the name and starts its product codes (e.g. GROCER-000001).
+- **An industry appears by itself** when its module is switched on for a branch (8.1). The branch then belongs to it. *Setup → Industries* lists the industries. You rarely need to add one by hand: switching on a module for a branch creates it. Its **code** is given automatically from the name and starts its product codes (e.g. GROCER-000001).
 - **Head office or a central warehouse** can belong to no industry (*company-level*). Only people with company-wide access see it.
 - **The industry and branch picker** at the top of the back office, beside the bell, shows where you are, e.g. *Pharmacy › All branches*. It is shown to anyone whose access covers two or more branches, and lists only the industries and branches their access covers. Press it: industries are on the left (*All industries*, *Pharmacy*, *Grocery*, …), the chosen industry's branches on the right (*All Grocery branches*, or one branch). An industry where you have only one branch needs no branch choice: pressing the industry is enough. There is a search box, and your last few places are offered first. **Why one picker:** one press takes you to *Grocery › Spintex*, instead of choosing twice.
   - With an industry chosen, every screen shows only that industry: branches, stock, prices, purchasing, sales, reports, and its own dashboard. The pharmacy dashboard shows prescriptions and expiring batches.
@@ -25,19 +25,19 @@ When a company runs more than one kind of business, each kind is an **industry**
 - **Each industry has its own catalogue.**
   - When you create a product or price list, choose its industry; the industry chosen at the top is filled in for you.
   - That industry's tills sell only its products.
-  - Products created before industries are *shared* (sold everywhere) until you give them an industry (Catalog → Products → edit → Industry).
+  - Products created before industries are *shared* (sold everywhere) until you give them an industry (Stock → Products → edit → Industry).
 - **Every product belongs to an industry.** The Industry field is required, and shows only the industries you work in. Why: an item left in "All industries" shows on every shop's tills.
 - **The same item in two shops** (Lactogen at the pharmacy and at the supermarket): each industry has its own product, with its own name, price and stock, and both keep the barcode on the pack. A till, a handheld and a stock file read the barcode in their own shop's industry. Within one industry a barcode is still on one product only. **Why:** each shop prices and names its goods its own way, while the scanner still knows which product is meant. At head office (no industry) a barcode on two shops' products is refused: give the SKU instead.
 - **Shared items** are for things every shop really sells, such as carrier bags. Only someone with company-wide access can choose *Shared by all industries*. To stop them altogether, use Settings → Stock → *Products shared by every industry*.
-- **Tidying shared items:** Catalog → Shared products lists every product in no industry, with where it has stock or sales.
+- **Tidying shared items:** Stock → Shared products lists every product in no industry, with where it has stock or sales.
   - Tick products and press **Move to suggested industry**. Products with no suggestion stay where they are.
   - Or press **Move all to one industry**. This suits a company that traded in one industry before adding another. Stock and prices do not change.
 - **The switcher** shows only to people who cover several industries or the whole company. Everyone else is always in their own industry and does not see the others' products.
 - **Staff:**
-  - give a person a role **at their branch** (People & access → Users → Grant access → Applies to: *Branch*). A pharmacist at Pharmacy Osu then sees that pharmacy only;
+  - give a person a role **at their branch** (People → Users → Grant access → Applies to: *Branch*). A pharmacist at Pharmacy Osu then sees that pharmacy only;
   - an **industry manager** gets the role with *Applies to: Industry*, and sees every branch of that industry, and nothing of the others;
   - **company-wide access** shows everything, so it is limited to managers and above. IT can limit it to the owner and SyncLytics support (Settings → Security);
-  - **People & access → Company-wide access** lists anyone who has it but should not, because the system cannot know where they work. Press **Give a branch** for each person. Until then they keep seeing everything, so do this soon after updating.
+  - **People → Company-wide access** lists anyone who has it but should not, because the system cannot know where they work. Press **Give a branch** for each person. Until then they keep seeing everything, so do this soon after updating.
 
 **Only what the business runs is offered.** Roles (such as *Waiter* or *Tailor*), settings sections, message templates and device types that belong to an industry appear only where that industry is switched on. A pharmacy, for example, is never offered a kitchen display.
 
@@ -48,7 +48,7 @@ When a company runs more than one kind of business, each kind is an **industry**
 Every industry works as its own business. People in the pharmacy never see the supermarket's records, and the other way round, on any screen, pick list or till.
 - **Belong to one industry:** products, categories, brands, customers, suppliers, promotions, styles, choice groups and campaigns. Everything with a branch (sales, stock, purchasing, shifts, staff, CRM, projects, maintenance, supplier bills and payments, stock movements, fixed assets, routes and sales channels) follows its branch. Journal entries show in an industry when they have lines in it.
 - **Customers** belong to one industry. Someone who shops at both is a customer of each, with a separate account and credit. The same phone number may be used once in each industry.
-- **Suppliers, categories, brands and promotions** belong to an industry, or are marked **Shared by all industries** on purpose, for example a distributor that serves both. Only people with company-wide access can share, and only when sharing is allowed (*System → Settings → Catalogue*).
+- **Suppliers, categories, brands and promotions** belong to an industry, or are marked **Shared by all industries** on purpose, for example a distributor that serves both. Only people with company-wide access can share, and only when sharing is allowed (*Setup → Settings → Catalogue*).
 - **Users:** with an industry chosen, *People → Users* lists only that industry's staff. The owner and other company-wide people show only under *All industries*.
 - **Who chooses:** someone working in one industry never chooses; what they create is in their industry. People covering several industries, or the whole company, see an **Industry** field on the form, and the import page asks which industry a file is for. A till always works in its own branch's industry.
 - **Shared by the company, on purpose:** tax rates, units, roles, departments, the chart of accounts and bank accounts, message templates and CRM stages. These are the company's own set-up, not either shop's.
@@ -57,11 +57,11 @@ Every industry works as its own business. People in the pharmacy never see the s
 
 ### Archiving a branch, industry or legal entity
 
-Use **Archive** for a branch, industry or legal entity that was created by mistake, was never used, or has closed. It is on the lists under *Company → Branches*, *Company → Industries* and *Company → Legal entities*.
+Use **Archive** for a branch, industry or legal entity that was created by mistake, was never used, or has closed. It is on the lists under *Setup → Branches*, *Setup → Industries* and *Setup → Legal entities*.
 - **Why:** an archived one leaves every list people choose from, so nobody gives it new products, staff, price lists or sales by mistake. Its history stays complete: past sales, stock, books and the audit log keep showing it. Nothing is deleted.
 - **Give the reason** (for example *created by mistake* or *branch closed*). The reason, the date and who archived it show when you point at *Archived* on the list.
 - **It refuses while something still depends on it**, and says what to do first:
-  - **A branch:** not while it is the head office, still holds stock, has transfers on the way, has an open till shift, or has devices still enrolled. Revoke a till only after it has sent all its sales (*System → Devices*). When a branch is archived, its stores and tills are switched off with it.
+  - **A branch:** not while it is the head office, still holds stock, has transfers on the way, has an open till shift, or has devices still enrolled. Revoke a till only after it has sent all its sales (*Setup → Devices*). When a branch is archived, its stores and tills are switched off with it.
   - **An industry:** only when no branch in use runs it.
   - **A legal entity:** never the head office company, and only when no industry or branch in use keeps its books there.
 - **Archived branches do not count** towards the number of branches in your licence.
@@ -70,7 +70,7 @@ Use **Archive** for a branch, industry or legal entity that was created by mista
 - **Archiving a person** signs them out everywhere, including tills. **An archived product** is off sale, and saving or importing it cannot put it back on sale. Restoring it leaves it off sale until you switch *For sale* on, because you may have taken it off sale on purpose. The same applies to promotions (*Running*), pricing rules, messages, choice groups and membership plans (*Offered*) and styles.
 - The lists show only those in use. To see archived ones, use the filter (*Show → Archived only*). **Restore** brings one back as it was, including the stores and tills that were switched off with it. Restore an industry or legal entity before a branch that belongs to it.
 
-**Check:** choose *Pharmacy* at the top. *Stock → Stock on hand* shows only the pharmacy branches, and *Catalog → Products* shows only pharmacy (and shared) products. Choose *All industries* to go back.
+**Check:** choose *Pharmacy* at the top. *Stock → Stock on hand* shows only the pharmacy branches, and *Stock → Products* shows only pharmacy (and shared) products. Choose *All industries* to go back.
 
 ### Stock between branches and industries
 
@@ -87,7 +87,7 @@ Use **Archive** for a branch, industry or legal entity that was created by mista
 
 ### Accounts by industry
 
-**Two ways, chosen per installation** under **System → Settings → Finance → Separate books for each industry**:
+**Two ways, chosen per installation** under **Setup → Settings → Finance → Separate books for each industry**:
 
 | Setting | What it means | Suits |
 |---|---|---|
@@ -105,7 +105,7 @@ With either choice, everything a branch posts is labelled with its industry:
 **Why:** the owners see what each line of business earns, without the cost and paperwork of separate companies.
 
 **Sharing head office costs (optional).** By default head office costs (rent, admin salaries, the accountant) stay in the *Company* column.
-1. To share them, switch on **System → Settings → Finance → Share head office costs between industries by sales**.
+1. To share them, switch on **Setup → Settings → Finance → Share head office costs between industries by sales**.
 2. At month end open **Profit by industry** with the *To* date in that month, and click **Share head office costs**. The window shows each industry's share of that month's sales.
 3. Click **Post the journal**.
 
@@ -115,13 +115,13 @@ One journal moves each cost from *Company* to the industries in proportion to th
 
 ### Separate books (the default)
 
-When an industry is first switched on, the system creates its company under **Company → Legal entities**, named after it (for example *Demo Ltd – Pharmacy*), and a **head office company** if there is none.
+When an industry is first switched on, the system creates its company under **Setup → Legal entities**, named after it (for example *Demo Ltd – Pharmacy*), and a **head office company** if there is none.
 
-1. **Company → Legal entities:** open each company and enter its **registered name, registration number, TIN, VAT number and address**.
+1. **Setup → Legal entities:** open each company and enter its **registered name, registration number, TIN, VAT number and address**.
    - Its branches' receipts and invoices print that name and TIN.
    - Their sales go to GRA E-VAT under that TIN.
 2. **Head office company:** head office lines, and branches without an industry, are booked there. Only one company can be head office at a time; ticking *Head office company* on another moves it.
-3. **Two industries under one registered company:** choose the same company for both under **Company → Industries → Books**. To give an industry no company of its own, choose the head office company.
+3. **Two industries under one registered company:** choose the same company for both under **Setup → Industries → Books**. To give an industry no company of its own, choose the head office company.
 4. Changing an industry's company is a **start-of-year** step. Balances from before (stock, money owed) stay in the old books; ask your accountant to move them with a journal on the first day.
 
 **What changes:**
@@ -136,11 +136,11 @@ When an industry is first switched on, the system creates its company under **Co
 
 ## 8.1 Switching a module on or off
 
-1. **System → Modules.**
+1. **Setup → Modules.**
 2. Choose the **Branch**, then for each module choose **Enabled** (or **Off**; a planned module offers **Reserved**).
 3. Type the **Reason for change** and click **Save modules**.
 
-![System → Modules: modules per branch](img/modules.png)
+![Setup → Modules: modules per branch](img/modules.png)
 
 **Why:** modules are per branch so that, for example, only the pharmacy branch shows medicine screens. Every change is recorded in the audit log.
 
@@ -164,7 +164,7 @@ When an industry is first switched on, the system creates its company under **Co
 ### Online Storefront (built-in online shop)
 
 1. Switch it on for the branch that will fulfil online orders.
-2. **Online → Channels → New channel**, type *Built-in online shop*: choose the fulfilling branch, the stock warehouse, the price list and the shop's web address (`/shop/<address>`).
+2. **Sales → Channels → New channel**, type *Built-in online shop*: choose the fulfilling branch, the stock warehouse, the price list and the shop's web address (`/shop/<address>`).
 3. Set **safety stock** on products that sell fast in the shop too.
 4. Click **Activate**.
 
@@ -176,10 +176,10 @@ When an industry is first switched on, the system creates its company under **Co
 
 1. Products with use-by dates: tick **Batches and expiry dates** (works in any shop, but essential for grocery).
 2. **Weighed items:** give each its **scale code (PLU)** and sell it in **KG** (3 decimals). Set the label scale to print EAN-13 labels: `21` · item code (5 digits) · weight in grams (5 digits) · check digit.
-3. **System → Settings → Grocery:** check the scale label prefixes. The markdown rules (default 30 % off at 7 days left, 50 % at 3 days) are under **System → Settings → Stock**.
-4. Electronic shelf labels (optional): enter their gateway address in System → Settings → Grocery.
-5. **Grocery → Scale items** lists every weighed product with its scale code, unit and retail price. **Export** it to load the scales, and again after price changes.
-6. **Grocery → Markdowns** (daily): apply the suggested markdowns, print the stickers, and write off what has expired.
+3. **Setup → Settings → Grocery:** check the scale label prefixes. The markdown rules (default 30 % off at 7 days left, 50 % at 3 days) are under **Setup → Settings → Stock**.
+4. Electronic shelf labels (optional): enter their gateway address in Setup → Settings → Grocery.
+5. **Industries → Grocery → Scale items** lists every weighed product with its scale code, unit and retail price. **Export** it to load the scales, and again after price changes.
+6. **Industries → Grocery → Markdowns** (daily): apply the suggested markdowns, print the stickers, and write off what has expired.
 
 **Why:** the till reads the weight and item from the scale label, and sells the batch expiring first, so old stock does not go to waste.
 
@@ -187,19 +187,19 @@ When an industry is first switched on, the system creates its company under **Co
 
 ### Pharmacy
 
-1. On each medicine (Catalog → Products → **Medicine**): **schedule** (OTC, Prescription only, Controlled), generic name, strength, form, FDA registration number, **active ingredients**. Switch on **Batches and expiry dates** (required for medicines).
-2. **Pharmacy → Drug interactions → Add the starter list:** about 55 well-known interactions between common medicines (warfarin with painkillers and some antibiotics, methotrexate with co-trimoxazole, sildenafil with nitrates, statins with some antibiotics, antacids and iron with ciprofloxacin or doxycycline, the pill with rifampicin…). Pairs already in your table are left alone. The superintendent pharmacist then reads the list, changes or deletes rows, and adds others. The top of the page says how many medicines have **neither a generic name nor active ingredients**: warnings cannot work for those, so fill them in on the products. **Why:** the till warns only about pairs in this table, and it recognises a medicine by its generic name or active ingredients. The starter list is a beginning, not a complete reference.
-3. **System → Settings → Pharmacy:** the Pharmacy Council premises licence number and the superintendent pharmacist, printed on the controlled-drug register.
+1. On each medicine (Stock → Products → **Medicine**): **schedule** (OTC, Prescription only, Controlled), generic name, strength, form, FDA registration number, **active ingredients**. Switch on **Batches and expiry dates** (required for medicines).
+2. **Industries → Pharmacy → Drug interactions → Add the starter list:** about 55 well-known interactions between common medicines (warfarin with painkillers and some antibiotics, methotrexate with co-trimoxazole, sildenafil with nitrates, statins with some antibiotics, antacids and iron with ciprofloxacin or doxycycline, the pill with rifampicin…). Pairs already in your table are left alone. The superintendent pharmacist then reads the list, changes or deletes rows, and adds others. The top of the page says how many medicines have **neither a generic name nor active ingredients**: warnings cannot work for those, so fill them in on the products. **Why:** the till warns only about pairs in this table, and it recognises a medicine by its generic name or active ingredients. The starter list is a beginning, not a complete reference.
+3. **Setup → Settings → Pharmacy:** the Pharmacy Council premises licence number and the superintendent pharmacist, printed on the controlled-drug register.
 4. Give pharmacists the **Pharmacist** role (and technicians **Pharmacy Technician**) at the branch.
 5. **Dosage:** on each medicine, **Usual dosage (directions)** — e.g. *1 TABLET 3 TIMES DAILY AFTER MEALS FOR 5 DAYS* (or the `dosage` column of the products file). At the till the directions appear under the medicine on the sale and can be changed for that patient. They print on the receipt and on a **dosage label** for each medicine: the pharmacy's name and phone, the patient (from *Details*), the medicine and quantity, the directions in large letters, the date, the receipt number and *Keep out of reach of children*. The desktop till prints the labels by itself on the receipt printer (each one cut); in a browser, **Print dosage labels** on the receipt screen. **Why:** patients take medicines correctly when the directions are on the pack, not only told at the counter.
 
-6. **System → Settings → Pharmacy → Selling prescription-only / controlled medicines:** by default a pharmacist approves every such sale with the prescription. If tellers sell them in your pharmacy, choose *Prescription details only*, *Patient only* or *Sell freely* (a branch can differ: Company → Branches → the branch → *Pharmacy rules for this branch*), and how they are checked afterwards (a pharmacist signs them off on Pharmacy → Sales to sign off, or a daily summary). A quantity limit, major warnings and *Controlled drugs always need a pharmacist* keep the riskiest sales with a pharmacist.
+6. **Setup → Settings → Pharmacy → Selling prescription-only / controlled medicines:** by default a pharmacist approves every such sale with the prescription. If tellers sell them in your pharmacy, choose *Prescription details only*, *Patient only* or *Sell freely* (a branch can differ: Setup → Branches → the branch → *Pharmacy rules for this branch*), and how they are checked afterwards (a pharmacist signs them off on Pharmacy → Sales to sign off, or a daily summary). A quantity limit, major warnings and *Controlled drugs always need a pharmacist* keep the riskiest sales with a pharmacist.
 
 7. **Refill reminders** (medicines taken every day — blood pressure, diabetes, asthma…):
    - On each such medicine, **Used a day (refill reminders)**: how much one patient takes a day in the base unit — *1* for one tablet a day, *2* for twice a day (or the `daily_use` column of the products file).
    - Sell it to a **named customer** (choose the customer on the till) who agreed to **WhatsApp or SMS** messages (the customer's consent ticks). The quantity sold tells how long it lasts: 30 tablets at 1 a day last 30 days.
-   - **System → Settings → Refill reminders:** switch on; *Days before it runs out* (3) and *Send at* (09:00). A few days before the medicine runs out the customer gets one message listing every medicine due, with the branch's phone number. Buying again replaces the old reminder.
-   - **Pharmacy → Refill reminders** lists what is waiting and what was sent; **Send now** or **Cancel** (patient changed medicine, asked not to be reminded). *No phone or consent* shows customers to ask next time.
+   - **Setup → Settings → Refill reminders:** switch on; *Days before it runs out* (3) and *Send at* (09:00). A few days before the medicine runs out the customer gets one message listing every medicine due, with the branch's phone number. Buying again replaces the old reminder.
+   - **Industries → Pharmacy → Refill reminders** lists what is waiting and what was sent; **Send now** or **Cancel** (patient changed medicine, asked not to be reminded). *No phone or consent* shows customers to ask next time.
    - It needs an SMS or WhatsApp provider (Chapter 16). The wording is under Messaging → Templates (*Refill reminder*); WhatsApp needs the approved template `refill_reminder`.
 
    **Why:** patients on long-term medicine who run out often stop taking it, or buy elsewhere. A reminder before it runs out helps them stay on treatment and brings them back to your pharmacy. Only customers who agreed are texted, as the Data Protection Act requires.
@@ -207,15 +207,15 @@ When an industry is first switched on, the system creates its company under **Co
 8. **NHIS at the till** (NHIS-accredited pharmacies):
    - On each medicine on the NHIS Medicines List, **NHIS price (per base unit)**: what the NHIS pays for one tablet, capsule or bottle (or the `nhis_price` column of the products file, Chapter 14). Empty means the NHIS does not cover it.
    - The patient's **NHIS membership no.** and **NHIS card expires** on their customer record (Patient details).
-   - **System → Settings → Pharmacy → Take NHIS at the till:** switch on (a branch can differ).
+   - **Setup → Settings → Pharmacy → Take NHIS at the till:** switch on (a branch can differ).
    - At the till, choose the patient and add the medicines. In **Payment**, **NHIS pays …** shows what the NHIS covers: the NHIS price of each listed medicine, never more than the line. Press it, and the patient pays the rest as usual. Without a valid card (missing or expired) the button does not appear. Keep the NHIS prescription form and the patient's signature as the NHIA requires.
-   - **Pharmacy → NHIS claims → Prepare a claim** (e.g. monthly): the branch, and *Sales up to and including* (the last day of the month). It gathers every NHIS part not claimed yet; returns come off. **Download the list (CSV)** and send it to the NHIA with your claim forms, then **Mark as sent** with the NHIA's reference.
+   - **Industries → Pharmacy → NHIS claims → Prepare a claim** (e.g. monthly): the branch, and *Sales up to and including* (the last day of the month). It gathers every NHIS part not claimed yet; returns come off. **Download the list (CSV)** and send it to the NHIA with your claim forms, then **Mark as sent** with the NHIA's reference.
    - When the NHIA pays: **Record what the NHIA paid** (amount, date, bank or cheque). Whatever it did not pay is written off as *NHIS claims not paid*. A claim not sent yet can be **withdrawn**; its sales go back for the next claim.
    - Who: the owner, managers, the accountant and the superintendent pharmacist (*NHIS claims* permission).
 
    **Why:** the NHIS part of a sale is money the NHIA owes you, not cash in the drawer. The books show it as *Due from NHIS* until the NHIA pays, so you can see how much you are owed and how much was cut at vetting.
 
-9. **Near-expiry markdowns:** **Pharmacy → Near-expiry markdowns** (daily or weekly) lists batches close to expiry with a suggested discount (rules under System → Settings → Stock). **Apply**, print the stickers, stick them on the packs; the till sells the sticker at its price from that batch. Expired stock is written off from the same page. Pharmacists can do this; for staff whose role was set up before this release, the owner adds *Mark down near-expiry batches* to their role (People & access → Roles). **Why:** a medicine sold at a discount before it expires is better than a medicine thrown away after.
+9. **Near-expiry markdowns:** **Industries → Pharmacy → Near-expiry markdowns** (daily or weekly) lists batches close to expiry with a suggested discount (rules under Setup → Settings → Stock). **Apply**, print the stickers, stick them on the packs; the till sells the sticker at its price from that batch. Expired stock is written off from the same page. Pharmacists can do this; for staff whose role was set up before this release, the owner adds *Mark down near-expiry batches* to their role (People → Roles). **Why:** a medicine sold at a discount before it expires is better than a medicine thrown away after.
 
 **Why:** the Pharmacy Council expects a pharmacist to approve prescription-only and controlled medicines, and the prescription is recorded; controlled drugs go into the Controlled Drug Register. Where a pharmacy works otherwise, the system still records who sold what so a pharmacist can check it.
 
@@ -223,11 +223,11 @@ When an industry is first switched on, the system creates its company under **Co
 
 ### Restaurant / Café / Bar
 
-1. **Restaurant → Kitchen stations:** e.g. `KITCHEN`, `BAR`. Tick *Print tickets* for a station that has a printer instead of a screen.
-2. **Restaurant → Floor plan:** each table with its number, area, seats and position.
-3. **Restaurant → Modifiers:** groups of choices (e.g. *Spice: Mild / Hot*). A choice can be charged as a product.
-4. On each **dish** (Catalog → Products → **Restaurant**): the station, the choices offered, and the **recipe** (ingredients per portion). Switch **Track stock** off for the dish itself; the ingredients are stocked products.
-5. **System → Settings → Restaurant:** service charge rate and its product (create a *Service charge* product with *Track stock* off, and copy the SKU the system gives it into this setting), tips on/off, booking reminders and the SMS gateway address (only with your own SMS provider's details).
+1. **Industries → Restaurant → Kitchen stations:** e.g. `KITCHEN`, `BAR`. Tick *Print tickets* for a station that has a printer instead of a screen.
+2. **Industries → Restaurant → Floor plan:** each table with its number, area, seats and position.
+3. **Industries → Restaurant → Modifiers:** groups of choices (e.g. *Spice: Mild / Hot*). A choice can be charged as a product.
+4. On each **dish** (Stock → Products → **Restaurant**): the station, the choices offered, and the **recipe** (ingredients per portion). Switch **Track stock** off for the dish itself; the ingredients are stocked products.
+5. **Setup → Settings → Restaurant:** service charge rate and its product (create a *Service charge* product with *Track stock* off, and copy the SKU the system gives it into this setting), tips on/off, booking reminders and the SMS gateway address (only with your own SMS provider's details).
 6. Give staff the **Waiter / Bartender** or **Kitchen Staff** role.
 7. Set up the **kitchen screens** (Chapter 9).
 
@@ -237,8 +237,8 @@ When an industry is first switched on, the system creates its company under **Co
 
 ### Electronics / Technology
 
-1. On serial-numbered products (Catalog → Products → **Serial numbers and warranty**): tick **Serial / IMEI numbers**, enter the **warranty** in months.
-2. Stock already on hand: **Electronics → Serial numbers → Register numbers for stock on hand**.
+1. On serial-numbered products (Stock → Products → **Serial numbers and warranty**): tick **Serial / IMEI numbers**, enter the **warranty** in months.
+2. Stock already on hand: **Industries → Serial numbers → Register numbers for stock on hand**.
 3. Create a **labour** product (no stock) for repair charges.
 4. Give technicians the **Repair Technician** role.
 
@@ -248,18 +248,18 @@ When an industry is first switched on, the system creates its company under **Co
 
 ### Fashion & Boutique
 
-1. **Fashion → Styles → New style:** code, name, tax, season, collection, sizes, colours and price. Then **Create sizes and colours** to make one product per size and colour, each with SKU and barcode.
+1. **Industries → Styles → New style:** code, name, tax, season, collection, sizes, colours and price. Then **Create sizes and colours** to make one product per size and colour, each with SKU and barcode.
 2. **Consignment** (goods owned by a supplier): on the product, choose the consignor and their share.
-3. **Alterations:** create an *Alteration* product with *Track stock* off, and copy the SKU the system gives it into System → Settings → Fashion.
+3. **Alterations:** create an *Alteration* product with *Track stock* off, and copy the SKU the system gives it into Setup → Settings → Fashion.
 4. Give tailors the **Tailor** role.
 
 **Check:** pick any variant of a style at the till: the size × colour grid opens with the stock at that till.
 
 ### Sales & Distribution (vans, routes, reps)
 
-1. **Distribution → Vans → New van:** branch, name (the van code `V01`, `V02`… is given automatically), registration, rep and the warehouse it is loaded from. The van is created as a warehouse **with its own till**.
+1. **More → Vans → New van:** branch, name (the van code `V01`, `V02`… is given automatically), registration, rep and the warehouse it is loaded from. The van is created as a warehouse **with its own till**.
 2. Register the rep's phone as a **POS till** device on that van's till and enrol it (Chapter 9.4/9.5). It works **fully offline**.
-3. Give the rep the **Van Sales Rep** role at the branch and a PIN; in **HR & payroll → Employees** set their **Commission %** if they earn commission.
+3. Give the rep the **Van Sales Rep** role at the branch and a PIN; in **People → Employees** set their **Commission %** if they earn commission.
 4. **Routes:** Distribution → Routes → New route — the van, rep, weekdays and customers in visiting order.
 5. **Targets:** Distribution → Rep targets — monthly sales target per rep.
 6. **Returnable containers** (crates, bottles, gas cylinders): mark the container products as *returnable containers* (their price is the deposit) and choose the container on each product sold in them (Product → Returnable containers).
@@ -271,7 +271,7 @@ When an industry is first switched on, the system creates its company under **Co
 
 ### Manufacturing (factories, bakeries, workshops, food processing)
 
-1. **Switch it on** for the branch that produces (System → Modules → Manufacturing). *Why:* the screens and work orders only work where the module is on.
+1. **Switch it on** for the branch that produces (Setup → Modules → Manufacturing). *Why:* the screens and work orders only work where the module is on.
 2. **Work centres:** Manufacturing → Work centres → New — each machine or bench (e.g. `MIX` Mixer, `OVEN` Oven), its **cost per hour** (wages of the people there plus running costs such as power) and the hours a day it runs. *Why:* every minute worked there is charged to the product, so its cost is real; the hours show how full each machine is.
 3. **Bills of materials:** Manufacturing → Bills of materials → New — the product made, how many one batch makes, the **materials** per batch (with any expected loss %), **by-products** (e.g. bran from milling), and the **operations** in order with their work centre and minutes. Then **Put in use**. *Why:* a BOM in use is locked so open orders and history stay true; to change it, start a **New revision**.
    - A material that has its own BOM is a **sub-assembly** (e.g. dough for bread): it is made on its own work order.
@@ -286,16 +286,16 @@ When an industry is first switched on, the system creates its company under **Co
 
 ### Services & Packages (salons, spas, gyms, clinics, consultancies)
 
-1. **Services:** on each service (Catalog → Products → **Services**) enter the **duration** in minutes and switch **Track stock** off. Optionally a **commission** rate of its own.
-2. **Staff:** in **HR & payroll → Employees**, switch on **Takes appointments** for each person who does services, and set their **Commission %**. Give them the **Stylist / Therapist** role (or another role with *appointments*).
+1. **Services:** on each service (Stock → Products → **Services**) enter the **duration** in minutes and switch **Track stock** off. Optionally a **commission** rate of its own.
+2. **Staff:** in **People → Employees**, switch on **Takes appointments** for each person who does services, and set their **Commission %**. Give them the **Stylist / Therapist** role (or another role with *appointments*).
 3. **Prepaid packs** (e.g. *5 massages for GHS 800*): a product with *Track stock* off and, under **Services → Prepaid pack**, the services it covers and the number of sessions, and how many days it is valid.
-4. **Memberships and subscriptions:** create a product to invoice them as (e.g. *Gym membership*, *Track stock* off), then **Services → Membership plans → New plan**: price per period, how often it is billed (monthly, every 3 or 6 months, yearly) and any sessions included each period.
-5. **System → Settings → Services:** the calendar's start and end times and time steps, appointment reminders (hours before), and the SMS gateway address (leave empty to use the restaurant one; only with your own SMS provider).
-6. **Software licence keys** (optional): on the product tick **Hands out a licence key** (*Track stock* off), then **Services → Licence keys → Load keys** for each branch that sells it.
+4. **Memberships and subscriptions:** create a product to invoice them as (e.g. *Gym membership*, *Track stock* off), then **More → Membership plans → New plan**: price per period, how often it is billed (monthly, every 3 or 6 months, yearly) and any sessions included each period.
+5. **Setup → Settings → Services:** the calendar's start and end times and time steps, appointment reminders (hours before), and the SMS gateway address (leave empty to use the restaurant one; only with your own SMS provider).
+6. **Software licence keys** (optional): on the product tick **Hands out a licence key** (*Track stock* off), then **More → Licence keys → Load keys** for each branch that sells it.
 
 **Why:** the duration fills the appointment book; the person who did each service earns their commission, which payroll pays each month; packs and memberships let customers prepay and use their sessions at the till.
 
-**Check:** book an appointment in **Services → Staff calendar**, check it out at a till with **Appointments (F10)**, and see the commission under **Services → Commissions**.
+**Check:** book an appointment in **More → Staff calendar**, check it out at a till with **Appointments (F10)**, and see the commission under **More → Commissions**.
 
 **Note:** memberships are invoiced by **head office** each day (01:30) for every period that has started; the invoices go on the customer's account (Sales → Invoices) and are paid like any invoice.
 
@@ -316,7 +316,7 @@ The **CRM** menu (under the *Sales* tab) helps you win and keep customers: nobod
 every sale you are working on is visible with its value, and customers who agreed hear about your offers.
 
 **Availability:** a paid add-on. The menu appears once your licence includes **CRM** (ask SyncLytics; a new licence key
-is entered under *System → Licence*). **Why:** it is priced separately, so shops that do not need it do not pay for it.
+is entered under *Setup → Licence*). **Why:** it is priced separately, so shops that do not need it do not pay for it.
 
 **Who can use it** (People → Roles): *See leads, deals…* to look; *Work leads and deals…* to add and change them;
 *Send campaigns…* for campaigns; *Set up the sales pipeline stages* for the stages. Managers, branch managers, customer
@@ -325,14 +325,14 @@ work only that branch's leads and deals. **Why:** a branch's prospects stay with
 
 ### Step 1 — Check the pipeline stages
 
-**CRM → Pipeline stages.** You start with *New → Contacted → Quotation sent → Negotiation*, then *Won* and *Lost*. Each
+**Sales → Pipeline stages.** You start with *New → Contacted → Quotation sent → Negotiation*, then *Won* and *Lost*. Each
 stage in progress has a **chance of winning** (10 %, 20 %, 50 %, 75 %); rename stages, change the chances or add your
 own (e.g. *Sample given*), and set the order with *Order*. Keep one *Won* and one *Lost* stage.
 **Why:** the chances give the **weighted** value of the pipeline — a realistic figure of what is likely to come in.
 
 ### Step 2 — Add leads
 
-**CRM → Leads → New lead** for everyone who asks about buying: a walk-in, a call, a WhatsApp message, a referral.
+**Sales → Leads → New lead** for everyone who asks about buying: a walk-in, a call, a WhatsApp message, a referral.
 Enter the name, the business (if any), a phone number or e-mail, where they came from, what they want and what it
 may be worth, and who follows it up. Tick the **marketing consent** they gave (SMS, WhatsApp, e-mail).
 **Why:** a lead written down is followed up; one in someone's head is often lost. Consent is needed before campaigns.
@@ -348,10 +348,10 @@ On each lead:
 
 ### Step 3 — Work deals on the pipeline
 
-A **deal** is a sale you are working on. Add one from **CRM → Deals → New deal**, from a lead (*Make customer*), or
+A **deal** is a sale you are working on. Add one from **Sales → Deals → New deal**, from a lead (*Make customer*), or
 from a customer's page (**New deal**). Give it a title, its value and the date you expect to close it.
 
-**CRM → Pipeline** shows the open deals as cards, in a column per stage, with each column's total and weighted value.
+**Sales → Pipeline** shows the open deals as cards, in a column per stage, with each column's total and weighted value.
 **Drag a card** to its next stage, onto **Won**, or onto **Lost** (you are asked why). *My deals only* shows yours.
 On a phone, open the deal and change its stage. In the list of deals, *Won*, *Lost* and *Reopen* are in the **⋮** menu of each row.
 
@@ -364,13 +364,13 @@ to update the CRM after the real work is done.
 
 ### Step 4 — Follow-ups
 
-**CRM → Follow-ups** lists what to do and when — your own by default, overdue ones in red — with **Done** (and what
+**Sales → Follow-ups** lists what to do and when — your own by default, overdue ones in red — with **Done** (and what
 came of it) and **Another time**. The person a follow-up is given to is told in the bell, and **reminded when it is
 due**. The menu shows how many are due today. Plan follow-ups from a lead, a deal or a customer's page (**Follow-up**).
 
 ### Step 5 — Campaigns
 
-**CRM → Campaigns → New campaign**: one message to many people.
+**Sales → Campaigns → New campaign**: one message to many people.
 1. **Name** it (for you) and choose **SMS, WhatsApp or e-mail**. Write the message; `{customer}` becomes each
    person's name and `{company}` your company's name. Keep SMS under 480 characters (3 SMS).
    - **WhatsApp** only delivers business messages that use a **template approved by Meta**: create the template in
@@ -404,7 +404,7 @@ consultancy assignment, or an internal job such as a new store. Each project **c
 shows what it earns.
 
 **Availability:** a paid add-on. The menu appears once your licence includes **Projects** (ask SyncLytics; a new
-licence key is entered under *System → Licence*).
+licence key is entered under *Setup → Licence*).
 
 **Who can use it** (People → Roles): *See projects…* to look; *Run projects…* to create them, plan tasks and
 milestones, issue stock and set hourly rates; *Log your own time on projects*; *Approve other people's timesheets*;
@@ -413,14 +413,14 @@ accountants can invoice. Give them to others as needed.
 
 ### Step 1 — Hourly rates
 
-**Projects → Hourly rates**: for each person who logs time, what an hour **costs the company** (their pay and
+**Sales → Hourly rates**: for each person who logs time, what an hour **costs the company** (their pay and
 overheads divided by the hours they work, e.g. GHS 3,000 a month ÷ 176 hours ≈ GHS 17) and, if they have their own
 price, what an hour is **billed at**. **Why:** approved time is valued at the cost rate, so each project shows its true
 cost; only people who run projects see these rates.
 
 ### Step 2 — A project
 
-**Projects → Projects → New project**: name, customer, branch, manager, dates, and the **budget** (what it should cost).
+**Sales → Projects → New project**: name, customer, branch, manager, dates, and the **budget** (what it should cost).
 Choose **how it is billed**:
 - **Fixed price, by milestones** — give the **agreed price**, then add milestones on the project (e.g. *Deposit 30 %*,
   *Delivery 50 %*, *Handover 20 %*). They cannot add up to more than the agreed price.
@@ -429,7 +429,7 @@ Choose **how it is billed**:
 - **Internal** — not billed (your own work, e.g. a new branch).
 
 For a billed project, choose the **service on invoices** — a product that is a service, not a stock item (e.g.
-*Professional services*, created under Catalog → Products with *Track stock* off). **Why:** invoices need an item to
+*Professional services*, created under Stock → Products with *Track stock* off). **Why:** invoices need an item to
 show time, milestones and bought-in costs, with its tax.
 
 On the project, add **tasks** (who does them, by when, hours planned).
@@ -449,10 +449,10 @@ invoiced and the profit so far.
 
 ### Step 4 — Timesheets
 
-Everyone who logs time uses **Projects → My time**: **Start timer** when they begin (and **Stop timer** after), or
+Everyone who logs time uses **Sales → My time**: **Start timer** when they begin (and **Stop timer** after), or
 **Add time** for a day (project, task, hours, what they did). At the end of the week, **Send this week**.
 
-Managers open **Projects → Time to approve** (also under *Waiting for you* on the dashboard): **Approve** (one or many
+Managers open **Sales → Time to approve** (also under *Waiting for you* on the dashboard): **Approve** (one or many
 at once) or **Send back** with what to correct. Nobody approves their own time. Approved hours become project costs and,
 for time-and-materials projects, billable time. **Why:** only checked hours are costed and billed.
 
@@ -489,7 +489,7 @@ Two menus: **Service desk** (under *Sales*) for requests and complaints, and **M
 equipment you look after.
 
 **Availability:** a paid add-on. Both appear once your licence includes **Service desk and maintenance** (ask
-SyncLytics; a new licence key is entered under *System → Licence*).
+SyncLytics; a new licence key is entered under *Setup → Licence*).
 
 **Who can use it** (People → Roles): *Ask for help* (most staff: their own requests); *See service desk tickets*;
 *Handle tickets* (customer service, supervisors, technicians); *Run the service desk* (managers: pass on anyone's
@@ -498,20 +498,20 @@ equipment register, plans, invoicing customers' jobs).
 
 ### Service desk — Step 1: deadlines
 
-**Service desk → Deadlines**: how fast a ticket is **answered** and **fixed**, by priority — you start with Urgent 1 h /
+**Sales → Deadlines**: how fast a ticket is **answered** and **fixed**, by priority — you start with Urgent 1 h /
 4 h, High 4 h / 1 day, Normal 8 h / 3 days, Low 1 day / 7 days, counted around the clock. Change them to suit. **Why:**
 everyone knows what is late; the person handling a ticket is warned when 75 % of the time is gone, managers are told
 when it is missed. While you wait for the customer's answer the clock stops.
 
 ### Step 2: where tickets come from
 
-**Service desk → Tickets → Where tickets come from** shows the exact links for your company.
+**Sales → Tickets → Where tickets come from** shows the exact links for your company.
 - **At the counter or on the phone**: **New ticket** — what kind (complaint, return, warranty, question, request), the
   customer (or their name and number), the receipt number for a return or warranty (the warranty is checked on the
   sale), the equipment if it is about one.
-- **WhatsApp**: messages to your WhatsApp Business number arrive under *Online → WhatsApp orders*; for a problem rather
+- **WhatsApp**: messages to your WhatsApp Business number arrive under *Sales → WhatsApp orders*; for a problem rather
   than an order, use **Make a ticket**. Their next messages are added to the ticket by themselves.
-- **Web form**: switch on *Customers can report a problem on a web page* (System → Settings → *Service desk and
+- **Web form**: switch on *Customers can report a problem on a web page* (Setup → Settings → *Service desk and
   maintenance*) and put the link on your website, receipts or a QR code. A hidden field stops robots.
 - **E-mail**: type a long secret key in *Key for e-mails to tickets* (same settings), then have your e-mail provider
   (Mailgun, SendGrid, Postmark…) forward incoming mail to the address shown. A customer's reply that keeps the ticket
@@ -535,7 +535,7 @@ after that, answer by SMS or e-mail.
 
 ### Maintenance — Step 1: the equipment register
 
-**Maintenance → Equipment → New equipment**: your own equipment (generator, fridge, air conditioner, van, tills,
+**Stock → Equipment → New equipment**: your own equipment (generator, fridge, air conditioner, van, tills,
 computers) with its branch and place, make, model, serial number, supplier, warranty date, the fixed asset it is in the
 books as, and its **meter** (running hours or km) if it has one. Add **customers' equipment** you sold or service: the
 customer, the warranty and any **service contract** date. **Why:** you see each machine's history, cost and downtime.
@@ -550,7 +550,7 @@ many hours / km**, when it was last done, who does it, how many days early to op
 
 ### Step 3: work orders
 
-**Maintenance → Work orders**: planned servicing (from the plans), breakdowns (**Report a breakdown** on the equipment,
+**Stock → Work orders**: planned servicing (from the plans), breakdowns (**Report a breakdown** on the equipment,
 from a ticket, or from a fridge sensor alarm once sensors are connected) and **customer visits**. On each: **Start**,
 **Log time**, **Use parts** (out of a store, at cost; **Parts back** for unused ones), **Waiting for parts**, and **Done**
 with what was done, the checklist ticked and the meter reading. A breakdown marks the equipment *Not working* and
@@ -560,8 +560,8 @@ with what was done, the checklist ticked and the meter reading. A breakdown mark
 **Customers' jobs**: under warranty or contract they cost you; otherwise **Invoice the customer** — parts at the
 customer's price list, labour at the amount you type, as a service product.
 
-**Technician time** is valued at the person's hourly cost (Projects → Hourly rates, if you have Projects) or at *Technician
-time costs per hour* (System → Settings → *Service desk and maintenance*).
+**Technician time** is valued at the person's hourly cost (Sales → Hourly rates, if you have Projects) or at *Technician
+time costs per hour* (Setup → Settings → *Service desk and maintenance*).
 
 **In the books**: parts for your own equipment go to **Repairs and maintenance**; for a customer's under warranty or
 contract to **Warranty and after-sales costs**; for a chargeable job to **cost of sales** (it is invoiced).
@@ -575,7 +575,7 @@ The **Sensors** menu (under *Stock*) watches temperature and humidity around the
 moment something is wrong, and keeps the temperature log inspectors ask for (FDA Ghana, Good Pharmacy Practice).
 
 **Availability:** a paid add-on. It appears once your licence includes **Sensors** (ask SyncLytics; a new licence key
-is entered under *System → Licence*).
+is entered under *Setup → Licence*).
 
 **Who can use it** (People → Roles): *See sensors…* (anyone who should see the log); *Respond to sensor alarms and sign
 fridge checks* (pharmacists, technicians, storekeepers, supervisors — the people on duty); *Set up sensors…* (managers:
@@ -597,8 +597,8 @@ thermostat; a sensor that reports on its own needs nobody to remember to look.
 
 ### Step 2 — Add each sensor
 
-**Sensors → Sensors → New sensor**: a name (e.g. *Vaccine fridge, dispensary*), what it watches (fridge, cold room,
-freezer, room, mains power, door), the branch, and the **equipment** it is on (Maintenance → Equipment) so an alarm opens
+**Stock → Sensors → New sensor**: a name (e.g. *Vaccine fridge, dispensary*), what it watches (fridge, cold room,
+freezer, room, mains power, door), the branch, and the **equipment** it is on (Stock → Equipment) so an alarm opens
 a breakdown work order. The range fills in by itself — fridges and cold rooms 2–8 °C, freezers −25 to −15 °C, rooms 15–25 °C
 and 30–65 % humidity — change it to your products' storage conditions.
 - **Alarm after … minutes out of range** (10 by default): opening the door to take out a vial is not an alarm.
@@ -614,19 +614,19 @@ replaced or the address was shared.
 
 ### Step 3 — Sensor clouds (only for SensorPush or Tuya sensors)
 
-**Sensors → Sensor clouds → Add a sensor cloud**: for SensorPush the account's e-mail and password; for Tuya the Access
+**Stock → Sensor clouds → Add a sensor cloud**: for SensorPush the account's e-mail and password; for Tuya the Access
 ID and Secret of a cloud project (iot.tuya.com) linked to the Smart Life app account, and its data centre. Then on each
 sensor choose *SensorPush cloud* or *Tuya cloud*, the account, and the sensor's id in it. **Read now** checks it works;
 a problem shows on the line.
 
 ### Step 4 — When an alarm goes off
 
-The people on duty for the branch are told at once — the bell, and **WhatsApp or SMS** (System → Messaging must be set
+The people on duty for the branch are told at once — the bell, and **WhatsApp or SMS** (Setup → Messaging must be set
 up; WhatsApp needs the template *sensor_alarm* approved by Meta, otherwise SMS is used) — and again **every 15 minutes**
 until someone acknowledges it. After **30 minutes** the managers are told that nobody has. A fridge, cold room or freezer
 with its equipment chosen also gets an **urgent breakdown work order** (Service desk and maintenance add-on).
 
-**Sensors → Alarms → Acknowledge**: check the stock (how warm, for how long?) and say what was done — stock fine, moved to
+**Stock → Alarms → Acknowledge**: check the stock (how warm, for how long?) and say what was done — stock fine, moved to
 another fridge, quarantined or discarded (name the product, batch and quantity), fault fixed, false alarm. The alarm
 closes when it is acknowledged and the reading is back in range. **Why:** inspectors look for what was done about every
 excursion, and by whom.
@@ -639,7 +639,7 @@ On a fridge's page, **Record a check**: what the fridge's own display shows and 
 name. Most pharmacies check morning and afternoon. The dashboard's **Sensors** panel shows how many fridges are checked
 today.
 
-**Sensors → Temperature log**: choose the sensor and the month — each day's lowest, highest and average, minutes out of
+**Stock → Temperature log**: choose the sensor and the month — each day's lowest, highest and average, minutes out of
 range, the signed checks, and every alarm with what was done. **Print / save as PDF** for the inspector's file, and sign
 the *Reviewed by* line. Every reading is kept.
 

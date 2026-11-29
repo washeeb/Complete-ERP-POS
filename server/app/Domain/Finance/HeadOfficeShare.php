@@ -95,7 +95,7 @@ final class HeadOfficeShare
             throw new AccessDenied;
         }
         if (! $this->enabled($actor->tenantId)) {
-            throw new DomainException('Sharing head office costs is switched off (System → Settings → Finance).');
+            throw new DomainException('Sharing head office costs is switched off (Setup → Settings → Finance).');
         }
 
         return DB::transaction(function () use ($actor, $anyDay) {

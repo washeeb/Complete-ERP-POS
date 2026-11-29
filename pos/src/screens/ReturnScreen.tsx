@@ -11,7 +11,7 @@ const METHOD: Record<string, string> = { cash: 'Cash', momo: 'Mobile money', car
 /**
  * Take goods back (owner decision 2026-10-11): against the receipt within the return period, refunded to how the customer
  * paid; without a receipt (or later), store credit with a supervisor's PIN. Returns need the server. Every return can
- * also need a manager's PIN (System → Settings → Returns): Require stops here for it; Allow takes it if given, and a
+ * also need a manager's PIN (Setup → Settings → Returns): Require stops here for it; Allow takes it if given, and a
  * manager reviews the rest afterwards.
  */
 export function ReturnScreen({ boot, money, onDone }: { boot: Bootstrap; money: (m: number) => string; onDone: (s: PostedSale | null) => void }) {

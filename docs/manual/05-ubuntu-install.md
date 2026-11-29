@@ -38,7 +38,7 @@ sudo bash install.sh --zip <release>.zip --instance kofi-pharmacy --domain kofi.
   - live-updates port, backups, licence (its own installation code) and update timing.
 - Give each copy its own **DNS A record** pointing to the same server (5.1), and its own `--domain`.
 - **Update one client:** run the same command with the new ZIP and the same `--instance`. It backs that copy up first and leaves the others alone.
-- **How many:** a server with 12 GB of memory (for example Contabo Cloud VPS 6) holds about **3 small clients** (one or two shops each). Move a client to a server of its own when it grows, or when *System → Health → Slow pages* starts filling up: back it up, install it on the new server, restore the backup there (Chapter 12.5), and point its internet name to the new server.
+- **How many:** a server with 12 GB of memory (for example Contabo Cloud VPS 6) holds about **3 small clients** (one or two shops each). Move a client to a server of its own when it grows, or when *Setup → Health → Slow pages* starts filling up: back it up, install it on the new server, restore the backup there (Chapter 12.5), and point its internet name to the new server.
 - **Remove a client's copy** (after a final backup and when the contract has ended):
   ```
   sudo systemctl disable --now seslabs-<name>-reverb

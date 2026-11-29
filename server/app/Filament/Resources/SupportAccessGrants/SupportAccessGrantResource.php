@@ -15,7 +15,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** System → Support access: when SyncLytics support may reach this company's devices (owner decision 2026-10-20). */
+/** Setup → Support access: when SyncLytics support may reach this company's devices (owner decision 2026-10-20). */
 class SupportAccessGrantResource extends Resource
 {
     protected static ?string $model = SupportAccessGrant::class;

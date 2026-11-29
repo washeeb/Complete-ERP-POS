@@ -10,7 +10,7 @@ use Throwable;
 
 /**
  * Notes every request slower than ERP_SLOW_REQUEST_MS (1 second by default), with how many database queries it ran,
- * for System → Health. Slow pages are then found from real use instead of complaints. Recording happens after the
+ * for Setup → Health. Slow pages are then found from real use instead of complaints. Recording happens after the
  * answer has been sent, and never stops a request.
  */
 class RecordSlowRequests

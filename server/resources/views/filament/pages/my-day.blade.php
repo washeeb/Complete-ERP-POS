@@ -7,7 +7,7 @@
 
     @php($cycle = $this->cycle())
     @if ($cycle['on'])
-        <x-filament::section heading="Today's cycle count" :description="'A few products a day instead of a big stock-take: fast-moving and valuable ones more often. Up to '.$cycle['per_day'].' a day (System → Settings → Stock).'">
+        <x-filament::section heading="Today's cycle count" :description="'A few products a day instead of a big stock-take: fast-moving and valuable ones more often. Up to '.$cycle['per_day'].' a day (Setup → Settings → Stock).'">
             @if ($cycle['started'])
                 <p>Started: <x-filament::link :href="$cycle['url']">{{ $cycle['started']->number }}</x-filament::link> — {{ \App\Models\StockCount::STATUSES[$cycle['started']->status] ?? $cycle['started']->status }}.</p>
             @elseif ($cycle['due']->isEmpty())

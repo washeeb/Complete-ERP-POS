@@ -78,7 +78,7 @@ class AppServiceProvider extends ServiceProvider
             return $this->extraInputAttributes(['style' => 'text-transform: uppercase']);
         });
         // Who did it: the name at the time, as recorded (also on prints). If the account has been renamed since, an icon
-        // and a hint give today's name; People & access → Users → Name history lists every rename.
+        // and a hint give today's name; People → Users → Name history lists every rename.
         // In lists a name stays on one line: a long one is shortened, the full name on hover (CleanTextColumn).
         foreach ([TextColumn::class, TextEntry::class] as $component) {
             $component::macro('asPerson', function (string $idColumn) {

@@ -12,7 +12,7 @@ import { SaveBar } from '../form/SaveBar'
 import { BackLink } from '../list/BackLink'
 
 /**
- * Maintenance → New work order (part 31), as the current form: the equipment (chosen already when it comes from the
+ * Stock → New work order (part 31), as the current form: the equipment (chosen already when it comes from the
  * equipment's page), kind, priority, what is to be done, by when, who does it, whether the equipment has stopped working,
  * and details.
  */

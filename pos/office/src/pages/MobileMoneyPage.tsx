@@ -13,7 +13,7 @@ import { ToneBadge, useProcStyles } from './ProcurementParts'
 type Row = MomoData['rows'][number]
 
 /**
- * System → Mobile money (part 23): every payment request sent from a till — when, status (and why not paid), amount,
+ * Setup → Mobile money (part 23): every payment request sent from a till — when, status (and why not paid), amount,
  * network, the customer's number, the sale, the transaction, branch, till and cashier. "Paid, not on a sale" finds money
  * received that no sale used (give it back or ring up the sale). Payment provider: the company's own merchant account;
  * saved secrets are never shown, and an empty box keeps them.

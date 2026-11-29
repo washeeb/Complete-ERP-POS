@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** CRM → Leads: people or businesses who may buy, worked until they become customers or are let go. */
+/** Sales → Leads: people or businesses who may buy, worked until they become customers or are let go. */
 class CrmLeadResource extends Resource
 {
     protected static ?string $model = CrmLead::class;

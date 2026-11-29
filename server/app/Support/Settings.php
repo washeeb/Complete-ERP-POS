@@ -31,12 +31,12 @@ final class Settings
         'support.share_health' => [
             'type' => 'bool', 'who' => 'technical', 'default' => true, 'group' => 'Security',
             'label' => 'Share system health with SyncLytics support',
-            'help' => 'Every hour this server tells SyncLytics support how it is doing: the checks on System → Health (backups, disk, memory, scheduler…), tills with problems and open problem reports — never sales, customers, prices or stock. Support then sees a problem before you have to call. Off: nothing is sent (the daily licence check stays).',
+            'help' => 'Every hour this server tells SyncLytics support how it is doing: the checks on Setup → Health (backups, disk, memory, scheduler…), tills with problems and open problem reports — never sales, customers, prices or stock. Support then sees a problem before you have to call. Off: nothing is sent (the daily licence check stays).',
         ],
         'security.support_account' => [
             'type' => 'bool', 'who' => 'superadmin', 'default' => true, 'group' => 'Security',
             'label' => 'The SyncLytics support account may sign in',
-            'help' => 'Off: the support account (People & access → Users, "SyncLytics support") cannot sign in until you switch it on again — for example while no support is needed. You are told each time it signs in.',
+            'help' => 'Off: the support account (People → Users, "SyncLytics support") cannot sign in until you switch it on again — for example while no support is needed. You are told each time it signs in.',
         ],
         'security.mfa_from_level' => [
             'type' => 'int', 'who' => 'technical', 'default' => 3, 'min' => 1, 'max' => 7, 'group' => 'Security',
@@ -76,7 +76,7 @@ final class Settings
         'pos.require_details' => [
             'type' => 'choice', 'default' => 'none', 'group' => 'Tills and cash', 'branch' => true, 'options' => SaleDetails::REQUIRE,
             'label' => 'Before payment, the till asks for',
-            'help' => 'Nothing: walk-ins buy without details (they can still be typed under Details). A name and/or phone: the cashier enters them, or picks a customer, before payment; useful for deliveries, credit or follow-up calls. Offline sales are never refused; a missing detail goes to the review list. A branch can choose differently (Company → Branches).',
+            'help' => 'Nothing: walk-ins buy without details (they can still be typed under Details). A name and/or phone: the cashier enters them, or picks a customer, before payment; useful for deliveries, credit or follow-up calls. Offline sales are never refused; a missing detail goes to the review list. A branch can choose differently (Setup → Branches).',
         ],
         'pos.no_sale_approval' => [
             'type' => 'bool', 'default' => true, 'group' => 'Tills and cash',
@@ -86,7 +86,7 @@ final class Settings
         'pos.card_only_sign_in' => [
             'type' => 'bool', 'default' => false, 'group' => 'Tills and cash',
             'label' => 'A staff card alone signs in at the till (no PIN)',
-            'help' => 'Off (the default): the card replaces the username and the person still types their PIN, so a lost or borrowed card alone cannot sign anyone in. On: scanning the card signs the person in straight away. Quicker, but whoever holds the card is that person at the till: stop a lost card at once (People & access → Staff cards). Approvals (returns, discounts, the drawer) always need the PIN or a manager\'s yes from their phone.',
+            'help' => 'Off (the default): the card replaces the username and the person still types their PIN, so a lost or borrowed card alone cannot sign anyone in. On: scanning the card signs the person in straight away. Quicker, but whoever holds the card is that person at the till: stop a lost card at once (People → Staff cards). Approvals (returns, discounts, the drawer) always need the PIN or a manager\'s yes from their phone.',
         ],
         'pos.void_approval' => [
             'type' => 'bool', 'default' => false, 'group' => 'Tills and cash',
@@ -117,7 +117,7 @@ final class Settings
             'type' => 'choice', 'who' => 'superadmin', 'default' => 'outside_hours', 'group' => 'Remote access', 'branch' => true,
             'options' => ['outside_hours' => 'Unattended outside trading hours; during trading the person at the device accepts', 'unattended' => 'Always unattended (a banner shows who is connected)', 'ask' => 'Always ask the person at the device'],
             'label' => 'Remote connections to tills and computers',
-            'help' => 'Who may connect without someone at the device clicking Accept. Every connection shows a banner on the device and is in the audit log. A branch can choose differently (Company → Branches).',
+            'help' => 'Who may connect without someone at the device clicking Accept. Every connection shows a banner on the device and is in the audit log. A branch can choose differently (Setup → Branches).',
         ],
         'purchasing.suggest_moves' => [
             'type' => 'bool', 'default' => true, 'group' => 'Stock',
@@ -129,7 +129,7 @@ final class Settings
             'options' => ['manual' => 'Cashier types the transaction ID (no provider)', 'prompt' => 'Payment request to the customer’s phone; typing the ID still allowed',
                 'prompt_only' => 'Payment request only (typing the ID only when the till is offline)'],
             'label' => 'How the till takes mobile money',
-            'help' => 'A payment request needs a provider account (Paystack, Hubtel or another gateway), entered under System → Mobile money → Payment provider; until then tills keep taking typed transaction IDs. The customer approves on their phone with their PIN and the sale shows the payment as verified, so a fake or wrong transaction ID cannot be used.',
+            'help' => 'A payment request needs a provider account (Paystack, Hubtel or another gateway), entered under Setup → Mobile money → Payment provider; until then tills keep taking typed transaction IDs. The customer approves on their phone with their PIN and the sale shows the payment as verified, so a fake or wrong transaction ID cannot be used.',
         ],
         'refill.reminders' => [
             'type' => 'bool', 'default' => false, 'group' => 'Refill reminders',
@@ -139,17 +139,17 @@ final class Settings
         'whatsapp.orders' => [
             'type' => 'bool', 'default' => false, 'group' => 'WhatsApp orders',
             'label' => 'Take orders by WhatsApp',
-            'help' => 'Customers send a list or a photo of their prescription to your WhatsApp Business number; it appears under Online → WhatsApp orders for staff to turn into an order (stock is held for it) or decline, and the customer is answered on WhatsApp. Needs the WhatsApp Business provider with its app secret, and the address for incoming messages entered at Meta (both under Messaging → Providers).',
+            'help' => 'Customers send a list or a photo of their prescription to your WhatsApp Business number; it appears under Sales → WhatsApp orders for staff to turn into an order (stock is held for it) or decline, and the customer is answered on WhatsApp. Needs the WhatsApp Business provider with its app secret, and the address for incoming messages entered at Meta (both under Messaging → Providers).',
         ],
         'whatsapp.order_reply' => ['type' => 'string', 'default' => 'Thank you! We have your message and will confirm your order shortly. Your reference is {number}.', 'max' => 300,
             'group' => 'WhatsApp orders', 'label' => 'Automatic reply', 'help' => 'Sent once when a new order arrives, so the customer knows it was received. {number} is its reference. Leave empty to send nothing.'],
         'service.web_form' => [
             'type' => 'bool', 'default' => false, 'group' => 'Service desk and maintenance',
             'label' => 'Customers can report a problem on a web page',
-            'help' => 'A web page where customers describe a problem with their name and phone or e-mail; it becomes a ticket. Its link is under Service desk → Tickets → “Where tickets come from”: put it on your website, receipts or a QR code.',
+            'help' => 'A web page where customers describe a problem with their name and phone or e-mail; it becomes a ticket. Its link is under Sales → Tickets → “Where tickets come from”: put it on your website, receipts or a QR code.',
         ],
         'service.email_key' => ['type' => 'string', 'who' => 'technical', 'default' => '', 'max' => 64, 'group' => 'Service desk and maintenance', 'label' => 'Key for e-mails to tickets',
-            'help' => 'To turn e-mails to your support address into tickets: type a long secret here (letters and numbers, at least 24), then have your e-mail provider (e.g. Mailgun, SendGrid, Postmark) forward incoming mail to the address shown under Service desk → Tickets → “Where tickets come from”. Replies quoting the ticket number join its conversation. Empty: off.'],
+            'help' => 'To turn e-mails to your support address into tickets: type a long secret here (letters and numbers, at least 24), then have your e-mail provider (e.g. Mailgun, SendGrid, Postmark) forward incoming mail to the address shown under Sales → Tickets → “Where tickets come from”. Replies quoting the ticket number join its conversation. Empty: off.'],
         'service.close_after_days' => ['type' => 'int', 'default' => 7, 'min' => 1, 'max' => 60, 'group' => 'Service desk and maintenance', 'label' => 'Close resolved tickets after (days)',
             'help' => 'A resolved ticket the customer does not come back on closes by itself; until then, their reply reopens it.'],
         'maintenance.hourly_cost' => ['type' => 'int', 'default' => 0, 'min' => 0, 'max' => 100000, 'group' => 'Service desk and maintenance', 'label' => 'Technician time costs per hour (whole cedis)',
@@ -182,7 +182,7 @@ final class Settings
             'help' => '50000 = GHS 500. Smaller payments are left out of the single alerts (they are still in the daily summary). 0 = every payment.',
         ],
         'alerts.by_email' => ['type' => 'bool', 'default' => false, 'group' => 'Payment alerts', 'label' => 'Also by e-mail', 'help' => 'To the e-mail address on the person’s user account.'],
-        'alerts.by_sms' => ['type' => 'bool', 'default' => false, 'group' => 'Payment alerts', 'label' => 'Also by SMS', 'help' => 'To the mobile number on the person\'s user account. Needs an SMS provider (System → Messaging).'],
+        'alerts.by_sms' => ['type' => 'bool', 'default' => false, 'group' => 'Payment alerts', 'label' => 'Also by SMS', 'help' => 'To the mobile number on the person\'s user account. Needs an SMS provider (Setup → Messaging).'],
         'alerts.by_whatsapp' => ['type' => 'bool', 'default' => false, 'group' => 'Payment alerts', 'label' => 'Also by WhatsApp', 'help' => 'Needs a WhatsApp Business provider and the approved templates payment_alert and payment_summary.'],
         'alerts.summary_at' => [
             'type' => 'string', 'default' => '21:00', 'max' => 5, 'group' => 'Payment alerts',
@@ -240,7 +240,7 @@ final class Settings
         'pos.auto_shifts' => [
             'type' => 'bool', 'default' => false, 'group' => 'Tills and cash', 'branch' => true,
             'label' => 'Automatic shifts',
-            'help' => 'Each till session is named by the time it opens (the shifts under Cash → Shifts and vaults: Morning, Afternoon…), and one over the straight-day length is a Straight day. A till cannot open outside the trading hours below, or open again in a shift after it was closed, unless a manager allows it with their PIN and a reason.',
+            'help' => 'Each till session is named by the time it opens (the shifts under Sales → Shifts and vaults: Morning, Afternoon…), and one over the straight-day length is a Straight day. A till cannot open outside the trading hours below, or open again in a shift after it was closed, unless a manager allows it with their PIN and a reason.',
         ],
         'pos.trading_hours' => [
             'type' => 'string', 'default' => '07:00-23:00', 'max' => 11, 'group' => 'Tills and cash', 'branch' => true,
@@ -255,7 +255,7 @@ final class Settings
         'remote.agent_link' => [
             'type' => 'string', 'who' => 'technical', 'default' => '', 'max' => 500, 'group' => 'Remote access',
             'label' => 'Remote support agent install link',
-            'help' => 'The invitation link of this company’s device group on the remote support relay (installation guide, chapter 20). It is shown under System → Devices → Install remote support, to open on each till, computer and handheld.',
+            'help' => 'The invitation link of this company’s device group on the remote support relay (installation guide, chapter 20). It is shown under Setup → Devices → Install remote support, to open on each till, computer and handheld.',
         ],
         'remote.trading_hours' => [
             'type' => 'string', 'default' => '07:00-21:00', 'max' => 11, 'group' => 'Remote access', 'branch' => true,
@@ -266,7 +266,7 @@ final class Settings
             'type' => 'choice', 'default' => 'off', 'group' => 'Tills and cash',
             'options' => ['off' => 'Off', 'manager' => 'On: a manager recounts each closed vault (recommended)', 'teller' => 'On: the teller\'s own count stands'],
             'label' => 'Each teller sells from their own vault',
-            'help' => 'On: each teller is given their own vault (Cash → Shifts and vaults) and a till opens only on a vault they hold, or one a manager lends them for the day, so nobody sells in someone else\'s name. With "a manager recounts", the manager counts each closed vault blind (Sales → Shifts) before its over/short is booked. Not used with the full cashier chain below.',
+            'help' => 'On: each teller is given their own vault (Sales → Shifts and vaults) and a till opens only on a vault they hold, or one a manager lends them for the day, so nobody sells in someone else\'s name. With "a manager recounts", the manager counts each closed vault blind (Sales → Shifts and vaults) before its over/short is booked. Not used with the full cashier chain below.',
         ],
         'cash.vault_trays' => [
             'type' => 'choice', 'default' => 'tray', 'group' => 'Tills and cash',
@@ -400,7 +400,7 @@ final class Settings
         'access.company_wide' => [
             'type' => 'choice', 'who' => 'technical', 'default' => 'managers', 'group' => 'Security', 'options' => ['managers' => 'Managers and above', 'owner' => 'Owner and SyncLytics support only'],
             'label' => 'Who can have company-wide access',
-            'help' => 'Company-wide access shows every industry and branch. Everyone else is given a branch or an industry. People & access → Company-wide access lists anyone who has it but should not.',
+            'help' => 'Company-wide access shows every industry and branch. Everyone else is given a branch or an industry. People → Company-wide access lists anyone who has it but should not.',
         ],
         'returns.manager_approval' => [
             'type' => 'choice', 'default' => 'require', 'group' => 'Returns', 'options' => ['require' => 'Require: a manager\'s PIN on every return', 'allow' => 'Allow: the cashier goes on, and a manager reviews it afterwards', 'off' => 'Off'],
@@ -425,7 +425,7 @@ final class Settings
         'finance.separate_books' => [
             'type' => 'bool', 'default' => true, 'group' => 'Finance',
             'label' => 'Separate books for each industry',
-            'help' => 'On (default): each industry is its own company with its own books, created for you under Company → Legal entities (fill in its registered name and TIN). What the companies owe each other is recorded automatically. Off: one set of books for the whole company, with each industry as a profit centre. Change it only at the start of a financial year.',
+            'help' => 'On (default): each industry is its own company with its own books, created for you under Setup → Legal entities (fill in its registered name and TIN). What the companies owe each other is recorded automatically. Off: one set of books for the whole company, with each industry as a profit centre. Change it only at the start of a financial year.',
         ],
         'finance.share_head_office_costs' => [
             'type' => 'bool', 'default' => false, 'group' => 'Finance',
@@ -465,7 +465,7 @@ final class Settings
         'pharmacy.pom_rule' => [
             'type' => 'choice', 'default' => 'approve', 'group' => 'Pharmacy', 'branch' => true, 'options' => PharmacyRules::LEVELS,
             'label' => 'Selling prescription-only (POM) medicines',
-            'help' => 'Pharmacist approves (recommended, Pharmacy Council practice): the patient, the prescription and a pharmacist\'s username and PIN. Prescription details only: the teller records the patient and prescription and sells. Patient only: the teller picks the patient. Sell freely: no questions. A branch can choose differently (Company → Branches).',
+            'help' => 'Pharmacist approves (recommended, Pharmacy Council practice): the patient, the prescription and a pharmacist\'s username and PIN. Prescription details only: the teller records the patient and prescription and sells. Patient only: the teller picks the patient. Sell freely: no questions. A branch can choose differently (Setup → Branches).',
         ],
         'pharmacy.controlled_rule' => [
             'type' => 'choice', 'default' => 'approve', 'group' => 'Pharmacy', 'branch' => true, 'options' => PharmacyRules::LEVELS,
@@ -485,7 +485,7 @@ final class Settings
         'pharmacy.nhis_at_till' => [
             'type' => 'bool', 'default' => false, 'group' => 'Pharmacy', 'branch' => true,
             'label' => 'Take NHIS at the till',
-            'help' => 'For NHIS-accredited pharmacies. When the patient has a valid NHIS card on their record, the till offers "NHIS pays" for the medicines that have an NHIS price; that part is claimed from the NHIA under Pharmacy → NHIS claims.',
+            'help' => 'For NHIS-accredited pharmacies. When the patient has a valid NHIS card on their record, the till offers "NHIS pays" for the medicines that have an NHIS price; that part is claimed from the NHIA under Industries → Pharmacy → NHIS claims.',
         ],
         'pharmacy.major_warning_needs_pharmacist' => [
             'type' => 'bool', 'default' => true, 'group' => 'Pharmacy', 'branch' => true,
@@ -496,7 +496,7 @@ final class Settings
             'type' => 'choice', 'default' => 'signoff', 'group' => 'Pharmacy', 'branch' => true,
             'options' => ['signoff' => 'A pharmacist signs them off afterwards', 'summary' => 'Daily summary to the superintendent', 'none' => 'Nothing (recorded on the sale)'],
             'label' => 'Medicine sales made without a pharmacist',
-            'help' => 'Sign off: they wait on Pharmacy → Sales to sign off for a pharmacist to check and sign, and pharmacists are reminded each evening. Daily summary: people who manage the pharmacy get the day\'s list each evening. Pharmacy → Sales to sign off lists them either way, ready for an inspection.',
+            'help' => 'Sign off: they wait on Industries → Pharmacy → Sales to sign off for a pharmacist to check and sign, and pharmacists are reminded each evening. Daily summary: people who manage the pharmacy get the day\'s list each evening. Industries → Pharmacy → Sales to sign off lists them either way, ready for an inspection.',
         ],
         'pharmacy.premises_licence_no' => [
             'type' => 'string', 'default' => '', 'max' => 60, 'group' => 'Pharmacy',

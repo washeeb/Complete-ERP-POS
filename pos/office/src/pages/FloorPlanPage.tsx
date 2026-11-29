@@ -16,7 +16,7 @@ import { ArchiveMenu } from './RestaurantParts'
 type Row = TableList['rows'][number]
 
 /**
- * Restaurant → Floor plan (part 30): the tables per branch, with their area, seats and place on the till's floor view.
+ * Industries → Restaurant → Floor plan (part 30): the tables per branch, with their area, seats and place on the till's floor view.
  * New table (the next number is suggested), change, archive and restore — a table with an open order cannot be archived.
  */
 export function FloorPlanPage() {

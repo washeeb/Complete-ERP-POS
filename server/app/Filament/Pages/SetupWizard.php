@@ -111,7 +111,7 @@ class SetupWizard extends Page
                     ]),
                 ]),
                 Step::make('Your brand')->icon(Heroicon::OutlinedSwatch)->schema([
-                    Text::make(new HtmlString('Your logo and colour appear on the back office, the tills, receipts, invoices and your online shop. <strong>Optional</strong> — you can add or change them later under Company → Branding.')),
+                    Text::make(new HtmlString('Your logo and colour appear on the back office, the tills, receipts, invoices and your online shop. <strong>Optional</strong> — you can add or change them later under Setup → Branding.')),
                     Grid::make(2)->schema([
                         FileUpload::make('brand.logo')->label('Logo (PNG with transparent background, or SVG)')->disk('local')->directory('brand-uploads')->visibility('private')
                             ->acceptedFileTypes(['image/png', 'image/jpeg', 'image/webp', 'image/svg+xml'])->maxSize(2048)->image()->imagePreviewHeight('90'),
@@ -158,7 +158,7 @@ class SetupWizard extends Page
         $this->redirect(Dashboard::getUrl());
     }
 
-    /** The brand step: after the company exists. A logo problem never undoes the setup — it is reported, and fixed on Company → Branding. */
+    /** The brand step: after the company exists. A logo problem never undoes the setup — it is reported, and fixed on Setup → Branding. */
     private function saveBrand(array $brand): void
     {
         $disk = Storage::disk('local');

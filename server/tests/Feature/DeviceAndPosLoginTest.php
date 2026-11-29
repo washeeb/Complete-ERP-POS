@@ -63,7 +63,7 @@ it('refuses a person with no till access at that branch', function () {
     $detail = $this->withToken($deviceToken)->postJson('/api/v1/pos/login', ['username' => 'hqc', 'pin' => '7391'])
         ->assertForbidden()->assertJson(['error' => 'scope_denied'])->json('detail');
     // It says where the person may sell, and which till this is, so the manager knows what to change.
-    expect($detail)->toContain('You are set up for')->toContain('not '.$this->till->name.' at '.$this->branches['BA']->name)->toContain('People & access');
+    expect($detail)->toContain('You are set up for')->toContain('not '.$this->till->name.' at '.$this->branches['BA']->name)->toContain('People → Users');
 });
 
 it('locks the PIN after repeated wrong attempts', function () {

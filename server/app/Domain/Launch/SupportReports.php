@@ -92,7 +92,7 @@ final class SupportReports
     {
         $to = self::address($report->tenant_id);
         if (! $to) {
-            $report->forceFill(['send_error' => 'No support e-mail address (System → Go-live → Pilot support, or ERP_SUPPORT_EMAIL).'])->save();
+            $report->forceFill(['send_error' => 'No support e-mail address (Setup → Go-live → Pilot support, or ERP_SUPPORT_EMAIL).'])->save();
 
             return false;
         }

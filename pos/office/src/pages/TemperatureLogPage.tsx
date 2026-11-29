@@ -20,7 +20,7 @@ const PRINT = `@media print { body * { visibility: hidden !important; } .zx-prin
   .zx-print-log { position: absolute; left: 0; top: 0; width: 100%; border: none !important; } }`
 
 /**
- * Sensors → Temperature log (part 32): a month for one sensor — lowest, highest and average each day, time out of range,
+ * Stock → Temperature log (part 32): a month for one sensor — lowest, highest and average each day, time out of range,
  * the checks signed — and the month's alarms with what was done. Printable for inspections. Sensor and month live in the
  * address.
  */

@@ -51,7 +51,7 @@ final class Templates
             'sms' => [null, '{customer}: your {medicines} runs out around {runs_out}. Refill at {company} {branch}. Tel {phone}', true, null],
         ]],
         'daily_summary' => ['Daily summary of the business', '{company} {date} {sales} {text}', [
-            'email' => ['{company} — {date}', "{text}\n\nThe same summary is on the bell in the back office. Change it under System → Settings → Daily summary.", true, null],
+            'email' => ['{company} — {date}', "{text}\n\nThe same summary is on the bell in the back office. Change it under Setup → Settings → Daily summary.", true, null],
             'whatsapp' => [null, '{company}, {date}: sales {sales}. The full summary is in the back office and your e-mail.', true, 'daily_summary'],
         ]],
         'payment_alert' => ['Payment alert (mobile money / card)', '{company} {method} {amount} {receipt_no} {branch} {till} {cashier} {reference} {time}', [

@@ -4,7 +4,7 @@
 
 Every till, handheld and kitchen screen is set up the same way:
 
-1. **Register** it in the back office: **System → Devices → Register a device**. You get a **one-time enrolment code** (valid 24 hours by default).
+1. **Register** it in the back office: **Setup → Devices → Register a device**. You get a **one-time enrolment code** (valid 24 hours by default).
 2. On the device, open the till app address in Chrome or Edge and **enter the code**.
 3. People **sign in** on it (cashiers with username and PIN; kitchen screens need no sign-in).
 
@@ -12,7 +12,7 @@ Every till, handheld and kitchen screen is set up the same way:
 
 ### Register a device
 
-**System → Devices → Register a device**:
+**Setup → Devices → Register a device**:
 
 | Field | What to enter |
 |---|---|
@@ -84,6 +84,15 @@ Browsers allow a web app to use its **security functions** (the till's own signi
 
 Every till, handheld and kitchen screen has a **Theme** switch at the bottom left: **System** (follows the device's own setting), **Light** or **Dark**. The choice is remembered on that device. Dark is easier on the eyes in a dim bar or kitchen and saves battery on phones.
 
+## 9.6a The selling screen: tiles and favourites
+
+The till shows **product tiles** beside the cart: press a tile to add it, or scan, or type a name in the search. The tiles are grouped by category; the first tab, **Favourites**, holds what the branch sells most.
+
+- **Choose the favourites:** **Sales → Till favourites** → the branch → add products by name, SKU or barcode (up to 48), put them in order with the up and down arrows → **Save**. Every till of that branch shows them at its next start (or within a minute when it is online). **Why:** the cashier finds the everyday items in one press, without scanning or typing.
+- **Prefer a plain list?** On the till, **⚙ Settings → Selling screen → Search list and the cart** (a manager's PIN). **Why:** a till used mostly with a scanner may not need tiles.
+
+![Sales → Till favourites](img/till-favourites.png)
+
 ## 9.7 Receipt printer and cash drawer
 
 1. Install the printer's **Windows (or Android) driver** from the manufacturer, and print a Windows test page.
@@ -108,7 +117,7 @@ For a Windows till PC with a receipt printer, a cash drawer or a weighing scale,
 4. **Scale:** choose its COM port and speed (usually 9600), then **Read the scale** with something on it.
 5. **Save and open the till.** The app first checks that the server answers. If it does not, it says so and stays on this page: correct the address and save again. (**Use this address anyway** keeps an address that cannot be reached yet, for example when the server is not switched on.) Then enrol and sign in as with any till (9.1).
 
-The app also tells the server **which computer it is** (its name, network card and address on the shop network), so the audit log and **System → Devices** (*Last used from*) show which till did what (12.1). **Open the back office** on its set-up page opens the back office in the app, so changes made there are recorded with the computer's details too.
+The app also tells the server **which computer it is** (its name, network card and address on the shop network), so the audit log and **Setup → Devices** (*Last used from*) show which till did what (12.1). **Open the back office** on its set-up page opens the back office in the app, so changes made there are recorded with the computer's details too.
 
 Receipts then **print by themselves** the moment the sale is done, without a print window, the drawer opens after cash sales, and items sold by weight show a **Weigh** button. **Printer and scale set-up** on the receipt screen opens these settings again.
 
@@ -122,7 +131,7 @@ Receipts then **print by themselves** the moment the sale is done, without a pri
 - **Screen:** light, dark or like the computer; text size normal, larger or largest; and the **selling screen**: *product tiles and the cart* (the standard: the categories as tabs and each product as a large tile to tap, beside the cart) or *search list and the cart* (scanning and typing only, as before the new look). **Why:** tiles are quickest on a touch screen and for items without a barcode; a shop that scans everything may prefer the plain list.
 Saving needs the server (so the change is approved and recorded). Printer, drawer and scale are kept on the till computer itself.
 
-**Starting the till (0.28 or later):** a till already set up opens straight on the till: the window stays hidden until the till is drawn, so there is no white window and no set-up page in between. The set-up page appears only on first start, from *Till set-up*, or when the server never answered. To print only when the cashier presses **Print receipt**: **System → Settings → Tills and cash → Desktop till prints each receipt by itself** (on by default).
+**Starting the till (0.28 or later):** a till already set up opens straight on the till: the window stays hidden until the till is drawn, so there is no white window and no set-up page in between. The set-up page appears only on first start, from *Till set-up*, or when the server never answered. To print only when the cashier presses **Print receipt**: **Setup → Settings → Tills and cash → Desktop till prints each receipt by itself** (on by default).
 
 **Slow network:** every till (desktop or browser) waits at most a few seconds for the server to accept a sale. If it has not answered by then, the sale is kept on the till, the receipt shows and prints at once (marked *Recorded on this till while offline*), and the sale is sent from the till's queue moments later; the server never records it twice. No other call to the server waits longer than 20 seconds. **Why:** a customer should never wait for the network; the receipt number and the sale are the same either way.
 
@@ -148,7 +157,7 @@ Uninstalling the app keeps its settings (the server address, printer and scale),
 
 3. Open ZionEX Till again (or reinstall it). It starts at the set-up page with empty fields.
 
-**Why:** the first folder holds the till's settings; the second holds what the till app saved for working offline. Clearing both makes the PC behave like a new till. Then delete the old entry under **System → Devices** in the back office and enrol the till again (9.1).
+**Why:** the first folder holds the till's settings; the second holds what the till app saved for working offline. Clearing both makes the PC behave like a new till. Then delete the old entry under **Setup → Devices** in the back office and enrol the till again (9.1).
 
 **Note:** sales not yet sent to the server are in the second folder. Clear it only when the till shows nothing waiting to send, or when the till never worked.
 
@@ -258,23 +267,23 @@ Set the scale to print **EAN-13** labels starting with `21` (see Chapter 8, Groc
 
 ## 9.13 When a device is lost, stolen or replaced
 
-- **Lost or stolen:** **System → Devices → Revoke** at once. Its access and every sign-in on it end immediately.
-- **Replacing a till that still has unsent sales:** on the old till press **Export unsent sales** (in the yellow banner). In the back office: **System → Sync Center → Import till file**. Then register and enrol the new device.
+- **Lost or stolen:** **Setup → Devices → Revoke** at once. Its access and every sign-in on it end immediately.
+- **Replacing a till that still has unsent sales:** on the old till press **Export unsent sales** (in the yellow banner). In the back office: **Setup → Sync Center → Import till file**. Then register and enrol the new device.
 - **Automatic copy (desktop till 0.27 or later):** while any sales are waiting, the desktop till saves the same file by itself every 15 minutes in **Documents → ZionEX Till → Unsent sales** on that PC (*SES Labs Till* on tills older than 0.30), keeping the newest 48 (12 hours). **Why:** if the till PC breaks or its data is wiped before the sales reach the server, the newest file there is loaded with *Import till file*, even if nobody pressed the button. Loading a file twice is safe: sales already received are skipped.
-- **A shift left open overnight:** the till shows *This shift was opened on … and not closed*, and **Sales → Shifts** marks it *left open since …* in red. Close it on the till (count the cash) and open a new shift. **Why:** otherwise today's sales and cash run into yesterday's shift, and neither day balances on its own.
+- **A shift left open overnight:** the till shows *This shift was opened on … and not closed*, and **Sales → Till shifts** marks it *left open since …* in red. Close it on the till (count the cash) and open a new shift. **Why:** otherwise today's sales and cash run into yesterday's shift, and neither day balances on its own.
 - **Re-installing the same device:** register it as a new device (it gets the next receipt series letter, so receipt numbers never repeat).
 - **A till wiped, reinstalled or replaced while a shift was open:** the shift cannot be closed on the old till any more. Two ways out:
   - **Continue it on the new till.** When the teller signs in on the till added in its place, it shows *A shift was left open on this till* (who, since when, how many sales). A manager types their username and PIN and the teller presses **Continue this shift**: the float and the sales stay in that shift, and it is counted and closed on the new till as usual. This is offered once the old till has been revoked, or has been silent for 15 minutes. **Why:** the drawer still holds that shift's cash; continuing it keeps one count for one drawer.
-  - **Close it in the back office.** **Sales → Till shifts →** the shift **→ Close shift**: enter the cash actually in the drawer and why. With cash control (vaults) the count is blind (the expected figure is not shown); your count stands for the teller's and the cashier then receives the vault as usual on **Cash → Shifts and vaults**. **Why:** a shift nobody can count would otherwise stay open for ever and its cash would never reach the books.
-  - **Revoking** the old till on **System → Devices** reminds you of its open shift, with a link to close it.
+  - **Close it in the back office.** **Sales → Till shifts →** the shift **→ Close shift**: enter the cash actually in the drawer and why. With cash control (vaults) the count is blind (the expected figure is not shown); your count stands for the teller's and the cashier then receives the vault as usual on **Sales → Shifts and vaults**. **Why:** a shift nobody can count would otherwise stay open for ever and its cash would never reach the books.
+  - **Revoking** the old till on **Setup → Devices** reminds you of its open shift, with a link to close it.
 
 ## 9.14 Device health and remote fixes
 
-Every till and handheld tells the server how it is doing every few minutes: its version, sales waiting to be sent, the connection to the server, free storage and the printer. **System → Devices** shows it in the **Health** column — *OK*, or what is wrong in plain words (hover for the details) — and IT is told once a day per problem: a till not heard from during trading hours, sales stuck for more than 30 minutes, items refused by the server, storage nearly full, an old till version.
+Every till and handheld tells the server how it is doing every few minutes: its version, sales waiting to be sent, the connection to the server, free storage and the printer. **Setup → Devices** shows it in the **Health** column — *OK*, or what is wrong in plain words (hover for the details) — and IT is told once a day per problem: a till not heard from during trading hours, sales stuck for more than 30 minutes, items refused by the server, storage nearly full, an old till version.
 
 With the **Remote access** add-on, someone allowed to control devices can **Send a fix** to a till: reload it, send waiting sales now, refresh the catalogue, clear its cache (catalogue and pictures — never unsent sales) or collect its logs. The till does it within about five minutes and the result shows under **Fixes**. **Why:** most till problems are solved by one of these, without anyone travelling to the shop.
 
-**SyncLytics support** never needs the add-on: the owner opens **System → Support access** for a few hours or until a problem is closed (see Chapter 13).
+**SyncLytics support** never needs the add-on: the owner opens **Setup → Support access** for a few hours or until a problem is closed (see Chapter 13).
 
-**Seeing and controlling the screen:** once the remote support relay is set up (Chapter 20) and the agent is installed on a device (**System → Devices → Install remote support**), the device shows **View screen** and **Take control**. Who may connect, and whether the person at the device must accept, follow the same rules as above; every connection is in the audit log and recorded on the relay.
+**Seeing and controlling the screen:** once the remote support relay is set up (Chapter 20) and the agent is installed on a device (**Setup → Devices → Install remote support**), the device shows **View screen** and **Take control**. Who may connect, and whether the person at the device must accept, follow the same rules as above; every connection is in the audit log and recorded on the relay.
 

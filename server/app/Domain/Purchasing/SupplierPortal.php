@@ -63,7 +63,7 @@ final class SupplierPortal
     {
         $this->require($actor, 'purchasing.manage');
         if (! $this->enabled($s->tenant_id)) {
-            throw new DomainException('The supplier portal is off. Switch it on under System → Settings → Purchasing.');
+            throw new DomainException('The supplier portal is off. Switch it on under Setup → Settings → Purchasing.');
         }
         if ($s->status === 'blocked') {
             throw new DomainException("{$s->name} is blocked.");

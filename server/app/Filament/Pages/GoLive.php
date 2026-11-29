@@ -276,7 +276,7 @@ class GoLive extends Page
     {
         $r = app(PilotReport::class)->send($this->plan());
         $this->reportPreview = $r;
-        Notification::make()->title($r['sent_to'] ? "Sent to {$r['sent_to']}" : 'Not sent: add the support e-mail in the plan, and check e-mail on System → Messaging')
+        Notification::make()->title($r['sent_to'] ? "Sent to {$r['sent_to']}" : 'Not sent: add the support e-mail in the plan, and check e-mail on Setup → Messaging')
             ->{$r['sent_to'] ? 'success' : 'warning'}()->send();
     }
 

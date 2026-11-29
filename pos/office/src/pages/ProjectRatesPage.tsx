@@ -12,7 +12,7 @@ import { useProcStyles } from './ProcurementParts'
 type Row = ProjectRateData['rows'][number]
 
 /**
- * Projects → Hourly rates (part 27): what an hour of each person who logs time costs the company (pay and overheads) —
+ * Sales → Hourly rates (part 27): what an hour of each person who logs time costs the company (pay and overheads) —
  * it values approved time on projects — and what it is billed at (else the project's own rate).
  */
 export function ProjectRatesPage() {

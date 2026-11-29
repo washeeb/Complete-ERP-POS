@@ -1,7 +1,7 @@
 import { createDarkTheme, createLightTheme, type BrandVariants, type Theme } from '@fluentui/react-components'
 
 /**
- * The company's colour (Company → Branding) as Fluent's 16 brand shades: 80 is the colour itself, lower numbers darker,
+ * The company's colour (Setup → Branding) as Fluent's 16 brand shades: 80 is the colour itself, lower numbers darker,
  * higher lighter, so buttons, links and selections are in the company's colour, in light and dark.
  */
 export function brandRamp(hex: string): BrandVariants {

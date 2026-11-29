@@ -16,7 +16,7 @@ type Row = TicketList['rows'][number]
 const OPEN = [{ id: '1', label: 'Open only' }, { id: '0', label: 'Resolved and closed' }, { id: 'all', label: 'All' }]
 
 /**
- * Service desk → Tickets (part 28): requests and complaints with the time left to answer and to fix them, open only by
+ * Sales → Tickets (part 28): requests and complaints with the time left to answer and to fix them, open only by
  * default; given to me, late, kind and priority. New ticket (for a customer at the counter or on the phone) and, for
  * managers, where tickets come from. Someone who may only ask for help sees "My requests" and "Ask for help".
  */
@@ -74,10 +74,10 @@ export function TicketsPage() {
           <DialogSurface style={{ maxWidth: 640 }}><DialogBody>
             <DialogTitle>Where tickets come from</DialogTitle>
             <DialogContent><div className={s.one}>
-              <Text><b>WhatsApp</b>: messages to your WhatsApp Business number arrive under Online → WhatsApp orders; turn one into a ticket there. A customer with a ticket open on WhatsApp has their next messages added to it.</Text>
-              <Text><b>Web form</b>: {data.channels.web_form ?? 'off — switch it on under System → Settings → Service desk and maintenance'}</Text>
+              <Text><b>WhatsApp</b>: messages to your WhatsApp Business number arrive under Sales → WhatsApp orders; turn one into a ticket there. A customer with a ticket open on WhatsApp has their next messages added to it.</Text>
+              <Text><b>Web form</b>: {data.channels.web_form ?? 'off — switch it on under Setup → Settings → Service desk and maintenance'}</Text>
               <Text><b>E-mail</b>: {data.channels.email ? <>have your mail provider forward incoming mail (inbound parse / route) to {data.channels.email}. Keep this address private.</>
-                : 'off — set a key under System → Settings → Service desk and maintenance'}</Text>
+                : 'off — set a key under Setup → Settings → Service desk and maintenance'}</Text>
               <Text><b>Staff</b>: “New ticket” here, for a customer at the counter or on the phone; staff ask for help for themselves the same way.</Text>
             </div></DialogContent>
             <DialogActions><Button onClick={() => setInfo(false)}>Close</Button></DialogActions>

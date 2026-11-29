@@ -21,7 +21,7 @@ const useStyles = makeStyles({
 /**
  * Budgets (release 8): for a financial year and branch, twelve months per income and cost account, as positive
  * amounts. Type a yearly figure and Spread shares it over the months. Save keeps the whole year; compare it under
- * Reports → Budget vs actual. Leaving with unsaved changes asks first.
+ * Finance → Reports → Budget vs actual. Leaving with unsaved changes asks first.
  */
 export function BudgetsPage() {
   const page = usePageStyles()
@@ -56,7 +56,7 @@ export function BudgetsPage() {
 
   return (
     <div className={page.page}>
-      <PageHead title="Budgets" hint="Income and costs you plan for each month of the year, per branch, as positive amounts. Compare them under Reports → Budget vs actual." />
+      <PageHead title="Budgets" hint="Income and costs you plan for each month of the year, per branch, as positive amounts. Compare them under Finance → Reports → Budget vs actual." />
       <div className={s.bar}>
         <Field label="Financial year"><Input type="number" min={2000} max={2100} value={String(data.year)} onChange={(_, d) => d.value.length === 4 && change({ year: d.value })} style={{ width: 110 }} /></Field>
         <Field label="Branch">

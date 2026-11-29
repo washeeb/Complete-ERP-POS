@@ -10,8 +10,8 @@ You look after the product list and the stock in the shop: products, stock level
 
 ## Products
 
-- **Catalog → Products → New** to add a product; open one to correct it. Categories and brands can be added from the product form with **+**.
-- **Catalog → Categories / Brands → Move products** moves everything from one to another (the way to merge two duplicates); **Delete** removes one that nothing uses.
+- **Stock → Products → New** to add a product; open one to correct it. Categories and brands can be added from the product form with **+**.
+- **Stock → Categories / Brands → Move products** moves everything from one to another (the way to merge two duplicates); **Delete** removes one that nothing uses.
 - Prices are shown but only a manager changes them. A new product cannot be sold until a manager has given it a price.
 
 **Why:** one clean product list means the tills, stock and reports agree.
@@ -34,7 +34,7 @@ You look after the product list and the stock in the shop: products, stock level
 
 ## Labels and photos
 
-- **Labels:** Catalog → Products → tick products → **Print labels** (or on one product, or on a delivery under Goods received). Shelf labels or barcode stickers, on A4 label sheets or a label printer. Tick **Give products without a barcode an in-store barcode first** so every item scans at the till.
+- **Labels:** Stock → Products → tick products → **Print labels** (or on one product, or on a delivery under Goods received). Shelf labels or barcode stickers, on A4 label sheets or a label printer. Tick **Give products without a barcode an in-store barcode first** so every item scans at the till.
 - **Photos:** on a stock adjustment line, **Details → Photo of the goods** for damaged or expired stock. Your company may require it before the adjustment can be submitted.
 
 ## Counting

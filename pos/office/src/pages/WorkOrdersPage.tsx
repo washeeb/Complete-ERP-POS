@@ -16,7 +16,7 @@ type Row = WorkOrderList['rows'][number]
 const OPEN = [{ id: '1', label: 'Open only' }, { id: '0', label: 'Done and cancelled' }, { id: 'all', label: 'All' }]
 
 /**
- * Maintenance → Work orders (part 31): servicing that is due (opened by the plans), breakdowns and customer visits, open
+ * Stock → Work orders (part 31): servicing that is due (opened by the plans), breakdowns and customer visits, open
  * only by default; mine and kind. New work order; a row opens it, where time and parts are logged and “Done” puts the
  * equipment back to work.
  */

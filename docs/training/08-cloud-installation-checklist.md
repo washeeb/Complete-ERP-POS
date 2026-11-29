@@ -35,11 +35,11 @@ For installing a client's server on a rented cloud server. Tick each line. The f
 
 ## Licence and checks
 
-- [ ] `https://<name>/admin` opens with a padlock; owner signs in.
+- [ ] `https://<name>/office` opens with a padlock; owner signs in (with the code from the authenticator app).
 - [ ] Installation code (`SYNREQ-…`) sent to SyncLytics; licence key issued for what was bought; activated.
 - [ ] Set-up wizard, last page: the demo branches replaced by the client's real shops (one head office; one industry module each; tills within the licence).
-- [ ] One registered company? *System → Settings → Finance → Separate books for each industry* switched **off** before the first posting.
-- [ ] System → Health all OK, including *PHP code cache: On*.
+- [ ] One registered company? *Setup → Settings → Finance → Separate books for each industry* switched **off** before the first posting.
+- [ ] Setup → Health all OK, including *PHP code cache: On*.
 - [ ] Second backup destination outside the provider added.
 - [ ] `ufw status`: only 22, 80, 443.
 - [ ] Remote login moved to an SSH key.

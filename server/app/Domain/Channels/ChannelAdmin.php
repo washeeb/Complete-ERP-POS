@@ -130,7 +130,7 @@ final class ChannelAdmin
     private function requireShopModule(Branch $branch): void
     {
         if (! app(ModuleService::class)->isEnabled($branch, 'storefront')) {
-            throw new DomainException("Turn on the Online Storefront module for {$branch->name} first (System → Modules).");
+            throw new DomainException("Turn on the Online Storefront module for {$branch->name} first (Setup → Modules).");
         }
     }
 

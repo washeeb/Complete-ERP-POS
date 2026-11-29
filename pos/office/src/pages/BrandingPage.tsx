@@ -30,7 +30,7 @@ const lightNote = (hex: string) => {
 }
 
 /**
- * Company → Branding (part 20), as the current page: the logo for light and dark backgrounds and the square icon
+ * Setup → Branding (part 20), as the current page: the logo for light and dark backgrounds and the square icon
  * (upload, replace, remove; images are resized and cleaned on upload), the brand colour (with one taken from the logo
  * offered), the menu colour, the logo on till receipts, and a preview of the till header.
  *

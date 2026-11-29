@@ -1,4 +1,4 @@
-{{-- CRM → Pipeline (App\Filament\Pages\CrmPipeline): a column per stage; cards are dragged to move a deal (on a phone,
+{{-- Sales → Pipeline (App\Filament\Pages\CrmPipeline): a column per stage; cards are dragged to move a deal (on a phone,
      open the card and change its stage). --}}
 @php($columns = $this->columns())
 @php($month = $this->month())

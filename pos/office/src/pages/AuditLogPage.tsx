@@ -21,7 +21,7 @@ function Pick({ label, any, options, value, onChange }: { label: string; any: st
 }
 
 /**
- * System → Audit log (part 22): every change, newest first, in words — who, what, which record, from where and which
+ * Setup → Audit log (part 22): every change, newest first, in words — who, what, which record, from where and which
  * computer. Search by person, action or IP; filter by where it came from, the computer, or sign-ins. A row opens the
  * entry in full with each change before → after. Verify chain checks no row was altered.
  */
@@ -85,7 +85,7 @@ export function AuditLogPage() {
                   <Fact label="Record">{open.record}</Fact>
                   <Fact label="Record id"><Text font="monospace" size={200}>{open.record_id ?? '—'}</Text></Fact>
                   <Fact label="IP address">{open.ip ? (open.ip_lookup ? <Link href={open.ip_lookup} target="_blank" rel="noopener" title="Roughly where this address is (opens ipinfo.io)">{open.ip}</Link> : open.ip) : '—'}</Fact>
-                  <Fact label="Computer (System → Computers)">{open.computer ?? '—'}</Fact>
+                  <Fact label="Computer (Setup → Computers)">{open.computer ?? '—'}</Fact>
                   <Fact label="Computer name">{open.computer_name ?? '— (browser: not available)'}</Fact>
                   <Fact label="MAC address"><Text font="monospace">{open.mac ?? '—'}</Text></Fact>
                   <Fact label="Address on the shop network">{open.local_ip ?? '—'}</Fact>

@@ -81,7 +81,7 @@ export function VansPage() {
         <Ask title={edit.id ? `Change ${edit.v.name}` : 'New van'} go="Save" width={640} onClose={() => setEdit(null)}
           ready={edit.v.name.trim() !== '' && !!edit.v.branch_id && !!edit.v.home_warehouse_id} run={() => api.saveVan(edit.id, edit.v).then(finish)}>
           <div className={f.grid}>
-            {!edit.id && <Text className={f.spanAll}>Creates the van as a warehouse with its own till. Then register the rep's phone as a POS device on that till (System → Devices).</Text>}
+            {!edit.id && <Text className={f.spanAll}>Creates the van as a warehouse with its own till. Then register the rep's phone as a POS device on that till (Setup → Devices).</Text>}
             <Choose label="Branch" required disabled={!!edit.id} options={form.branches} value={edit.v.branch_id} onChange={(x) => setEdit({ ...edit, v: { ...edit.v, branch_id: x, home_warehouse_id: '' } })} />
             <TextField label="Name" required maxLength={80} placeholder="Kumasi van 1" value={edit.v.name} onChange={put('name')} />
             <TextField label="Registration" maxLength={20} placeholder="GR 1234-24" value={edit.v.vehicle_reg} onChange={put('vehicle_reg')} />

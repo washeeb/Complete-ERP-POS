@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 /**
- * Pricing & tax → Pricing rules: selling prices worked out from the latest cost (App\Domain\Pricing\PricingRules), for
+ * Stock → Pricing rules: selling prices worked out from the latest cost (App\Domain\Pricing\PricingRules), for
  * the whole company, a category or one product, on a price list. For people who set prices.
  */
 class PricingRuleResource extends SimpleCatalogResource
@@ -108,7 +108,7 @@ class PricingRuleResource extends SimpleCatalogResource
                 Select::make('round_minor')->label('Rounding')->options(PricingRule::ROUNDING)->default(10)->selectablePlaceholder(false),
                 Select::make('round_mode')->label('Round')->options(['nearest' => 'To the nearest', 'up' => 'Always up'])->default('nearest')->selectablePlaceholder(false),
                 Select::make('on_change')->label('When a delivery changes the cost')->options(PricingRule::ON_CHANGE)->default('rise_auto')->selectablePlaceholder(false)
-                    ->helperText('Prices waiting for approval are under Pricing & tax → Prices to review.'),
+                    ->helperText('Prices waiting for approval are under Stock → Prices to review.'),
             ])->visible(fn (Get $get) => $get('method') !== 'manual'),
             Toggle::make('is_active')->label('In use')->default(true),
         ]);

@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Builder;
 use UnitEnum;
 
 /**
- * CRM → Follow-ups: calls, visits and tasks to do — the person's own by default, overdue first — with Done (and what
+ * Sales → Follow-ups: calls, visits and tasks to do — the person's own by default, overdue first — with Done (and what
  * came of it) and Move to another time. Plans are made from a lead, deal or customer ("Follow-up").
  */
 class CrmFollowUps extends Page implements HasTable

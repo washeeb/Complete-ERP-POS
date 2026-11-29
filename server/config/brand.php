@@ -1,7 +1,7 @@
 <?php
 
 /*
- * The product's own brand (the software), as opposed to each client company's brand (Company → Branding). The artwork
+ * The product's own brand (the software), as opposed to each client company's brand (Setup → Branding). The artwork
  * lives in branding/product/ at the repository root; `npm run brand` (pos folder) writes it to public/brand/. Changing
  * the product name is this file (or BRAND_NAME in .env) plus new artwork.
  */

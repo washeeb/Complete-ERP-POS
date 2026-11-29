@@ -44,9 +44,9 @@ Schedule::command('erp:reports')->everyFifteenMinutes()->withoutOverlapping(30);
 Schedule::command('erp:backup')->dailyAt(config('backup.time', '02:00'))->withoutOverlapping(240); // encrypted backup to every destination
 Schedule::command('erp:backup --verify')->weeklyOn(7, '04:00')->withoutOverlapping(240); // weekly restore check
 Schedule::command('erp:evat-batch')->everyFifteenMinutes()->withoutOverlapping(30); // GRA E-VAT daily batch (daily mode)
-Schedule::command('erp:health --beat')->everyMinute(); // heartbeat for System → Health
+Schedule::command('erp:health --beat')->everyMinute(); // heartbeat for Setup → Health
 Schedule::command('erp:health-watch')->hourly()->withoutOverlapping(30); // tells IT and the owner when a health check turns red
 Schedule::command('erp:pilot-report')->everyFifteenMinutes()->withoutOverlapping(30); // evening pilot report while a pilot runs
 
-// The slow-pages list in System → Health keeps 30 days.
+// The slow-pages list in Setup → Health keeps 30 days.
 Schedule::call(fn () => DB::table('slow_requests')->where('created_at', '<', now()->subDays(30))->delete())->dailyAt('03:45')->name('prune-slow-requests');

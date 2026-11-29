@@ -22,7 +22,7 @@ export function Pick({ label, any, options, value, onChange, width = 170 }: { la
 }
 
 /**
- * CRM → Leads (part 25): everyone who may buy — who, how to reach them, what they want, where they came from, status,
+ * Sales → Leads (part 25): everyone who may buy — who, how to reach them, what they want, where they came from, status,
  * what it may be worth and who follows up. Open ones by default. A row opens the lead (its form, follow-ups, Make
  * customer, Lost).
  */

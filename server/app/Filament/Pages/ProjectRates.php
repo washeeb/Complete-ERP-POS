@@ -21,7 +21,7 @@ use Filament\Tables\Table;
 use UnitEnum;
 
 /**
- * Projects → Hourly rates: what an hour of each person who logs time costs the company (pay and overheads) — used for
+ * Sales → Hourly rates: what an hour of each person who logs time costs the company (pay and overheads) — used for
  * project costs — and what it is billed at (else the project's own rate). Seen only by people who run projects.
  */
 class ProjectRates extends Page implements HasTable

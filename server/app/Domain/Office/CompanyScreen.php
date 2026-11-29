@@ -35,9 +35,9 @@ final class CompanyScreen
     public const SECTIONS = ['pharmacy.' => 'Pharmacy rules for this branch', 'pos.' => 'Tills at this branch', 'remote.' => 'Remote connections at this branch'];
 
     public const SECTION_ABOUT = [
-        'pharmacy.' => 'Empty = the company setting (System → Settings → Pharmacy). Set a value only where this branch works differently, e.g. a shop without a pharmacist on duty.',
-        'pos.' => 'Empty = the company setting (System → Settings → Tills and cash).',
-        'remote.' => 'Empty = the company setting (System → Settings → Remote access).',
+        'pharmacy.' => 'Empty = the company setting (Setup → Settings → Pharmacy). Set a value only where this branch works differently, e.g. a shop without a pharmacist on duty.',
+        'pos.' => 'Empty = the company setting (Setup → Settings → Tills and cash).',
+        'remote.' => 'Empty = the company setting (Setup → Settings → Remote access).',
     ];
 
     public function __construct(private readonly User $user) {}

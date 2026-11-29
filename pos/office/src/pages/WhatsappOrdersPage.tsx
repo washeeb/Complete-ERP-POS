@@ -12,7 +12,7 @@ import { ToneBadge, useProcStyles } from './ProcurementParts'
 type Row = WhatsappList['rows'][number]
 
 /**
- * Online → WhatsApp orders (part 33): customers' WhatsApp messages to the business number, new by default and refreshed
+ * Sales → WhatsApp orders (part 33): customers' WhatsApp messages to the business number, new by default and refreshed
  * every 30 seconds. A row opens the message, to make the order, reply, decline or make a ticket.
  */
 export function WhatsappOrdersPage() {

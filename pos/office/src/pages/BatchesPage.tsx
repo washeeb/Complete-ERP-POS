@@ -34,7 +34,7 @@ const END = { style: { justifyContent: 'flex-end' } }
  */
 const TITLES = { grocery: 'Markdowns', pharmacy: 'Near-expiry markdowns' }
 
-/** With an industry: that industry's Near-expiry markdowns page (Grocery → Markdowns, Pharmacy → Near-expiry markdowns), without the full batch list. */
+/** With an industry: that industry's Near-expiry markdowns page (Industries → Grocery → Markdowns, Industries → Pharmacy → Near-expiry markdowns), without the full batch list. */
 export function BatchesPage({ industry = '' }: { industry?: '' | 'grocery' | 'pharmacy' }) {
   const page = usePageStyles()
   const s = useStyles()

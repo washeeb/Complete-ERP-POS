@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A payment request sent to a customer's phone from a till (System → Mobile money → Requests). */
+/** A payment request sent to a customer's phone from a till (Setup → Mobile money → Requests). */
 class MomoCharge extends Model
 {
     use BelongsToTenant, HasUuids;

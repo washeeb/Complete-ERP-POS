@@ -34,7 +34,7 @@ final class VanService
     public function create(Actor $actor, Branch $branch, array $data): Warehouse
     {
         if (! $this->modules->isEnabled($branch, 'distribution')) {
-            throw new DomainException('Switch on Sales & Distribution for this branch first (System → Modules).', 'module_disabled');
+            throw new DomainException('Switch on Sales & Distribution for this branch first (Setup → Modules).', 'module_disabled');
         }
         $home = Warehouse::where('branch_id', $branch->id)->where('is_van', false)->find($data['home_warehouse_id'] ?? null)
             ?? throw new DomainException('Choose the warehouse the van is loaded from (in the same branch).');

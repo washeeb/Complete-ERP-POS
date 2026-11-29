@@ -23,7 +23,7 @@ const useStyles = makeStyles({
 })
 
 /**
- * CRM → Pipeline (part 25): the open deals as cards in a column per stage, with each column's total and weighted value
+ * Sales → Pipeline (part 25): the open deals as cards in a column per stage, with each column's total and weighted value
  * (value × the stage's chance). Drag a card to another stage, or onto Won / Lost; on a phone, open the card and change
  * its stage — or use "Move to". "My deals only" shows the person's own.
  */

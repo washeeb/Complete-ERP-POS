@@ -44,7 +44,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\HtmlString;
 use UnitEnum;
 
-/** Projects → Projects: jobs for customers (milestones or time and materials) and internal ones, with their costs and profit. */
+/** Sales → Projects: jobs for customers (milestones or time and materials) and internal ones, with their costs and profit. */
 class ProjectResource extends Resource
 {
     protected static ?string $model = Project::class;
@@ -106,7 +106,7 @@ class ProjectResource extends Resource
                 $money('budget_cost', 'Budget (what it should cost)'),
                 $money('contract', 'Agreed price (before tax)')->visible(fn (Get $get) => $get('billing') === 'milestones'),
                 $money('hourly_rate', 'Hourly rate billed')->visible(fn (Get $get) => $get('billing') === 'time')
-                    ->helperText('For people without a billing rate of their own (Projects → Hourly rates).'),
+                    ->helperText('For people without a billing rate of their own (Sales → Hourly rates).'),
                 TextInput::make('markup')->label('Materials billed at cost +')->numeric()->minValue(0)->maxValue(500)->suffix('%')->default(0)
                     ->visible(fn (Get $get) => $get('billing') === 'time'),
                 Select::make('service_product_id')->label('Service on invoices')->searchable()->visible(fn (Get $get) => $get('billing') !== 'internal')

@@ -16,7 +16,7 @@ use Livewire\Attributes\Url;
 use UnitEnum;
 
 /**
- * Sensors → Temperature log: a month for one fridge, cold room, freezer or room — each day's lowest, highest and
+ * Stock → Temperature log: a month for one fridge, cold room, freezer or room — each day's lowest, highest and
  * average, minutes out of range, the signed checks, and every alarm with what was done and by whom. Printed (or saved
  * as PDF from the browser) for FDA / Good Pharmacy Practice inspections.
  */

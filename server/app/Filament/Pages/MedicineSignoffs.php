@@ -55,7 +55,7 @@ class MedicineSignoffs extends Page implements HasTable
 
     public function getSubheading(): ?string
     {
-        return 'Prescription-only and controlled medicines sold where tellers may sell them (System → Settings → Pharmacy). A pharmacist checks each sale and signs it off; '
+        return 'Prescription-only and controlled medicines sold where tellers may sell them (Setup → Settings → Pharmacy). A pharmacist checks each sale and signs it off; '
             .'the list is the record for an inspection.';
     }
 

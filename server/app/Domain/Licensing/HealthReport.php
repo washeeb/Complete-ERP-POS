@@ -17,9 +17,9 @@ use Throwable;
 
 /**
  * The hourly health report to SyncLytics' support console (owner request 2026-10-23): the server's own checks
- * (System → Health), the tills with problems, and open problem reports — so support sees a failing backup or a silent
+ * (Setup → Health), the tills with problems, and open problem reports — so support sees a failing backup or a silent
  * till before the client calls. No sales, customers, prices or other business figures are sent. The owner can switch
- * it off (System → Settings → Security → Share system health with SyncLytics support).
+ * it off (Setup → Settings → Security → Share system health with SyncLytics support).
  */
 final class HealthReport
 {

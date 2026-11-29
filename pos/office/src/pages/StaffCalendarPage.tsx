@@ -18,7 +18,7 @@ const useStyles = makeStyles({
 const shift = (date: string, days: number) => { const d = new Date(`${date}T12:00:00`); d.setDate(d.getDate() + days); return d.toISOString().slice(0, 10) }
 
 /**
- * Services → Staff calendar (part 26): the day's appointments as a grid — one column per staff member, one row per time
+ * More → Staff calendar (part 26): the day's appointments as a grid — one column per staff member, one row per time
  * slot, widened for bookings outside the usual hours. Branch and day in the address; Book appointment; each booking has
  * Arrived, No-show, Change and Cancel.
  */

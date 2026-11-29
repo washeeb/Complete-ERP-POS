@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * The one way to an AI model. Decides which model may be used (System → Settings → AI: off, a local Ollama model, or
+ * The one way to an AI model. Decides which model may be used (Setup → Settings → AI: off, a local Ollama model, or
  * Claude within a monthly budget; personal data kept on the company's server), and records every call — the prompt as
  * sent (masked), the answer, tokens and cost — in the AI usage log.
  *
@@ -54,7 +54,7 @@ final class AiGateway
         }
         $mode = (string) $this->settings->get('ai.provider', $tenantId);
         if ($mode === 'off') {
-            throw new AiUnavailable('The AI assistant is off. Forecasts, alerts and insights work without it; an administrator can switch on a local model in System → Settings → AI.');
+            throw new AiUnavailable('The AI assistant is off. Forecasts, alerts and insights work without it; an administrator can switch on a local model in Setup → Settings → AI.');
         }
         $local = fn () => new OllamaProvider((string) $this->settings->get('ai.ollama_url', $tenantId),
             (string) $this->settings->get($purpose === 'vision' ? 'ai.ollama_vision_model' : 'ai.ollama_model', $tenantId));
@@ -70,7 +70,7 @@ final class AiGateway
         }
         $cap = (int) $this->settings->get('ai.monthly_cap_usd', $tenantId) * 1_000_000;
         if ($cap <= 0) {
-            throw new AiUnavailable('The cloud AI budget is 0, so Claude is not used. Set a monthly budget in System → Settings → AI, or use a local model.');
+            throw new AiUnavailable('The cloud AI budget is 0, so Claude is not used. Set a monthly budget in Setup → Settings → AI, or use a local model.');
         }
         if ($this->spentThisMonth($tenantId) >= $cap) {
             throw new AiUnavailable('This month’s cloud AI budget is used up. It starts again on the 1st; built-in insights still work.');
@@ -86,7 +86,7 @@ final class AiGateway
         $preset = config("ai.cloud_services.{$service}", []);
         $url = $service === 'custom' ? trim((string) $this->settings->get('ai.cloud_url', $tenantId)) : ($preset['url'] ?? '');
         if ($url === '') {
-            throw new AiUnavailable('Another cloud model is selected but its service address is empty (System → Settings → AI).');
+            throw new AiUnavailable('Another cloud model is selected but its service address is empty (Setup → Settings → AI).');
         }
         $key = (string) config('ai.cloud_key');
         if ($key === '') {
@@ -95,7 +95,7 @@ final class AiGateway
         $model = trim((string) $this->settings->get($purpose === 'vision' ? 'ai.cloud_vision_model' : 'ai.cloud_model', $tenantId))
             ?: (string) ($preset[$purpose === 'vision' ? 'vision' : 'model'] ?? '');
         if ($model === '') {
-            throw new AiUnavailable('Name the model to use for this service (System → Settings → AI).');
+            throw new AiUnavailable('Name the model to use for this service (Setup → Settings → AI).');
         }
 
         return new OpenAiCompatibleProvider($service, $url, $key, $model);

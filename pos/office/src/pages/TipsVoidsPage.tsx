@@ -9,7 +9,7 @@ import { END, Panel, useProcStyles } from './ProcurementParts'
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
 
 /**
- * Restaurant → Tips & voids (part 30): tips owed per person for a period (paid with payroll) and the items voided, with
+ * Industries → Restaurant → Tips & voids (part 30): tips owed per person for a period (paid with payroll) and the items voided, with
  * who added and voided each and whether it had gone to the kitchen. The period lives in the address.
  */
 export function TipsVoidsPage() {

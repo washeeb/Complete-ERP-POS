@@ -15,6 +15,6 @@ class ListSupportReports extends ListRecords
     {
         $to = SupportReports::address(Erp::user()->tenant_id);
 
-        return $to ? "New reports are e-mailed to {$to}." : 'No support e-mail address yet: set it in System → Go-live → Plan (or ERP_SUPPORT_EMAIL).';
+        return $to ? "New reports are e-mailed to {$to}." : 'No support e-mail address yet: set it in Setup → Go-live → Plan (or ERP_SUPPORT_EMAIL).';
     }
 }

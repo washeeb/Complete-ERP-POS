@@ -7,7 +7,7 @@ return [
     // Key for "Another cloud model" (Gemini, Groq, OpenRouter, Mistral, OpenAI or any OpenAI-compatible service): .env only.
     'cloud_key' => env('AI_CLOUD_API_KEY'),
 
-    // OpenAI-compatible services: address and usual models [text, vision]. Services rename models; System → Settings → AI
+    // OpenAI-compatible services: address and usual models [text, vision]. Services rename models; Setup → Settings → AI
     // can name another. Free plans change too: see each service's pricing page.
     'cloud_services' => [
         'gemini' => ['url' => 'https://generativelanguage.googleapis.com/v1beta/openai', 'model' => 'gemini-2.5-flash', 'vision' => 'gemini-2.5-flash'],

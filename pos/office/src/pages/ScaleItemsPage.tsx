@@ -10,7 +10,7 @@ import { useProcStyles } from './ProcurementParts'
 type Row = ScaleData['rows'][number]
 
 /**
- * Grocery → Scale items (part 20): the weighed products with a scale code (PLU), their unit and retail price, as the
+ * Industries → Grocery → Scale items (part 20): the weighed products with a scale code (PLU), their unit and retail price, as the
  * scales need them. Export it to load the scales; the till reads the labels they print (prefix, PLU, weight).
  */
 export function ScaleItemsPage() {
@@ -24,7 +24,7 @@ export function ScaleItemsPage() {
       <PageHead title="Scale items" hint="The weighed products the scales are loaded with." />
       <div className={s.bar}>
         {data && <Text className={s.muted} style={{ flex: '1 1 300px' }}>Load these into the scales. Their labels start with {data.prefixes}, then the scale code (PLU), then the weight in grams; the till
-          reads them and charges by weight. Give a product its scale code under Catalog → Products.</Text>}
+          reads them and charges by weight. Give a product its scale code under Stock → Products.</Text>}
         <span className={s.grow} />
         {data && <ExportMenu url="/office-api/scale-items/export" query="" total={data.rows.length || null} />}
       </div>

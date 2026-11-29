@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 /**
- * Grocery → Scale items: the weighed products with a scale code (PLU), their unit and retail price, as the scales need
+ * Industries → Grocery → Scale items: the weighed products with a scale code (PLU), their unit and retail price, as the scales need
  * them. Export it to load the scales; the till reads the labels they print (prefix, PLU, weight).
  */
 class ScaleItems extends Page

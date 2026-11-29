@@ -11,7 +11,7 @@ import { useProcStyles } from './ProcurementParts'
 type Row = ServiceLevelData['rows'][number]
 
 /**
- * Service desk → Deadlines (part 28): time to answer and to fix a ticket, by its priority, counted around the clock; the
+ * Sales → Deadlines (part 28): time to answer and to fix a ticket, by its priority, counted around the clock; the
  * clock stops while waiting for the customer. The person handling it is warned when 75 % of the time is gone, managers
  * when it is missed.
  */

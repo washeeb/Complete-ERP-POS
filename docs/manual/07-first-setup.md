@@ -34,7 +34,7 @@ The wizard opens by itself the first time.
 
 1. **Deployment** — how the system runs: *Standalone single PC* (setup A/B), *Central on-premise server* (setup C), or *Cloud HQ* (setups D/E). This records your starting layout; you can grow later.
 2. **Company** — trading name, country, base currency and time zone. Optionally the **legal entity**: registered name, **TIN** and **VAT number**, needed for VAT invoices (you can add it later under *Company*).
-3. **Your brand** (optional) — the company **logo**, a **square icon** and the **brand colour** (leave the colour empty and it is taken from the logo). You can do this later under *Company → Branding* (below).
+3. **Your brand** (optional) — the company **logo**, a **square icon** and the **brand colour** (leave the colour empty and it is taken from the logo). You can do this later under *Setup → Branding* (below).
 4. **Branches & modules** — one row per branch:
    - **Codes the system gives:** branches, stores (`PHAOSU-W1`), tills (`T01`), vans (`V01`), departments, price lists and
      tax groups (`STAFF_PRICE`), kitchen stations, routes, work centres, recipes, styles, asset classes and membership plans
@@ -48,13 +48,13 @@ The wizard opens by itself the first time.
 
 **Why:** each branch automatically gets a main warehouse and the tills you asked for. Receipt numbers look like `HQ-T01A-000123`: branch, till, device series and number.
 
-**Check:** *Company → Branches* lists your branches with their warehouses and tills.
+**Check:** *Setup → Branches* lists your branches with their warehouses and tills.
 
 ### Your brand: logo, icon and colour
 
-**Which name prints:** receipts, dosage labels, drawer slips and invoices carry the name of the company the branch trades as — its industry's legal entity (Company → Legal entities and Company → Industries), e.g. *Asante Pharmacy Ltd*, not the group *Asante Holdings*. The receipt top is short: that name, the branch and its phone on one line, the TIN and VAT number. In the back office the same name shows at the top for people who work in one industry (or after choosing one at the top); people who see several industries see the group name.
+**Which name prints:** receipts, dosage labels, drawer slips and invoices carry the name of the company the branch trades as — its industry's legal entity (Setup → Legal entities and Setup → Industries), e.g. *Asante Pharmacy Ltd*, not the group *Asante Holdings*. The receipt top is short: that name, the branch and its phone on one line, the TIN and VAT number. In the back office the same name shows at the top for people who work in one industry (or after choosing one at the top); people who see several industries see the group name.
 
-**Company → Branding.** Your brand is what staff and customers see: the back office's top bar, the till, printed receipts, invoices, statements, PDF exports and your online shop.
+**Setup → Branding.** Your brand is what staff and customers see: the back office's top bar, the till, printed receipts, invoices, statements, PDF exports and your online shop.
 
 1. **Logo** — your logo with the name, on a transparent background (PNG) or as SVG, at least 600 pixels wide. Choose **Upload**.
 2. **Logo for dark backgrounds** (optional) — a light version for dark mode and dark headers. Without it, the normal logo is used.
@@ -64,11 +64,11 @@ The wizard opens by itself the first time.
 5. **Print the logo on till receipts** — receipt printers print it in black and white (it is converted for them).
 6. Press **Save colour and receipts**, and look at the **Preview**: the till accent, a receipt and an invoice.
 
-![Company → Branding with the previews](img/branding.png)
+![Setup → Branding with the previews](img/branding.png)
 
 **Why:** customers trust a receipt or invoice that carries the shop's own logo, and staff recognise their own system. The images are checked and made smaller when you upload them, and they reach branch servers and backups like the rest of your data.
 
-**Each industry's own brand (when you run two or more industries).** At the top of **Company → Branding**, **Brand for** chooses *The company* or one industry. For an industry you can set:
+**Each industry's own brand (when you run two or more industries).** At the top of **Setup → Branding**, **Brand for** chooses *The company* or one industry. For an industry you can set:
 
 - a **trading name** — the name its customers know, e.g. *OheneBa Pharmacy*. It leads on that industry's tills, receipts, invoices, statements, its online shop and the messages its customers receive; the legal name and TIN stay printed beneath it, as the law asks;
 - its own **logo, dark logo and icon**, **brand colour**, **menu colour**, and whether its **receipts print the logo** (*As the company* follows the company's choice).
@@ -79,15 +79,15 @@ Anything left empty uses the company's. The back office takes an industry's bran
 
 ## Step 4b — Industries (if you run more than one kind of business)
 
-Each branch runs one industry (Pharmacy, Grocery, …), switched on per branch in the wizard or under Company → Modules. Head office can stay company-level. See **Chapter 8.0** for the industry switcher, separate catalogues and industry managers.
+Each branch runs one industry (Pharmacy, Grocery, …), switched on per branch in the wizard or under Setup → Modules. Head office can stay company-level. See **Chapter 8.0** for the industry switcher, separate catalogues and industry managers.
 
-**Books:** by default each industry gets **its own company and books**. Fill in each company's registered name and TIN under **Company → Legal entities** before the first sale, so receipts print them. For one set of books instead, switch off **System → Settings → Finance → Separate books for each industry** now, before anything is posted (Chapter 8.0, *Accounts by industry*).
+**Books:** by default each industry gets **its own company and books**. Fill in each company's registered name and TIN under **Setup → Legal entities** before the first sale, so receipts print them. For one set of books instead, switch off **Setup → Settings → Finance → Separate books for each industry** now, before anything is posted (Chapter 8.0, *Accounts by industry*).
 
 ## Step 5 — People and access
 
 For each staff member:
 
-1. **People & access → Users → Add a user**: name, username, email (for back-office users), and a **Security level (ceiling)** (the highest level of what they can ever be given — see Chapter 18).
+1. **People → Users → Add a user**: name, username, email (for back-office users), and a **Security level (ceiling)** (the highest level of what they can ever be given — see Chapter 18).
 2. On the next screen, **Grant access**: choose a **role** (Cashier, Supervisor, Branch Manager, Storekeeper, Stock Controller, Accountant, Pharmacist, Waiter, Stylist / Therapist…) and **where it applies** (a till, a branch, a warehouse or the whole company).
    A person's own **security level** must be at least the role's (e.g. Stock Controller L3, Warehouse Manager L4); raise
    the level on the user's page first if the role is refused. **Products** (create and edit, categories, brands, units)
@@ -98,7 +98,7 @@ For each staff member:
    the default list and **tax** set-up need it for the whole company. **Why:** each shop sets its own prices; tax is the company's.
 3. For anyone who sells or clocks in on a till: **Set till PIN** (4–8 digits; simple PINs like 1234 are refused).
 4. **How the person signs in to the back office** (on the user's page):
-   - **Company rule** (default): the authenticator app from the level set under System → Settings → Security (L3 unless you change it), password only below it;
+   - **Company rule** (default): the authenticator app from the level set under Setup → Settings → Security (L3 unless you change it), password only below it;
    - **Password and the authenticator app** — always, whatever the level;
    - **Password and a code by WhatsApp or e-mail** — a 6-digit code is sent at each sign-in, works once for 10 minutes. It goes to the **Mobile (WhatsApp) number** when your WhatsApp Business provider is set up (16.3), otherwise to the e-mail address. *Send it by e-mail instead* is on the code screen;
    - **Password only** — allowed for staff up to supervisors (L3).
@@ -111,11 +111,11 @@ For each staff member:
 
 **Limits (optional):** when granting a role you may set its limits in cedis and percent: *Approves orders up to*, *Approves expenses up to*, *Lets a customer go over their credit by up to*, *Gives discounts up to*. Leave them empty to use the role's usual limits. The user's list of access shows them the same way.
 
-**The SyncLytics support account:** the list may show *SyncLytics support (Superadmin)* at level L7. SyncLytics adds it on your server so support can help you; nobody in the company can change it. Once it exists, adding users, giving access, devices and the technical settings move from the owner to support (and to an IT Admin if you name one); the owner keeps running the business and sees every user and their access (see chapter 18). **Why:** a stolen owner password cannot then be used to give anyone access. An IT Admin's changes wait for the owner's (or support's) yes under **People & access → Access requests** (chapter 18); approve or turn them down there or from **My approvals** on the dashboard. It always signs in with an authenticator app, it does not count as one of your licensed users, and the owner and general manager get a notification each time it signs in. Everything it does is in the audit log (System → Audit log).
+**The SyncLytics support account:** the list may show *SyncLytics support (Superadmin)* at level L7. SyncLytics adds it on your server so support can help you; nobody in the company can change it. Once it exists, adding users, giving access, devices and the technical settings move from the owner to support (and to an IT Admin if you name one); the owner keeps running the business and sees every user and their access (see chapter 18). **Why:** a stolen owner password cannot then be used to give anyone access. An IT Admin's changes wait for the owner's (or support's) yes under **People → Access requests** (chapter 18); approve or turn them down there or from **My approvals** on the dashboard. It always signs in with an authenticator app, it does not count as one of your licensed users, and the owner and general manager get a notification each time it signs in. Everything it does is in the audit log (Setup → Audit log).
 
-**Check who can do what:** **People & access → Who can do what** lists the risky combinations first — one person who orders from suppliers and also receives the goods, adds suppliers and pays them, collects customer payments and can write debts off, sells and approves till shortages, adds staff and pays wages, or changes what roles allow — with what each risk means, what to do, and who has it where. Below: people switched off or not signed in for 60 days who still have access, temporary access with its end date, and everyone's roles. **Download (CSV)** keeps a copy.
+**Check who can do what:** **People → Who can do what** lists the risky combinations first — one person who orders from suppliers and also receives the goods, adds suppliers and pays them, collects customer payments and can write debts off, sells and approves till shortages, adds staff and pays wages, or changes what roles allow — with what each risk means, what to do, and who has it where. Below: people switched off or not signed in for 60 days who still have access, temporary access with its end date, and everyone's roles. **Download (CSV)** keeps a copy.
 
-**Why:** most thefts in a small business need one person to hold two jobs that should check each other. In a small team some overlap cannot be avoided; then look at that person's work in **System → Audit log** now and then. Look at this page every few months and after staff changes.
+**Why:** most thefts in a small business need one person to hold two jobs that should check each other. In a small team some overlap cannot be avoided; then look at that person's work in **Setup → Audit log** now and then. Look at this page every few months and after staff changes.
 
 **Warning:** Do not share one account between several people. Every sale, refund and change is recorded under the person who signed in.
 
@@ -123,9 +123,9 @@ For each staff member:
 
 ## Step 6 — Settings
 
-**System → Settings** — the page lists the groups (click one to open it), and **Find a setting** at the top shows only the settings with the words you type (e.g. *receipt*, *momo*, *expiry*), whatever group they are in. **Save settings** is at the top and the bottom. Leaving the page (or any form in the back office) with changes not saved asks first, so nothing typed is lost by mistake; the till does the same for a sale on screen, and the handheld for a delivery or count not yet posted. Review each group. The most important:
+**Setup → Settings** — the page lists the groups (click one to open it), and **Find a setting** at the top shows only the settings with the words you type (e.g. *receipt*, *momo*, *expiry*), whatever group they are in. **Save settings** is at the top and the bottom. Leaving the page (or any form in the back office) with changes not saved asks first, so nothing typed is lost by mistake; the till does the same for a sale on screen, and the handheld for a delivery or count not yet posted. Review each group. The most important:
 
-![System → Settings](img/settings.png)
+![Setup → Settings](img/settings.png)
 
 
 | Setting | Why it matters |
@@ -140,7 +140,7 @@ For each staff member:
 | Each teller sells from their own vault / How each teller's cash is kept | Off by default. On: each teller has their own vault (cash tray) and a till opens only on theirs (Step 13b). **Why:** nobody can sell in someone else's name. |
 | Lock the till after this many idle minutes | Default 5; 0 = never. **Why:** a till left signed in cannot be used by the next person: it locks with the name on it, and only that person's PIN unlocks it (the sale on screen stays). |
 | Cash control with vaults | Off: whoever closes a till counts the drawer. On: tellers, a Cashier and an Income Controller check the cash at every step (Step 14). |
-| Automatic shifts / Till trading hours / Straight day from (hours) | Off by default. On: each till session is named by the shift it opens in (Morning, Afternoon… from **Cash → Shifts and vaults**; by default Morning 07:00–15:00 and Afternoon 14:00–23:00, shifts may overlap by at most 1 hour), and one of 10 hours or more is a **Straight day**. A till opens only within the trading hours (default 07:00–23:00): outside them, a manager (Branch Manager or above) types their username, PIN and the reason on the till. Whether this setting is on or off, someone who already closed their own shift on that till today needs a manager to open another one, even if the next shift has a different name. This stops empty shifts from someone signing in again after closing. Another teller taking over the till (a handover) opens their own shift without a manager. The till shows who is signed in on the *Open shift* screen and above every manager's PIN, with a *Sign out* link, so the manager sees whose shift they allow. Closing and counting are always allowed. A branch can choose differently. **Why:** every session is in the right shift for the reports, and nobody sells after closing time or reopens a counted till without a manager knowing, while a normal handover between tellers needs nobody's PIN. |
+| Automatic shifts / Till trading hours / Straight day from (hours) | Off by default. On: each till session is named by the shift it opens in (Morning, Afternoon… from **Sales → Shifts and vaults**; by default Morning 07:00–15:00 and Afternoon 14:00–23:00, shifts may overlap by at most 1 hour), and one of 10 hours or more is a **Straight day**. A till opens only within the trading hours (default 07:00–23:00): outside them, a manager (Branch Manager or above) types their username, PIN and the reason on the till. Whether this setting is on or off, someone who already closed their own shift on that till today needs a manager to open another one, even if the next shift has a different name. This stops empty shifts from someone signing in again after closing. Another teller taking over the till (a handover) opens their own shift without a manager. The till shows who is signed in on the *Open shift* screen and above every manager's PIN, with a *Sign out* link, so the manager sees whose shift they allow. Closing and counting are always allowed. A branch can choose differently. **Why:** every session is in the right shift for the reports, and nobody sells after closing time or reopens a counted till without a manager knowing, while a normal handover between tellers needs nobody's PIN. |
 | Payment alerts (group) | Off by default. *Each payment*, *each payment and a daily summary* or *the summary only*, for mobile money and/or card; single alerts only from an amount you choose; also by e-mail, SMS or WhatsApp (to each person's e-mail and **Mobile (WhatsApp) number**); the summary time (default 21:00). Who gets them: anyone with *receive payment alerts* — the Owner, General Manager, Finance Manager and Accountant by default. Alerts show on the bell in the back office. **Why:** the owner sees MoMo and card money arrive without asking the till, and the evening summary is checked against the MoMo statement. |
 
 Module settings (Grocery, Pharmacy, Restaurant, Fashion, Services) are explained in Chapter 8.
@@ -171,11 +171,11 @@ The back office has two looks; each person chooses under their name at the top r
 Every page has its name and a one-line explanation at the top, its buttons on the right, and sections as white cards,
 so every page looks the same way. All colours follow your brand (Step 4, *Your brand*).
 
-**Where the menu sections are:** this guide names pages by their menu section, e.g. *System → Settings*. The sections
+**Where the menu sections are:** this guide names pages by their menu section, e.g. *Setup → Settings*. The sections
 are grouped like this: **Insights** (Insights, Reports) · **Sales** (Sales, CRM, Projects, Service desk, Cash, Online)
 · **Purchasing** · **Stock** (Stock, Catalog, Pricing & tax, Maintenance, Sensors) · **Finance** · **People** (HR &
 payroll, People & access) · **Industries** (e.g. Pharmacy) · **Setup** (Company, Messages, System); anything else is
-under **More**. So *System → Settings* is **Setup → Settings**. Or press **Ctrl+K** and type *settings*.
+under **More**. So *Setup → Settings* is **Setup → Settings**. Or press **Ctrl+K** and type *settings*.
 
 **Why a choice:** most people find the menu across the top faster, and it fits more on the screen; some prefer the
 side menu. Choose under your name → **Menu**: *Across the top* or *At the side*. **On a phone** the side menu is always
@@ -223,14 +223,14 @@ the owner sees the whole business. Panels show only what the person may see, for
 **Notifications** (Profile → *Notifications*): for each kind of notification — waiting for your approval, buying, stock,
 prices to review, customers and deals (CRM), projects, service desk and maintenance, sensor alarms, cash, pharmacy, payments received, the daily summary, server and devices — tick how it reaches you: the bell in the back
 office and, where the company uses them, e-mail, SMS or WhatsApp. **Why:** people get what they act on, not everything.
-The company still decides which channels are used at all (System → Settings → *Payment alerts*, *Daily summary*), and
+The company still decides which channels are used at all (Setup → Settings → *Payment alerts*, *Daily summary*), and
 security notices (SyncLytics support signing in) always reach the owner.
 
 ![Profile → Preferences and Notifications](img/profile-prefs.png)
 
 ## Step 7 — Tax set-up (with your accountant)
 
-**Pricing & tax → Tax groups** and **Tax rates.** The starter Ghana set-up (VAT 15 %, NHIL 2.5 %, GETFund 2.5 %, all on the price before tax) is marked **Not verified**.
+**Stock → Tax groups** and **Tax rates.** The starter Ghana set-up (VAT 15 %, NHIL 2.5 %, GETFund 2.5 %, all on the price before tax) is marked **Not verified**.
 
 1. Ask a qualified accountant to confirm the rates and the method against current GRA rules.
 2. They (or you, on their advice) adjust the rates, then use **Record accountant check** on each group.
@@ -239,7 +239,7 @@ security notices (SyncLytics support signing in) always reach the owner.
 
 ## Step 8 — Price lists
 
-**Pricing & tax → Price lists.** You start with **Retail** (default) and **Wholesale**, both including tax. Add lists for special customers if needed. Tick *Cashier can switch to it at the till* only for lists cashiers may use.
+**Stock → Price lists.** You start with **Retail** (default) and **Wholesale**, both including tax. Add lists for special customers if needed. Tick *Cashier can switch to it at the till* only for lists cashiers may use.
 
 **Note:** whether a list's prices include tax cannot change once it has prices.
 
@@ -247,7 +247,7 @@ security notices (SyncLytics support signing in) always reach the owner.
 
 If your selling prices come from what you pay (for example *cost × 1.40*), let the system work them out instead of using a calculator. **Why:** every delivery at a new cost would otherwise mean typing new prices by hand, and a missed one means selling below cost or overcharging.
 
-1. **Pricing & tax → Pricing rules → New rule.**
+1. **Stock → Pricing rules → New rule.**
 2. **Applies to:** *Whole company* for your usual rule. Add more rules later for a **category** (e.g. a lower markup on baby milk) or a single **product**; the most specific rule wins (product, then its category or the one above it, then the company). A rule set to **Manual** keeps a product or category out of automatic pricing.
 3. **Price list it sets:** usually *Retail*. A second rule can set *Wholesale* with a lower figure.
 4. **How the price is worked out:**
@@ -278,9 +278,9 @@ If your selling prices come from what you pay (for example *cost × 1.40*), let 
 
 ## Step 9 — Products
 
-1. **Catalog → Categories** and **Brands**: create the groups you want for reports.
-2. **Catalog → Units of measure**: check the units (PC, CTN, KG with 3 decimals…). A wrong code can be corrected (**Edit**); two codes for the same thing (PCS and PC) are joined with **Merge into…**, which moves every product over.
-3. **Catalog → Products → New product** for each item:
+1. **Stock → Categories** and **Brands**: create the groups you want for reports.
+2. **Stock → Units of measure**: check the units (PC, CTN, KG with 3 decimals…). A wrong code can be corrected (**Edit**); two codes for the same thing (PCS and PC) are joined with **Merge into…**, which moves every product over.
+3. **Stock → Products → New product** for each item:
    - **Name**, category, brand, **tax group**, **base unit** (the unit stock is counted in, usually PC). The **SKU** (product code) is given by the system when you save, so no two products can share one: an industry's products get its code and a number (`PHARMA-000123`), products shared by every industry a plain number (`100123`). It does not change, except when the product is moved to another industry (it then takes that industry's series).
    - **Barcodes** — scan them into the field.
    - **Other units** — e.g. a carton of 24 with its own barcode.
@@ -297,7 +297,7 @@ If your selling prices come from what you pay (for example *cost × 1.40*), let 
 
 **Why:** the cost is used for the value of your stock and the cost of goods sold in the accounts. If you do not have the costs, leave them empty and use a **cost run** afterwards (14.3b), so nothing stays at zero.
 
-**Tip:** count on a day you are closed, enter the counts, then start selling. For many products use **System → Import data (CSV / Excel) → Opening stock** (warehouse, SKU, quantity, unit cost per row). Medicines and other batch-tracked products: **one row per batch**, with its `batch_no` and `expires_on`; a medicine with three batches on the shelf has three rows. Each batch can be loaded once; once a product has been sold, received or adjusted, further changes go through a stock adjustment.
+**Tip:** count on a day you are closed, enter the counts, then start selling. For many products use **Setup → Import data (CSV / Excel) → Opening stock** (warehouse, SKU, quantity, unit cost per row). Medicines and other batch-tracked products: **one row per batch**, with its `batch_no` and `expires_on`; a medicine with three batches on the shelf has three rows. Each batch can be loaded once; once a product has been sold, received or adjusted, further changes go through a stock adjustment.
 
 **Selling started before the count was loaded?** If you counted **before the first sale** but loaded the count later, load it as opening stock anyway: products that have only been sold at the till still take their opening balance, and stock on hand becomes the count **less what was sold since** (a product sold below zero comes back up). The goods sold before the count was loaded are costed at the count's cost at the same moment (14.3b), so the books show what they cost. A product already received, adjusted or moved in that warehouse is refused: use a stock adjustment for those. A row without a cost takes the product's cost in ZionEX (its average cost, or its supplier's last price); with neither, it loads without a value: set it with a cost run. **Why:** the count is the starting point the sales come off; loading it as an adjustment instead would count the whole stock as profit. Load the rest of the count the same way when it is done. If you counted **after** selling had started, ask SyncLytics: the sales before the count are already in your counted figures.
 
@@ -311,12 +311,12 @@ If your selling prices come from what you pay (for example *cost × 1.40*), let 
 
 - **Finance → Chart of accounts:** the Ghana SME template is already installed. Your accountant can rename and add accounts.
 - **Opening balances** on the go-live date: customers and suppliers (step 11), stock (step 10), and everything else (bank, cash, MoMo, assets, loans, capital) under **Finance → Journals → Opening balances**. The account *Opening balances (to clear)* must end at zero.
-- **Withholding tax on supplier payments** (System → Settings → *Withholding tax*): off until you switch it on. **Why:** Ghana's Income Tax Act makes a business keep back part of what it pays suppliers (by default 3 % for goods, 7.5 % for services, 5 % for works, on the amount before VAT, nothing below GHS 2,000) and pay it to GRA by the 15th of the next month. Have your accountant confirm the rates and the threshold there. Then:
+- **Withholding tax on supplier payments** (Setup → Settings → *Withholding tax*): off until you switch it on. **Why:** Ghana's Income Tax Act makes a business keep back part of what it pays suppliers (by default 3 % for goods, 7.5 % for services, 5 % for works, on the amount before VAT, nothing below GHS 2,000) and pay it to GRA by the 15th of the next month. Have your accountant confirm the rates and the threshold there. Then:
   1. On each supplier, set **They supply** to goods, services or works, and enter their **TIN**.
   2. A supplier with a GRA exemption adds it as a document (*Withholding tax exemption certificate*, with its expiry); nothing is kept back while it is in date.
   3. **Pay a supplier:** type the amount to settle; the form shows the tax kept back and what to pay them. The bill is settled in full; the bank goes down by what you paid; the tax waits in *Withholding tax payable*. Press **WHT certificate** on the payment and give it to the supplier.
   4. **Finance → Withholding tax:** last month's list with every supplier's TIN, the base, the rate and the tax, and the total to pay GRA. **Download for GRA (CSV)** for the return. Pay GRA from the bank against the *Withholding tax payable* account.
-- **HR & payroll → Employees:** add staff with their pay and link each to their sign-in. Check **Payroll profile** (PAYE and SSNIT rules) with your accountant.
+- **People → Employees:** add staff with their pay and link each to their sign-in. Check **Payroll profile** (PAYE and SSNIT rules) with your accountant.
 
 ## Step 13 — Set up the devices
 
@@ -326,23 +326,23 @@ Register and enrol the tills, handhelds and kitchen screens: **Chapter 9**.
 
 **Why:** with one shared drawer, a teller who signs in on a till left open by a colleague can sell under the colleague's name, and nobody can say whose cash is short. With her own vault, each teller only ever sees and opens her own.
 
-1. **Switch it on:** **System → Settings → Tills and cash → Each teller sells from their own vault**:
+1. **Switch it on:** **Setup → Settings → Tills and cash → Each teller sells from their own vault**:
    - *a manager recounts each closed vault* (recommended): after the teller closes and counts, a manager counts the tray again without seeing the teller's figure; the manager's count is the one booked.
    - *the teller's own count stands*: no second count.
 2. **How the cash is kept** (same page): *own removable cash tray* (default: each teller has a tray they put in the drawer, on any till of the branch), *own till and drawer each*, or *one shared drawer* (the vault is then a record of whose cash is whose).
-3. **Give each teller a vault:** **Cash → Shifts and vaults → Add a vault**: a name (*Vault 1*), the teller who holds it, the till (only for *own till*), and the standard float. One vault per person.
+3. **Give each teller a vault:** **Sales → Shifts and vaults → Add a vault**: a name (*Vault 1*), the teller who holds it, the till (only for *own till*), and the standard float. One vault per person.
 4. **On the till:** at *Open shift* the teller sees only their own vault, confirms they counted its float, and sells. Their name and vault show in their own colour at the top of the till.
-5. **Someone away?** A manager lends the absent teller's vault to the person covering, for today only: on the till (*Covering for someone?*, the manager's username and PIN) or in **Cash → Shifts and vaults → Lend for today**. **Why:** the cover is recorded with the manager's name and reason, and ends at midnight.
+5. **Someone away?** A manager lends the absent teller's vault to the person covering, for today only: on the till (*Covering for someone?*, the manager's username and PIN) or in **Sales → Shifts and vaults → Lend for today**. **Why:** the cover is recorded with the manager's name and reason, and ends at midnight.
 6. **Closing:** the teller counts blind and is signed out. With *a manager recounts*, the shift shows *Waiting for the manager's count* in **Sales → Till shifts**; the manager opens the shift, presses **Count the vault** and counts the tray (one recount if the two counts differ). Only then is the over/short booked.
 
 **Staff cards (optional, faster sign-in).**
-1. Open **People & access → Staff cards**.
+1. Open **People → Staff cards**.
 2. Tick the people (or all of them), press **Print new cards**, and choose:
    - **A4 sheet**: 10 cards with dashed cut lines, for any office printer. Laminate them if you like.
    - **Card printer**: plastic PVC cards, one card per page, 85.6 × 54 mm (bank-card size).
 3. The cards open in a new tab and the print window appears.
 
-Each card has the company colour and logo, the person's photo (or initials), name, role and branch, and a barcode. For one person, press **Staff card** on their page (**People & access → Users**).
+Each card has the company colour and logo, the person's photo (or initials), name, role and branch, and a barcode. For one person, press **Staff card** on their page (**People → Users**).
 
 **Print straight away:** the print page works once. A card's code is never kept, so it cannot be printed again later. If a print fails, print new cards; the cards from the failed batch stop working.
 
@@ -350,7 +350,7 @@ At the till, the person scans the card instead of typing their username, then ty
 
 **Barcode, not QR code:** every till scanner reads a barcode, both laser scanners and camera scanners. Cards printed before this change (with a QR code) keep working on scanners that read QR codes.
 
-**A card alone, without the PIN (optional).** **System → Settings → Tills and cash → A staff card alone signs in at the till (no PIN)**. It is off by default; when it is on, scanning the card signs the person in straight away. **Why it is off by default:** whoever holds the card is that person at the till, so stop a lost card at once. Approvals (returns, discounts, the drawer) always need the PIN, or a manager's yes from their phone.
+**A card alone, without the PIN (optional).** **Setup → Settings → Tills and cash → A staff card alone signs in at the till (no PIN)**. It is off by default; when it is on, scanning the card signs the person in straight away. **Why it is off by default:** whoever holds the card is that person at the till, so stop a lost card at once. Approvals (returns, discounts, the drawer) always need the PIN, or a manager's yes from their phone.
 
 **Check:** sign in as one teller: only her vault is offered; open, sell, close; as a manager, **Count the vault** in Sales → Shifts.
 
@@ -361,28 +361,28 @@ A shop with several tellers can check its cash at every step, as banks do.
 - **Cashier:** gives each teller a cash tray with a float (a **vault**), receives it back and counts it again.
 - **Income Controller** (accounts): receives the day from the Cashier, counts it again, decides any difference and records the bank deposit.
 
-![Cash → Shifts and vaults](img/cash-setup.png)
+![Sales → Shifts and vaults](img/cash-setup.png)
 
 Nobody sees the figure they are checking against before they have counted: these are **blind counts**.
 
 **Why:** a difference is found at the step where it happened and is tied to the person responsible. Cash never moves without a second person checking it.
 
-1. **Switch it on:** **System → Settings → Tills and cash → Cash control with vaults**.
-2. **Shifts:** **Cash → Shifts and vaults** lists the shifts, *Morning* (07:00–14:00) and *Afternoon* (14:00–21:00). Change the times, or **Add a shift** (e.g. *Evening*). Each till gets one vault per shift, e.g. *T01 · Morning*.
+1. **Switch it on:** **Setup → Settings → Tills and cash → Cash control with vaults**.
+2. **Shifts:** **Sales → Shifts and vaults** lists the shifts, *Morning* (07:00–14:00) and *Afternoon* (14:00–21:00). Change the times, or **Add a shift** (e.g. *Evening*). Each till gets one vault per shift, e.g. *T01 · Morning*.
 3. **Standard floats:** on the same page, **Edit** each vault and enter the float the Cashier usually puts in it. It is suggested every day, and the Cashier can change it.
-4. **People** (**People & access → Users**, Step 5):
+4. **People** (**People → Users**, Step 5):
    - give each till person the **Teller** role, at their till or branch;
    - give one or more people the **Cashier** role, at their branch;
    - give the **Income Controller** role (security level 4) to someone in accounts, usually company-wide.
 
    The Cashier and the Income Controller do not sell, so they must not also have the Teller role.
 5. **Every day:**
-   1. The Cashier opens **Cash → Cash desk** and clicks **Issue float** on each vault, choosing the teller.
+   1. The Cashier opens **Sales → Cash desk** and clicks **Issue float** on each vault, choosing the teller.
    2. The teller signs in at that till, ticks *I have counted the float* and opens the shift.
    3. At the end of the shift the teller counts the tray note by note and closes the till, then hands the tray to the Cashier.
    4. The Cashier clicks **Receive and count** and counts again. If the two counts differ, they are asked to count once more; the second count stands.
    5. At the end of the day the Cashier clicks **Hand over to the income controller**.
-   6. The Income Controller opens **Cash → Income control**:
+   6. The Income Controller opens **Sales → Income control**:
       - **Receive and count** the bundle;
       - **Decide** each difference: *cash over/short*, or *charged to the staff member*, recovered from pay through HR & payroll;
       - **Record deposit** with the bank slip number.
@@ -391,11 +391,11 @@ Nobody sees the figure they are checking against before they have counted: these
 
 The full guides for each person are in the training material (Chapter 17.7).
 
-**The till drawer (with or without vaults).** In **System → Settings → Tills and cash**:
+**The till drawer (with or without vaults).** In **Setup → Settings → Tills and cash**:
 - **Expenses paid from the till: a supervisor approves above** — default 10000 pesewas (GHS 100). **Why:** small shop expenses (water, a taxi) can be paid on the spot, while larger ones need a second person.
 - **Cash limit in a till drawer** — off by default; for example 200000 (GHS 2,000). **Why:** above it the till asks for a *cash drop* to the safe and supervisors are told, so little cash sits in the drawer.
-- **One shift per person on a till** — on by default. **Why:** each person's sales and cash stay apart. When someone signs in on a till where another person's shift is still open, the till asks them to close it (count the drawer) and open their own; sales into someone else's shift are refused (and flagged in **Sales → Review** when made offline). **Sales → Till shifts** shows *Sold by …* under *Opened by* when more than one person sold in a shift. Switch it off where several people share one till and one drawer (e.g. waiters).
-- **Opening the drawer without a sale needs a manager** — on by default. **Why:** an open drawer with no sale is the easiest way to take cash unseen, so a manager types their username and PIN each time. Who counts as a manager is the permission *Approve opening a till drawer without a sale* (Branch Manager, General Manager and the owner unless you change the roles in **System → Roles**); supervisors cannot approve it. If the till is offline, the PIN is checked on the till and anything the person was not allowed to approve appears in **Sales → Review**.
+- **One shift per person on a till** — on by default. **Why:** each person's sales and cash stay apart. When someone signs in on a till where another person's shift is still open, the till asks them to close it (count the drawer) and open their own; sales into someone else's shift are refused (and flagged in **Sales → Review queue** when made offline). **Sales → Till shifts** shows *Sold by …* under *Opened by* when more than one person sold in a shift. Switch it off where several people share one till and one drawer (e.g. waiters).
+- **Opening the drawer without a sale needs a manager** — on by default. **Why:** an open drawer with no sale is the easiest way to take cash unseen, so a manager types their username and PIN each time. Who counts as a manager is the permission *Approve opening a till drawer without a sale* (Branch Manager, General Manager and the owner unless you change the roles in **Setup → Roles**); supervisors cannot approve it. If the till is offline, the PIN is checked on the till and anything the person was not allowed to approve appears in **Sales → Review queue**.
 - **Removing items from a sale needs a supervisor**: off by default. It comes with **Removing items: a supervisor approves above** (0 means every removal). When it is on, a supervisor must approve before the cashier can take an item off a sale, lower a quantity before payment or cancel the whole sale. **Why:** taking items off after the customer has paid in cash is a common way to steal.
 
 **A manager's yes without being at the till.** Whenever the till needs a supervisor or manager, the cashier sees two buttons. This covers a return, a discount or price change, opening the drawer, a cash drop or pay-out, removing items, and a restaurant void or refund.

@@ -45,7 +45,7 @@ final class OpeningStockImporter extends Importer
     public function columns(): array
     {
         return [
-            ['name' => 'warehouse', 'required' => true, 'help' => 'Warehouse code (Company → Branches → Warehouses).', 'example' => 'HQ-MAIN'],
+            ['name' => 'warehouse', 'required' => true, 'help' => 'Warehouse code (Setup → Branches → Warehouses).', 'example' => 'HQ-MAIN'],
             ['name' => 'sku', 'required' => false, 'help' => 'Product SKU. Or leave it empty and give the barcode, or the exact product name.', 'example' => 'RICE-5KG'],
             ['name' => 'barcode', 'required' => false, 'help' => 'Barcode, instead of the SKU. Format the column as Text in Excel.', 'example' => ''],
             ['name' => 'name', 'required' => false, 'help' => 'Exact product name, for products with neither SKU nor barcode yet (it must match one product).', 'example' => ''],

@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Messaging\PaymentAlerts;
 use Illuminate\Console\Command;
 
-/** The day's mobile money and card summary, once a day after the time set (System → Settings → Payment alerts). */
+/** The day's mobile money and card summary, once a day after the time set (Setup → Settings → Payment alerts). */
 class PaymentSummaryCommand extends Command
 {
     protected $signature = 'erp:payment-summary';

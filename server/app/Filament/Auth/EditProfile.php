@@ -93,7 +93,7 @@ class EditProfile extends BaseEditProfile
                         ToggleButtons::make('ui_prefs.density')->label('Lists')->options(UserPrefs::DENSITIES)->inline(),
                     ]),
                 ]),
-            Section::make('Notifications')->description('What reaches you, and how. The company decides which channels are used at all (System → Settings); here you can turn off what you do not need. Security notices always reach you.')
+            Section::make('Notifications')->description('What reaches you, and how. The company decides which channels are used at all (Setup → Settings); here you can turn off what you do not need. Security notices always reach you.')
                 ->icon('heroicon-o-bell')->extraAttributes(['data-zx-part' => 'zx-notify'])
                 ->schema(collect(NotifyPrefs::TOPICS)->map(fn ($t, $topic) => CheckboxList::make("notify_prefs.{$topic}")->label($t[0])->helperText($t[1])
                     ->options(array_intersect_key(NotifyPrefs::CHANNELS, array_flip($t[2])))->columns(4)->gridDirection('row'))->values()->all()),

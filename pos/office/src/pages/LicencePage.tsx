@@ -8,7 +8,7 @@ import { PageHead, usePageStyles } from '../list/ListParts'
 import { Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 
 /**
- * System → Licence (part 22): the licence's state, who it is for and until when, what is in use against what is allowed,
+ * Setup → Licence (part 22): the licence's state, who it is for and until when, what is in use against what is allowed,
  * what it covers, and when it last checked in. The owner or general manager sees the installation code (text and QR)
  * to send for a key, enters the key and checks in; everyone else sees why the system is locked.
  */

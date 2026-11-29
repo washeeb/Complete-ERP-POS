@@ -1,5 +1,5 @@
 {{-- Profile → Look: the looks as cards with a small picture of each, drawn in the company's colours. '' = follow the
-     company's choice (System → Settings → Appearance). --}}
+     company's choice (Setup → Settings → Appearance). --}}
 @php
     $looks = ['' => ['As the company chose', \App\Support\Look::LOOKS[$company] ?? ''], 'top' => ['Tabs across the top', 'Like a desktop program'],
         'side' => ['Side menu', 'A dark menu that folds to icons'], 'classic' => ['Classic', 'The original layout']];

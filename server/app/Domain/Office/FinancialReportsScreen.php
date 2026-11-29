@@ -239,7 +239,7 @@ final class FinancialReportsScreen
         $sharing = app(HeadOfficeShare::class)->enabled($this->user->tenant_id);
 
         return ['tables' => [ReportTables::table('Profit by industry', $cols, $rows)], 'notes' => ['Each industry is a profit centre: its column holds what its branches posted. The Company column holds head office and shared costs '
-            .($sharing ? 'until they are shared out by sales (Share head office costs, for the month of the To date)' : '(sharing them by sales can be switched on under System → Settings → Finance)')
+            .($sharing ? 'until they are shared out by sales (Share head office costs, for the month of the To date)' : '(sharing them by sales can be switched on under Setup → Settings → Finance)')
             .'. Stock moved between industries is at cost, so it makes no profit for either.']];
     }
 

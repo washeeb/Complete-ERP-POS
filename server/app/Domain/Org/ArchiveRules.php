@@ -105,7 +105,7 @@ final class ArchiveRules
             $r instanceof Models\Till => [
                 $add(DB::table('shifts')->where('till_id', $r->id)->where('status', 'open')->exists(), 'A shift is still open on it. Close it first.'),
                 $add(Models\Device::where('till_id', $r->id)->where('status', 'active')->exists(),
-                    'A device is still enrolled on it. Once it has sent its sales, revoke it under System → Devices.'),
+                    'A device is still enrolled on it. Once it has sent its sales, revoke it under Setup → Devices.'),
             ],
             $r instanceof Models\Bin => $add(DB::table('stock_bin_levels')->where('bin_id', $r->id)->where('on_hand', '!=', 0)->exists(),
                 'It still holds stock. Move the stock to another bin first.'),

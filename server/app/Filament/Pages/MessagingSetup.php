@@ -101,7 +101,7 @@ class MessagingSetup extends Page
                     Toggle::make('is_active')->label('Send WhatsApp messages (preferred over SMS when a template is on)')->inline(false),
                     Text::make(fn () => $saved && ! empty($saved->credentials['verify_token'])
                         ? 'To receive orders: at Meta (WhatsApp → Configuration → Webhook) enter the callback URL '.route('whatsapp.webhook', ['provider' => $saved->id])
-                            .' and the verify token '.$saved->credentials['verify_token'].', then subscribe to "messages". Turn on System → Settings → WhatsApp orders.'
+                            .' and the verify token '.$saved->credentials['verify_token'].', then subscribe to "messages". Turn on Setup → Settings → WhatsApp orders.'
                         : 'Save these settings to get the address Meta sends incoming messages to.')->columnSpanFull(),
                     Text::make(fn () => $saved?->tested_at ? 'Last test: '.$saved->tested_at->format('j M H:i').' — '.$saved->test_result : '')->columnSpanFull(),
                 ]),

@@ -110,7 +110,7 @@ class GoLiveController extends Controller
                 })(),
                 'report' => ($report = app(PilotReport::class)->build($screen->plan())) ? '' : '',
                 'send_report' => ($report = app(PilotReport::class)->send($screen->plan()))['sent_to'] ? "Sent to {$report['sent_to']}."
-                    : 'Not sent: add the support e-mail in the plan, and check e-mail on System → Messaging.',
+                    : 'Not sent: add the support e-mail in the plan, and check e-mail on Setup → Messaging.',
                 'snapshot' => 'Backup taken: '.$svc->snapshot($actor)->file_name.'.',
                 'start_parallel' => $svc->startParallel($actor) ? 'Parallel run started.' : '',
                 'go_live' => $svc->goLive($actor, ($d['reason'] ?? '') ?: null) ? 'Live — congratulations.' : '',

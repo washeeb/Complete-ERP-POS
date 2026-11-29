@@ -16,7 +16,7 @@ import { day, ToneBadge, useProcStyles } from './ProcurementParts'
 type Row = MembershipList['rows'][number]
 
 /**
- * Services → Memberships (part 26): customers' memberships and subscriptions — plan, price, since, next invoice and
+ * More → Memberships (part 26): customers' memberships and subscriptions — plan, price, since, next invoice and
  * status; active by default. Sign up a customer (the first period is invoiced straight away), and on each: Invoice due
  * periods, Pause (no invoices until resumed), Resume and Cancel.
  */

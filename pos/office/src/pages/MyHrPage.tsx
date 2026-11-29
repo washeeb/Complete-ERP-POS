@@ -9,7 +9,7 @@ import { LeaveAsk } from './LeavePage'
 import { day, END, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 
 /**
- * HR & payroll → My leave & payslips (part 21): your leave left this year by type, your requests (cancel one not started
+ * People → My leave & payslips (part 21): your leave left this year by type, your requests (cancel one not started
  * yet), Request leave, and your payslips once the payroll is approved.
  */
 export function MyHrPage() {

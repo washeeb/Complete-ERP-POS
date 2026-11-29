@@ -16,7 +16,7 @@ return [
     // Shown in problem reports and the pilot report; raised with each release (CHANGELOG).
     'version' => '0.34.3',
 
-    // Requests slower than this are noted for System → Health (milliseconds).
+    // Requests slower than this are noted for Setup → Health (milliseconds).
     'slow_request_ms' => (int) env('ERP_SLOW_REQUEST_MS', 1000),
 
     // Where "Report a problem" and the daily pilot report go when the go-live plan names no support address.

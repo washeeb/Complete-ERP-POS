@@ -21,7 +21,7 @@ use Throwable;
 /**
  * Two brands meet on every screen: the **product's** (the software: name, logo, colour — config/brand.php, artwork
  * from branding/product) and each **client company's** (its logo, dark-background logo, square icon and colour,
- * uploaded on Company → Branding or in the setup wizard). The client's brand leads wherever their staff and customers
+ * uploaded on Setup → Branding or in the setup wizard). The client's brand leads wherever their staff and customers
  * look; "Powered by <product>" stays small in footers and on receipts unless the licence includes white_label.
  *
  * Uploaded images are checked and re-encoded (metadata dropped, size capped); SVGs are cleaned of scripts, event

@@ -170,7 +170,7 @@ final class MomoCollections
             ->update(['sale_id' => $saleId, 'updated_at' => now()]) === 1;
     }
 
-    /** System → Mobile money: the provider and its keys (empty fields keep the saved keys). Audited without the keys. */
+    /** Setup → Mobile money: the provider and its keys (empty fields keep the saved keys). Audited without the keys. */
     public function saveGateway(Actor $actor, array $data): MomoGateway
     {
         if (! $actor->user || ! $this->authz->allows($actor->user, 'payments.momo.manage')) {

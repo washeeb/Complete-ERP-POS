@@ -10,13 +10,13 @@ use App\Domain\Support\DomainException;
 /**
  * Sending a supplier a link (a request for quotation, their portal): by e-mail or WhatsApp through the business's
  * providers, or by WhatsApp from this computer (WhatsApp opens with the message ready; the person presses send).
- * The wording is under Messages → Templates; every message sent by the system is in the message log.
+ * The wording is under Setup → Templates; every message sent by the system is in the message log.
  */
 final class SupplierMessages
 {
     public function __construct(private readonly Messenger $messenger) {}
 
-    /** The channels this business can use now: WhatsApp by the system needs a WhatsApp provider (System → Messaging). */
+    /** The channels this business can use now: WhatsApp by the system needs a WhatsApp provider (Setup → Messaging). */
     public function channels(string $tenantId): array
     {
         return $this->messenger->provider($tenantId, 'whatsapp') ? OrderSender::CHANNELS : array_diff_key(OrderSender::CHANNELS, ['whatsapp' => 1]);
@@ -32,14 +32,14 @@ final class SupplierMessages
             throw new DomainException($channel === 'email' ? 'That e-mail address does not look right.' : 'That phone number does not look right.');
         }
         if ($channel === 'whatsapp_link') {
-            $template = Templates::find($tenantId, $key, 'whatsapp') ?? throw new DomainException('The wording for this message is missing (Messages → Templates).');
+            $template = Templates::find($tenantId, $key, 'whatsapp') ?? throw new DomainException('The wording for this message is missing (Setup → Templates).');
             [, $body] = Templates::render($template, $vars);
 
             return 'https://wa.me/'.ltrim(Phone::international($to), '+').'?text='.rawurlencode(trim($body."\n\n".($vars['note'] ?? '')));
         }
         $template = Templates::find($tenantId, $key, $channel);
         if (! $template?->is_active) {
-            throw new DomainException('This message by '.($channel === 'email' ? 'e-mail' : 'WhatsApp').' is switched off (Messages → Templates).');
+            throw new DomainException('This message by '.($channel === 'email' ? 'e-mail' : 'WhatsApp').' is switched off (Setup → Templates).');
         }
         $this->messenger->fromTemplate($tenantId, $channel, $to, $template, $vars, $reference, $by);
 

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
- * Tells someone when System → Health turns red (safety review 2026-10-23): a failed or missing backup, a failed restore
+ * Tells someone when Setup → Health turns red (safety review 2026-10-23): a failed or missing backup, a failed restore
  * check, the disk or memory nearly full, the server overloaded, the licence read-only… Before, these only showed when
  * someone opened the Health page. Each problem is told once a day, on the bell and by e-mail, to the people who look
  * after the system settings (owner, IT Admin) in every company on this server.

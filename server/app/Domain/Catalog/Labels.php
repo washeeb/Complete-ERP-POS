@@ -52,7 +52,7 @@ final class Labels
         }
         $prefix = preg_replace('/\D/', '', (string) $this->settings->get('catalog.internal_barcode_prefix', $actor->tenantId));
         if (strlen($prefix) !== 2) {
-            throw new DomainException('Set the in-store barcode prefix (2 digits) under System → Settings → Stock first.');
+            throw new DomainException('Set the in-store barcode prefix (2 digits) under Setup → Settings → Stock first.');
         }
         $without = Product::whereIn('id', $productIds)->whereNotExists(fn ($q) => $q->from('barcodes')->whereColumn('barcodes.product_id', 'products.id'))->get()
             ->sortBy(fn (Product $p) => array_search($p->id, $productIds, true))->values(); // numbered in the order chosen, every time

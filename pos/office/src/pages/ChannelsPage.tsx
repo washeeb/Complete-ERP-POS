@@ -13,7 +13,7 @@ import { ToneBadge, useProcStyles } from './ProcurementParts'
 type Row = ChannelList['rows'][number]
 
 /**
- * Online → Channels (part 33): the built-in shop page and connected stores (WooCommerce, Shopify…), with the branch that
+ * Sales → Channels (part 33): the built-in shop page and connected stores (WooCommerce, Shopify…), with the branch that
  * fills their orders, whether they are live, whether updates are waiting or failed, and the shop or webhook address. New
  * channel; a row opens it.
  */

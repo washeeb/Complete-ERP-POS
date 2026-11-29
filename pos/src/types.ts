@@ -122,7 +122,7 @@ export type Bootstrap = {
   personal_vaults?: PersonalVaults | null // each teller sells from her own vault
   momo_confirm?: import('./momo').MomoMode // mobile money: typed ID, payment request, or request only
   require_details?: string // none | phone | name | name_phone: what the till asks before payment (branch setting)
-  /** The company's brand (Company → Branding); missing on servers older than 0.26. */
+  /** The company's brand (Setup → Branding); missing on servers older than 0.26. */
   brand?: { color: string; on_color: string; logo_url: string | null; logo_dark_url: string | null; icon_url: string; receipt_logo: boolean; powered_by: string | null; credit?: string[]; product: string
     /** This till's industry's trading name (receipts show it, with the legal name beneath); missing or null = the company's name. */
     trading_name?: string | null }

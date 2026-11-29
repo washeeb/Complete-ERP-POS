@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 /**
- * People & access → IT and support activity (owner decision 2026-11-13: "Owner sees all IT activity"): everything IT Admin
+ * People → IT and support activity (owner decision 2026-11-13: "Owner sees all IT activity"): everything IT Admin
  * and the SyncLytics support account did, and every technical change by anyone (users, access, roles, devices, settings,
  * sync, remote sessions, API keys, modules, backups, sign-in security), in plain words, newest first. Read-only, from the
  * audit log, which cannot be changed; a row opens the full record.

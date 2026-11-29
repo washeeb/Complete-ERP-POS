@@ -13,7 +13,7 @@ import { SaveBar } from '../form/SaveBar'
 import { BackLink } from '../list/BackLink'
 
 /**
- * Service desk → New ticket (part 28), as the current form: what kind, priority, how it came, in a few words and what
+ * Sales → New ticket (part 28), as the current form: what kind, priority, how it came, in a few words and what
  * happened; who it is for (a customer, or a name and number to answer them; a receipt for a return or warranty); the
  * equipment, branch and who handles it. Someone who may only ask for help gets "Ask for help": a request for themselves.
  */

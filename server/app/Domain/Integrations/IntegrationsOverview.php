@@ -57,7 +57,7 @@ final class IntegrationsOverview
         $evat = (string) $this->setting('evat.mode', $tenantId, 'off');
         $subs = fn () => DB::table('fiscal_submissions')->where('tenant_id', $tenantId);
         $cards[] = $this->card('evat', 'GRA E-VAT', 'Every sale and invoice reported to GRA, with its QR code.', $evat !== 'off',
-            $evat === 'off' ? 'Switched off (System → Settings → GRA E-VAT)' : 'Mode: '.$evat.' · '.$subs()->where('status', 'pending')->count().' waiting to send',
+            $evat === 'off' ? 'Switched off (Setup → Settings → GRA E-VAT)' : 'Mode: '.$evat.' · '.$subs()->where('status', 'pending')->count().' waiting to send',
             $this->date($subs()->where('status', 'submitted')->max('updated_at')), $subs()->whereIn('status', ['failed', 'rejected'])->where('updated_at', '>=', $since)->count(),
             $this->url(FiscalSubmissionResource::class), 'See submissions');
 

@@ -15,7 +15,7 @@ import { day, ToneBadge, useProcStyles } from './ProcurementParts'
 type Row = ProjectList['rows'][number]
 
 /**
- * Projects → Projects (part 27): jobs for customers (milestones or time and materials) and internal ones, in progress by
+ * Sales → Projects (part 27): jobs for customers (milestones or time and materials) and internal ones, in progress by
  * default, with what they cost so far against the budget and when they are due. New project; a row opens the project.
  */
 export function ProjectsPage() {

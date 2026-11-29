@@ -22,8 +22,8 @@ use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 /**
- * Company → Legal entities: the registered companies of the group. An industry registered as its own company keeps
- * separate books: give it its legal entity under Company → Industries.
+ * Setup → Legal entities: the registered companies of the group. An industry registered as its own company keeps
+ * separate books: give it its legal entity under Setup → Industries.
  */
 class LegalEntityResource extends Resource
 {

@@ -7,7 +7,7 @@ use App\Models\Concerns\HasOriginNode;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
-/** A company's logo, dark-background logo or square icon (Company → Branding). */
+/** A company's logo, dark-background logo or square icon (Setup → Branding). */
 class BrandAsset extends Model
 {
     use BelongsToTenant, HasOriginNode, HasUuids;
