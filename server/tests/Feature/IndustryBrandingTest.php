@@ -6,6 +6,7 @@ use App\Domain\Support\DomainException;
 use App\Http\Controllers\PrintController;
 use App\Models\Branch;
 use App\Models\Industry;
+use App\Models\LegalEntity;
 use App\Models\Till;
 use App\Security\ScopeType;
 use Illuminate\Http\UploadedFile;
@@ -23,6 +24,8 @@ beforeEach(function () {
     $this->grocery = $ba->industry_id ? Industry::find($ba->industry_id) : tap(Industry::create(['code' => 'GROC', 'name' => 'Grocery', 'is_active' => true]),
         fn ($i) => Branch::whereKey($ba->id)->update(['industry_id' => $i->id]));
     $this->tmp = tempnam(sys_get_temp_dir(), 'ibrand');
+    // Without a trading name, a chosen industry shows the legal entity it trades as (owner 2026-10-22 and 2026-11-29).
+    $this->entity = LegalEntity::find($this->grocery->fresh()->legal_entity_id)?->name ?? $this->tenant->name;
 });
 
 function industryPng(string $path): string
@@ -41,12 +44,12 @@ it('gives an industry its own name, colour and logo, and falls back to the compa
     expect($company['company'])->toBe($this->tenant->name)->and($company['trading_name'])->toBeNull()->and($company['color'])->toBe('#B5471B');
 
     // Nothing set for the industry: it shows the company's brand.
-    expect(Branding::forTenant($this->tenant->fresh(), $this->grocery->id))->toMatchArray(['company' => $this->tenant->name, 'color' => '#B5471B', 'industry_id' => $this->grocery->id]);
+    expect(Branding::forTenant($this->tenant->fresh(), $this->grocery->id))->toMatchArray(['company' => $this->entity, 'color' => '#B5471B', 'industry_id' => $this->grocery->id]);
 
     $this->branding->saveIndustry($this->o, $this->grocery, '  OheneBa Mart ', '#0f766e', null, null);
     $this->branding->upload($this->o, 'logo', industryPng($this->tmp.'.png'), $this->grocery->id);
     $b = Branding::forTenant($this->tenant->fresh(), $this->grocery->id);
-    expect($b)->toMatchArray(['company' => 'OheneBa Mart', 'legal_name' => $this->tenant->name, 'trading_name' => 'OheneBa Mart', 'color' => '#0F766E', 'receipt_logo' => true])
+    expect($b)->toMatchArray(['company' => 'OheneBa Mart', 'legal_name' => $this->entity, 'trading_name' => 'OheneBa Mart', 'color' => '#0F766E', 'receipt_logo' => true])
         ->and($b['logo_url'])->toContain("&i={$this->grocery->id}");
     // The company still has no logo of its own; the industry's is served by its own address only.
     expect(Branding::forTenant($this->tenant->fresh())['logo_url'])->toBeNull();
@@ -76,7 +79,7 @@ it('serves the Branding page per industry: its own fields and images, the compan
     $this->actingAs(withMfa($this->owner), 'web');
     $this->postJson('/office-api/branding', ['industry' => $this->grocery->id, 'trading_name' => 'OheneBa Mart', 'color' => '#0F766E', 'receipt_logo' => null])
         ->assertOk()->assertJsonPath('branding.trading_name', 'OheneBa Mart')->assertJsonPath('branding.shown_color', '#0F766E')->assertJsonPath('branding.receipt_logo', null);
-    $this->getJson("/office-api/branding?industry={$this->grocery->id}")->assertOk()->assertJsonPath('company', 'OheneBa Mart')->assertJsonPath('legal_name', $this->tenant->name);
+    $this->getJson("/office-api/branding?industry={$this->grocery->id}")->assertOk()->assertJsonPath('company', 'OheneBa Mart')->assertJsonPath('legal_name', $this->entity);
     $this->getJson('/office-api/branding')->assertOk()->assertJsonPath('company', $this->tenant->name)->assertJsonPath('trading_name', '');
     $this->post("/office-api/branding/logo?industry={$this->grocery->id}", ['file' => new UploadedFile(industryPng($this->tmp.'.png'), 'logo.png', 'image/png', null, true),
         'industry' => $this->grocery->id])->assertOk();

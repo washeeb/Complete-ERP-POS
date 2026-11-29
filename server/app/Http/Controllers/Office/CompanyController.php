@@ -191,24 +191,32 @@ class CompanyController extends Controller
 
     // -------------------------------------------------------------------------------------------- Branding
 
+    /** Whose brand: the company (both null), an industry, or a branch (owner 2026-11-29). */
+    private function brandLevel(Request $request): array
+    {
+        $d = $request->validate(['industry' => ['nullable', 'uuid'], 'branch' => ['nullable', 'uuid']]);
+
+        return [($d['branch'] ?? null) ? null : ($d['industry'] ?? null), $d['branch'] ?? null];
+    }
+
     public function branding(Request $request): JsonResponse
     {
-        $i = $request->validate(['industry' => ['nullable', 'uuid']])['industry'] ?? null;
+        [$i, $b] = $this->brandLevel($request);
 
-        return response()->json($this->screen($request, CompanyScreen::canBranding())->branding($i));
+        return response()->json($this->screen($request, CompanyScreen::canBranding())->branding($i, $b));
     }
 
     public function brandUpload(Request $request, string $kind, Branding $brand): JsonResponse
     {
         $screen = $this->screen($request, CompanyScreen::canBranding());
         abort_unless(isset(BrandAsset::KINDS[$kind]), 404);
-        $d = $request->validate(['file' => ['required', 'file', 'max:2048'], 'industry' => ['nullable', 'uuid']], ['file.required' => 'Choose the image.', 'file.max' => 'The image is larger than 2 MB.']);
-        $i = $d['industry'] ?? null;
+        $d = $request->validate(['file' => ['required', 'file', 'max:2048']], ['file.required' => 'Choose the image.', 'file.max' => 'The image is larger than 2 MB.']);
+        [$i, $b] = $this->brandLevel($request);
 
-        return $this->act(function (Actor $actor) use ($brand, $kind, $d, $screen, $i) {
-            $brand->upload($actor, $kind, $d['file']->getRealPath(), $i);
+        return $this->act(function (Actor $actor) use ($brand, $kind, $d, $screen, $i, $b) {
+            $brand->upload($actor, $kind, $d['file']->getRealPath(), $i, $b);
 
-            return ['message' => BrandAsset::KINDS[$kind].' saved.', 'branding' => $screen->branding($i)];
+            return ['message' => BrandAsset::KINDS[$kind].' saved.', 'branding' => $screen->branding($i, $b)];
         });
     }
 
@@ -216,12 +224,12 @@ class CompanyController extends Controller
     {
         $screen = $this->screen($request, CompanyScreen::canBranding());
         abort_unless(isset(BrandAsset::KINDS[$kind]), 404);
-        $i = $request->validate(['industry' => ['nullable', 'uuid']])['industry'] ?? null;
+        [$i, $b] = $this->brandLevel($request);
 
-        return $this->act(function (Actor $actor) use ($brand, $kind, $screen, $i) {
-            $brand->remove($actor, $kind, $i);
+        return $this->act(function (Actor $actor) use ($brand, $kind, $screen, $i, $b) {
+            $brand->remove($actor, $kind, $i, $b);
 
-            return ['message' => 'Removed.', 'branding' => $screen->branding($i)];
+            return ['message' => 'Removed.', 'branding' => $screen->branding($i, $b)];
         });
     }
 
@@ -229,19 +237,19 @@ class CompanyController extends Controller
     {
         $screen = $this->screen($request, CompanyScreen::canBranding());
         $d = $request->validate(['color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'menu_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'], 'receipt_logo' => ['nullable', 'boolean'],
-            'industry' => ['nullable', 'uuid'], 'trading_name' => ['nullable', 'string', 'max:120']],
+            'trading_name' => ['nullable', 'string', 'max:120']],
             ['color.*' => 'A colour is # and six letters or digits, e.g. #B5471B.', 'menu_color.*' => 'A colour is # and six letters or digits, e.g. #1C2A3A.']);
-        $i = $d['industry'] ?? null;
+        [$i, $b] = $this->brandLevel($request);
 
-        return $this->act(function (Actor $actor) use ($brand, $d, $screen, $i) {
-            if ($i) { // an industry's own brand; empty fields use the company's
-                $brand->saveIndustry($actor, Industry::findOrFail($i), $d['trading_name'] ?? null, ($d['color'] ?? '') ?: null, ($d['menu_color'] ?? '') ?: null,
-                    isset($d['receipt_logo']) ? (bool) $d['receipt_logo'] : null);
+        return $this->act(function (Actor $actor) use ($brand, $d, $screen, $i, $b) {
+            if ($i || $b) { // an industry's or a branch's own brand; empty fields use the level above
+                $brand->saveIndustry($actor, $b ? Branch::findOrFail($b) : Industry::findOrFail($i), $d['trading_name'] ?? null, ($d['color'] ?? '') ?: null,
+                    ($d['menu_color'] ?? '') ?: null, isset($d['receipt_logo']) ? (bool) $d['receipt_logo'] : null);
             } else {
                 $brand->saveSettings($actor, ($d['color'] ?? '') ?: null, (bool) ($d['receipt_logo'] ?? false), ($d['menu_color'] ?? '') ?: null);
             }
 
-            return ['message' => 'Saved — refresh the page to see the new colour everywhere.', 'branding' => $screen->branding($i)];
+            return ['message' => 'Saved — refresh the page to see the new colour everywhere.', 'branding' => $screen->branding($i, $b)];
         });
     }
 }

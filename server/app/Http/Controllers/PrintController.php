@@ -86,7 +86,7 @@ class PrintController extends Controller
         // name/TIN: the legal ones (the law asks for them); trading_name: the industry's own name, shown above them.
         return ['name' => $entity->name ?? $tenant->name, 'tin' => $entity->tin ?? null, 'vat_no' => $entity->vat_no ?? null,
             'address' => $branch?->address, 'phone' => $branch?->phone, 'branch' => $branch?->name,
-            'industry_id' => $industry?->id, 'trading_name' => $industry?->trading_name ?: null];
+            'industry_id' => $industry?->id, 'branch_id' => $branch?->id, 'trading_name' => $branch?->trading_name ?: ($industry?->trading_name ?: null)];
     }
 
     public function invoice(Request $request, Invoice $invoice): View

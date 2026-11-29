@@ -109,7 +109,7 @@ class PosController extends Controller
             // receipt, colour, the trading name (the legal name and TIN stay on the receipt), and the product line.
             'brand' => (fn ($b) => ['color' => $b['color'], 'on_color' => $b['on_color'], 'logo_url' => $b['logo_url'], 'logo_dark_url' => $b['logo_dark_url'],
                 'icon_url' => $b['icon_url'], 'receipt_logo' => $b['receipt_logo'], 'powered_by' => $b['powered_by'], 'credit' => $b['credit'], 'product' => config('brand.name'),
-                'trading_name' => $b['trading_name']])(Branding::forTenant($tenant, Branding::industryOfBranch($device->branch_id))),
+                'trading_name' => $b['trading_name']])(Branding::forTenant($tenant, null, $device->branch_id)), // the branch's own brand, else its industry's, else the company's
             'send_receipt' => array_values(array_filter(['sms', 'whatsapp', 'email'], fn ($ch) => (bool) Templates::find($device->tenant_id, 'receipt', $ch)?->is_active)),
             // Till screens are seen by tellers and customers: licence details stay in the back office (owner 2026-11-09).
             'license' => (fn ($s) => ['state' => $s['read_only'] ? 'read_only' : 'active', 'read_only' => $s['read_only'],

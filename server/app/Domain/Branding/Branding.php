@@ -10,6 +10,7 @@ use App\Domain\Support\Recorder;
 use App\Models\Branch;
 use App\Models\BrandAsset;
 use App\Models\Industry;
+use App\Models\LegalEntity;
 use App\Models\Tenant;
 use App\Security\Authorizer;
 use DOMDocument;
@@ -112,41 +113,56 @@ final class Branding
      * @return array{company: string, legal_name: string, trading_name: ?string, industry_id: ?string, color: string, on_color: string, custom_color: bool, menu_color: ?string,
      *               logo_url: ?string, logo_dark_url: ?string, icon_url: string, has_logo: bool, receipt_logo: bool, powered_by: ?string, credit: list<string>, monogram: string}
      */
-    public static function forTenant(?Tenant $tenant, ?string $industryId = null): array
+    public static function forTenant(?Tenant $tenant, ?string $industryId = null, ?string $branchId = null): array
     {
         $product = self::product();
         if (! $tenant) {
-            return ['company' => $product['name'], 'legal_name' => $product['name'], 'trading_name' => null, 'industry_id' => null,
+            return ['company' => $product['name'], 'legal_name' => $product['name'], 'trading_name' => null, 'industry_id' => null, 'branch_id' => null,
                 'color' => $product['color'], 'on_color' => self::onColor($product['color']), 'custom_color' => false, 'menu_color' => null,
                 'logo_url' => $product['logo'], 'logo_dark_url' => $product['logo_dark'], 'icon_url' => $product['favicon'], 'has_logo' => false,
                 'receipt_logo' => false, 'powered_by' => null, 'credit' => [], 'monogram' => self::monogram($product['name'], $product['color'])];
         }
+        $branch = $branchId ? Branch::withoutGlobalScopes()->where('tenant_id', $tenant->id)->find($branchId) : null;
+        $industryId ??= $branch?->industry_id;
         $industry = $industryId ? Industry::withoutGlobalScopes()->where('tenant_id', $tenant->id)->find($industryId) : null;
-        // The industry's own image of each kind first, then the company's.
-        $assets = BrandAsset::withoutGlobalScopes()->where('tenant_id', $tenant->id)->where('bytes', '>', 0)
-            ->where(fn ($q) => $q->whereNull('industry_id')->when($industry, fn ($q) => $q->orWhere('industry_id', $industry->id)))
-            ->orderByRaw('industry_id is null')->get(['kind', 'mime', 'sha256', 'industry_id'])->unique('kind')->keyBy('kind');
-        $color = $industry?->brand_color ?: $tenant->brand_color ?: $product['color'];
-        $name = $industry?->trading_name ?: $tenant->name;
-        $url = fn (string $kind) => isset($assets[$kind])
-            ? url("/brand/{$tenant->slug}/{$kind}?v=".substr($assets[$kind]->sha256, 0, 12).($assets[$kind]->industry_id ? "&i={$assets[$kind]->industry_id}" : '')) : null;
+        // Each image: the branch's own first, then its industry's, then the company's.
+        $assets = self::assetsFor($tenant->id, $industry?->id, $branch?->id)->get(['kind', 'mime', 'sha256', 'industry_id', 'branch_id'])->unique('kind')->keyBy('kind');
+        $pick = fn (string $field) => $branch?->{$field} ?: $industry?->{$field} ?: null;
+        $color = $pick('brand_color') ?: $tenant->brand_color ?: $product['color'];
+        // The name shown: a trading name (branch, then industry), else the legal entity the branch or industry trades as
+        // (owner 2026-10-22 and 2026-11-29: "OheneBa Pharmacy Ltd", not the group), else the group's name.
+        $entityId = $branch?->legal_entity_id ?: $industry?->legal_entity_id;
+        $legal = ($entityId ? LegalEntity::withoutGlobalScopes()->whereKey($entityId)->value('name') : null) ?: $tenant->name;
+        $trading = $pick('trading_name');
+        $name = $trading ?: (($branch || $industry) ? $legal : $tenant->name);
+        $level = fn ($a) => $a->branch_id ? "&b={$a->branch_id}" : ($a->industry_id ? "&i={$a->industry_id}" : '');
+        $url = fn (string $kind) => isset($assets[$kind]) ? url("/brand/{$tenant->slug}/{$kind}?v=".substr($assets[$kind]->sha256, 0, 12).$level($assets[$kind])) : null;
         $logo = $url('logo');
-        $mono = $industry && ($industry->trading_name || $industry->brand_color) ? "&i={$industry->id}" : '';
+        $mono = $branch && ($branch->trading_name || $branch->brand_color) ? "&b={$branch->id}" : ($industry && ($industry->trading_name || $industry->brand_color) ? "&i={$industry->id}" : '');
+        $receipt = $branch?->brand_receipt_logo ?? $industry?->brand_receipt_logo ?? $tenant->brand_receipt_logo;
 
-        return ['company' => $name, 'legal_name' => $tenant->name, 'trading_name' => $industry?->trading_name ?: null, 'industry_id' => $industry?->id,
-            'color' => $color, 'on_color' => self::onColor($color), 'custom_color' => (bool) ($industry?->brand_color ?: $tenant->brand_color),
-            'menu_color' => $industry?->brand_menu_color ?: $tenant->brand_menu_color,
+        return ['company' => $name, 'legal_name' => $legal, 'trading_name' => $trading, 'industry_id' => $industry?->id, 'branch_id' => $branch?->id,
+            'color' => $color, 'on_color' => self::onColor($color), 'custom_color' => (bool) ($pick('brand_color') ?: $tenant->brand_color),
+            'menu_color' => $pick('brand_menu_color') ?: $tenant->brand_menu_color,
             'logo_url' => $logo, 'logo_dark_url' => $url('logo_dark') ?? $logo, 'icon_url' => $url('icon') ?? url("/brand/{$tenant->slug}/monogram.svg?v=".substr(md5($name.$color), 0, 8).$mono),
-            'has_logo' => $logo !== null, 'receipt_logo' => $logo !== null && (bool) ($industry?->brand_receipt_logo ?? $tenant->brand_receipt_logo),
+            'has_logo' => $logo !== null, 'receipt_logo' => $logo !== null && (bool) $receipt,
             'powered_by' => self::poweredBy(), 'credit' => self::receiptCredit(), 'monogram' => self::monogram($name, $color)];
+    }
+
+    /** Images that may apply: the company's, the industry's (not a branch's) and the branch's, most specific first. */
+    private static function assetsFor(string $tenantId, ?string $industryId, ?string $branchId)
+    {
+        return BrandAsset::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('bytes', '>', 0)
+            ->where(fn ($q) => $q->where(fn ($q) => $q->whereNull('industry_id')->whereNull('branch_id'))
+                ->when($industryId, fn ($q) => $q->orWhere(fn ($q) => $q->where('industry_id', $industryId)->whereNull('branch_id')))
+                ->when($branchId, fn ($q) => $q->orWhere('branch_id', $branchId)))
+            ->orderByRaw('CASE WHEN branch_id IS NOT NULL THEN 0 WHEN industry_id IS NOT NULL THEN 1 ELSE 2 END');
     }
 
     /** The name customers see for a branch: its industry's trading name, else the company's (messages, receipts by SMS). */
     public static function nameForBranch(Tenant $tenant, ?string $branchId): string
     {
-        $industry = self::industryOfBranch($branchId);
-
-        return ($industry ? Industry::withoutGlobalScopes()->whereKey($industry)->value('trading_name') : null) ?: $tenant->name;
+        return $branchId ? self::forTenant($tenant, null, $branchId)['company'] : $tenant->name;
     }
 
     /** The industry a branch belongs to (for its tills, receipts and documents); null = the company's brand. */
@@ -156,14 +172,15 @@ final class Branding
     }
 
     /** The logo as a data URI (for PDFs and prints that must work without the network); raster only unless $svgOk. The industry's first. */
-    public static function logoDataUri(?string $tenantId, bool $svgOk = true, ?string $industryId = null): ?string
+    public static function logoDataUri(?string $tenantId, bool $svgOk = true, ?string $industryId = null, ?string $branchId = null): ?string
     {
         if (! $tenantId) {
             return null;
         }
-        $a = BrandAsset::withoutGlobalScopes()->where('tenant_id', $tenantId)->where('kind', 'logo')->where('bytes', '>', 0)
-            ->where(fn ($q) => $q->whereNull('industry_id')->when($industryId, fn ($q) => $q->orWhere('industry_id', $industryId)))
-            ->orderByRaw('industry_id is null')->first(['mime', 'data']);
+        if ($branchId && ! $industryId) {
+            $industryId = self::industryOfBranch($branchId);
+        }
+        $a = self::assetsFor($tenantId, $industryId, $branchId)->where('kind', 'logo')->first(['mime', 'data']);
         if (! $a || (! $svgOk && $a->mime === 'image/svg+xml')) {
             return null;
         }
@@ -172,7 +189,7 @@ final class Branding
     }
 
     /** Upload (or replace) a logo or icon, the company's or an industry's. $path is the uploaded file on disk. */
-    public function upload(Actor $actor, string $kind, string $path, ?string $industryId = null): BrandAsset
+    public function upload(Actor $actor, string $kind, string $path, ?string $industryId = null, ?string $branchId = null): BrandAsset
     {
         $this->require($actor);
         if (! isset(BrandAsset::KINDS[$kind])) {
@@ -201,21 +218,23 @@ final class Branding
             throw new DomainException('The icon should be square (or nearly). Use the symbol of the logo without the name.');
         }
 
-        $industry = $industryId ? Industry::findOrFail($industryId) : null;
+        $branch = $branchId ? Branch::findOrFail($branchId) : null;
+        $industry = ! $branch && $industryId ? Industry::findOrFail($industryId) : null;
+        $owner = $branch ?? $industry;
 
-        return $this->recorder->transaction(function () use ($actor, $kind, $data, $mime, $w, $h, $industry) {
-            $asset = BrandAsset::where('kind', $kind)->where('industry_id', $industry?->id)->first() ?? new BrandAsset(['kind' => $kind]);
-            $asset->forceFill(['tenant_id' => $actor->tenantId, 'industry_id' => $industry?->id, 'mime' => $mime, 'data' => base64_encode($data), 'width' => $w, 'height' => $h, 'bytes' => strlen($data),
+        return $this->recorder->transaction(function () use ($actor, $kind, $data, $mime, $w, $h, $industry, $branch, $owner) {
+            $asset = BrandAsset::where('kind', $kind)->where('industry_id', $industry?->id)->where('branch_id', $branch?->id)->first() ?? new BrandAsset(['kind' => $kind]);
+            $asset->forceFill(['tenant_id' => $actor->tenantId, 'industry_id' => $industry?->id, 'branch_id' => $branch?->id, 'mime' => $mime, 'data' => base64_encode($data), 'width' => $w, 'height' => $h, 'bytes' => strlen($data),
                 'sha256' => hash('sha256', $data)]);
 
-            return $this->recorder->save($actor, $asset, $asset->exists ? 'brand.asset_replaced' : 'brand.asset_added', BrandAsset::KINDS[$kind].($industry ? " · {$industry->name}" : ''));
+            return $this->recorder->save($actor, $asset, $asset->exists ? 'brand.asset_replaced' : 'brand.asset_added', BrandAsset::KINDS[$kind].($owner ? " · {$owner->name}" : ''));
         });
     }
 
-    public function remove(Actor $actor, string $kind, ?string $industryId = null): void
+    public function remove(Actor $actor, string $kind, ?string $industryId = null, ?string $branchId = null): void
     {
         $this->require($actor);
-        $asset = BrandAsset::where('kind', $kind)->where('industry_id', $industryId)->where('bytes', '>', 0)->first();
+        $asset = BrandAsset::where('kind', $kind)->where('industry_id', $branchId ? null : $industryId)->where('branch_id', $branchId)->where('bytes', '>', 0)->first();
         if (! $asset) {
             return;
         }
@@ -250,10 +269,10 @@ final class Branding
     }
 
     /**
-     * An industry's own brand: trading name, colour, menu colour (null = as the company) and whether receipts print
+     * An industry's or a branch's own brand: trading name, colour, menu colour (null = as the company) and whether receipts print
      * the logo (null = as the company). The legal name and TIN on documents stay the company's.
      */
-    public function saveIndustry(Actor $actor, Industry $industry, ?string $tradingName, ?string $color, ?string $menuColor, ?bool $receiptLogo): Industry
+    public function saveIndustry(Actor $actor, Industry|Branch $industry, ?string $tradingName, ?string $color, ?string $menuColor, ?bool $receiptLogo): Industry|Branch
     {
         $this->require($actor);
         $clean = function (?string $c): ?string {
@@ -267,7 +286,9 @@ final class Branding
         $industry->forceFill(['trading_name' => mb_substr(trim((string) $tradingName), 0, 120) ?: null, 'brand_color' => $clean($color),
             'brand_menu_color' => $clean($menuColor), 'brand_receipt_logo' => $receiptLogo]);
 
-        return $this->recorder->transaction(fn () => $this->recorder->save($actor, $industry, 'brand.industry_saved', $industry->name));
+        $action = $industry instanceof Branch ? 'brand.branch_saved' : 'brand.industry_saved';
+
+        return $this->recorder->transaction(fn () => $this->recorder->save($actor, $industry, $action, $industry->name, $industry instanceof Branch ? $industry->id : null));
     }
 
     /** The main colour of the uploaded logo (ignoring white, black, greys and transparency), to offer as the brand colour. */

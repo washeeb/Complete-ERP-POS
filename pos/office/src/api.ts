@@ -759,6 +759,7 @@ export type EntityList = { can_create: boolean; can_edit: boolean; rows: EntityR
 /** The company's brand, or an industry's own (industry set): an empty field or a missing image uses the company's. */
 export type BrandingData = { company: string; legal_name: string; color: string; menu_color: string; default_color: string; shown_color: string; receipt_logo: boolean | null
   company_receipt_logo: boolean; suggestion: string | null; industry: string | null; industry_name: string | null; trading_name: string; industries: { id: string; name: string }[]
+  branch: string | null; branch_name: string | null; branches: { id: string; name: string; industry: string | null }[]; above: string; above_name: string | null
   logo_url: string | null; logo_dark_url: string | null; icon_url: string; assets: { kind: 'logo' | 'logo_dark' | 'icon'; label: string; hint: string; url: string | null; about: string | null }[] }
 export type ReadingRow = { id: string; taken_at: string | null; person: string; customer_id: string | null; kind: string; reading: string; flag: string | null; flag_label: string
   tone: string; note: string | null; branch: string | null; by: string | null }
@@ -1847,15 +1848,16 @@ export const api = {
   saveIndustry: (id: string | null, body: Record<string, unknown>) => call<{ id: string; message: string }>(id ? `/office-api/industries/${id}` : '/office-api/industries', { method: 'POST', body: JSON.stringify(body) }),
   legalEntities: (query: string, signal?: AbortSignal) => call<EntityList>(`/office-api/legal-entities?${query}`, { signal }),
   saveLegalEntity: (id: string | null, body: Record<string, unknown>) => call<{ id: string; message: string }>(id ? `/office-api/legal-entities/${id}` : '/office-api/legal-entities', { method: 'POST', body: JSON.stringify(body) }),
-  branding: (industry: string | null = null) => call<BrandingData>(`/office-api/branding${industry ? `?industry=${industry}` : ''}`),
+  /** Whose brand: `level` is '' (the company), 'industry=<id>' or 'branch=<id>'. */
+  branding: (level = '') => call<BrandingData>(`/office-api/branding${level ? `?${level}` : ''}`),
   saveBranding: (body: Record<string, unknown>) => call<{ message: string; branding: BrandingData }>('/office-api/branding', { method: 'POST', body: JSON.stringify(body) }),
-  brandRemove: (kind: string, industry: string | null = null) =>
-    call<{ message: string; branding: BrandingData }>(`/office-api/branding/${kind}/remove${industry ? `?industry=${industry}` : ''}`, { method: 'POST' }),
-  /** Upload a brand image (a form, for the file), the company's or an industry's. */
-  brandUpload: async (kind: string, file: File, industry: string | null = null) => {
+  brandRemove: (kind: string, level = '') =>
+    call<{ message: string; branding: BrandingData }>(`/office-api/branding/${kind}/remove${level ? `?${level}` : ''}`, { method: 'POST' }),
+  /** Upload a brand image (a form, for the file), the company's, an industry's or a branch's. */
+  brandUpload: async (kind: string, file: File, level = '') => {
     const body = new FormData()
     body.append('file', file)
-    if (industry) body.append('industry', industry)
+    for (const [k, v] of new URLSearchParams(level)) body.append(k, v)
     const res = await send(`/office-api/branding/${kind}`, { method: 'POST', body, credentials: 'same-origin',
       headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-XSRF-TOKEN': xsrf() } })
     const j = await res.json().catch(() => ({}))

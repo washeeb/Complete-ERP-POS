@@ -68,12 +68,14 @@ The wizard opens by itself the first time.
 
 **Why:** customers trust a receipt or invoice that carries the shop's own logo, and staff recognise their own system. The images are checked and made smaller when you upload them, and they reach branch servers and backups like the rest of your data.
 
-**Each industry's own brand (when you run two or more industries).** At the top of **Setup → Branding**, **Brand for** chooses *The company* or one industry. For an industry you can set:
+**Each industry's and each branch's own brand.** At the top of **Setup → Branding**, **Brand for** chooses *The company*, one industry, or one branch. For an industry or a branch you can set:
 
-- a **trading name** — the name its customers know, e.g. *OheneBa Pharmacy*. It leads on that industry's tills, receipts, invoices, statements, its online shop and the messages its customers receive; the legal name and TIN stay printed beneath it, as the law asks;
-- its own **logo, dark logo and icon**, **brand colour**, **menu colour**, and whether its **receipts print the logo** (*As the company* follows the company's choice).
+- a **trading name** — the name its customers know, e.g. *OheneBa Pharmacy* for the industry, or *OheneBa Pharmacy Bogre* for one branch. It leads on its tills, receipts, invoices, statements, its online shop and the messages its customers receive; the legal name and TIN stay printed beneath it, as the law asks;
+- its own **logo, dark logo and icon**, **brand colour**, **menu colour**, and whether its **receipts print the logo** (*As its industry* / *As the company* follows the level above).
 
-Anything left empty uses the company's. The back office takes an industry's brand when that industry is chosen at the top (*All industries* shows the company's). **Why:** a group that runs a pharmacy and a supermarket presents each under the name and look its customers know, from one system.
+Anything a branch leaves empty comes from its industry, then from the company; the page shows the inherited logo faded, so you see what will be used. **Why:** a group running a pharmacy and a supermarket, or branches trading under different names, presents each under the name and look its customers know, from one system.
+
+**The name beside the logo in the back office** follows what is chosen at the top: a branch or an industry shows its trading name; without one, the name of the company it trades as (its legal entity, **Setup → Legal entities**); *All industries* shows the group's name. The tills and receipts follow the same rule for their branch.
 
 **Note:** a small line *“Powered by ZionEX”* stays at the bottom of the back office, receipts and documents. A **white-label licence** removes it (ask SyncLytics).
 
