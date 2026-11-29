@@ -11,6 +11,7 @@ import { isDesktop, openHardwareSetup, printDosageLabels, printReceipt } from '.
 import { formatMoney, prettyQty, toMilli } from '../money'
 import type { Bootstrap, PostedSale } from '../types'
 import { legalBeneath, tradeName } from '../tradeName'
+import { displayBrand, publish } from '../customerDisplay'
 
 const METHOD: Record<string, string> = { cash: 'Cash', momo: 'Mobile money', card: 'Card', account: 'On account', points: 'Points', gift_card: 'Gift card', store_credit: 'Store credit', nhis: 'NHIS' }
 const NETWORK: Record<string, string> = { mtn: 'MTN', telecel: 'Telecel', at: 'AT' }
@@ -167,6 +168,11 @@ function DosageLabelsButton({ sale, boot }: { sale: PostedSale; boot: Bootstrap 
  * Header, sub-header and footer are centred; items, totals and tax run margin to margin.
  */
 export function Receipt({ sale, boot, onNew }: { sale: PostedSale; boot: Bootstrap; onNew: () => void }) {
+  // The customer screen: thank you, the total, what was paid and the change (owner 2026-11-29).
+  useEffect(() => {
+    publish({ stage: 'done', brand: displayBrand(boot), currency: boot.company.currency, exponent: boot.company.exponent,
+      total: sale.total_minor, paid: sale.paid_minor + sale.change_minor, change: sale.change_minor }) // paid = what was handed over
+  }, [sale, boot])
   const m = (v: number) => formatMoney(v, sale.currency, boot.company.exponent)
   // Item columns carry plain amounts; the currency is stated once in the column header.
   const n = (v: number) => m(v).replace(/^(-?)\S+ /, '$1')

@@ -104,3 +104,20 @@ export async function readScale(): Promise<string | null> {
 export async function openHardwareSetup(): Promise<void> {
   await tauri()?.core.invoke('open_setup')
 }
+
+/** A screen connected to the desktop till (for the customer screen). */
+export type Monitor = { index: number; name: string; width: number; height: number; primary: boolean }
+
+export async function listMonitors(): Promise<Monitor[]> {
+  const t = tauri()
+  return t ? t.core.invoke<Monitor[]>('list_monitors') : []
+}
+
+/** Open the customer screen full screen on that screen (null: the first one that is not the till's). */
+export async function openCustomerDisplay(monitor: number | null): Promise<void> {
+  await tauri()?.core.invoke('open_customer_display', { monitor })
+}
+
+export async function closeCustomerDisplay(): Promise<void> {
+  await tauri()?.core.invoke('close_customer_display')
+}

@@ -25,6 +25,9 @@
     "allow-printers-info",
     "allow-read-scale",
     "allow-save-unsent",
-    "allow-set-settings"
+    "allow-set-settings",
+    "allow-list-monitors",
+    "allow-open-customer-display",
+    "allow-close-customer-display"
   ]
 }

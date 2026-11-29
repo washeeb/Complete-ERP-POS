@@ -1,10 +1,14 @@
 <?php
 
+use App\Domain\Access\AccessService;
 use App\Domain\Branding\Branding;
+use App\Domain\Devices\DeviceService;
 use App\Http\Controllers\PrintController;
 use App\Models\Branch;
 use App\Models\Industry;
 use App\Models\LegalEntity;
+use App\Models\Till;
+use App\Security\ScopeType;
 use App\Support\BranchContext;
 use App\Support\IndustryContext;
 use Illuminate\Http\UploadedFile;
@@ -88,4 +92,26 @@ it('serves the Branding page for a branch: its own fields, and the industry it f
     $this->post("/office-api/branding/logo?branch={$this->ba->id}", ['file' => new UploadedFile(branchPng($this->tmp.'.png'), 'logo.png', 'image/png', null, true)])->assertOk();
     expect($this->getJson("/office-api/branding?branch={$this->ba->id}")->json('assets.0.url'))->toContain("&b={$this->ba->id}")
         ->and($this->getJson("/office-api/branding?industry={$this->industry->id}")->json('assets.0.url'))->toBeNull();
+});
+
+it('starts a till with its branch\'s brand: trading name, colour, receipt logo (owner 2026-11-29)', function () {
+    $this->branding->saveSettings($this->o, '#B5471B', true);
+    $this->branding->saveIndustry($this->o, $this->industry, 'Adom Mart', '#0F766E', null, null);
+    $this->branding->saveIndustry($this->o, $this->ba, 'Adom Mart Kasoa', '#7A1F5C', null, false);
+
+    $till = Till::where('branch_id', $this->ba->id)->first();
+    [, $code] = app(DeviceService::class)->register($this->o, ['branch_id' => $this->ba->id, 'till_id' => $till->id, 'name' => 'Kasoa till', 'kind' => 'pos']);
+    $deviceToken = $this->postJson('/api/v1/devices/enroll', ['code' => $code, 'public_key' => str_repeat('k', 64)])->assertCreated()->json('token');
+    $cashier = staff($this->owner, 'esi', 2, 'teller', ScopeType::Till, $till->id);
+    app(AccessService::class)->setPin($this->o, $cashier, '4826');
+    $token = $this->withToken($deviceToken)->postJson('/api/v1/pos/login', ['username' => 'esi', 'pin' => '4826'])->assertOk()->json('token');
+    app('auth')->forgetGuards();
+
+    $brand = $this->withToken($token)->getJson('/api/v1/pos/bootstrap')->assertOk()->json('brand');
+    expect($brand)->toMatchArray(['trading_name' => 'Adom Mart Kasoa', 'color' => '#7A1F5C', 'receipt_logo' => false])
+        ->and($brand['icon_url'])->toContain("&b={$this->ba->id}"); // the branch's own monogram
+
+    // The branch clears its own: the till starts with its industry's.
+    $this->branding->saveIndustry($this->o, $this->ba->fresh(), null, null, null, null);
+    expect($this->withToken($token)->getJson('/api/v1/pos/bootstrap')->assertOk()->json('brand'))->toMatchArray(['trading_name' => 'Adom Mart', 'color' => '#0F766E']);
 });

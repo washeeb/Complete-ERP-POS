@@ -1,0 +1,44 @@
+/* The customer screen: dark and calm, the brand in the header, sizes that follow the screen (rear screens are often
+   800×480 or 1024×600; second monitors 1920×1080). Readable across a counter. */
+.cd { position: fixed; inset: 0; display: flex; flex-direction: column; background: #101418; color: #f4f5f7;
+  font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; --cd-brand: #2b6cb0; --cd-on-brand: #fff; }
+.cd-head { flex: none; display: flex; align-items: center; gap: 2vmin; padding: 2vmin 3vmin; background: var(--cd-brand); color: var(--cd-on-brand); }
+.cd-logo { height: 7vmin; max-width: 30vw; object-fit: contain; }
+.cd-name { font-size: clamp(18px, 4vmin, 48px); font-weight: 700; }
+
+.cd-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+.cd-lines { margin: 0; padding: 1vmin 3vmin; list-style: none; overflow-y: auto; scrollbar-width: none; }
+.cd-lines li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2vmin; align-items: baseline; padding: 1.4vmin 0;
+  border-bottom: 1px solid rgb(255 255 255 / .1); font-size: clamp(16px, 3vmin, 34px); }
+.cd-lines li.cd-latest { color: #fff; font-weight: 600; }
+.cd-lines li:not(.cd-latest) { color: #c9ced6; }
+.cd-line-name small { display: block; font-size: .7em; color: #9aa3ad; font-weight: 400; }
+.cd-line-qty { color: #9aa3ad; font-variant-numeric: tabular-nums; }
+.cd-line-total { font-variant-numeric: tabular-nums; text-align: right; min-width: 6em; }
+
+.cd-total { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; gap: 1vmin; padding: 3vmin 4vmin;
+  background: rgb(255 255 255 / .04); border-left: 1px solid rgb(255 255 255 / .08); text-align: right; }
+.cd-total-label { margin: 0; font-size: clamp(18px, 3.5vmin, 40px); color: #c9ced6; }
+.cd-total-amount { margin: 0; font-size: clamp(36px, 10vmin, 140px); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.05; }
+.cd-save { margin: 0; font-size: clamp(16px, 3vmin, 32px); color: #7ee2a8; }
+
+.cd-sums { display: grid; grid-template-columns: auto auto; gap: 1.2vmin 3vmin; margin: 0; font-size: clamp(18px, 4vmin, 52px); font-variant-numeric: tabular-nums; }
+.cd-sums dt { color: #c9ced6; text-align: left; }
+.cd-sums dd { margin: 0; text-align: right; font-weight: 700; }
+.cd-sums .cd-due, .cd-sums .cd-change { font-size: 1.5em; color: #fff; }
+.cd-sums .cd-change { color: #7ee2a8; }
+
+.cd-idle { align-items: center; justify-content: center; gap: 3vmin; text-align: center; background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--cd-brand) 35%, #101418), #101418 70%); }
+.cd-idle-logo { max-width: 55vw; max-height: 35vh; object-fit: contain; }
+.cd-welcome { margin: 0; font-size: clamp(24px, 6vmin, 80px); font-weight: 700; }
+.cd-message { margin: 0; font-size: clamp(16px, 3vmin, 36px); color: #c9ced6; }
+
+.cd-done .cd-thanks { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vmin; }
+.cd-thanks-title { margin: 0; font-size: clamp(32px, 10vmin, 130px); font-weight: 800; }
+
+/* Small or portrait rear screens: the total above the items. */
+@media (max-aspect-ratio: 4/3), (max-width: 700px) {
+  .cd-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .cd-total { order: -1; flex-direction: row; justify-content: space-between; align-items: baseline; border-left: none; border-bottom: 1px solid rgb(255 255 255 / .08); padding: 2vmin 3vmin; }
+  .cd-total .cd-sums { width: 100%; }
+}

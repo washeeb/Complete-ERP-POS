@@ -1,5 +1,5 @@
 import { CreditCardPersonRegular, GiftCardRegular, MoneyRegular, PaymentRegular, PhoneRegular, StarRegular, WalletRegular } from '@fluentui/react-icons'
-import { useMemo, useState, type ReactElement } from 'react'
+import { useEffect, useMemo, useState, type ReactElement } from 'react'
 import { formatMoney, parseMoney } from '../money'
 import { evenSplit } from '../restaurant'
 import { changeBreakdown } from '../calc'
@@ -30,7 +30,7 @@ const MOMO = [
  */
 export type PayExtra = { tradeIns: TradeInItem[]; tradeInApproval: { username: string; pin: string } | null }
 
-export function Pay({ total: bill, currency, exponent, busy, error, customer, tips = false, bill: order = null, tradeInProducts = null, momoMode = 'manual', online = true, nhis = null, onPay, onCancel }: {
+export function Pay({ total: bill, currency, exponent, busy, error, customer, tips = false, bill: order = null, tradeInProducts = null, momoMode = 'manual', online = true, nhis = null, onPay, onCancel, onProgress }: {
   total: number; currency: string; exponent: number; busy: boolean; error: string; customer?: TillCustomer | null
   tips?: boolean // Restaurant: ask for a tip, paid on top of the bill
   bill?: DiningOrder | null // Restaurant: the bill being paid (its booking deposit, or the delivery app that pays for it)
@@ -38,6 +38,8 @@ export function Pay({ total: bill, currency, exponent, busy, error, customer, ti
   momoMode?: MomoMode; online?: boolean // mobile money: typed ID and/or payment request
   nhis?: { amount: number; no: string } | null // Pharmacy: what the NHIS pays for this sale (the patient's card)
   onPay: (payments: Payment[], tipMinor: number, extra: PayExtra) => void; onCancel: () => void
+  /** What the customer screen shows while paying (customerDisplay.ts). */
+  onProgress?: (p: { total: number; paid: number; due: number; change: number }) => void
 }) {
   const [tradeIns, setTradeIns] = useState<TradeInItem[]>([])
   const [tradeInApproval, setTradeInApproval] = useState<PayExtra['tradeInApproval']>(null)
@@ -61,6 +63,8 @@ export function Pay({ total: bill, currency, exponent, busy, error, customer, ti
   const applied = payments.reduce((a, p) => a + p.amount_minor, 0)
   const due = total - applied
   const change = payments.reduce((a, p) => a + (p.tendered_minor - p.amount_minor), 0)
+  // The customer sees what they handed over (cash given = what it pays + the change).
+  useEffect(() => { onProgress?.({ total, paid: applied + change, due: Math.max(0, due), change }) }, [onProgress, total, applied, due, change])
   const quick = useMemo(() => {
     const unit = 10 ** exponent
     const steps = [1, 5, 10, 20, 50, 100, 200].map((n) => n * unit)

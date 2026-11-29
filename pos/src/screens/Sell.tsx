@@ -46,6 +46,7 @@ import { Pay } from './Pay'
 import { Calculator, detailsMissing, detailsPayload, emptyDetails, SaleDetailsDialog, type SaleDetailsState } from './TillTools'
 import { SignedIn } from './SignedIn'
 import { personColor } from '../person'
+import { displayBrand, publish } from '../customerDisplay'
 
 export function Sell({ boot, products, online, catalogVersion, queue, onPosted, onRefresh, onSendNow, onCloseShift, onSettings, onLogout }: {
   boot: Bootstrap; products: Product[]; online: boolean; catalogVersion: string | null
@@ -59,6 +60,8 @@ export function Sell({ boot, products, online, catalogVersion, queue, onPosted, 
   const [query, setQuery] = useState('')
   const [message, setMessage] = useState('')
   const [paying, setPaying] = useState(false)
+  // The customer screen (owner 2026-11-29): each item as it is rung up and the total; the welcome when nothing is.
+  const shown = useMemo(() => ({ brand: displayBrand(boot), currency: boot.company.currency, exponent: boot.company.exponent }), [boot])
   useLeaveWarning(lines.length > 0) // a sale being rung up is only on screen until it is paid
   // The drawer: pay-out, pay-in, cash drop, open without a sale; the cash-limit warning; a short confirmation.
   const [drawerTab, setDrawerTab] = useState<null | 'payout' | 'payin' | 'drop' | 'no_sale'>(null)
@@ -176,6 +179,14 @@ export function Sell({ boot, products, online, catalogVersion, queue, onPosted, 
   const priceOf = (p: Product, u: Unit) => resolvePrice(p, u.id, list.id, 1000, new Date())
   const cart = useMemo(() => priceCart(withDeposits(lines, products), list, new Date(), { promotions, branchId: boot.branch.id, utcOffsetMinutes: utcOffset, coupon, saleDiscountBp: saleBp,
     serviceBp: restaurant?.service_charge?.bp ?? 0 }), [lines, products, list, promotions, utcOffset, coupon, saleBp, boot.branch.id, restaurant])
+  const displayLines = useMemo(() => cart.lines.map((l) => ({ name: l.service ? 'Service charge' : l.product.name, qty: prettyQty(l.qtyMilli), unit: l.unit.uom_code,
+    total: l.total, note: l.promotions.length ? l.promotions.map((p) => p.name).join(', ') : null })), [cart.lines])
+  useEffect(() => {
+    if (paying) return // the payment window publishes while paying
+    publish(cart.lines.length ? { stage: 'sale', ...shown, lines: displayLines, discount: cart.discount, total: cart.total } : { stage: 'idle', ...shown })
+  }, [paying, cart.lines.length, cart.discount, cart.total, displayLines, shown])
+  const payProgress = useCallback((p: { total: number; paid: number; due: number; change: number }) =>
+    publish({ stage: 'pay', ...shown, lines: displayLines, ...p }), [shown, displayLines])
   const results = useMemo(() => search(products, query), [products, query])
   // Stock left (setting "Show stock left on the till"): the stock last received, less this sale and unsent sales.
   const productMap = useMemo(() => new Map(products.map((p) => [p.id, p])), [products])
@@ -741,7 +752,7 @@ export function Sell({ boot, products, online, catalogVersion, queue, onPosted, 
       </div>
 
       {paying && !approval && !rxPrompt && (
-        <Pay total={cart.total} currency={boot.company.currency} exponent={boot.company.exponent} busy={busy} error={payError}
+        <Pay total={cart.total} currency={boot.company.currency} exponent={boot.company.exponent} busy={busy} error={payError} onProgress={payProgress}
           customer={customer} tips={!!restaurant?.tips && online && payingBill?.kind !== 'delivery'} bill={payingBill}
           momoMode={boot.momo_confirm} online={online}
           nhis={pharmacy?.nhis ? nhisCover(cart.lines, customer, new Date().toLocaleDateString('en-CA')) : null}

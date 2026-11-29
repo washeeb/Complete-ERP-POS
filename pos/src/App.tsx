@@ -4,7 +4,8 @@ import { api, ApiError, wms } from './api'
 import { connectionState, pingServer, type ConnectionState } from './connection'
 import { db, getDevice, getLocalShift, getSession, queueCounts, type CacheRecord } from './db'
 import { connectLive, type LiveState } from './live'
-import { saveUnsentBackup } from './hardware'
+import { isDesktop, openCustomerDisplay, saveUnsentBackup } from './hardware'
+import { getPrefs } from './prefs'
 import { exportQueueFile, sendQueue } from './offline'
 import { HEALTH_EVERY_TICKS, reportHealth, type FixHandlers } from './health'
 import { CloseShift, Enroll, Handover, Login, OpenShift } from './screens/Setup'
@@ -24,6 +25,9 @@ import './App.css'
 import { applyTheme, getTheme, THEMES, type ThemeChoice } from './theme'
 import { problemContext } from './problems'
 import { applyBrand } from './brand'
+
+/** The customer screen is opened once per start of the till (Till settings opens or closes it after a change). */
+let customerOpened = false
 
 type Stage = 'loading' | 'enroll' | 'login' | 'open-shift' | 'handover' | 'sell' | 'receipt' | 'close-shift' | 'settings' | 'handheld' | 'kitchen' | 'error'
 
@@ -113,6 +117,11 @@ export default function App() {
           openedById: b.shift.opened_by_id, openedByName: b.shift.opened_by })
       }
       setBoot({ ...b, user: { id: session.userId, name: session.userName }, shift })
+      // The customer screen (Till settings): on the desktop till, opened at start on the chosen screen.
+      if (isDesktop() && getPrefs().customerScreen && !customerOpened) {
+        customerOpened = true
+        void openCustomerDisplay(getPrefs().customerMonitor).catch(() => { customerOpened = false })
+      }
       setSignedInName(session.userName)
       setProducts(p)
       setCatalogVersion(version)

@@ -93,6 +93,17 @@ The till shows **product tiles** beside the cart: press a tile to add it, or sca
 
 ![Sales → Till favourites](img/till-favourites.png)
 
+## 9.6b The customer screen (second monitor or rear screen)
+
+A screen facing the customer shows your logo and name (the branch's, see chapter 7, *Your brand*), each item as it is rung up with its price, the total, then what was paid and the change, then *Thank you!*. Between sales it shows *Welcome to …*. **Why:** the customer checks the prices and the change as the cashier works, which settles most "that is not the price on the shelf" talks before the receipt is printed.
+
+What you need: a second monitor (HDMI or VGA) turned to the customer, or a POS terminal with a built-in rear screen. Windows sees both as a second monitor.
+
+- **Desktop till:** connect the screen, then on the till **⚙ Settings → Customer screen**: tick **Show the customer screen when the till starts**, choose **On which screen** (or leave *The first screen that is not the till's*), and **Save** (a manager's PIN). **Show it now** tries it straight away. It opens full screen on that monitor every time the till starts; the cashier keeps working in the till window.
+- **Browser till:** **⚙ Settings → Customer screen → Open the customer screen**. Chrome and Edge may ask to *manage windows on all your displays*: allow it and the window opens on the other screen; otherwise drag it there. Click it once and press **F11** for full screen. Allow pop-ups for the till if the browser blocks it.
+
+It needs no sign-in and works offline: it only shows what the till on the same computer sends.
+
 ## 9.7 Receipt printer and cash drawer
 
 1. Install the printer's **Windows (or Android) driver** from the manufacturer, and print a Windows test page.
