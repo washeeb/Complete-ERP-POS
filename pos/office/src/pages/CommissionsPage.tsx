@@ -7,7 +7,7 @@ import { serialize, useQueryParams } from '../list/query'
 import { END, Panel, useProcStyles } from './ProcurementParts'
 
 /**
- * Services → Commissions (part 26): commission earned by each staff member in a period (net of returns), and the lines
+ * More → Commissions (part 26): commission earned by each staff member in a period (net of returns), and the lines
  * behind it. Paid with payroll as the earning "Commission". Dates and the staff member live in the address.
  */
 export function CommissionsPage() {

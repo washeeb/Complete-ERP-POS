@@ -22,7 +22,7 @@ use Throwable;
 /**
  * Mobile money and card payment alerts (owner request 2026-10-22): each payment at a till, and a daily summary, to the
  * people with "receive payment alerts" for that branch — in the back office (the bell), and by e-mail, SMS or WhatsApp
- * when switched on (System → Settings → Payment alerts). Messages are handed to the relay, so a till's sync never waits
+ * when switched on (Setup → Settings → Payment alerts). Messages are handed to the relay, so a till's sync never waits
  * for a provider. An alert that cannot be raised never stops the sale.
  */
 final class PaymentAlerts

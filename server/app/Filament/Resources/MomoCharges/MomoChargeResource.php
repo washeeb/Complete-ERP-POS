@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** System → Mobile money: the payment provider, and every payment request sent from a till (owner request 2026-10-23). */
+/** Setup → Mobile money: the payment provider, and every payment request sent from a till (owner request 2026-10-23). */
 class MomoChargeResource extends Resource
 {
     protected static ?string $model = MomoCharge::class;

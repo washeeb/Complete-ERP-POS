@@ -70,10 +70,10 @@ final class DayCloseService
             $notReceived = (clone $handovers)->where('status', '!=', 'received')->count();
             $notBanked = (clone $handovers)->where('status', 'received')->whereNull('deposit_transfer_id')->count();
             $add('handovers', 'Cash handed over and banked', $notReceived ? 'fail' : ($notBanked ? 'warn' : 'ok'), $notReceived
-                ? "{$notReceived} handover(s) not yet received by the controller (Cash → Cash desk)."
+                ? "{$notReceived} handover(s) not yet received by the controller (Sales → Cash desk)."
                 : ($notBanked ? "{$notBanked} handover(s) received but not yet deposited." : 'Handed over, received and banked.'));
             $variances = DB::table('cash_variances')->where('branch_id', $branch->id)->where('status', 'open')->count();
-            $add('variances', 'Cash differences decided', $variances ? 'warn' : 'ok', $variances ? "{$variances} difference(s) waiting for a decision (Cash → Cash desk)." : 'None waiting.');
+            $add('variances', 'Cash differences decided', $variances ? 'warn' : 'ok', $variances ? "{$variances} difference(s) waiting for a decision (Sales → Cash desk)." : 'None waiting.');
         }
 
         // Sales from the tills: nothing waiting on a till, nothing refused.
@@ -89,7 +89,7 @@ final class DayCloseService
         // Pharmacy: medicine sales still to be signed off by a pharmacist.
         if (app(ModuleService::class)->isEnabled($branch, 'pharmacy')) {
             $unsigned = PharmacyRules::unapproved($branch->tenant_id, [$branch->id], $from->toDateTimeString(), $to->toDateTimeString())->whereNull('so.id')->distinct()->count('s.id');
-            $add('signoffs', 'Medicine sales signed off', $unsigned ? 'warn' : 'ok', $unsigned ? "{$unsigned} sale(s) to sign off (Pharmacy → Sales to sign off)." : 'Nothing to sign off.');
+            $add('signoffs', 'Medicine sales signed off', $unsigned ? 'warn' : 'ok', $unsigned ? "{$unsigned} sale(s) to sign off (Industries → Pharmacy → Sales to sign off)." : 'Nothing to sign off.');
         }
 
         // Approvals waiting at this branch.
@@ -113,7 +113,7 @@ final class DayCloseService
         // The server's backup (the whole company's data).
         $backup = BackupRun::where('status', 'ok')->latest('started_at')->first();
         $add('backup', 'Backup', $backup && $backup->started_at->gt(now()->subHours(26)) ? 'ok' : 'fail',
-            $backup ? 'Last good backup '.$backup->started_at->diffForHumans().'.' : 'No good backup yet (System → Backups).');
+            $backup ? 'Last good backup '.$backup->started_at->diffForHumans().'.' : 'No good backup yet (Setup → Backups).');
 
         return ['date' => $date, 'currency' => $tenant->currency_code, 'cash_counted' => $counted, 'over_short' => $overShort, 'checks' => $checks];
     }
@@ -139,7 +139,7 @@ final class DayCloseService
         $day = $c->business_date->copy();
         if ($bank && DB::table('bank_statement_lines')->where('bank_account_id', $bank->id)->where('status', 'open')->where('amount_minor', $c->banked_minor)
             ->whereBetween('line_date', [$day->toDateString(), $day->copy()->addDays(5)->toDateString()])->exists()) {
-            return ['status' => 'found', 'text' => 'on the statement — match it in Finance → Bank reconciliation'];
+            return ['status' => 'found', 'text' => 'on the statement — match it in Finance → Bank & cash → Reconcile'];
         }
         $last = $bank ? DB::table('bank_statement_lines')->where('bank_account_id', $bank->id)->max('line_date') : null;
 

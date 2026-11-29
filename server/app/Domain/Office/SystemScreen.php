@@ -228,7 +228,7 @@ final class SystemScreen
         $to = SupportReports::address($this->user->tenant_id);
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'status' => $status, 'statuses' => self::choices(SupportReport::STATUSES), 'sources' => self::choices(SupportReport::SOURCES),
-            'sent_to' => $to ? "New reports are e-mailed to {$to}." : 'No support e-mail address yet: set it in System → Go-live → Plan (or ERP_SUPPORT_EMAIL).',
+            'sent_to' => $to ? "New reports are e-mailed to {$to}." : 'No support e-mail address yet: set it in Setup → Go-live → Plan (or ERP_SUPPORT_EMAIL).',
             'rows' => $q->orderByDesc('created_at')->forPage($page, $per)->get()->map(fn (SupportReport $r) => $this->report($r))->all()];
     }
 

@@ -1,4 +1,4 @@
-{{-- Sensors → Temperature log (App\Filament\Pages\TemperatureLog): a month for one sensor, printable for inspections. --}}
+{{-- Stock → Temperature log (App\Filament\Pages\TemperatureLog): a month for one sensor, printable for inspections. --}}
 @php($d = $this->data())
 <x-filament-panels::page>
     <div class="zx-log-tools">

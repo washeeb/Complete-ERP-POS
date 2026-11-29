@@ -927,7 +927,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', Office
 
 // The till app (built into public/pos by `npm run build:server` in pos/). Its files are served directly by the web server;
 // these routes only catch the bare address and a till app that has not been built yet.
-// A company's logo, icon or monogram (Company → Branding), public: it prints on receipts and shows in the online shop.
+// A company's logo, icon or monogram (Setup → Branding), public: it prints on receipts and shows in the online shop.
 Route::get('/brand/{slug}/{kind}', BrandAssetController::class)->where(['slug' => '[a-z0-9-]+', 'kind' => 'logo|logo_dark|icon|monogram\.svg'])->name('brand.asset');
 
 Route::get('/pos', fn () => redirect()->away(rtrim(url('/'), '/').'/pos/')); // the final slash kept, as /office

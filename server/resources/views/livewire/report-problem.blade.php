@@ -25,7 +25,7 @@
             @if ($this->canGrant())
                 <label style="display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:.875rem">
                     <input type="checkbox" wire:model="letSupportConnect" style="margin-top:3px">
-                    <span>Let SyncLytics support connect to the tills and computers until this problem is solved (free; you can withdraw it under System → Support access)</span>
+                    <span>Let SyncLytics support connect to the tills and computers until this problem is solved (free; you can withdraw it under Setup → Support access)</span>
                 </label>
             @endif
             <div style="margin-top:10px;display:flex;justify-content:flex-end">

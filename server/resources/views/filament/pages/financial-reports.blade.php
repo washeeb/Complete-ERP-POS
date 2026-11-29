@@ -128,7 +128,7 @@
             </tbody>
         </table>
         <p class="fin-note">Each industry is a profit centre: its column holds what its branches posted. The Company column holds head office and shared costs
-            @if (app(\App\Domain\Finance\HeadOfficeShare::class)->enabled(\App\Filament\Support\Erp::user()->tenant_id)) until they are shared out by sales (Share head office costs, above, for the month of the To date)@else (sharing them by sales can be switched on under System → Settings → Finance)@endif.
+            @if (app(\App\Domain\Finance\HeadOfficeShare::class)->enabled(\App\Filament\Support\Erp::user()->tenant_id)) until they are shared out by sales (Share head office costs, above, for the month of the To date)@else (sharing them by sales can be switched on under Setup → Settings → Finance)@endif.
             Stock moved between industries is at cost, so it makes no profit for either.</p>
         @endif
     @elseif ($report === 'budget')

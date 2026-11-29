@@ -11,7 +11,7 @@ import { day, Panel, useProcStyles } from './ProcurementParts'
 type Row = TimeApprovalData['people'][number]['rows'][number]
 
 /**
- * Projects → Time to approve (part 27): the weeks people sent, by person. Approve them (they become project costs at each
+ * Sales → Time to approve (part 27): the weeks people sent, by person. Approve them (they become project costs at each
  * person's cost rate, and billable time) or send them back with what to correct — one entry, or those ticked. Your own
  * time is approved by someone else.
  */

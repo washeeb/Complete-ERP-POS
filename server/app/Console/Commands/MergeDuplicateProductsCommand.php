@@ -29,7 +29,7 @@ class MergeDuplicateProductsCommand extends Command
                 continue;
             }
             if (! $this->option('apply')) {
-                $this->comment('  Nothing changed. Run again with --apply to do it (take a backup first: System → Backups).');
+                $this->comment('  Nothing changed. Run again with --apply to do it (take a backup first: Setup → Backups).');
 
                 continue;
             }

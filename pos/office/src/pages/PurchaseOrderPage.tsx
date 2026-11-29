@@ -167,7 +167,7 @@ export function PurchaseOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
       {dialog === 'close_short' && <Reason title={`Close ${po.number} short`} go="Close" about="Nothing more is expected from the supplier; the rest of the order lapses."
         run={(reason) => run('close_short', 'Closed.')({ reason })} onClose={() => setDialog(null)} />}
       {dialog === 'cancel' && <Reason title={`Cancel ${po.number}`} go="Cancel order" run={(reason) => run('cancel', 'Cancelled.')({ reason })} onClose={() => setDialog(null)} />}
-      {dialog === 'send' && a.send && <Send po={po} onClose={() => setDialog(null)} run={run('send', 'Sent to the supplier. See Messages → Message log if it does not arrive.')} />}
+      {dialog === 'send' && a.send && <Send po={po} onClose={() => setDialog(null)} run={run('send', 'Sent to the supplier. See Setup → Message log if it does not arrive.')} />}
       {dialog === 'confirm_delivered' && a.confirm_delivered && <ConfirmDelivered po={po} onClose={() => setDialog(null)} run={run('confirm_delivered', 'Delivery confirmed.')} />}
       {dialog === 'receive' && a.receive && <Receive po={po} onClose={() => setDialog(null)} run={run('receive', 'Received.')} />}
     </div>

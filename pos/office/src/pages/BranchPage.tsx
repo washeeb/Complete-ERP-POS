@@ -91,7 +91,7 @@ export function BranchPage({ id, onTitle }: { id: string | null; onTitle: (t: st
           <TextField label="Name" required maxLength={120} disabled={!edit} value={v.name ?? ''} onChange={put('name')} />
           <Choose label="Legal entity" options={b.legal_entities} disabled={!edit} value={v.legal_entity_id ?? ''} onChange={put('legal_entity_id')} clearable />
           {b.id && <Choose label="Industry" options={b.industries} disabled={!edit} value={v.industry_id ?? ''} onChange={put('industry_id')} clearable
-            placeholder="Company-level (head office, central warehouse)" hint="One industry per branch: switching its industry module on (Company → Modules) sets it too." />}
+            placeholder="Company-level (head office, central warehouse)" hint="One industry per branch: switching its industry module on (Setup → Modules) sets it too." />}
           <TextField label="Phone" maxLength={30} disabled={!edit} value={v.phone ?? ''} onChange={put('phone')} />
           <TextField label="Address" className={f.spanAll} maxLength={255} disabled={!edit} value={v.address ?? ''} onChange={put('address')} />
           {!b.id && <TextField label="Tills to create" required type="number" min={0} max={50} value={v.tills ?? '1'} onChange={put('tills')} />}

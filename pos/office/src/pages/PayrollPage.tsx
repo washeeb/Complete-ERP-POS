@@ -13,7 +13,7 @@ import { navigate } from '../nav'
 import { ToneBadge, useProcStyles } from './ProcurementParts'
 
 /**
- * HR & payroll → Payroll (part 21): each month's payroll — staff, gross, PAYE, net and status. Prepare payroll works a
+ * People → Payroll (part 21): each month's payroll — staff, gross, PAYE, net and status. Prepare payroll works a
  * month out from pay, clock-ins, leave and loans (a draft until someone else approves it); a row opens it. The tax and
  * SSNIT rules have their own page.
  */

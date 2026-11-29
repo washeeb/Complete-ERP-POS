@@ -34,7 +34,7 @@ final class ReceiptSender
         }
         $template = Templates::find($sale->tenant_id, 'receipt', $channel);
         if (! $template?->is_active) {
-            throw new DomainException('Receipts by '.Message::CHANNELS[$channel].' are switched off (Messages → Templates).');
+            throw new DomainException('Receipts by '.Message::CHANNELS[$channel].' are switched off (Setup → Templates).');
         }
         $tenant = Tenant::findOrFail($sale->tenant_id);
         $branch = Branch::find($sale->branch_id);

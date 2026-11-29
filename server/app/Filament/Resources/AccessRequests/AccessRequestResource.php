@@ -19,7 +19,7 @@ use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 /**
- * People & access → Access requests: what IT Admin asked for, waiting for the owner or SyncLytics support (owner decision
+ * People → Access requests: what IT Admin asked for, waiting for the owner or SyncLytics support (owner decision
  * 2026-11-13). The owner and support approve or turn down; IT sees its own and can withdraw one still waiting.
  */
 class AccessRequestResource extends Resource

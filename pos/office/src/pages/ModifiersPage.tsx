@@ -21,7 +21,7 @@ const useStyles = makeStyles({
 })
 
 /**
- * Restaurant → Modifiers (part 30): choices offered with dishes — cooking, sides, extras — with how many must or may be
+ * Industries → Restaurant → Modifiers (part 30): choices offered with dishes — cooking, sides, extras — with how many must or may be
  * chosen. A priced extra is charged as its own product. New, change, switch off (not offered), archive and restore; past
  * bills keep the choices they were sold with.
  */

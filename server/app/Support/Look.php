@@ -15,7 +15,7 @@ use Throwable;
  *   - top: the new look — the menu as tabs across the top, each opening a panel of its sections, like a desktop
  *     program; denser lists and forms;
  *   - side: the new look with the side menu kept.
- * The person's own choice (profile) wins; otherwise the company's (System → Settings → Appearance), the tabs by default
+ * The person's own choice (profile) wins; otherwise the company's (Setup → Settings → Appearance), the tabs by default
  * (owner 2026-11-02). Phones always get the side menu (the tabs do not fit).
  */
 final class Look
@@ -213,7 +213,7 @@ final class Look
         return null;
     }
 
-    /** The company's own menu colour (Company → Branding), or null for a dark shade of its brand colour. */
+    /** The company's own menu colour (Setup → Branding), or null for a dark shade of its brand colour. */
     public static function menuColor(): ?string
     {
         $user = auth()->user();

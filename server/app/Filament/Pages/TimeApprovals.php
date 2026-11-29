@@ -22,7 +22,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use UnitEnum;
 
-/** Projects → Time to approve: weeks people sent, by person; approve them (they become project costs) or send them back. */
+/** Sales → Time to approve: weeks people sent, by person; approve them (they become project costs) or send them back. */
 class TimeApprovals extends Page implements HasTable
 {
     use InteractsWithTable;

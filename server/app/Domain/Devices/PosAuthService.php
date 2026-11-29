@@ -152,10 +152,10 @@ final class PosAuthService
         $where = Till::where('is_active', true)->get()->filter(fn (Till $t) => $this->authz->allows($user, 'pos.access', $t))
             ->map(fn (Till $t) => $t->name.' at '.(Branch::find($t->branch_id)?->name ?? '?'))->unique()->values();
         if ($where->isEmpty()) {
-            return "You are not set up to use any till. A manager can add the Teller role for {$here} (People & access → Users → you).";
+            return "You are not set up to use any till. A manager can add the Teller role for {$here} (People → Users → you).";
         }
         $list = $where->count() > 3 ? $where->take(3)->implode(', ').' and '.($where->count() - 3).' more' : $where->implode(', ');
 
-        return "You are set up for {$list}, not {$here}. Use your own till, or ask a manager to add {$here} to your role (People & access → Users → you).";
+        return "You are set up for {$list}, not {$here}. Use your own till, or ask a manager to add {$here} to your role (People → Users → you).";
     }
 }

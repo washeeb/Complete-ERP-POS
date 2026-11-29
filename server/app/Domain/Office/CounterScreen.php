@@ -14,7 +14,7 @@ use App\Support\Money;
 
 /**
  * Two industry pages of the counter in the new back office (part 20 of the rewrite), as the current pages: Pharmacy →
- * Health checks (every reading taken, Record a reading, Add a fee service) and Grocery → Scale items (the weighed
+ * Health checks (every reading taken, Record a reading, Add a fee service) and Industries → Grocery → Scale items (the weighed
  * products the scales are loaded with). Same queries and rules: HealthReadings and CatalogService (CounterController).
  */
 final class CounterScreen

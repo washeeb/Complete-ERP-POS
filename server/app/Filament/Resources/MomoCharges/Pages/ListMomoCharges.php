@@ -26,10 +26,10 @@ class ListMomoCharges extends ListRecords
         $wanted = (string) app(Settings::class)->get('momo.confirm', Erp::user()->tenant_id) !== 'manual';
 
         return match (true) {
-            $g?->is_active && $wanted => 'Payment requests go through '.MomoGateway::PROVIDERS[$g->provider].'. How the till takes mobile money: System → Settings → Mobile money.',
-            (bool) $g?->is_active => MomoGateway::PROVIDERS[$g->provider].' is set up, but System → Settings → Mobile money still says the cashier types the transaction ID. Change that setting to start payment requests.',
+            $g?->is_active && $wanted => 'Payment requests go through '.MomoGateway::PROVIDERS[$g->provider].'. How the till takes mobile money: Setup → Settings → Mobile money.',
+            (bool) $g?->is_active => MomoGateway::PROVIDERS[$g->provider].' is set up, but Setup → Settings → Mobile money still says the cashier types the transaction ID. Change that setting to start payment requests.',
             $wanted => 'Settings ask for payment requests, but no payment provider is set up yet — until one is, tills keep taking typed transaction IDs. Press “Payment provider” (top right) and enter your Paystack, Hubtel or other gateway account.',
-            default => 'Payment requests are off: the cashier types the transaction ID. To start them, press “Payment provider” (top right), then choose it under System → Settings → Mobile money.',
+            default => 'Payment requests are off: the cashier types the transaction ID. To start them, press “Payment provider” (top right), then choose it under Setup → Settings → Mobile money.',
         };
     }
 

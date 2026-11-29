@@ -195,7 +195,7 @@ class ProcurementController extends Controller
         return $this->act(function (Actor $actor) use ($a, $d, $rfq, $inv, $svc, $screen) {
             $extra = [];
             $message = match ($a) {
-                'send' => ($extra['open'] = $svc->send($actor, $inv, $d['channel'], $d['to'], $d['note'] ?? null)) ? 'Ready in WhatsApp: open it and press send.' : 'Sent. See Messages → Message log if it does not arrive.',
+                'send' => ($extra['open'] = $svc->send($actor, $inv, $d['channel'], $d['to'], $d['note'] ?? null)) ? 'Ready in WhatsApp: open it and press send.' : 'Sent. See Setup → Message log if it does not arrive.',
                 'invite' => ($svc->invite($actor, $rfq, Supplier::findOrFail($d['supplier_id'])) ? 'Added: now send them the request.' : ''),
                 'quote' => ($svc->quote($inv, ['lines' => collect($d['lines'])->map(fn ($l) => ['price' => (string) ($l['price'] ?? ''), 'qty' => (string) ($l['qty'] ?? '')])->all()]
                     + array_intersect_key($d, array_flip(['delivery_days', 'payment_days', 'valid_until', 'note'])), trim((string) ($d['from'] ?? '')) ?: $actor->name, $actor) ? 'Quote entered.' : ''),

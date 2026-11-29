@@ -25,7 +25,7 @@ use Livewire\Attributes\Url;
 use UnitEnum;
 
 /**
- * Projects → My time: the person's week — a start / stop timer, the hours logged day by day on projects and tasks —
+ * Sales → My time: the person's week — a start / stop timer, the hours logged day by day on projects and tasks —
  * then "Send this week" for a manager's approval. Entries sent back come with the reason and can be corrected.
  */
 class MyTime extends Page implements HasTable

@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class BatchesScreen
 {
-    /** The industries' markdown pages (Grocery → Markdowns, Pharmacy → Near-expiry markdowns). */
+    /** The industries' markdown pages (Industries → Grocery → Markdowns, Industries → Pharmacy → Near-expiry markdowns). */
     public const KINDS = ['grocery' => GroceryMarkdowns::class, 'pharmacy' => PharmacyMarkdowns::class];
 
     public function __construct(private readonly User $user, private readonly ?string $kind = null) {}

@@ -250,7 +250,7 @@ class PurchaseOrderResource extends Resource
                         ? Notification::make()->success()->title('Ready in WhatsApp')->body('Open WhatsApp and press send.')->persistent()
                             ->actions([Action::make('open')->label('Open WhatsApp')->button()->url($r['open'], shouldOpenInNewTab: true)])->send()
                         : Notification::make()->success()->title($data['channel'] === 'email' ? 'E-mailed to the supplier' : 'Sent by WhatsApp')
-                            ->body('See Messages → Message log if it does not arrive.')->send();
+                            ->body('See Setup → Message log if it does not arrive.')->send();
                 }),
             Action::make('copy')->label('Order again')->icon(Heroicon::OutlinedDocumentDuplicate)->color('gray')
                 ->visible(fn (PurchaseOrder $record) => $record->status !== 'draft' && Erp::can('purchasing.manage', $record->warehouse))

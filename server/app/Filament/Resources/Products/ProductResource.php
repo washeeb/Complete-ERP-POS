@@ -214,7 +214,7 @@ class ProductResource extends Resource
                     TextInput::make('commission_bp')->label('Commission (basis points)')->numeric()->minValue(0)->maxValue(10000)
                         ->helperText('Empty = the staff member’s own rate. 1000 = 10 % of the price before tax.'),
                     Toggle::make('licence_keys')->label('Hands out a licence key')->inline(false)
-                        ->helperText('Software: one key per unit sold, from the keys loaded under Services → Licence keys.'),
+                        ->helperText('Software: one key per unit sold, from the keys loaded under More → Licence keys.'),
                     Repeater::make('pack.items')->label('Prepaid pack: what it includes')->defaultItems(0)->columns(3)->reorderable(false)->columnSpanFull()
                         ->helperText('Leave empty if this is not a pack. Example: "10 massages" = one row with the massage services and 10 sessions.')
                         ->schema([
@@ -256,7 +256,7 @@ class ProductResource extends Resource
             Section::make('Prices')->visible(fn (?Product $record) => $record ? Erp::canForIndustry('pricing.manage', $record->industry_id) : Erp::canAnywhere('pricing.manage'))
                 ->description('One row per price list and unit. Add rows with a minimum quantity for bulk prices, or with dates for a promotion.')
                 ->schema([
-                    Text::make(fn (?Product $record) => $record ? self::pricingNote($record) : 'After saving, the pricing rules (Pricing & tax → Pricing rules) set this product\'s prices from its cost.')
+                    Text::make(fn (?Product $record) => $record ? self::pricingNote($record) : 'After saving, the pricing rules (Stock → Pricing rules) set this product\'s prices from its cost.')
                         ->color(fn (?Product $record) => $record && self::belowCost($record) ? 'danger' : 'gray'),
                     Repeater::make('prices')->hiddenLabel()->defaultItems(0)->columns(6)->reorderable(false)
                         ->schema([

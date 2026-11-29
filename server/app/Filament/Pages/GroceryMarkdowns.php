@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 /**
- * Grocery → Markdowns: near-expiry markdowns and their stickers, and expired stock to write off, for the grocery stores
+ * Industries → Grocery → Markdowns: near-expiry markdowns and their stickers, and expired stock to write off, for the grocery stores
  * only (PharmacyMarkdowns: the same for the pharmacies). The same work as Stock → Batches & expiry, without the full batch list, where grocery staff look for it.
  */
 class GroceryMarkdowns extends BatchesExpiry
@@ -30,7 +30,7 @@ class GroceryMarkdowns extends BatchesExpiry
 
     public bool $markdownsOnly = true; // without the full batch list
 
-    /** The industry whose menu this page sits in (Pharmacy → Near-expiry markdowns extends it). */
+    /** The industry whose menu this page sits in (Industries → Pharmacy → Near-expiry markdowns extends it). */
     protected static string $module = 'grocery';
 
     /** Only for people who can see a branch that runs the module (a pharmacist at a pharmacy branch does not get the Grocery link). */

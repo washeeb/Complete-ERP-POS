@@ -97,7 +97,7 @@ export function CashSetupPage() {
       ) : !data.enabled && (
         <MessageBar intent="info" style={{ marginBottom: 12 }}><MessageBarBody>
           Cash control with vaults is off: whoever closes a till counts the drawer. To use vaults, the Cashier and the Income Controller, switch on
-          “Cash control with vaults” under System → Settings → Tills and cash. Shifts and vaults can be set up before that. For each teller's own vault instead
+          “Cash control with vaults” under Setup → Settings → Tills and cash. Shifts and vaults can be set up before that. For each teller's own vault instead
           (no Cashier needed), switch on “Each teller sells from their own vault” there.
         </MessageBarBody></MessageBar>
       )}

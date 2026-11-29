@@ -12,7 +12,7 @@ import { ShownOnceDialog } from './ShownOnce'
 type Doing = { kind: 'review' | 'modes' | 'toggle' | 'resync'; peer: SyncPeerRow } | { kind: 'branch' } | { kind: 'import'; what: 'sync' | 'till' } | null
 
 /**
- * System → Sync Center (part 23): each server this one syncs with — last sync, status, what is waiting and the last
+ * Setup → Sync Center (part 23): each server this one syncs with — last sync, status, what is waiting and the last
  * error. Sync now, Review incoming (apply or reject a group kept for preview), Choose what syncs, Export sync file (USB),
  * Disable / Enable, Full resync; Add branch server (its join command and secret shown once), Import sync file and
  * Import till file (a till's unsent sales, from a till being reinstalled).

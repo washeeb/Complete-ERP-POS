@@ -26,7 +26,7 @@ trait ActsOnAccess
                 try {
                     return $fn(Actor::user(request()->user(), 'web'));
                 } catch (SentForApproval $e) {
-                    return ['pending' => true, 'message' => $e->request->summary.' The owner or SyncLytics support approves it (People & access → Access requests); it lapses after '
+                    return ['pending' => true, 'message' => $e->request->summary.' The owner or SyncLytics support approves it (People → Access requests); it lapses after '
                         .AccessRequest::HOURS.' hours if not answered.'];
                 }
             }));

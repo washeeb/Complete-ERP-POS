@@ -12,7 +12,7 @@ import { useList } from '../list/useList'
 import { day, useProcStyles } from './ProcurementParts'
 
 /**
- * HR & payroll → Loans & advances (part 21): staff loans, salary advances and cash shortages recovered from pay — the
+ * People → Loans & advances (part 21): staff loans, salary advances and cash shortages recovered from pay — the
  * amount, what is deducted each month and what is still owed. Give a loan or advance (paid from a cash or bank
  * account); payroll deducts it.
  */

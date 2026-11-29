@@ -8,7 +8,7 @@
         </label>
         @if ($this->canSave())<x-filament::button wire:click="save" icon="heroicon-o-check">Save budget</x-filament::button>@endif
     </div>
-    <p class="bud-note">Enter income and costs as positive amounts. Type a yearly figure and press “Spread” to share it over the 12 months. Compare under Reports → Budget vs actual.</p>
+    <p class="bud-note">Enter income and costs as positive amounts. Type a yearly figure and press “Spread” to share it over the 12 months. Compare under Finance → Reports → Budget vs actual.</p>
     <x-filament::section>
         <div class="bud-scroll">
             <table class="bud">

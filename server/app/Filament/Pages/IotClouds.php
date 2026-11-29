@@ -24,7 +24,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use UnitEnum;
 
-/** Sensors → Sensor clouds: SensorPush and Tuya accounts whose sensors ZionEX reads every few minutes. */
+/** Stock → Sensor clouds: SensorPush and Tuya accounts whose sensors ZionEX reads every few minutes. */
 class IotClouds extends Page implements HasTable
 {
     use InteractsWithTable;

@@ -16,7 +16,7 @@ type Row = CrmFollowUpList['rows'][number]
 const OPEN: [string, string][] = [['1', 'To do only'], ['0', 'Done'], ['all', 'All']]
 
 /**
- * CRM → Follow-ups (part 25): calls, visits and tasks to do — the person's own by default, overdue first — with Done (and
+ * Sales → Follow-ups (part 25): calls, visits and tasks to do — the person's own by default, overdue first — with Done (and
  * what came of it) and Another time. Plans are made from a lead, deal or customer ("Follow-up").
  */
 export function CrmFollowUpsPage() {

@@ -105,7 +105,7 @@ class PosController extends Controller
             'personal_vaults' => $till ? $this->personalVaults($request->user(), $till) : null,
             'momo_confirm' => app(MomoCollections::class)->mode($device->tenant_id), // manual | prompt | prompt_only
             'require_details' => (string) $settings->forBranch('pos.require_details', $device->branch_id, $device->tenant_id), // name / phone before payment
-            // The brand of this till's industry, else the company's (Company → Branding): logo for the screen and the printed
+            // The brand of this till's industry, else the company's (Setup → Branding): logo for the screen and the printed
             // receipt, colour, the trading name (the legal name and TIN stay on the receipt), and the product line.
             'brand' => (fn ($b) => ['color' => $b['color'], 'on_color' => $b['on_color'], 'logo_url' => $b['logo_url'], 'logo_dark_url' => $b['logo_dark_url'],
                 'icon_url' => $b['icon_url'], 'receipt_logo' => $b['receipt_logo'], 'powered_by' => $b['powered_by'], 'credit' => $b['credit'], 'product' => config('brand.name'),

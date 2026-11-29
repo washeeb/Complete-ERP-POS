@@ -44,4 +44,4 @@ Show the Business Portal, **Insights → Insights** (tab *Forecast & reorder*) a
 
 ## 9. Going live, step by step (owners and managers, 4 min)
 
-Show System → Go-live: the plan, the checklist turning green, the figures check, entering a parallel-run day, taking the go-live backup. Say: "Do not go live with a red step you cannot explain."
+Show Setup → Go-live: the plan, the checklist turning green, the figures check, entering a parallel-run day, taking the go-live backup. Say: "Do not go live with a red step you cannot explain."

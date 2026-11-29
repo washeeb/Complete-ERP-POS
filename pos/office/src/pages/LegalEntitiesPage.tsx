@@ -15,9 +15,9 @@ type Values = { name: string; registration_no: string; tin: string; vat_no: stri
 const blank: Values = { name: '', registration_no: '', tin: '', vat_no: '', address: '', is_primary: false }
 
 /**
- * Company → Legal entities (part 20): the registered companies of the group, with their TIN and VAT number (printed on
+ * Setup → Legal entities (part 20): the registered companies of the group, with their TIN and VAT number (printed on
  * the receipts and invoices of their branches). Exactly one is the head office company. An industry registered as its
- * own company is given its legal entity under Company → Industries.
+ * own company is given its legal entity under Setup → Industries.
  */
 export function LegalEntitiesPage() {
   const page = usePageStyles()

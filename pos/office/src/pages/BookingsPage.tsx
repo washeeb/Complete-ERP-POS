@@ -48,7 +48,7 @@ function BookingAsk({ id, start, onClose, onDone }: { id: string | null; start: 
 }
 
 /**
- * Restaurant → Bookings (part 30): who, when, which table and the deposit (taken at the till; kept here after a
+ * Industries → Restaurant → Bookings (part 30): who, when, which table and the deposit (taken at the till; kept here after a
  * no-show), from today by default. New booking; Change, No-show (once its time has passed), Cancel (with the reason) and
  * Keep deposit (after a no-show or cancellation; it becomes income — to give it back, refund it at a till).
  */

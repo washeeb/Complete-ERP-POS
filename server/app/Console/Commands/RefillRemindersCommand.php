@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Pharmacy\RefillReminders;
 use Illuminate\Console\Command;
 
-/** Refill reminders: new ones from the latest sales, and those due today (System → Settings → Refill reminders). */
+/** Refill reminders: new ones from the latest sales, and those due today (Setup → Settings → Refill reminders). */
 class RefillRemindersCommand extends Command
 {
     protected $signature = 'erp:refill-reminders';

@@ -46,7 +46,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            // Client brand first (Company → Branding), the product's until a company has its own.
+            // Client brand first (Setup → Branding), the product's until a company has its own.
             ->brandName(fn () => PanelBrand::name())
             ->brandLogo(fn () => PanelBrand::logo())
             ->darkModeBrandLogo(fn () => PanelBrand::darkLogo())
@@ -62,7 +62,7 @@ class AdminPanelProvider extends PanelProvider
             ->colors(fn () => PanelBrand::colors())
             ->darkMode()
             ->defaultAvatarProvider(LocalAvatars::class) // initials drawn here, not fetched from ui-avatars.com
-            // The new look (System → Settings → Appearance, or each person's profile): tabs across the top.
+            // The new look (Setup → Settings → Appearance, or each person's profile): tabs across the top.
             ->topNavigation(fn () => Look::hasTopTabs())
             ->homeUrl(fn () => UserPrefs::homeUrl(auth()->user())) // the logo opens the person's own home page
             // Back to the new back office (where signing in now lands), from the classic one.
@@ -137,7 +137,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::BODY_END, fn () => new HtmlString('<script src="'.asset('js/seslabs/hscroll.js').'?v='.@filemtime(public_path('js/seslabs/hscroll.js')).'" defer></script>'))
             // "Add to Home screen" on a phone opens Today (the owner's phone view) like an app.
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString('<link rel="manifest" href="'.asset('admin.webmanifest').'"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="'.asset('pos/icon-192.png').'">'))
-            ->middleware([TrackComputer::class], isPersistent: true) // which computer: System → Computers, the audit log
+            ->middleware([TrackComputer::class], isPersistent: true) // which computer: Setup → Computers, the audit log
             ->authMiddleware([
                 Authenticate::class,
                 EnforceLicense::class,

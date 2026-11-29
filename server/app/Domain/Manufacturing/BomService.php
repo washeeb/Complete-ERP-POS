@@ -305,7 +305,7 @@ final class BomService
             throw new AccessDenied;
         }
         if ($branch && ! $this->modules->isEnabled($branch, 'manufacturing')) {
-            throw new DomainException('Switch on Manufacturing for this branch first (System → Modules).', 'module_disabled');
+            throw new DomainException('Switch on Manufacturing for this branch first (Setup → Modules).', 'module_disabled');
         }
     }
 }

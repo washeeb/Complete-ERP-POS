@@ -210,8 +210,8 @@ final class OrgService
     }
 
     /**
-     * A registered company of the group (Company → Legal entities). Separate books: an industry registered as its own
-     * company is given its legal entity (Company → Industries) and its branches post into that entity's books. Exactly
+     * A registered company of the group (Setup → Legal entities). Separate books: an industry registered as its own
+     * company is given its legal entity (Setup → Industries) and its branches post into that entity's books. Exactly
      * one entity is the primary (head office) company.
      *
      * @param  array{name?: string, registration_no?: ?string, tin?: ?string, vat_no?: ?string, address?: ?string, is_primary?: bool, is_active?: bool}  $data

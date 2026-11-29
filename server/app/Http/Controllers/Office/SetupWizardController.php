@@ -95,7 +95,7 @@ class SetupWizardController extends Controller
             }
 
             return response()->json(['message' => 'Company set up.', 'open' => '/office/',
-                'brand_problem' => ($e instanceof DomainException ? $e->getMessage().' ' : 'The logo or colour could not be saved. ').'Add them later under Company → Your brand.']);
+                'brand_problem' => ($e instanceof DomainException ? $e->getMessage().' ' : 'The logo or colour could not be saved. ').'Add them later under Setup → Branding.']);
         }
 
         return $out;

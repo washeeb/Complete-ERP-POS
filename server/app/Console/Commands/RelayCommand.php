@@ -33,7 +33,7 @@ class RelayCommand extends Command
     {
         $until = microtime(true) + (int) $this->option('seconds');
         do {
-            if (! isset($beatAt) || microtime(true) - $beatAt > 30) { // System → Health sees the relay is alive
+            if (! isset($beatAt) || microtime(true) - $beatAt > 30) { // Setup → Health sees the relay is alive
                 SystemHealth::beat('relay');
                 $beatAt = microtime(true);
             }

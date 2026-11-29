@@ -8,7 +8,7 @@ import { END, Panel, useProcStyles } from './ProcurementParts'
 const STATUS = { ok: ['OK', 'var(--zx-good)'], warning: ['Look at this', 'var(--zx-warn)'], fail: ['Fix this', 'var(--zx-bad)'] } as const
 
 /**
- * System → Health (part 22): the launch checklist's live checks (scheduler, backups, disk, settings, licence and anything
+ * Setup → Health (part 22): the launch checklist's live checks (scheduler, backups, disk, settings, licence and anything
  * stuck) and the slowest pages and till calls of the last 7 days, worst first.
  */
 export function SystemHealthPage() {

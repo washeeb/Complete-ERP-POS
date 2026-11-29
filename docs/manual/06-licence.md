@@ -11,7 +11,7 @@ Every installation needs a **licence key from SyncLytics** (hotline 024 563 6889
 
 Parts that are not licensed are hidden from the menus.
 
-**Reading the licence page (System → Licence):**
+**Reading the licence page (Setup → Licence):**
 
 - **In use** beside **Allowed** shows how much of the licence you are using. **Limit reached** means nothing more can be added, so ask for a new key first. Why: a new branch, till or user is refused once its limit is full.
 - **Branches** include head office. A company with head office and one shop is already using 2.
@@ -21,7 +21,7 @@ Parts that are not licensed are hidden from the menus.
 ## 6.2 Activate
 
 1. Open the back office at `https://<server-address>/office` (Windows) or `https://<your-domain>/office` (Ubuntu) and sign in as the **owner** (Chapter 7, steps 1–2 explain the first sign-in and two-factor set-up).
-2. You are taken to **System → Licence**. It shows the **installation code** (also as a QR code), which starts with `SYNREQ-`.
+2. You are taken to **Setup → Licence**. It shows the **installation code** (also as a QR code), which starts with `SYNREQ-`.
 3. Send that code to SyncLytics: copy and paste it into an e-mail to info@synclyticsenterprisesystems.com, or a WhatsApp message to the hotline 024 563 6889. The Licence page shows these contacts too. Tell them which modules and how many branches, devices and users you need.
 4. You receive a **licence key** starting with `SYN1-`. On the Licence page click **Enter licence key**, paste it and confirm.
 
@@ -40,9 +40,9 @@ Head office contacts the SyncLytics licence server once a day (03:15, by the sch
 
 ### Hourly health report (support console)
 
-Every hour head office also sends SyncLytics support a short **health report**: the checks on **System → Health** (backups, restore check, disk, memory, server load, scheduler, licence…), tills with problems, the numbers of open problem reports, and whether support access is open. **No sales, customers, prices, stock or staff details are sent.**
+Every hour head office also sends SyncLytics support a short **health report**: the checks on **Setup → Health** (backups, restore check, disk, memory, server load, scheduler, licence…), tills with problems, the numbers of open problem reports, and whether support access is open. **No sales, customers, prices, stock or staff details are sent.**
 
-**Why:** support sees a failed backup, a full disk or a silent till on its console and can call you before it becomes a problem. To stop it, ask IT or SyncLytics support: **System → Settings → Security → Share system health with SyncLytics support** → off (the daily licence check-in stays).
+**Why:** support sees a failed backup, a full disk or a silent till on its console and can call you before it becomes a problem. To stop it, ask IT or SyncLytics support: **Setup → Settings → Security → Share system health with SyncLytics support** → off (the daily licence check-in stays).
 
 **For SyncLytics (licence server):** **Licences → Support console** lists every client, worst first: *Needs attention* (a red check), *Not reporting* (no report for 3 hours: server, internet or scheduler down), *Warning*, *OK*. **Details** shows every check, the tills with problems and the open problem reports; the dashboard's *Needs attention* list includes the same red and silent servers.
 

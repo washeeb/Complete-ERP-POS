@@ -40,7 +40,7 @@ function TimeAsk({ title, go, d, v, set, onClose, run, timer }: {
 }
 
 /**
- * Projects → My time (part 27): the person's week — a start / stop timer and the hours logged day by day on projects and
+ * Sales → My time (part 27): the person's week — a start / stop timer and the hours logged day by day on projects and
  * tasks — then "Send this week" for a manager's approval. Entries sent back come with the reason and can be corrected.
  * The week lives in the address.
  */

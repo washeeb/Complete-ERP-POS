@@ -13,7 +13,7 @@ type Row = CloudList['rows'][number]
 const blank: CloudValues = { provider: 'sensorpush', name: '', region: 'eu', is_active: true, email: '', client_id: '', password: '', secret: '' }
 
 /**
- * Sensors → Sensor clouds (part 32): accounts for sensors that report to their maker's cloud instead of to ZionEX; their
+ * Stock → Sensor clouds (part 32): accounts for sensors that report to their maker's cloud instead of to ZionEX; their
  * readings are fetched every 5 minutes. Add, change (a password or secret left empty keeps the saved one — they are never
  * shown again) and Read now.
  */

@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** Pharmacy → Refill reminders: who runs out of a daily medicine soon, and what was sent (owner request 2026-10-23). */
+/** Industries → Pharmacy → Refill reminders: who runs out of a daily medicine soon, and what was sent (owner request 2026-10-23). */
 class RefillReminderResource extends Resource
 {
     protected static ?string $model = RefillReminder::class;

@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** Maintenance → Equipment: the company's own equipment and customers' equipment, with warranty, meter and plans. */
+/** Stock → Equipment: the company's own equipment and customers' equipment, with warranty, meter and plans. */
 class MaintenanceAssetResource extends Resource
 {
     protected static ?string $model = MaintenanceAsset::class;

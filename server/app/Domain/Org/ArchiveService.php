@@ -174,7 +174,7 @@ final class ArchiveService
             $why[] = 'A till shift is still open there. Close it first.';
         }
         if (($n = Device::where('branch_id', $branch->id)->where('status', 'active')->count()) > 0) {
-            $why[] = "{$n} device(s) are still enrolled there. Once each till has sent its sales, revoke it under System → Devices.";
+            $why[] = "{$n} device(s) are still enrolled there. Once each till has sent its sales, revoke it under Setup → Devices.";
         }
 
         return $why;

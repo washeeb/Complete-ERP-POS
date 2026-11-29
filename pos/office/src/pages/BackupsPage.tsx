@@ -10,7 +10,7 @@ import { Panel, useProcStyles } from './ProcurementParts'
 type Dest = { id: string | null; name: string; type: string; keep: string; is_active: boolean; config: Record<string, string> }
 
 /**
- * System → Backups (part 22): automatic encrypted backups — where they go (destinations, each tested with a copy when
+ * Setup → Backups (part 22): automatic encrypted backups — where they go (destinations, each tested with a copy when
  * saved; secrets are never shown again, an empty box keeps them), how the last ones went, Back up now, Check the
  * newest backup (decrypted, read and restored into a scratch database) and Download.
  */

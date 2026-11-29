@@ -15,7 +15,7 @@ import { ToneBadge, useProcStyles } from './ProcurementParts'
 type Row = SensorList['rows'][number]
 
 /**
- * Sensors → Sensors (part 32): what each sensor reads now, refreshed every minute, with its range, state, last reading and
+ * Stock → Sensors (part 32): what each sensor reads now, refreshed every minute, with its range, state, last reading and
  * battery. New sensor; a row opens the sensor with its last 24 hours, alarms and checks.
  */
 export function SensorsPage() {

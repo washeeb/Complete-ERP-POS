@@ -194,7 +194,7 @@ export function ProfilePage() {
               </Field>
             </div>
           </Panel></div>
-          <div id="profile-notify"><Panel title="Notifications" about="What reaches you, and how. The company decides which channels are used at all (System → Settings); here you can turn off what you do not need. Security notices always reach you.">
+          <div id="profile-notify"><Panel title="Notifications" about="What reaches you, and how. The company decides which channels are used at all (Setup → Settings); here you can turn off what you do not need. Security notices always reach you.">
             <Table size="small" aria-label="Notifications">
               <TableHeader><TableRow><TableHeaderCell>What</TableHeaderCell>{d.channels.map((c) => <TableHeaderCell key={c.id}>{c.label}</TableHeaderCell>)}</TableRow></TableHeader>
               <TableBody>{d.topics.map((t) => (

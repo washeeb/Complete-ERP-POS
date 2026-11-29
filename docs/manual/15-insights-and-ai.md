@@ -6,12 +6,12 @@ The **Insights** menu works on every installation, offline too. It is ordinary a
 
 | Page | What it shows | Who sees it |
 |---|---|---|
-| **Insights → Forecast & reorder** | Expected sales of every product for the next 7 and 28 days, days of stock left, the day it runs out, and a suggested order quantity and min/max | Managers (*See insights*) |
-| **Insights → Stock health** | Dead stock (no sale for 90 days), overstock, batches that will expire before they sell, and transfers between branches | Managers |
+| **Insights → Insights → Forecast & reorder** | Expected sales of every product for the next 7 and 28 days, days of stock left, the day it runs out, and a suggested order quantity and min/max | Managers (*See insights*) |
+| **Insights → Insights → Stock health** | Dead stock (no sale for 90 days), overstock, batches that will expire before they sell, and transfers between branches | Managers |
 | **Insights → Customers** | Customer segments (champions, loyal, at risk…), regulars who have stopped coming, products bought together | Company-wide managers |
-| **Insights → Pricing** | Products with a low margin or sold below cost, markdown suggestions, how much each promotion lifted sales | Company-wide managers |
-| **Insights → Cash flow** | Money expected in and out, week by week, for 8 weeks | Company-wide managers |
-| **Insights → Loss prevention** | For each cashier: refunds, refunds without a receipt, discounts, drawer over/short, kitchen voids, and a risk score | Owner, general, finance and branch managers |
+| **Insights → Insights → Pricing** | Products with a low margin or sold below cost, markdown suggestions, how much each promotion lifted sales | Company-wide managers |
+| **Insights → Insights → Cash flow** | Money expected in and out, week by week, for 8 weeks | Company-wide managers |
+| **Insights → Insights → Loss prevention** | For each cashier: refunds, refunds without a receipt, discounts, drawer over/short, kitchen voids, and a risk score | Owner, general, finance and branch managers |
 | **Insights → Alerts** | A to-do list built every night from all of the above | Managers |
 
 ![Insights — forecast and reorder](img/insights-forecast.png)
@@ -96,7 +96,7 @@ The installer sets Ollama to start with the server.
 
 ### Switching the assistant on
 
-1. **System → Settings → AI**.
+1. **Setup → Settings → AI**.
 2. **AI assistant:** *Local model (Ollama on your server)*.
 3. Leave **Ollama address** as `http://127.0.0.1:11434` (Ollama on the same server). If Ollama runs on another computer in your office, put its address here.
 4. The model names must match what you downloaded (`qwen2.5:7b` and `qwen2.5vl:7b`).
@@ -110,7 +110,7 @@ Only with the owner's decision, because data then leaves your servers:
 
 1. Get an API key from Anthropic (the owner's own account).
 2. Put it in the server's `.env` as `ANTHROPIC_API_KEY=...`, then run `php artisan optimize`. *Why `.env`:* keys are never stored in the database or shown on screen.
-3. **System → Settings → AI:** choose *Claude*, and set **Cloud AI budget per month (USD)**. With a budget of 0 Claude is never used; when the month's budget is spent it stops until the 1st.
+3. **Setup → Settings → AI:** choose *Claude*, and set **Cloud AI budget per month (USD)**. With a budget of 0 Claude is never used; when the month's budget is spent it stops until the 1st.
 4. Keep **Keep personal data on your server** on (recommended): questions about customers or staff are then answered by the local model only (or shown without AI wording if there is none). In every case names, phone numbers and e-mail addresses are replaced by placeholders such as *[Customer 1]* before anything is sent, and put back when the answer arrives.
 
 ### If you choose another cloud model (some are free)
@@ -123,7 +123,7 @@ Instead of Claude you can use another cloud service. Google Gemini, Groq, OpenRo
    - OpenRouter: openrouter.ai → **Keys** (choose models ending in *:free*);
    - Mistral: console.mistral.ai → **API Keys**.
 2. Put it in the server's `.env` as `AI_CLOUD_API_KEY=...`, then run `php artisan optimize`. *Why `.env`:* keys are never stored in the database or shown on screen.
-3. **System → Settings → AI:** choose **Another cloud model**, then the **service**. Leave the model names empty to use the service's usual model, or copy an exact name from the service's model list (services rename their models from time to time). For **Other OpenAI-compatible service**, also give its address ending in `/v1`.
+3. **Setup → Settings → AI:** choose **Another cloud model**, then the **service**. Leave the model names empty to use the service's usual model, or copy an exact name from the service's model list (services rename their models from time to time). For **Other OpenAI-compatible service**, also give its address ending in `/v1`.
 4. Keep **Keep personal data on your server** on, as for Claude. Names, phones and e-mails are masked before anything is sent.
 
 **Check:** ask a question in **Insights → Ask your business**; **Insights → AI usage log** shows the service and model that answered.

@@ -21,7 +21,7 @@ const KINDS: { kind: MergeKind; label: string }[] = [
 ]
 
 /**
- * System → Possible duplicates (owner 2026-11-28): records that look alike (the same name, or nearly; the same phone,
+ * Setup → Possible duplicates (owner 2026-11-28): records that look alike (the same name, or nearly; the same phone,
  * e-mail or TIN), in groups. Open each to compare; "Merge into…" keeps one, the oldest being offered first.
  */
 export function DuplicatesPage() {

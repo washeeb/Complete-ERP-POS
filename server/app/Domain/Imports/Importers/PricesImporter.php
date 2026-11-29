@@ -47,7 +47,7 @@ final class PricesImporter extends Importer
     {
         return [
             ['name' => 'sku', 'required' => true, 'help' => 'Product SKU.', 'example' => 'RICE-5KG'],
-            ['name' => 'price_list', 'required' => true, 'help' => 'Price list code (Pricing & tax → Price lists).', 'example' => 'RETAIL'],
+            ['name' => 'price_list', 'required' => true, 'help' => 'Price list code (Stock → Price lists).', 'example' => 'RETAIL'],
             ['name' => 'price', 'required' => true, 'help' => 'The price for one unit, as on the list (with or without tax as the list says).', 'example' => '118.50'],
             ['name' => 'unit', 'required' => false, 'help' => 'Unit code (PC, CTN…). Empty = the base unit.', 'example' => 'PC'],
             ['name' => 'min_qty', 'required' => false, 'help' => 'From this quantity (bulk price). Empty = 1.', 'example' => '1'],

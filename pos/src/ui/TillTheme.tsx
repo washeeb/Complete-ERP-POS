@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { themes } from '../../office/src/theme'
 import { BRAND_EVENT } from './brandEvent'
 
-/** The product's own colour until the company's arrives (Company → Branding, sent with the bootstrap). */
+/** The product's own colour until the company's arrives (Setup → Branding, sent with the bootstrap). */
 export const PRODUCT_COLOR = '#031E4C'
 
 

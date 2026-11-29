@@ -99,7 +99,7 @@
         </x-filament::section>
     @elseif ($tab === 'pricing')
         @php($p = $this->pricing())
-        <x-filament::section heading="Low margins" description="Default price list, price before tax against average cost. Change prices under Catalog → Price lists.">
+        <x-filament::section heading="Low margins" description="Default price list, price before tax against average cost. Change prices under Stock → Price lists.">
             <div class="ins-scroll"><table class="ins"><thead><tr><th>SKU</th><th>Product</th><th class="num">Price</th><th class="num">Average cost</th><th class="num">Margin</th><th class="num">Price for target margin</th></tr></thead><tbody>
             @forelse ($p['margins'] as $m)
                 <tr><td>{{ $m['sku'] }}</td><td>{{ $m['name'] }}@if ($m['below_cost']) <span class="bad">below cost</span>@endif</td><td class="num">{{ $this->money($m['price_minor']) }}</td><td class="num">{{ $this->money($m['cost_minor']) }}</td><td class="num">{{ $m['margin_pct'] }} %</td><td class="num">{{ $this->money($m['price_for_target_minor']) }}</td></tr>

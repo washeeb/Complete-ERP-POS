@@ -60,7 +60,7 @@ final class LicenceKeyService
 
     /**
      * Inside the sale's transaction: a key for each unit of a licence-key product. Online, a product out of keys stops
-     * the sale; offline it becomes a review item and the key is handed out later (Services → Licence keys).
+     * the sale; offline it becomes a review item and the key is handed out later (More → Licence keys).
      */
     public function handOut(Actor $actor, Sale $sale, bool $offline, array &$flags): void
     {
@@ -71,7 +71,7 @@ final class LicenceKeyService
             $got = $this->assign($actor, $sale, $l->id, $l->product_id, $need);
             if ($got < $need) {
                 $offline ? $flags[] = ['licence_key_short', "{$l->name}: ".($need - $got).' licence key(s) still to give the customer']
-                    : throw new DomainException("{$l->name}: no licence keys left at this branch. Load more under Services → Licence keys.", 'licence_keys_out');
+                    : throw new DomainException("{$l->name}: no licence keys left at this branch. Load more under More → Licence keys.", 'licence_keys_out');
             }
         }
     }

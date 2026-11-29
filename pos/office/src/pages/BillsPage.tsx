@@ -14,7 +14,7 @@ type Row = BillList['rows'][number]
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
 
 /**
- * Restaurant → Bills (part 30): open tables and tabs now, and the history of every order, with the items voided and who
+ * Industries → Restaurant → Bills (part 30): open tables and tabs now, and the history of every order, with the items voided and who
  * did it. Read-only (bills are worked at the till); a row opens the bill. The bill opened lives in the address (?bill=).
  */
 export function BillsPage() {

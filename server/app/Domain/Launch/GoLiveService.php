@@ -303,10 +303,10 @@ final class GoLiveService
         } catch (DomainException $e) {
             throw $e;
         } catch (Throwable $e) {
-            throw new DomainException('The backup did not run: '.$e->getMessage().' Fix it on System → Backups, then try again.');
+            throw new DomainException('The backup did not run: '.$e->getMessage().' Fix it on Setup → Backups, then try again.');
         }
         if (! in_array($run->status, ['ok', 'partial'], true)) {
-            throw new DomainException('The backup failed: '.($run->error ?: 'see System → Backups').'.');
+            throw new DomainException('The backup failed: '.($run->error ?: 'see Setup → Backups').'.');
         }
         $plan = $this->plan($actor->tenantId);
         $plan->snapshot_backup_id = $run->id;

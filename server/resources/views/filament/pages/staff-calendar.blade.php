@@ -38,7 +38,7 @@
                 </tbody>
             </table>
         </div>
-        <p class="muted">Arrivals, no-shows and changes: Services → Appointments. Payment: at the till (Appointments).</p>
+        <p class="muted">Arrivals, no-shows and changes: More → Appointments. Payment: at the till (Appointments).</p>
     @endif
     <style>
         .sc-filters { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; } .sc-filters label { display: grid; gap: 4px; font-size: .875rem; } .sc-nav { display: flex; gap: 6px; }

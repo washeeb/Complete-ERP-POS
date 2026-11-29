@@ -14,7 +14,7 @@ import { useProcStyles } from './ProcurementParts'
 type Editing = { row: IndustryRow | null; name: string; module_key: string; legal_entity_id: string; sort: string } | null
 
 /**
- * Company → Industries (part 20): Pharmacy, Grocery, … each with the industry module its branches run, its branches and
+ * Setup → Industries (part 20): Pharmacy, Grocery, … each with the industry module its branches run, its branches and
  * its books (the head office company, or its own legal entity). The code starts its new products' codes and never
  * changes. Add, change, archive and restore, through IndustryService and ArchiveService.
  */
@@ -67,7 +67,7 @@ export function IndustriesPage() {
             <Choose label="Industry module its branches run" required options={data.modules} value={editing.module_key} onChange={(x) => setEditing({ ...editing, module_key: x })} />
             <Choose label="Books (legal entity)" options={data.legal_entities} value={editing.legal_entity_id} onChange={(x) => setEditing({ ...editing, legal_entity_id: x })} clearable
               placeholder="The head office company (one set of books)"
-              hint="Only when this industry is registered as its own company (Company → Legal entities). Its branches then keep separate books and print that company's name and TIN. Change it at the start of a financial year." />
+              hint="Only when this industry is registered as its own company (Setup → Legal entities). Its branches then keep separate books and print that company's name and TIN. Change it at the start of a financial year." />
             <TextField label="Order" type="number" value={editing.sort} onChange={(x) => setEditing({ ...editing, sort: x })} />
           </div>
         </Ask>

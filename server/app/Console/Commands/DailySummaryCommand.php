@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Messaging\DailySummary;
 use Illuminate\Console\Command;
 
-/** The daily summary of the business, once a day after the time set (System → Settings → Daily summary). */
+/** The daily summary of the business, once a day after the time set (Setup → Settings → Daily summary). */
 class DailySummaryCommand extends Command
 {
     protected $signature = 'erp:daily-summary';

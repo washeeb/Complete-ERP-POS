@@ -4,7 +4,7 @@ use App\Filament\Pages\SystemHealthPage;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 
-it('notes slow pages with their database reads and lists them under System → Health', function () {
+it('notes slow pages with their database reads and lists them under Setup → Health', function () {
     [, $owner] = installCompany();
     setUpBranches($owner);
     Filament::setCurrentPanel(Filament::getPanel('admin'));

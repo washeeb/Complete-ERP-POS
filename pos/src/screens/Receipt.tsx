@@ -89,7 +89,7 @@ const autoPrinted = new Set<string>()
 
 function PrintButton({ sale, boot }: { sale: PostedSale; boot: Bootstrap }) {
   const [note, setNote] = useState<string | null>(null)
-  // The desktop till prints every receipt by itself on its receipt printer (System → Settings → Tills and cash), straight
+  // The desktop till prints every receipt by itself on its receipt printer (Setup → Settings → Tills and cash), straight
   // from the till — it does not wait for the server or open a print window.
   useEffect(() => {
     if (!isDesktop() || boot.auto_print_receipt === false || autoPrinted.has(sale.id)) return

@@ -58,7 +58,7 @@ final class UnitChangesImporter extends Importer
     public function apply(Actor $actor, array $row, array $options, ?Model $context): string
     {
         $product = Product::where('sku', strtoupper(self::need($row, 'sku', 'the SKU')))->first() ?? throw new DomainException("Unknown SKU {$row['sku']}.");
-        $unit = self::unitId(self::need($row, 'new_unit', 'the new unit')) ?? throw new DomainException("Unknown unit {$row['new_unit']}: add it under Catalog → Units of measure first.");
+        $unit = self::unitId(self::need($row, 'new_unit', 'the new unit')) ?? throw new DomainException("Unknown unit {$row['new_unit']}: add it under Stock → Units of measure first.");
         if ($unit === $product->base_uom_id) {
             return 'unchanged';
         }

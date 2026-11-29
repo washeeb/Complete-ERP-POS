@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    <p class="si-note">Load these into the scales. Their labels start with {{ $this->prefixes() }}, then the scale code (PLU), then the weight in grams; the till reads them and charges by weight. Give a product its scale code under Catalog → Products.</p>
+    <p class="si-note">Load these into the scales. Their labels start with {{ $this->prefixes() }}, then the scale code (PLU), then the weight in grams; the till reads them and charges by weight. Give a product its scale code under Stock → Products.</p>
     <x-filament::section>
         <div class="si-scroll"><table class="si">
             <thead><tr><th>Scale code (PLU)</th><th>SKU</th><th>Product</th><th>Unit</th><th class="num">Retail price per unit</th></tr></thead>

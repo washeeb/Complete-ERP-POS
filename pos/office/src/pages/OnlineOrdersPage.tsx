@@ -13,7 +13,7 @@ import { ToneBadge, useProcStyles } from './ProcurementParts'
 type Row = OnlineOrderList['rows'][number]
 
 /**
- * Online → Online orders (part 33): orders from the shop page and connected stores, open (pending, confirmed, ready) by
+ * Sales → Online orders (part 33): orders from the shop page and connected stores, open (pending, confirmed, ready) by
  * default and refreshed every 30 seconds, with payment and status; red when not all the stock could be reserved. A row
  * opens the order.
  */

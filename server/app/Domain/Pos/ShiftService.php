@@ -275,7 +275,7 @@ final class ShiftService
             throw new DomainException('Close the shift first.');
         }
         if ($shift->vault_session_id) {
-            throw new DomainException('This shift is on a cash-control vault: its count is decided at Cash → Shifts and vaults.');
+            throw new DomainException('This shift is on a cash-control vault: its count is decided at Sales → Shifts and vaults.');
         }
         if ($shift->vault_id && ! $shift->checked_at) {
             throw new DomainException('Count the vault first (Count the vault): that count is the shift\'s.');
@@ -415,7 +415,7 @@ final class ShiftService
     {
         $till = $device->till_id ? Till::find($device->till_id) : null;
         if (! $till) {
-            throw new DomainException('This device is not assigned to a till. Assign it under System → Devices.', 'no_till');
+            throw new DomainException('This device is not assigned to a till. Assign it under Setup → Devices.', 'no_till');
         }
         if (! $offline && ! $this->authz->allows($user, 'pos.access', $till)) {
             throw new AccessDenied('You are not set up to use this till.');

@@ -71,7 +71,7 @@ export function TransferPage({ id, onTitle }: { id: string; onTitle: (t: string)
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
       {!done && flash && <MessageBar intent={flash.intent} style={{ marginBottom: 12 }}><MessageBarBody>{flash.text}</MessageBarBody></MessageBar>}
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
-      {t.difference && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>What arrived differs from what was sent: it is in Sales → Review for someone to look into.</MessageBarBody></MessageBar>}
+      {t.difference && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>What arrived differs from what was sent: it is in Sales → Review queue for someone to look into.</MessageBarBody></MessageBar>}
 
       <Panel title="Details">
         <div className={s.facts}>{Object.entries(t.facts).map(([k, v]) => <div key={k}><Text size={200} block className={s.muted}>{k}</Text><Text weight="semibold">{v}</Text></div>)}</div>

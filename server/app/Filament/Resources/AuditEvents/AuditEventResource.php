@@ -82,7 +82,7 @@ class AuditEventResource extends Resource
                 TextEntry::make('subject_id')->label('Record id')->copyable(),
                 TextEntry::make('ip')->label('IP address')->placeholder('—')->url(fn (AuditEvent $r) => ClientInfo::lookupUrl($r->ip), shouldOpenInNewTab: true)
                     ->helperText(fn (AuditEvent $r) => ClientInfo::lookupUrl($r->ip) ? 'Click to see roughly where this address is (opens ipinfo.io).' : null),
-                TextEntry::make('client.computer_key')->label('Computer (System → Computers)')->placeholder('—')
+                TextEntry::make('client.computer_key')->label('Computer (Setup → Computers)')->placeholder('—')
                     ->formatStateUsing(fn (?string $state) => $state ? (Computer::labels()[$state] ?? 'Not listed') : null),
                 TextEntry::make('client.computer')->label('Computer name')->placeholder('— (browser: not available)'),
                 TextEntry::make('client.mac')->label('MAC address')->placeholder('— (browser: not available)')->fontFamily('mono'),

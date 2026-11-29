@@ -111,7 +111,7 @@ final class Erp
     public static function sentForApproval(SentForApproval $e): void
     {
         Notification::make()->info()->title('Sent for approval')->persistent()
-            ->body($e->request->summary.' The owner or SyncLytics support approves it (People & access → Access requests); it lapses after '.AccessRequest::HOURS.' hours if not answered.')->send();
+            ->body($e->request->summary.' The owner or SyncLytics support approves it (People → Access requests); it lapses after '.AccessRequest::HOURS.' hours if not answered.')->send();
     }
 
     public static function run(callable $call, ?string $success = null): mixed

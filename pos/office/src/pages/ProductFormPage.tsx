@@ -172,7 +172,7 @@ export function ProductFormPage({ id, onTitle }: { id: string | null; onTitle: (
           <div className={f.grid}>
             <TextField label="Duration (minutes)" type="number" min={5} max={720} {...str('service_minutes')} hint="For a service that is booked, e.g. 45 for a haircut." />
             <TextField label="Commission (basis points)" type="number" min={0} max={10000} {...str('commission_bp')} hint="Empty = the staff member's own rate. 1000 = 10 %." />
-            <Toggle label="Hands out a licence key" value={v.licence_keys} onChange={set('licence_keys')} hint="Software: one key per unit sold, from the keys loaded under Services → Licence keys." />
+            <Toggle label="Hands out a licence key" value={v.licence_keys} onChange={set('licence_keys')} hint="Software: one key per unit sold, from the keys loaded under More → Licence keys." />
           </div>
           <Text weight="semibold" block style={{ margin: '14px 0 2px' }}>Prepaid pack: what it includes</Text>
           <Text size={200} className={s.muted}>Leave empty if this is not a pack. Example: "10 massages" = one row with the massage services and 10 sessions.</Text>
@@ -230,7 +230,7 @@ export function ProductFormPage({ id, onTitle }: { id: string | null; onTitle: (
       {sec.prices && (
         <Panel title="Prices" about="One row per price list and unit. Add rows with a minimum quantity for bulk prices, or with dates for a promotion.">
           <Text block size={200} style={{ marginBottom: 6, color: form.below_cost ? 'var(--zx-bad)' : tokens.colorNeutralForeground3 }}>
-            {form.pricing_note ?? "After saving, the pricing rules (Pricing & tax → Pricing rules) set this product's prices from its cost."}
+            {form.pricing_note ?? "After saving, the pricing rules (Stock → Pricing rules) set this product's prices from its cost."}
           </Text>
           {v.prices.map((p, i) => (
             <div key={i} className={`${s.row} ${s.prices}`}>

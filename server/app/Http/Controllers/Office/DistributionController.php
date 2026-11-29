@@ -71,7 +71,7 @@ class DistributionController extends Controller
         }
         $branch = Branch::findOrFail($d['branch_id']);
 
-        return $this->act(fn (Actor $actor) => ['id' => $vans->create($actor, $branch, $d)->id, 'message' => 'Van added. Register the rep’s phone as a POS device on its till (System → Devices).']);
+        return $this->act(fn (Actor $actor) => ['id' => $vans->create($actor, $branch, $d)->id, 'message' => 'Van added. Register the rep’s phone as a POS device on its till (Setup → Devices).']);
     }
 
     /** load · unload (lines) · settle (start the day's settlement). */

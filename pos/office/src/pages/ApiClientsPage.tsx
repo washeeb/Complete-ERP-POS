@@ -13,7 +13,7 @@ type Row = ApiClientsData['rows'][number]
 type Doing = { kind: 'new' } | { kind: 'key' | 'webhook' | 'revoke'; row: Row } | null
 
 /**
- * System → API clients (part 23): other systems that use the public API — their scopes, who they act as (they never see
+ * Setup → API clients (part 23): other systems that use the public API — their scopes, who they act as (they never see
  * more than that person may), the branch, when last used and their webhooks. New API client, New key (for rotation;
  * old keys keep working), Add webhook and Revoke. A key or signing secret is shown once, when made.
  */

@@ -22,7 +22,7 @@ const ABOUT: Record<string, string> = {
 }
 
 /**
- * System → Go-live (part 24), as the current page: the plan (where the data comes from, how you switch over, the pilot),
+ * Setup → Go-live (part 24), as the current page: the plan (where the data comes from, how you switch over, the pilot),
  * the checklist (found done in the data, or ticked by hand), the figures against the old system, the parallel run's
  * days, the practice company, the evening pilot report, and the go-live backup with Go live and Go back.
  */

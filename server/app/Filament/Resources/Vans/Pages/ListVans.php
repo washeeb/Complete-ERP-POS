@@ -15,7 +15,7 @@ class ListVans extends ListRecords
 
     protected function getHeaderActions(): array
     {
-        return [CreateAction::make()->label('New van')->modalDescription('Creates the van as a warehouse with its own till. Then register the rep\'s phone as a POS device on that till (System → Devices).')
+        return [CreateAction::make()->label('New van')->modalDescription('Creates the van as a warehouse with its own till. Then register the rep\'s phone as a POS device on that till (Setup → Devices).')
             ->using(fn (array $data) => Erp::run(fn ($actor) => app(VanService::class)->create($actor, Branch::findOrFail($data['branch_id']), $data)))];
     }
 }

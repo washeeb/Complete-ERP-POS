@@ -96,10 +96,10 @@ final class ConnectionsScreen
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(MomoCharge::STATUSES),
             'about' => match (true) {
-                $g?->is_active && $wanted => 'Payment requests go through '.MomoGateway::PROVIDERS[$g->provider].'. How the till takes mobile money: System → Settings → Mobile money.',
-                (bool) $g?->is_active => MomoGateway::PROVIDERS[$g->provider].' is set up, but System → Settings → Mobile money still says the cashier types the transaction ID. Change that setting to start payment requests.',
+                $g?->is_active && $wanted => 'Payment requests go through '.MomoGateway::PROVIDERS[$g->provider].'. How the till takes mobile money: Setup → Settings → Mobile money.',
+                (bool) $g?->is_active => MomoGateway::PROVIDERS[$g->provider].' is set up, but Setup → Settings → Mobile money still says the cashier types the transaction ID. Change that setting to start payment requests.',
                 $wanted => 'Settings ask for payment requests, but no payment provider is set up yet — until one is, tills keep taking typed transaction IDs. Press “Payment provider” and enter your Paystack, Hubtel or other gateway account.',
-                default => 'Payment requests are off: the cashier types the transaction ID. To start them, press “Payment provider”, then choose it under System → Settings → Mobile money.',
+                default => 'Payment requests are off: the cashier types the transaction ID. To start them, press “Payment provider”, then choose it under Setup → Settings → Mobile money.',
             },
             'gateway' => $manage ? ['provider' => $g?->provider ?? 'paystack', 'active' => (bool) $g?->is_active, 'providers' => self::choices(MomoGateway::PROVIDERS),
                 'fields' => collect(MomoGateway::FIELDS)->map(fn ($list, $provider) => collect($list)->map(fn ($label, $key) => ['key' => $key, 'label' => $label,

@@ -31,7 +31,7 @@ class ListDevices extends ListRecords
     private static function agentSteps(string $link): string
     {
         if ($link === '') {
-            return '<p>No install link yet: support adds this company’s device group link under System → Settings → Remote access (installation guide, chapter 20).</p>';
+            return '<p>No install link yet: support adds this company’s device group link under Setup → Settings → Remote access (installation guide, chapter 20).</p>';
         }
         $e = e($link);
 

@@ -6,7 +6,7 @@ use BackedEnum;
 use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
-/** Pharmacy → Near-expiry markdowns: medicines close to expiry to sell at a lower price, and expired stock to take off the shelf. */
+/** Industries → Pharmacy → Near-expiry markdowns: medicines close to expiry to sell at a lower price, and expired stock to take off the shelf. */
 class PharmacyMarkdowns extends GroceryMarkdowns
 {
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;

@@ -17,7 +17,7 @@ type Row = PlanList['rows'][number]
 const blank: PlanValues = { name: '', price: '', interval_months: '1', product_id: '', description: '', is_active: true, items: [] }
 
 /**
- * Services → Membership plans (part 26): price per period, how often, the product it is invoiced as, and the sessions
+ * More → Membership plans (part 26): price per period, how often, the product it is invoiced as, and the sessions
  * included each period (empty sessions = unlimited; they do not carry over). Add, change, archive and restore.
  */
 export function MembershipPlansPage() {

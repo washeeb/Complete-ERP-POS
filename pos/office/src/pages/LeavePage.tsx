@@ -49,7 +49,7 @@ export function LeaveAsk({ mine, onClose, onDone }: { mine: boolean; onClose: ()
 }
 
 /**
- * HR & payroll → Leave (part 21): every request with its type, dates, working days and status. The line manager
+ * People → Leave (part 21): every request with its type, dates, working days and status. The line manager
  * approves or refuses (with the reason) — never their own; a request not started yet can be cancelled. HR records
  * leave for anyone.
  */

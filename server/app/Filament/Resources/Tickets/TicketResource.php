@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** Service desk → Tickets: requests and complaints with their deadlines, from customers and staff. */
+/** Sales → Tickets: requests and complaints with their deadlines, from customers and staff. */
 class TicketResource extends Resource
 {
     protected static ?string $model = Ticket::class;

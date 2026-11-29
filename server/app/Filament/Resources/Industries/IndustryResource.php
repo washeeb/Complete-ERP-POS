@@ -23,7 +23,7 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** Company → Industries: Pharmacy, Grocery, …; each with its branches, catalogue and dashboard. */
+/** Setup → Industries: Pharmacy, Grocery, …; each with its branches, catalogue and dashboard. */
 class IndustryResource extends Resource
 {
     protected static ?string $model = Industry::class;
@@ -66,7 +66,7 @@ class IndustryResource extends Resource
             Select::make('module_key')->label('Industry module its branches run')->required()->options($modules),
             Select::make('legal_entity_id')->label('Books (legal entity)')->options(fn ($state) => LegalEntity::choices($state, withHeadOffice: false))
                 ->placeholder('The head office company (one set of books)')
-                ->helperText('Only when this industry is registered as its own company (Company → Legal entities). Its branches then keep separate books and print that company\'s name and TIN. Change it at the start of a financial year.'),
+                ->helperText('Only when this industry is registered as its own company (Setup → Legal entities). Its branches then keep separate books and print that company\'s name and TIN. Change it at the start of a financial year.'),
             TextInput::make('sort')->label('Order')->numeric()->integer()->default(0),
         ]);
     }

@@ -182,7 +182,7 @@ final class ServiceDesk
         return true;
     }
 
-    /** Turn a WhatsApp entry (Online → WhatsApp orders) into a ticket: the customer wrote about a problem, not an order. */
+    /** Turn a WhatsApp entry (Sales → WhatsApp orders) into a ticket: the customer wrote about a problem, not an order. */
     public function fromWhatsappOrder(Actor $actor, WhatsappOrder $o, array $d): Ticket
     {
         return $this->recorder->transaction(function () use ($actor, $o, $d) {

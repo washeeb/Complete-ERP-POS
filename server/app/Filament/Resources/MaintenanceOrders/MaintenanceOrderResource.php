@@ -37,7 +37,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
-/** Maintenance → Work orders: planned servicing, breakdown repairs and customer visits, with parts, time and cost. */
+/** Stock → Work orders: planned servicing, breakdown repairs and customer visits, with parts, time and cost. */
 class MaintenanceOrderResource extends Resource
 {
     protected static ?string $model = MaintenanceOrder::class;

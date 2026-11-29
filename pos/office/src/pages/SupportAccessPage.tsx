@@ -8,7 +8,7 @@ import { PageHead, usePageStyles, when } from '../list/ListParts'
 import { Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 
 /**
- * System → Support access (part 23): when SyncLytics support may reach this company's tills and computers — for a few
+ * Setup → Support access (part 23): when SyncLytics support may reach this company's tills and computers — for a few
  * hours or until a problem report is closed; free of charge. Everyone signed in sees a banner while it is open. Give
  * support access, and Withdraw now.
  */

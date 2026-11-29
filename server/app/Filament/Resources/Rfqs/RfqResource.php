@@ -247,7 +247,7 @@ class RfqResource extends Resource
                     $openUrl
                         ? Notification::make()->success()->title('Ready in WhatsApp')->body('Open WhatsApp and press send.')->persistent()
                             ->actions([Action::make('open')->label('Open WhatsApp')->button()->url($openUrl, shouldOpenInNewTab: true)])->send()
-                        : Notification::make()->success()->title('Sent')->body('See Messages → Message log if it does not arrive.')->send();
+                        : Notification::make()->success()->title('Sent')->body('See Setup → Message log if it does not arrive.')->send();
                 }),
             Action::make('links')->label('Supplier links')->icon(Heroicon::OutlinedLink)->color('gray')->visible($open)
                 ->modalHeading('Each supplier\'s own link')->modalDescription('To send another way (SMS, your own e-mail). Each link shows only that supplier\'s page; do not send one supplier another\'s link.')

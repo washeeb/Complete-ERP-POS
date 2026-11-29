@@ -82,7 +82,7 @@ export function CashDeskPage() {
           </TableRow></TableHeader>
           <TableBody>
             {data.rows.length === 0 && (
-              <TableRow><TableCell colSpan={5}><Text className={c.muted}>No vaults: the branch has no active tills, or no active shifts (Cash → Shifts and vaults).</Text></TableCell></TableRow>
+              <TableRow><TableCell colSpan={5}><Text className={c.muted}>No vaults: the branch has no active tills, or no active shifts (Sales → Shifts and vaults).</Text></TableCell></TableRow>
             )}
             {data.rows.map((r) => (
               <TableRow key={r.vault_id}>

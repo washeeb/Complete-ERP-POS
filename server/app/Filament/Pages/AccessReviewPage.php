@@ -14,7 +14,7 @@ use UnitEnum;
 /**
  * Who can do what (owner request 2026-10-24): the access review for the owner — risky combinations first (one person
  * ordering and receiving, adding suppliers and paying them…), with what to do about each, then everyone's roles and
- * where they apply. Read only; access is changed under People & access → Users.
+ * where they apply. Read only; access is changed under People → Users.
  */
 class AccessReviewPage extends Page
 {

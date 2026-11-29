@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Collection;
 use UnitEnum;
 
 /**
- * People & access → Staff cards (owner request 2026-11-15): tick the people, press *Print new cards*, and the cards
+ * People → Staff cards (owner request 2026-11-15): tick the people, press *Print new cards*, and the cards
  * (photo, name, role, branch, barcode) print straight away: on an A4 sheet to cut out, or on a PVC card printer. The till
  * scans the card instead of the username. A new card replaces the old one at once; a lost card is stopped here too.
  */
@@ -93,6 +93,6 @@ class StaffCards extends Page implements HasTable
                         ? app(AccessService::class)->revokeBadge($actor, $u) : null) && true, 'Cards stopped'))->deselectRecordsAfterCompletion(),
             ])
             ->emptyStateHeading('Nobody here yet')
-            ->emptyStateDescription('Add people under People & access → Users first.');
+            ->emptyStateDescription('Add people under People → Users first.');
     }
 }

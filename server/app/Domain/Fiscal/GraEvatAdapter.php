@@ -80,7 +80,7 @@ final class GraEvatAdapter implements FiscalAdapter
         return $out;
     }
 
-    /** GRA's health check, for System → Health. */
+    /** GRA's health check, for Setup → Health. */
     public function health(): bool
     {
         try {

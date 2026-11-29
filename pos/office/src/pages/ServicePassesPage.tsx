@@ -16,7 +16,7 @@ type Row = PassList['rows'][number]
 const SOURCES = [{ id: 'pack', label: 'Pack' }, { id: 'membership', label: 'Membership' }]
 
 /**
- * Services → Prepaid passes (part 26): customers' packs and membership periods — sessions left, expiry and status. A row
+ * More → Prepaid passes (part 26): customers' packs and membership periods — sessions left, expiry and status. A row
  * opens its history (sessions used and given back); Void stops it (refund anything owed separately). Sessions are used at
  * the till.
  */

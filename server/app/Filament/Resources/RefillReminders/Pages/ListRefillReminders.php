@@ -11,6 +11,6 @@ class ListRefillReminders extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Made from sales of medicines with “Used a day” to named customers; sent before the medicine runs out to those who agreed to WhatsApp or SMS. Switch on under System → Settings → Refill reminders.';
+        return 'Made from sales of medicines with “Used a day” to named customers; sent before the medicine runs out to those who agreed to WhatsApp or SMS. Switch on under Setup → Settings → Refill reminders.';
     }
 }

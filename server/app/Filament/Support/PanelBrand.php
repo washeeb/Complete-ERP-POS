@@ -14,7 +14,7 @@ use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
 
 /**
- * The back office's look for the person signed in: their company's logo, icon and colour (Company → Branding), or
+ * The back office's look for the person signed in: their company's logo, icon and colour (Setup → Branding), or
  * the product's own until the company uploads one. Before signing in, a single-company installation shows that
  * company's logo; otherwise the product's.
  */

@@ -60,24 +60,24 @@ On the client's **business server**:
    REMOTE_RELAY_URL=https://remote.yourdomain.com
    ```
    Then run `php artisan config:cache` (Ubuntu and Windows) or restart the container. **Why:** until this is set, the ERP shows no remote buttons, so a client without the relay sees nothing new.
-2. In the back office: **System → Settings → Remote access → Remote support agent install link**: paste the group's invitation link.
+2. In the back office: **Setup → Settings → Remote access → Remote support agent install link**: paste the group's invitation link.
 3. The owner chooses the **Remote connections** rule (Settings → Remote access, or per branch): unattended outside trading hours (the default), always unattended, or always ask.
 
 ## 20.7 Install the agent on each device
 
-In the back office, **System → Devices → Install remote support** shows the link and these steps:
+In the back office, **Setup → Devices → Install remote support** shows the link and these steps:
 
 - **Windows tills and back-office PCs:** open the link on the computer, download the agent and choose **Install**. It runs in the background and starts with the computer.
 - **Android handhelds and tablets:** install **MeshAgent** from Google Play, scan the QR code shown on the link page, and allow screen sharing when asked.
 - Open the till once on each device, so the ERP learns its computer name.
 
-The device then appears in the client's group on the relay, and on **System → Devices** with **View screen** and **Take control**.
+The device then appears in the client's group on the relay, and on **Setup → Devices** with **View screen** and **Take control**.
 
 ## 20.8 Connecting
 
-On **System → Devices**, **View screen** or **Take control** opens the device on the relay in a new tab:
+On **Setup → Devices**, **View screen** or **Take control** opens the device on the relay in a new tab:
 
-- **Who may:** the client's own staff with the *Remote access* add-on and the *see* or *control devices* permission at that branch; **SyncLytics support** only while the owner's **Support access** is in force (System → Support access), and only at its level (see only, or see and control).
+- **Who may:** the client's own staff with the *Remote access* add-on and the *see* or *control devices* permission at that branch; **SyncLytics support** only while the owner's **Support access** is in force (Setup → Support access), and only at its level (see only, or see and control).
 - The ERP first shows what the person at the device will see (asked to accept, or a notice), then opens the relay, which asks the technician to sign in.
 - **Every connection** is written to the audit log (who, which device, when), and the relay records the session.
 

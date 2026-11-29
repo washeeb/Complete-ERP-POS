@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A price worked out by a pricing rule, waiting for a manager (Pricing & tax → Prices to review). */
+/** A price worked out by a pricing rule, waiting for a manager (Stock → Prices to review). */
 class PriceSuggestion extends Model
 {
     use BelongsToTenant, HasUuids;

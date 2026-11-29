@@ -16,7 +16,7 @@ type Row = EquipmentList['rows'][number]
 const WHOSE = [{ id: 'own', label: 'Ours' }, { id: 'customer', label: 'Customers’' }]
 
 /**
- * Maintenance → Equipment (part 31): what you look after — your own and customers' equipment — with its status, warranty,
+ * Stock → Equipment (part 31): what you look after — your own and customers' equipment — with its status, warranty,
  * meter and next service. New equipment; a row opens it with its servicing plans and work orders.
  */
 export function EquipmentPage() {

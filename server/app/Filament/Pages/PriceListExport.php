@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 /**
- * Pricing & tax → Price list: every product in every unit with its price on a chosen list, narrowed by brand, category,
+ * Stock → Price list: every product in every unit with its price on a chosen list, narrowed by brand, category,
  * supplier and so on, then exported like any list (Excel, CSV, or a PDF with the company's logo). Cost and margin only
  * for people who may set prices, so a list printed by anyone else can go to a customer.
  */

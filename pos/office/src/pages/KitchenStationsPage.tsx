@@ -15,7 +15,7 @@ import { ArchiveMenu } from './RestaurantParts'
 type Row = StationList['rows'][number]
 
 /**
- * Restaurant → Kitchen stations (part 30): where dishes and drinks are prepared; each has a kitchen screen, or prints its
+ * Industries → Restaurant → Kitchen stations (part 30): where dishes and drinks are prepared; each has a kitchen screen, or prints its
  * tickets. The code is made from the name (Kitchen → KITCHEN) and products name their station by it. New, change,
  * archive and restore.
  */

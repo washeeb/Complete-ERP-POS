@@ -9,7 +9,7 @@ These connect your system to other services. Each one is used **only with your o
 - A server reachable from the internet with **HTTPS** (setup D, or head office in setup E). Online stores send orders to your server; they cannot reach a PC inside a shop.
 - The **scheduler** running (it sends changes every minute and checks the stores every 15 minutes).
 
-## 11.2 Online stores (Online → Channels)
+## 11.2 Online stores (Sales → Channels)
 
 | Type | Set-up at the store | In ZionEX |
 |---|---|---|
@@ -18,7 +18,7 @@ These connect your system to other services. Each one is used **only with your o
 | **Shopify** | Create a custom app with Admin API access to products, inventory and orders; note the access token and your location id. Webhook *Order creation* to the address ZionEX shows | Channel type *Shopify*: shop address, token, location id, webhook secret |
 | **Other shops (generic)** | Must accept JSON product updates and send signed order webhooks | Channel type *Generic REST* |
 
-![Online → Channels](img/sales-channels.png)
+![Sales → Channels](img/sales-channels.png)
 
 For every channel:
 
@@ -30,13 +30,13 @@ For every channel:
 
 **Why:** the store is offered *on hand − reserved − safety stock*, so the shop and the till do not sell the same last item.
 
-**Check:** change a price; within a minute it is on the store. Place a test order on the store; it appears under **Online → Online orders** with its stock reserved.
+**Check:** change a price; within a minute it is on the store. Place a test order on the store; it appears under **Sales → Online orders** with its stock reserved.
 
 **Tip:** **Compare with store** lists differences between the store and ZionEX and fixes them; it also runs automatically every 15 minutes.
 
 ## 11.3 Delivery apps (Restaurant)
 
-Bolt Food, Glovo and Chowdeck orders can arrive by webhook (with the keys from **your** merchant account) or be entered by hand at the till. Set them up under **Online → Channels** with the type *Bolt Food (delivery app)*, *Glovo* or *Chowdeck*, then copy the webhook address into the app's merchant portal.
+Bolt Food, Glovo and Chowdeck orders can arrive by webhook (with the keys from **your** merchant account) or be entered by hand at the till. Set them up under **Sales → Channels** with the type *Bolt Food (delivery app)*, *Glovo* or *Chowdeck*, then copy the webhook address into the app's merchant portal.
 
 ## 11.4 SMS, WhatsApp and e-mail
 
@@ -58,8 +58,8 @@ The system talks to GRA's **VSDC** (Virtual Sales Data Controller) the way GRA's
    GRA_EVAT_TIN=C00XXXXXXXX
    ```
    Start with GRA's **staging** address; change to the production address GRA gives you once the tests below pass. **Separate books** (Chapter 8): each company with its own TIN has its own GRA account — add them on one line: `GRA_EVAT_ACCOUNTS={"C00YYYYYYYY": {"reference": "C00YYYYYYYY-001", "key": "…"}}`.
-   **Check:** System → Health shows **GRA E-VAT: GRA's VSDC answers** once a reporting mode is chosen (step 2).
-2. **System → Settings → GRA E-VAT → Report to GRA**, choose one:
+   **Check:** Setup → Health shows **GRA E-VAT: GRA's VSDC answers** once a reporting mode is chosen (step 2).
+2. **Setup → Settings → GRA E-VAT → Report to GRA**, choose one:
 
 | Mode | What happens | Receipts |
 |---|---|---|
@@ -93,16 +93,16 @@ The provider pays the money into your bank account or wallet on its own schedule
 
 **Set it up (owner or finance manager):**
 
-1. **System → Mobile money → Payment provider:** choose the provider, paste the keys, tick **Send payment requests through this provider**, save. The keys are stored encrypted on this server and never shown again.
+1. **Setup → Mobile money → Payment provider:** choose the provider, paste the keys, tick **Send payment requests through this provider**, save. The keys are stored encrypted on this server and never shown again.
 2. Copy the **callback address** shown in the same window into the provider's dashboard (Paystack: *Webhook URL*; Hubtel: the callback is sent with each request, nothing to do). **Why:** the provider then tells the system the moment a customer pays, even after the till stopped waiting.
-3. **System → Settings → Mobile money → How the till takes mobile money:**
+3. **Setup → Settings → Mobile money → How the till takes mobile money:**
    - *Payment request; typing the ID still allowed* — to start with;
    - *Payment request only* — once staff are used to it. Typing an ID is then possible only when the till is offline (the sale is still recorded and checked at closing).
 4. Try it with a small amount on your own phone before go-live. With Paystack you can first use the test key (`sk_test_…`).
 
 **At the till:** Pay (F12) → **Mobile money** → choose the network → type the customer's number → **Send payment request**. The customer gets a prompt on their phone and enters their PIN. The till shows *Waiting for the customer…* and adds the payment by itself when it is paid (some Telecel and AT payments send the customer a code first: type it in and **Confirm code**). If the customer does not approve within 3 minutes, send the request again or take another payment.
 
-**System → Mobile money** lists every request: paid, not paid, timed out. **Paid, not on a sale** shows money that arrived after the till stopped waiting — ring up the sale with it, or refund the customer from the provider's dashboard.
+**Setup → Mobile money** lists every request: paid, not paid, timed out. **Paid, not on a sale** shows money that arrived after the till stopped waiting — ring up the sale with it, or refund the customer from the provider's dashboard.
 
 **Branch servers:** set the provider up on each server the tills sign in to (the keys are not copied between servers).
 
@@ -117,6 +117,6 @@ way to its set-up page and its test.
 the same day, from one page, instead of when a customer complains.
 
 **Availability:** a paid add-on. It appears once your licence includes **Integrations** (ask SyncLytics; a new licence
-key is entered under *System → Licence*). Without it, every connection still works and is set up on its own page as
+key is entered under *Setup → Licence*). Without it, every connection still works and is set up on its own page as
 described above.
 

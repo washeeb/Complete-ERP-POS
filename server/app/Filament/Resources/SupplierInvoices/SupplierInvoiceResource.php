@@ -122,7 +122,7 @@ class SupplierInvoiceResource extends Resource
             ])
             ->defaultSort('created_at', 'desc')
             ->emptyStateHeading('No invoices from suppliers')
-            ->emptyStateDescription('Suppliers send invoices from their supplier portal page (System → Settings → Purchasing → Supplier portal).');
+            ->emptyStateDescription('Suppliers send invoices from their supplier portal page (Setup → Setup → Settings → Purchasing → Supplier portal).');
     }
 
     public static function getEloquentQuery(): Builder

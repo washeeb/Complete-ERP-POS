@@ -20,7 +20,7 @@ A **branch server** is a second copy of the server at a branch. The branch's til
 ## 10.2 Install the branch server
 
 1. Head office must already be installed and activated (setup C or D).
-2. At **head office**: **System → Sync Center → Add branch server**. Enter the branch server's **id** (e.g. `B01`, unique per server) and a name. Note the **command** and the **secret** that are shown **once**.
+2. At **head office**: **Setup → Sync Center → Add branch server**. Enter the branch server's **id** (e.g. `B01`, unique per server) and a name. Note the **command** and the **secret** that are shown **once**.
    **Why:** the secret proves to head office that the branch server is yours; every exchange is signed with it.
 3. Install the branch server on its PC or small server with **Chapter 4** (Windows) or **Chapter 5** (Ubuntu), with these differences:
    - In `.env`: `ERP_NODE_ROLE=branch`, `ERP_NODE_ID=B01` (the id from step 2), and `APP_URL` = the branch server's own network address.
@@ -35,16 +35,16 @@ A **branch server** is a second copy of the server at a branch. The branch's til
    Paste the secret when asked. The exact command, with the head office id and company id filled in, is the one shown in step 2.
    **Why:** this downloads everything the branch needs: company, people, products, prices and stock.
 5. Make sure the scheduler runs on the branch server (Chapter 4.8 or 5.9). It runs the sync every minute.
-6. Register and enrol **that branch's devices on the branch server's own back office** (`http://<branch-server>/office` → System → Devices), and point the tills at the branch server's address (Chapter 9).
+6. Register and enrol **that branch's devices on the branch server's own back office** (`http://<branch-server>/office` → Setup → Devices), and point the tills at the branch server's address (Chapter 9).
 
 **Check:**
-- Branch server back office → **System → Sync Center**: head office shows **OK** and a recent *Last sync*.
+- Branch server back office → **Setup → Sync Center**: head office shows **OK** and a recent *Last sync*.
 - Sell on a branch till; within a minute the sale appears at head office under **Sales → Till sales**.
 - Change a price at head office; within a minute it appears on the branch till.
 
 **Note:** two-factor sign-in secrets and passkeys are not copied to branch servers (each server has its own encryption key). Managers who use the branch server's back office set up two-factor sign-in there once.
 
-## 10.3 The Sync Center (System → Sync Center)
+## 10.3 The Sync Center (Setup → Sync Center)
 
 | What you see / do | Use it when |
 |---|---|

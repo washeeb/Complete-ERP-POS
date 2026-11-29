@@ -21,7 +21,7 @@ use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use UnitEnum;
 
-/** Sensors → Alarms: what is out of range or silent, and saying what was done (the reminders stop). */
+/** Stock → Alarms: what is out of range or silent, and saying what was done (the reminders stop). */
 class IotAlarms extends Page implements HasTable
 {
     use InteractsWithTable;

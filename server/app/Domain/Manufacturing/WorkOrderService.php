@@ -487,7 +487,7 @@ final class WorkOrderService
             throw new AccessDenied;
         }
         if (! $this->modules->isEnabled(Branch::findOrFail($warehouse->branch_id), 'manufacturing')) {
-            throw new DomainException('Switch on Manufacturing for this branch first (System → Modules).', 'module_disabled');
+            throw new DomainException('Switch on Manufacturing for this branch first (Setup → Modules).', 'module_disabled');
         }
     }
 }

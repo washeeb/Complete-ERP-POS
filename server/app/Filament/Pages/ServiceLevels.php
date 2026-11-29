@@ -18,7 +18,7 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Table;
 use UnitEnum;
 
-/** Service desk → Deadlines: how fast tickets of each priority are answered and fixed (around the clock). */
+/** Sales → Deadlines: how fast tickets of each priority are answered and fixed (around the clock). */
 class ServiceLevels extends Page implements HasTable
 {
     use InteractsWithTable;

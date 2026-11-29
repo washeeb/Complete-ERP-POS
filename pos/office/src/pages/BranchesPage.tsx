@@ -11,7 +11,7 @@ import { ShowFilter, Status } from './CompanyParts'
 import { useProcStyles } from './ProcurementParts'
 
 /**
- * Company → Branches (part 20): each branch with its code (it starts receipt numbers, so it never changes), industry,
+ * Setup → Branches (part 20): each branch with its code (it starts receipt numbers, so it never changes), industry,
  * tills and the modules it runs. A row opens the branch: its details, own settings, stores and tills. Branches are
  * archived, never deleted.
  */

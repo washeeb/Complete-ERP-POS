@@ -110,7 +110,7 @@ final class Crm
     private function stageOf(string $kind): CrmStage
     {
         return CrmStage::where('is_active', true)->where('kind', $kind)->orderBy('sort')->first()
-            ?? throw new DomainException('Set up a '.strtolower(CrmStage::KINDS[$kind]).' stage first (CRM → Pipeline stages).');
+            ?? throw new DomainException('Set up a '.strtolower(CrmStage::KINDS[$kind]).' stage first (Sales → Pipeline stages).');
     }
 
     // --- leads ---------------------------------------------------------------------------------------------------------

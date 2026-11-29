@@ -10,7 +10,7 @@ use Filament\Support\Icons\Heroicon;
 use UnitEnum;
 
 /**
- * System → Possible duplicates (owner 2026-11-28): the menu entry. The page is the new back office's
+ * Setup → Possible duplicates (owner 2026-11-28): the menu entry. The page is the new back office's
  * (/office/duplicates): products, suppliers, customers, categories and brands that look alike, each with Merge into….
  */
 class PossibleDuplicates extends Page

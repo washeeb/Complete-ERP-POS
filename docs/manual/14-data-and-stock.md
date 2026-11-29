@@ -22,7 +22,7 @@ Every list in the back office (products, customers, invoices, stock on hand, sal
 
 ## 14.2 Importing data from CSV files
 
-**System → Import data (CSV / Excel)** — or the **Import … (CSV)** buttons on Products, Customers, Suppliers, Stock adjustments and stock counts.
+**Setup → Import data (CSV / Excel)** — or the **Import … (CSV)** buttons on Products, Customers, Suppliers, Stock adjustments and stock counts.
 
 ![The Import data page](img/import-data.png)
 
@@ -42,13 +42,13 @@ Every list in the back office (products, customers, invoices, stock on hand, sal
 | **Customer / supplier balances owed (migration)** | What a customer owed you / you owed a supplier on the go-live date | Code, phone or name |
 | **Loyalty points / gift cards (migration)** | Points and unspent cards brought over from the old system | Customer; card number |
 
-**Reorganising the catalogue:** Catalog → Products: tick products → **Change category, brand or tax**. Catalog → Categories (or Brands): **Move products** moves all of them to another one — the way to merge two duplicates — and **Delete** removes one that nothing uses. Every product moves, however many there are, and each product's history records the move. **Why:** history stays intact; only empty lists can go.
+**Reorganising the catalogue:** Stock → Products: tick products → **Change category, brand or tax**. Stock → Categories (or Brands): **Move products** moves all of them to another one — the way to merge two duplicates — and **Delete** removes one that nothing uses. Every product moves, however many there are, and each product's history records the move. **Why:** history stays intact; only empty lists can go.
 **Missing category, brand or unit?** On the product form, click **+** next to the list to add it without leaving the page (also suppliers on purchase orders and bills, customers on orders, departments on staff).
 **Changing a product's unit (e.g. Pack or Strip to Tablet):** open the product and click **Change the unit**, choose the new unit and one of:
 - **Convert by pack size** — say how many of the new unit are in one of the current unit (10 tablets in a strip). Stock in every store and batch is multiplied by it, the cost per tablet is the strip cost divided by it (the stock value does not change), the tablet price starts at the strip price divided by it (change it if you like), and reorder levels follow. The strip stays as a selling unit (× 10) with its price and barcode, so you can still sell whole strips.
 - **The label was wrong** — the numbers stay (30 Pieces become 30 Packs); prices, barcodes and stock stay.
 
-Many products at once: tick them on the product list → **Change the unit** (same pack size for all), or **System → Import data → Unit changes** with one row per product (`sku`, `new_unit`, `per`, `mode`) when pack sizes differ. A product on an open document (a draft order, a transfer on the way, an open count) is refused until that is finished. **Why:** the stock history is never rewritten: the change is recorded as stock leaving in the old unit and coming back in the new one, so every figure still adds up, and past receipts and documents keep showing what they showed.
+Many products at once: tick them on the product list → **Change the unit** (same pack size for all), or **Setup → Import data → Unit changes** with one row per product (`sku`, `new_unit`, `per`, `mode`) when pack sizes differ. A product on an open document (a draft order, a transfer on the way, an open count) is refused until that is finished. **Why:** the stock history is never rewritten: the change is recorded as stock leaving in the old unit and coming back in the new one, so every figure still adds up, and past receipts and documents keep showing what they showed.
 
 **Imported twice by mistake?** The system remembers each file: importing exactly the same file again is stopped with when and by whom it was imported. Tick **Import it again** only if you really mean to add it a second time. After an import the page empties, ready for the next file.
 
@@ -107,7 +107,9 @@ The migration imports are explained in Chapter 17.2. **Coming from** (QuickBooks
 The same customer, supplier, product, category or brand is easily entered twice: imported twice, typed at two branches, written differently (*Kasapreko Ltd* and *KASAPREKO COMPANY LIMITED*, *024 111 2222* and *+233 24 111 2222*).
 
 - **While you type:** the new-customer, new-supplier and new-product forms warn *This looks like … you already have* when the name is the same or nearly, or the phone, e-mail, TIN or barcode is the same, with a link to open the existing one. **Why:** stopping a duplicate before it is made is easier than merging it later. It never stops the save: two different shops may share a name.
-- **System → Possible duplicates:** the records that look alike, in groups, per kind (customers, suppliers, products, categories, brands). Open them to compare.
+- **Setup → Possible duplicates:** the records that look alike, in groups, per kind (customers, suppliers, products, categories, brands). Open them to compare.
+
+  ![Setup → Possible duplicates](img/duplicates.png)
 - **Merge into…** (on the record's page, on *Possible duplicates*, and on the category and brand lists): choose the one to keep, read *What happens*, give the reason, press **Merge**.
   - **What moves to the kept record:** barcodes (scanning them sells the kept product), supplier links, loyalty points, gift cards and store credit, memberships, the patient record (when the kept customer has none), CRM leads, deals and notes, refill reminders, documents, and the products of a category or brand.
   - **What stays:** past sales, invoices, bills, payments and stock movements stay on the copy. The copy is archived and marked *Merged into …*; the kept record's page lists it with a link. **Why:** posted documents are never changed, so the books and the audit trail stay exactly as they were.
@@ -130,7 +132,7 @@ The same customer, supplier, product, category or brand is easily entered twice:
 3. Save. The adjustment is a **Draft**: you can still change it, or **Add lines from CSV**.
 4. **Post** — the changes go into the stock ledger.
 
-**Approval:** an adjustment worth more than the limit in **System → Settings → Stock** (default GHS 500 at average cost) must be **submitted for approval** and **approved and posted by a manager other than the person who prepared it**.
+**Approval:** an adjustment worth more than the limit in **Setup → Settings → Stock** (default GHS 500 at average cost) must be **submitted for approval** and **approved and posted by a manager other than the person who prepared it**.
 
 **Why:** stock adjustments are where stock losses are hidden. A second person checking large adjustments, a reason on every line and a permanent record of who did what are the standard controls.
 
@@ -138,7 +140,7 @@ The adjustment page shows each line's stock **before**, the **change** and **aft
 
 **Note:** a posted adjustment cannot be changed or deleted. To correct it, post another adjustment. The quick **Opening stock / adjustment** button on *Stock on hand* still exists for a single product.
 
-**Photos of damaged or expired goods:** under **Details** on a line, **Photo of the goods** (a phone photo, up to 5 MB). The adjustment shows *Photos: Line 1 · Line 3* to open them; only people who may see that store's stock can. **System → Settings → Stock → Photos on stock adjustment lines**: *Optional* (default), *Required for damaged, expired, spoiled and missing stock* (the adjustment cannot be submitted or posted without them), or *Not used*. **Why:** a photo settles questions about a write-off months later, and makes "it was damaged" harder to say without proof.
+**Photos of damaged or expired goods:** under **Details** on a line, **Photo of the goods** (a phone photo, up to 5 MB). The adjustment shows *Photos: Line 1 · Line 3* to open them; only people who may see that store's stock can. **Setup → Settings → Stock → Photos on stock adjustment lines**: *Optional* (default), *Required for damaged, expired, spoiled and missing stock* (the adjustment cannot be submitted or posted without them), or *Not used*. **Why:** a photo settles questions about a write-off months later, and makes "it was damaged" harder to say without proof.
 
 ## 14.3b Cost runs: products loaded without a cost
 
@@ -152,7 +154,7 @@ The adjustment page shows each line's stock **before**, the **change** and **aft
 - Choose a quiet time for posting: it can take a few minutes on a large catalogue. Tills keep selling; their sales go in right after.
 
 **Step by step:**
-1. Click **New cost run** (or tick products under **Catalog → Products** and choose **Work out cost from selling price**, to run on those only).
+1. Click **New cost run** (or tick products under **Stock → Products** and choose **Work out cost from selling price**, to run on those only).
 2. **How to work out the cost:**
    - *Selling price ÷ a factor*: at 1.4, an item selling at GH₵ 14.00 costs GH₵ 10.00. Use this when you add 40% to your cost.
    - *Selling price less a profit percentage*: at 40%, the same item costs GH₵ 8.40. Use this when 40% of the selling price is your profit.
@@ -161,7 +163,7 @@ The adjustment page shows each line's stock **before**, the **change** and **aft
 3. **Which products:** leave empty for all, or choose products, categories, brands, suppliers or stores. Products that already have a cost are left as they are unless you switch on *Also replace costs products already have*. **Why:** a real cost from a delivery is worth more than an estimate. If the preview says *Nothing to do* because the products you chose already have a cost, press **Replace their costs too** on the run: it works the run out again, replacing their costs, without starting over.
 4. **The books:** the *Date in the books* is usually your go-live date, in an open month. *Add the cost of past sales* is explained below. Your accountant may choose another account.
 5. Click **Create**. Nothing has changed yet: this page is the **preview**. It shows what is added to the stock value, every product with its old and new cost, and each **skipped** product with the reason. **Export** gives the whole run in Excel for checking. Correct what you can (a missing price, say), then **Work it out again**.
-6. **Send for approval.** Someone else with the right to approve opens it (it shows on their dashboard) and clicks **Approve and post**. **Why:** the run changes the balance sheet, so a second person checks it. A company with one manager can turn this off in **System → Settings → Stock**.
+6. **Send for approval.** Someone else with the right to approve opens it (it shows on their dashboard) and clicks **Approve and post**. **Why:** the run changes the balance sheet, so a second person checks it. A company with one manager can turn this off in **Setup → Settings → Stock**.
 
 **What it changes:** the cost of each product in each store, and the stock value in the books. Quantities, batches and bins stay as they are. **Selling prices never change.**
 
@@ -197,7 +199,7 @@ Goods often arrive with an invoice and no purchase order, such as a wholesaler's
    - A new product? Click **+** beside the product, and give it the unit it sells in and the pack size, e.g. sold in tablets, 60 in a box.
    - **New selling price:** type it to change the price, and choose the unit it is for (box or tablet). The line shows the margin and how many times the cost it is. Leave it empty to keep today's price.
 6. Click **Create**. Nothing has changed yet. The page shows the totals and anything to check: a total that differs from the invoice, goods that expire soon, or a thin margin.
-7. **Post**, or **Send for approval** when it is above the limit. A manager (not the person who entered it) then posts it, and it shows on their dashboard. **Why:** receiving goods with no order is an easy way to hide missing stock or fake a purchase, so larger ones get a second look. Set the limit in **System → Settings → Purchasing** (default GHS 500).
+7. **Post**, or **Send for approval** when it is above the limit. A manager (not the person who entered it) then posts it, and it shows on their dashboard. **Why:** receiving goods with no order is an easy way to hide missing stock or fake a purchase, so larger ones get a second look. Set the limit in **Setup → Settings → Purchasing** (default GHS 500).
 8. **Found a mistake before it is posted?** (a wrong quantity, price, batch or expiry, often shown when posting) Open the purchase and press **Edit**. While it waits for approval, the person who entered or sent it, or an approver for that store, can correct it; it stays waiting for approval, so there is no need to send it again. **Why:** nothing has happened in the stock or the books until it is posted, so a correction costs nothing, and the audit log records who changed what. Once posted, a purchase is final: correct it with a return to the supplier or a stock adjustment.
 
 The same invoice number from the same supplier is refused, so an invoice cannot be entered or paid twice. Expired batches are refused.
@@ -212,9 +214,9 @@ The same invoice number from the same supplier is refused, so an invoice cannot 
 
 ## 14.3d Price list: export prices
 
-**Pricing & tax → Price list** shows every product in every unit, with the price before tax, the VAT and levies, and what the customer pays.
+**Stock → Price list** shows every product in every unit, with the price before tax, the VAT and levies, and what the customer pays.
 
-1. Choose the **price list** and narrow it with the filters: category, brand, supplier, product, active or inactive, in stock only, or priced only. For a few products, tick them on **Catalog → Products** and choose **Export prices**.
+1. Choose the **price list** and narrow it with the filters: category, brand, supplier, product, active or inactive, in stock only, or priced only. For a few products, tick them on **Stock → Products** and choose **Export prices**.
 2. Use the **columns** button to add *In stock*, *Cost* and *Margin*, or hide what you do not need. Cost and margin appear only for people allowed to set prices.
 3. Click **Export**: Excel or CSV for everything, or PDF with your logo for a customer. **Hide cost and margin before sending a list outside the business:** the file holds the columns on screen.
 
@@ -222,11 +224,11 @@ The same invoice number from the same supplier is refused, so an invoice cannot 
 
 **A PDF holds up to 800 rows.** A longer list says so: filter it, for example by category, or use Excel or CSV. The same applies to the **Stock ledger**, which can be filtered by date, product, type, warehouse, category, brand and person. **Why:** a PDF is laid out row by row in the server's memory, and a very long one would stop it.
 
-**Batches and expiry dates for many products:** on **Catalog → Products**, tick products and choose **Switch on batches and expiry**, or click **Switch on batches for all**. Products already on are left as they are. Stock on hand goes into a batch called OPENING with no expiry date, so it gets no expiry warnings and sells after everything dated, until you give it a date with the expiry sheet below. Every new delivery then needs a batch and expiry date. It cannot be switched off once batches exist. **Why:** expiry warnings and earliest-expiry-first selling only work once products carry batches.
+**Batches and expiry dates for many products:** on **Stock → Products**, tick products and choose **Switch on batches and expiry**, or click **Switch on batches for all**. Products already on are left as they are. Stock on hand goes into a batch called OPENING with no expiry date, so it gets no expiry warnings and sells after everything dated, until you give it a date with the expiry sheet below. Every new delivery then needs a batch and expiry date. It cannot be switched off once batches exist. **Why:** expiry warnings and earliest-expiry-first selling only work once products carry batches.
 
 **Expiry sheet: dating stock with no batch.** Stock that had no batch when batches were switched on sits in a batch called OPENING with no expiry date. It gets no expiry warnings, and it **sells last**, after everything with a date. To put that right for many products at once:
 
-1. Go to **Stock → Batches & expiry** and click **Expiry sheet**, or **System → Import data → Expiry sheet**.
+1. Go to **Stock → Batches & expiry** and click **Expiry sheet**, or **Setup → Import data → Expiry sheet**.
 2. Click **Download your current data**. The file lists everything still in OPENING, store by store, with how much of each.
 3. On the shelf, fill in **expires_on** from the pack. Leave a row empty to come back to it later, so you can do a shelf at a time.
    - **One date on the shelf:** the date is all you need.
@@ -238,7 +240,7 @@ Quantities and the stock value never change, so there is nothing to approve. **A
 
 ## 14.3e Returns: approval, quarantine and the back office
 
-**Manager's approval.** **System → Settings → Returns → Manager's approval of returns** has three choices:
+**Manager's approval.** **Setup → Settings → Returns → Manager's approval of returns** has three choices:
 - **Require** (the default): every return needs a manager's username and PIN at the till.
 - **Allow:** a manager can approve there and then. If none does, the cashier carries on and it goes to the review queue for a manager.
 - **Off:** only returns with no receipt, or past the return period, need a PIN.
@@ -249,10 +251,10 @@ To let small returns through, set **Only returns above this value need approval*
 
 **Quarantine.** Returned goods go back on the shelf, unless they are damaged or expired. Those go to the branch's **quarantine** store, made the first time it is needed. Its stock still has a value, but no till can sell it. Dispose of it or send it back to the supplier from there, or transfer it back if it is fit to sell.
 
-To treat every returned medicine this way, switch on **Send returned medicines to quarantine** in **System → Settings → Returns**. **Why:** once a medicine has left the pharmacy, nobody can vouch for how it was stored. Whether to resell it is your pharmacist's decision, so ask them. Until it is switched on, check a returned medicine before taking it back, and choose **Damaged** or **Expired** as the reason if it should not be sold.
+To treat every returned medicine this way, switch on **Send returned medicines to quarantine** in **Setup → Settings → Returns**. **Why:** once a medicine has left the pharmacy, nobody can vouch for how it was stored. Whether to resell it is your pharmacist's decision, so ask them. Until it is switched on, check a returned medicine before taking it back, and choose **Damaged** or **Expired** as the reason if it should not be sold.
 
 **Returns from the back office.** For a customer who comes to the office, or a mistake found later:
-1. Open the sale under **Sales → Sales** and click **Return goods**.
+1. Open the sale under **Sales → Till sales** and click **Return goods**.
 2. Enter what comes back, tick **Damaged** where it applies, and choose the reason and the store.
 3. Choose **Refund as**: store credit, the customer's account, or paid from a cash, bank or MoMo account with its reference.
 4. It waits under **Sales → Back-office returns** and on a manager's dashboard. Someone other than the person who entered it clicks **Approve and refund**. Only then does stock move and the refund go out.
@@ -267,22 +269,22 @@ To treat every returned medicine this way, switch on **Send returned medicines t
 
 Services you charge for, such as a blood pressure check, are sold at the till like a product, with no stock.
 
-**Set one up:** **Pharmacy → Health checks → Add a fee service**: the name, the fee, the tax, and the reading taken (blood pressure, blood sugar, weight, temperature, HB, HIV test, typhoid test or wound dressing), or none for a plain fee. Or use **Catalog → Products**: switch off stock, and set **Reading taken** under *Health check*.
+**Set one up:** **Industries → Pharmacy → Health checks → Add a fee service**: the name, the fee, the tax, and the reading taken (blood pressure, blood sugar, weight, temperature, HB, HIV test, typhoid test or wound dressing), or none for a plain fee. Or use **Stock → Products**: switch off stock, and set **Reading taken** under *Health check*.
 
 **At the till:** find it by name. If it has a reading, the till asks for it: top and bottom numbers and pulse for blood pressure; the HB in g/dL; for an HIV or typhoid test, the result (tap it); for a wound dressing, what was done. **Add without a reading** charges the fee and keeps no reading. Choose the customer (F4) if they are a patient of yours, so it goes on their history. The reading prints on the receipt, except: an **HIV test prints only "HIV test done"**, and a wound dressing prints no details. **Why:** receipts are left on counters and reprinted; an HIV result is told to the person in private and kept only where people allowed to see patients can read it (it is not even in the audit log).
 
 **The result:** the till warns when a reading is **high**, **low** or **refer now**. These follow common screening limits, such as 140/90 for high blood pressure and 180/120 to refer now; HB below 12 g/dL is low and below 7 refer now; a reactive HIV test means counsel the person privately and refer them for a confirmatory test; a positive typhoid test, see a clinic; an invalid test, test again with a new kit. **They are a prompt to refer the person to a clinic, not a diagnosis.** Ask your pharmacist to agree them.
 
-**Pharmacy → Health checks** lists every reading by date, patient, kind and result, for people allowed to see patients. Use **Record a reading** for one taken away from a sale. Filter by patient to see their history. A reading is never changed: if one was wrong, take it again. **Why:** these are health records, so they keep what was measured, when and by whom.
+**Industries → Pharmacy → Health checks** lists every reading by date, patient, kind and result, for people allowed to see patients. Use **Record a reading** for one taken away from a sale. Filter by patient to see their history. A reading is never changed: if one was wrong, take it again. **Why:** these are health records, so they keep what was measured, when and by whom.
 
 ## 14.3a Barcode and shelf labels
 
-**Catalog → Products**: tick the products → **Print labels** (or **Print labels** on one product, or on a delivery under **Purchasing → Goods received** for what came in).
+**Stock → Products**: tick the products → **Print labels** (or **Print labels** on one product, or on a delivery under **Purchasing → Goods received** for what came in).
 
 1. **Label:** *Shelf label* (name and price large, barcode small) or *Barcode sticker* (barcode large, name and price small).
 2. **Print on:** an A4 label sheet — 24 (3 × 8, e.g. Avery L7159), 21 (3 × 7, L7160) or 65 small (5 × 13, L7651) — on any office printer, or a **label printer** (50 × 25, 38 × 25 or 58 × 40 mm; Zebra, Xprinter and similar, installed as a printer on the computer).
 3. **Prices from** the price list, **labels per product**, and on a used A4 sheet **leave empty at the start** the labels already peeled off.
-4. **Give products without a barcode an in-store barcode first** (people who may edit products): an EAN-13 starting with *20* (System → Settings → Stock → *In-store barcodes start with*), added to the product so the tills scan it.
+4. **Give products without a barcode an in-store barcode first** (people who may edit products): an EAN-13 starting with *20* (Setup → Settings → Stock → *In-store barcodes start with*), added to the product so the tills scan it.
 5. **Labels ready → Open the labels**: a page with the labels; **Print**. In the print window set **Margins: none** and **Scale: 100%**, and choose the label printer when using one.
 
 **Tip:** print one sheet on plain paper first and hold it against a label sheet to check the alignment.
@@ -319,7 +321,7 @@ There are two ways to bring the system in line with what is on the shelves.
 
 ### C. Cycle counting (a few products every day)
 
-**Stock → My day** lists, for each store, the products to count today and **Start today's count** turns them into a blind stock count (way A). How many a day: **System → Settings → Stock → Cycle count: products per store per day** (default 20; 0 = off).
+**Stock → My day** lists, for each store, the products to count today and **Start today's count** turns them into a blind stock count (way A). How many a day: **Setup → Settings → Stock → Cycle count: products per store per day** (default 20; 0 = off).
 
 - The system ranks products by the value that left the store in the last 90 days: the top 80% (A) are counted every 30 days, the next 15% (B) every 60, the rest (C) every 120. Products never counted come first.
 - A product with a difference in two of its last three counts is **often wrong** and is counted twice as often.
@@ -344,13 +346,13 @@ Every product that keeps stock has a **minimum** in each store. When stock (plus
 
 **Why:** running out of a medicine loses the sale and the patient; a minimum on every product means nothing is forgotten, without anyone having to type 2,000 figures.
 
-- **The default** (System → Settings → Stock → *Default minimum stock*, 5): 5 of the unit the product is **bought** in — for example 5 packs of 100 tablets — and orders up to twice that (10 packs). New and existing products all get it. 0 switches it off.
-- **Your own figure:** **Purchasing → Reorder levels → Own figure for a product**: choose the store (or every store), the product, the unit and the minimum and maximum. It replaces the default in that store. **Use the default** on the row goes back. Many at once: the products file (Catalog → Products → Update products) has `min_qty` and `max_qty` columns, in the buying unit; type `default` to go back.
+- **The default** (Setup → Settings → Stock → *Default minimum stock*, 5): 5 of the unit the product is **bought** in — for example 5 packs of 100 tablets — and orders up to twice that (10 packs). New and existing products all get it. 0 switches it off.
+- **Your own figure:** **Purchasing → Reorder levels → Own figure for a product**: choose the store (or every store), the product, the unit and the minimum and maximum. It replaces the default in that store. **Use the default** on the row goes back. Many at once: the products file (Stock → Products → Update products) has `min_qty` and `max_qty` columns, in the buying unit; type `default` to go back.
 - **Smart levels from sales** (Settings → Stock → *Smart reorder levels*): every Monday the system works out each product's minimum and maximum per store from the last 12 weeks of sales, the supplier's delivery time and a safety margin. With **Suggest** (the default) they wait on **Purchasing → Suggested levels**: tick the ones you agree with and click **Accept**. With **Update automatically** they are applied by themselves — but a figure you typed is never changed.
 - **Slow movers** (setting, off by default): products that have not sold in a store for 180 days get no default minimum there, so dead stock is not reordered.
 - **Low stock:** the dashboard shows how many products are at or below their minimum (click it to open What to order); buyers get a notification each morning; and with *Show stock left on the till* on, the till marks such items **Low** in amber.
 
-**Changing a line before ordering:** on *What to order*, every value you can change has a **pencil** beside it — click the value. **Supplier** (the product's own suppliers come first, with their last price; the unit follows the supplier), **Order** (unit and quantity) and **Cost** (when the supplier has no price yet) change that line until the orders are made; **Min / max** (if you may set reorder levels) saves the product's levels for that store at once. The product then says *changed by you*; **Undo my changes**, in any of those small windows, puts the line back. **Why:** you change exactly the value you are looking at, without scrolling to a button at the end of the row. **Move before buying:** when another store of the business has more of an item than its own maximum, What to order shows it in **From another store** (e.g. *36 PC from Branch A*) and orders only the rest (the **Order** column then says *nothing — moved instead* when the move covers it all). Tick those lines and **Ask other stores to send**: each store with stock to spare gets one stock request, which it sends as an ordinary transfer. Stores of a different industry are not suggested (their requests need two approvals). Switch it off under System → Settings → Stock → *Suggest moves between stores before buying*. **Why:** stock sitting above one store's maximum is money already spent; moving it costs nothing. Long lists show 25 lines a page (choose 50 or 100 at the bottom); lines you ticked stay ticked when you move to another page, and **Create draft purchase orders** includes them all. Filter by **Supplier** to order one supplier at a time (or *No supplier set up* to find what still needs one). Tick the lines and **Create draft purchase orders**.
+**Changing a line before ordering:** on *What to order*, every value you can change has a **pencil** beside it — click the value. **Supplier** (the product's own suppliers come first, with their last price; the unit follows the supplier), **Order** (unit and quantity) and **Cost** (when the supplier has no price yet) change that line until the orders are made; **Min / max** (if you may set reorder levels) saves the product's levels for that store at once. The product then says *changed by you*; **Undo my changes**, in any of those small windows, puts the line back. **Why:** you change exactly the value you are looking at, without scrolling to a button at the end of the row. **Move before buying:** when another store of the business has more of an item than its own maximum, What to order shows it in **From another store** (e.g. *36 PC from Branch A*) and orders only the rest (the **Order** column then says *nothing — moved instead* when the move covers it all). Tick those lines and **Ask other stores to send**: each store with stock to spare gets one stock request, which it sends as an ordinary transfer. Stores of a different industry are not suggested (their requests need two approvals). Switch it off under Setup → Settings → Stock → *Suggest moves between stores before buying*. **Why:** stock sitting above one store's maximum is money already spent; moving it costs nothing. Long lists show 25 lines a page (choose 50 or 100 at the bottom); lines you ticked stay ticked when you move to another page, and **Create draft purchase orders** includes them all. Filter by **Supplier** to order one supplier at a time (or *No supplier set up* to find what still needs one). Tick the lines and **Create draft purchase orders**.
 
 **Why:** the suggestion is a starting point. A cheaper supplier this week, a bigger pack or a slow month are things only the buyer knows.
 
@@ -360,7 +362,7 @@ Every product that keeps stock has a **minimum** in each store. When stock (plus
 
 Medicines are bought by the box (or carton) and sold by the tablet or strip. Stock is always kept in the **base unit** (e.g. TAB); each pack says how many base units it holds.
 
-1. **The product** (Catalog → Products): under **Barcodes and units**, add each pack: *Strip* × 10, *Box* × 100, *Carton* × 1200, with its barcode. Mark each **Sold**, **Bought** or both (a carton only *Bought*; a tablet only *Sold*). **Usually bought in:** *Box*. **Why:** purchase orders then offer the box first, and never the tablet.
+1. **The product** (Stock → Products): under **Barcodes and units**, add each pack: *Strip* × 10, *Box* × 100, *Carton* × 1200, with its barcode. Mark each **Sold**, **Bought** or both (a carton only *Bought*; a tablet only *Sold*). **Usually bought in:** *Box*. **Why:** purchase orders then offer the box first, and never the tablet.
 2. **The supplier** (Purchasing → Suppliers → Products supplied): their **pack** (one supplier may sell a box of 100, another a box of 50: add each supplier's own pack), their code, the **cost per pack**, the **minimum order** and **in multiples of** (e.g. 5 boxes at a time; 0 = any). **Why:** the order says exactly what the supplier sells, and the cost is per pack, as on their invoice.
 3. **Purchase orders** offer only units that are bought, the usual one first, each with what it holds: *PARA500 · Paracetamol 500 mg — BOX × 100 (= 100 TAB) · usual buying unit*. Under the quantity: *Supplier sells at least 5, in multiples of 5*. An order below the minimum or off the multiple is refused, with the next right quantity (e.g. *in multiples of 5 BOX (e.g. 10)*).
 4. **What to order** suggests whole packs, at least the minimum, rounded up to the supplier's multiple (e.g. 300 tablets needed, boxes of 24, multiples of 5 → 15 boxes).
@@ -373,7 +375,7 @@ checking bank details stops the commonest supplier fraud (a message asking you t
 
 ![A new supplier](img/supplier-new.png)
 
-**Supplier controls** (System → Settings → Purchasing → *Supplier controls: approval, documents and bank checks*) are
+**Supplier controls** (Setup → Settings → Purchasing → *Supplier controls: approval, documents and bank checks*) are
 **off** until you switch them on, so a one-person business can keep ordering straight away. Switch them on once two or
 more people buy and pay. Suppliers you already had stay approved.
 
@@ -463,7 +465,7 @@ they have been paid.
 
 ![Purchasing → Invoices from suppliers](img/supplier-invoices.png)
 
-The portal is **off** until you switch it on: **System → Settings → Purchasing → Supplier portal**.
+The portal is **off** until you switch it on: **Setup → Setup → Settings → Purchasing → Supplier portal**.
 
 1. **Purchasing → Suppliers → Portal link** on the supplier. Send it by e-mail or WhatsApp, or choose *just show me the
    link*. The link is the supplier's own page, with no password. Send it **only to the supplier's own e-mail or
@@ -515,7 +517,7 @@ delivered. The **department** (cost centre) shows who spent the money.
 
 ![Finance → Budgets: the figures the budget check uses](img/budgets.png)
 
-**System → Settings → Purchasing → Budget check on service and non-stock buying.** It is **off** until you choose:
+**Setup → Settings → Purchasing → Budget check on service and non-stock buying.** It is **off** until you choose:
 - **Warn and record:** a request shows a **Budget** box: the year's budget for the branch and kind of spending, what is
   already spent, what is already ordered and not yet billed, this request, and what is left. An order that goes over
   is marked **Over budget** when it is submitted, with the figures, and this is recorded.
@@ -579,7 +581,7 @@ want, a branch. It counts posted supplier bills before VAT, by bill date:
 
 ![A new purchase order](img/purchase-order-new.png)
 
-1. Choose **An Excel or CSV list** or **A supplier's pro-forma invoice** (a photo or PDF, read by the AI — it must be switched on under System → Settings → AI).
+1. Choose **An Excel or CSV list** or **A supplier's pro-forma invoice** (a photo or PDF, read by the AI — it must be switched on under Setup → Settings → AI).
 2. Choose the supplier (for a pro-forma you may leave it empty: the system finds it from the paper) and the store to deliver to, then the file.
 3. The system makes a **draft** purchase order and opens it. Check every line and cost, change what is needed, and **Submit for approval** as usual.
 
@@ -594,7 +596,7 @@ The list needs a heading row with a product column — **SKU** (or the supplier'
 - **WhatsApp from this computer** — WhatsApp opens with the message and a link to download the order; you press send. Works without any WhatsApp provider;
 - **WhatsApp (sent by the system)** — only when a WhatsApp Business provider is set up (16.3).
 
-The order then shows **Sent to supplier** with when, how and to whom; **Send again** sends it once more. The download link works for 30 days, only for that order. The wording is under **Messages → Templates → Purchase order sent to a supplier**.
+The order then shows **Sent to supplier** with when, how and to whom; **Send again** sends it once more. The download link works for 30 days, only for that order. The wording is under **Setup → Templates → Purchase order sent to a supplier**.
 
 **Why:** the supplier gets a clean, numbered order straight away, and everyone can see that it went and how.
 
@@ -606,7 +608,7 @@ The order then shows **Sent to supplier** with when, how and to whom; **Send aga
 
 **Why:** expired medicines must leave the shelf and be destroyed (or returned) with a record. Doing it batch by batch from a list stops anything being missed, and the record satisfies an FDA inspection.
 
-1. Use **Show** to choose what to list: *Expired*, *Expiring within 30 days*, *within the warning period* (default 90 days, **System → Settings → Stock**) or every batch. Filter by store, supplier, **controlled drugs only** or **only what the supplier still takes back**. Search by product, SKU or batch.
+1. Use **Show** to choose what to list: *Expired*, *Expiring within 30 days*, *within the warning period* (default 90 days, **Setup → Settings → Stock**) or every batch. Filter by store, supplier, **controlled drugs only** or **only what the supplier still takes back**. Search by product, SKU or batch.
 2. **Tick** the batches (or tick the box at the top for all of them). Tick one store at a time.
 3. Choose what to do:
    - **Dispose** — for stock that will be destroyed. Give the reason (expired or damaged), how it is disposed of (incineration, destroyed under FDA supervision, an approved waste company…), the date and the **witness** (name and role). If your company asks for it, attach the **disposal certificate** (photo or PDF).
@@ -617,7 +619,7 @@ The order then shows **Sent to supplier** with when, how and to whom; **Send aga
 
 **Why two people, always:** expired stock is an easy place to hide theft ("it expired" when it was sold privately). A second person checking every disposal and return, whatever its value, is the standard control for pharmacies.
 
-**Evidence (System → Settings → Stock → Evidence kept when stock is disposed of):**
+**Evidence (Setup → Settings → Stock → Evidence kept when stock is disposed of):**
 
 | Setting | The person preparing must give |
 |---|---|
@@ -647,6 +649,6 @@ Controlled drugs always need a witness, whatever the setting.
 
 **Many at once:** the stock sheet import (14.2) also corrects dates and adds batches.
 
-**Stop selling before expiry:** **System → Settings → Stock → Stop selling a batch this many days before it expires** (default 0 = sell until the expiry date). With 30, the till takes the next batch, or refuses the sale if only stock with less than 30 days is left. Expired stock is never sold.
+**Stop selling before expiry:** **Setup → Settings → Stock → Stop selling a batch this many days before it expires** (default 0 = sell until the expiry date). With 30, the till takes the next batch, or refuses the sale if only stock with less than 30 days is left. Expired stock is never sold.
 
 **The dashboard** (Pharmacy) shows how many batches have expired and how many expire within the warning period; click either to open *Expiry & returns*.

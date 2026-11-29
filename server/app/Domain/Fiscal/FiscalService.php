@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * GRA E-VAT reporting with the three modes the owner asked for (2026-10-29), chosen under System → Settings → E-VAT:
+ * GRA E-VAT reporting with the three modes the owner asked for (2026-10-29), chosen under Setup → Settings → E-VAT:
  *
  * - **realtime** — each till sale and invoice is sent as it happens; the till waits a few seconds for GRA's code and
  *   QR to print on the receipt, and sends it later (retried) when GRA or the internet is not there;

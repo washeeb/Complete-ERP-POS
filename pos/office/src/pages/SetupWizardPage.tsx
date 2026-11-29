@@ -113,7 +113,7 @@ export function SetupWizardPage() {
         </>
       )}
       {step === 2 && (
-        <Panel title="Your brand" about="Your logo and colour appear on the back office, the tills, receipts, invoices and your online shop. Optional — you can add or change them later under Company → Your brand.">
+        <Panel title="Your brand" about="Your logo and colour appear on the back office, the tills, receipts, invoices and your online shop. Optional — you can add or change them later under Setup → Branding.">
           <div className={f.grid}>
             {file('Logo', 'PNG with a transparent background, or SVG. Up to 2 MB.', logo, setLogo)}
             {file('Square icon (optional)', 'Your initials are used until you add one.', icon, setIcon)}

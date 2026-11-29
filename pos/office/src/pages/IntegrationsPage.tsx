@@ -18,7 +18,7 @@ const useStyles = makeStyles({
 })
 
 /**
- * System → Integrations (part 22; the integrations add-on): every connection to the outside world on one card —
+ * Setup → Integrations (part 22; the integrations add-on): every connection to the outside world on one card —
  * whether it is set up, when it last worked, what failed this week — with the way to its set-up.
  */
 export function IntegrationsPage() {

@@ -1,4 +1,4 @@
-{{-- Projects → My time (App\Filament\Pages\MyTime): the running timer (if any) above the week's entries. --}}
+{{-- Sales → My time (App\Filament\Pages\MyTime): the running timer (if any) above the week's entries. --}}
 @php($running = $this->running())
 <x-filament-panels::page>
     @if ($running)

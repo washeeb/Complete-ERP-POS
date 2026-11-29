@@ -56,7 +56,7 @@ final class TellerVaults
         return (string) $this->settings->get('cash.vault_trays', $tenantId);
     }
 
-    /** Add or change a personal vault (Cash → Shifts and vaults). */
+    /** Add or change a personal vault (Sales → Shifts and vaults). */
     public function save(Actor $actor, Vault $vault, array $data): Vault
     {
         $branchId = (string) ($data['branch_id'] ?? $vault->branch_id);

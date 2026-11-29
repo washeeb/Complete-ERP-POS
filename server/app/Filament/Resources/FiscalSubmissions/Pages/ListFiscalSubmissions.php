@@ -16,7 +16,7 @@ class ListFiscalSubmissions extends ListRecords
 
     public function getSubheading(): ?string
     {
-        return 'Mode: '.(FiscalService::MODES[app(FiscalService::class)->mode(Erp::user()->tenant_id)] ?? '').' (System → Settings → GRA E-VAT).';
+        return 'Mode: '.(FiscalService::MODES[app(FiscalService::class)->mode(Erp::user()->tenant_id)] ?? '').' (Setup → Settings → GRA E-VAT).';
     }
 
     protected function getHeaderActions(): array
