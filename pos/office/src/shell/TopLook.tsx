@@ -30,6 +30,8 @@ const useStyles = makeStyles({
   },
   current: { boxShadow: 'inset 0 -3px 0 currentColor', backgroundColor: 'rgba(255,255,255,.10)' },
   badged: { position: 'relative', display: 'inline-flex' },
+  // Fluent's Button hides what passes its edge: the count badge sits over the icon's corner and was cut (owner 2026-11-29).
+  badgeHost: { overflow: 'visible' },
   counter: { position: 'absolute', top: '-8px', right: '-12px' },
   sep: { width: '1px', margin: '10px 6px', backgroundColor: 'currentColor', opacity: 0.3, flex: '0 0 1px' },
   panel: { width: 'min(880px, calc(100vw - 32px))', maxHeight: '70vh', overflowY: 'auto', padding: '12px' },
@@ -71,7 +73,7 @@ export function TopLook({ me, menu, current, page, todo, atHome, atTodo, onLook,
             aria-current={atHome ? 'page' : undefined} />
         </Tooltip>
         <Tooltip content={todo ? `To-do: ${todo} waiting for you` : 'To-do'} relationship="label">
-          <Button appearance="transparent" className={mergeClasses(s.tab, atTodo && s.current)} aria-current={atTodo ? 'page' : undefined} onClick={() => navigate('/office/todo')}
+          <Button appearance="transparent" className={mergeClasses(s.tab, s.badgeHost, atTodo && s.current)} aria-current={atTodo ? 'page' : undefined} onClick={() => navigate('/office/todo')}
             icon={<span className={s.badged}><TaskListSquareLtrRegular />{todo > 0 && <CounterBadge className={s.counter} count={todo} overflowCount={99} size="small" color="danger" />}</span>} />
         </Tooltip>
         <RecentMenu trigger={
