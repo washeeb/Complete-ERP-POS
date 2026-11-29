@@ -40,7 +40,7 @@ export function Bell({ trigger }: { trigger?: (count: number) => ReactElement })
   }
   const button = trigger ? trigger(count) : (
     <Tooltip content={count ? `Notifications: ${count} unread` : 'Notifications'} relationship="label">
-      <Button appearance="transparent" style={{ color: 'inherit' }}
+      <Button appearance="transparent" style={{ color: 'inherit', overflow: 'visible' }} /* the count badge passes the button's corner */
         icon={<span className={s.badged}><AlertRegular />{count > 0 && <CounterBadge className={s.counter} count={count} overflowCount={99} size="small" color="danger" />}</span>} />
     </Tooltip>
   )
