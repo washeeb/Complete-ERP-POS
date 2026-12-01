@@ -6,6 +6,7 @@
 //! opens that server (and the local set-up page); any other address is refused, so the hardware commands are only
 //! reachable from the shop's own till.
 
+mod pole;
 mod printer;
 mod scale;
 
@@ -37,6 +38,9 @@ struct Config {
     print_logo: Option<bool>,
     /// Dosage labels on their own printer; none = the receipt printer.
     label_printer: Option<String>,
+    /// The customer pole display (2 lines × 20) on this serial port, at this speed (owner 2026-11-29).
+    pole_port: Option<String>,
+    pole_baud: Option<u32>,
 }
 
 /// The till's own Settings screen: everything about this computer's hardware, in one go.
@@ -50,6 +54,10 @@ struct Hardware {
     copies: Option<u8>,
     print_logo: Option<bool>,
     label_printer: Option<String>,
+    #[serde(default)]
+    pole_port: Option<String>,
+    #[serde(default)]
+    pole_baud: Option<u32>,
 }
 
 struct AppState {
@@ -121,8 +129,33 @@ fn set_settings(state: State<AppState>, hw: Hardware) -> Result<(), String> {
         cfg.copies = hw.copies.map(|c| c.clamp(1, 3));
         cfg.print_logo = hw.print_logo;
         cfg.label_printer = some(hw.label_printer);
+        cfg.pole_port = some(hw.pole_port);
+        cfg.pole_baud = hw.pole_baud;
     }
     state.save()
+}
+
+/// Show two lines on the customer pole display, if one is set up (nothing to do otherwise).
+#[tauri::command]
+fn pole_show(state: State<AppState>, line1: String, line2: String) -> Result<(), String> {
+    let (port, baud) = {
+        let cfg = state.config.lock().map_err(|e| e.to_string())?;
+        (cfg.pole_port.clone(), cfg.pole_baud.unwrap_or(9600))
+    };
+    match port {
+        Some(port) => pole::show(&port, baud, &line1, &line2),
+        None => Ok(()),
+    }
+}
+
+/// A test message on the pole display's saved port.
+#[tauri::command]
+fn pole_test(state: State<AppState>) -> Result<(), String> {
+    let (port, baud) = {
+        let cfg = state.config.lock().map_err(|e| e.to_string())?;
+        (cfg.pole_port.clone().ok_or("No pole display port is saved: choose the port and save first.")?, cfg.pole_baud.unwrap_or(9600))
+    };
+    pole::show(&port, baud, "Pole display works", "1234567890123456789X")
 }
 
 #[tauri::command]
@@ -404,7 +437,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             get_config, set_server, open_setup, open_back_office, set_hardware, set_settings, client_info, list_printers, printers_info, print_raw, open_drawer, show_window, save_unsent, list_scale_ports, read_scale,
-            list_monitors, open_customer_display, close_customer_display
+            list_monitors, open_customer_display, close_customer_display, pole_show, pole_test
         ])
         .run(tauri::generate_context!())
         .expect("error while running the till");

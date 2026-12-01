@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { closeCustomerDisplay, hardware, isDesktop, listMonitors, openCustomerDisplay, openDrawer, printersInfo, readScale, saveHardware, scalePorts, testPrint, type Config, type Monitor, type PrinterInfo } from '../hardware'
+import { closeCustomerDisplay, hardware, isDesktop, listMonitors, openCustomerDisplay, openDrawer, poleTest, printersInfo, readScale, saveHardware, scalePorts, testPrint, type Config, type Monitor, type PrinterInfo } from '../hardware'
 import { openCustomerWindow } from '../customerDisplay'
 import { getPrefs, LAYOUTS, savePrefs, type Prefs } from '../prefs'
 import { applyTheme, getTheme, type ThemeChoice } from '../theme'
@@ -180,6 +180,26 @@ export function TillSettings({ boot, online, onClose }: { boot: Bootstrap; onlin
               </label>
             </div>
             <button type="button" disabled={!saved?.scale_port} onClick={() => run('Scale', async () => `Scale reads ${await readScale()} kg.`)}>Read the scale (saved port)</button>
+          </fieldset>
+
+          {/* The customer pole display (owner 2026-11-29): 2 lines × 20 on a serial or USB-serial port. */}
+          <fieldset>
+            <legend>Pole display (2 lines)</legend>
+            <div className="row">
+              <label>Port
+                <select value={hw.pole_port ?? ''} onChange={(e) => set({ pole_port: e.target.value || null })}>
+                  <option value="">No pole display</option>
+                  {ports.filter((p) => p !== hw.scale_port).map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              </label>
+              <label>Speed (baud)
+                <select value={hw.pole_baud ?? 9600} onChange={(e) => set({ pole_baud: Number(e.target.value) })}>
+                  {[2400, 4800, 9600, 19200].map((b) => <option key={b} value={b}>{b}</option>)}
+                </select>
+              </label>
+            </div>
+            <p className="small muted">It shows the item just rung up and the total, then what is paid and the change. Most pole displays use 9600; check its label or manual.</p>
+            <button type="button" disabled={!saved?.pole_port} onClick={() => run('Pole display', async () => { await poleTest(); return 'Sent: the display should read "Pole display works".' })}>Test the pole display (saved port)</button>
           </fieldset>
         </>
       ) : (

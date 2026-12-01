@@ -305,6 +305,8 @@ What's there:
 
 **Promotion slides and the mobile money QR code on the customer screen.** **Sales → Customer screen**: pictures shown between sales, and your merchant QR code shown with the amount when the customer pays by mobile money; for every branch or one branch (chapter 9.6b). **Why:** the screen advertises your offers, and customers pay the right merchant.
 
+**Pole displays on the desktop till.** A two-line pole display on a serial or USB port shows the item and the total, what is still to pay, and the change. Set it in the till's **⚙ Settings → Pole display (2 lines)** and press **Test** (chapter 9.6b). **Why:** small counters see prices and change without a second monitor.
+
 **Export on the rebuilt lists.** Till sales, Till shifts, Till drawer, Products, Stock on hand, the Stock ledger, Stock adjustments, Stock counts, Transfers, Stock requests, Customers, Invoices, Suppliers, Purchase orders, Goods received, Direct purchases, Invoices from suppliers, Reorder levels, Expense claims, Supplier bills and Supplier payments each have **Export**, as every list does.
 - **Excel**, **CSV** or **PDF** of what the list shows: its search, filters and order, all pages, not only the one on screen.
 - A PDF holds about 800 rows; for a longer list **Export to PDF** is greyed out and says so. Narrow the list (for example to a date range), or use Excel or CSV, which take everything. **Why:** a PDF is laid out in the server's memory, and a very long one would stop it.

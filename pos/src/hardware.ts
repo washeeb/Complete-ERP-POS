@@ -17,6 +17,8 @@ export const isDesktop = (): boolean => tauri() !== null
 export type Config = {
   printer: string | null; drawer: boolean; scale_port: string | null; scale_baud: number | null
   paper_mm: number | null; copies: number | null; print_logo: boolean | null; label_printer: string | null
+  /** The customer pole display's serial port and speed (owner 2026-11-29); null = none. */
+  pole_port?: string | null; pole_baud?: number | null
 }
 export type PrinterInfo = { name: string; receipt: boolean; saves_files: boolean }
 
@@ -120,4 +122,14 @@ export async function openCustomerDisplay(monitor: number | null): Promise<void>
 
 export async function closeCustomerDisplay(): Promise<void> {
   await tauri()?.core.invoke('close_customer_display')
+}
+
+/** Two lines on the customer pole display (nothing when none is set up). */
+export async function poleShow(line1: string, line2: string): Promise<void> {
+  await tauri()?.core.invoke('pole_show', { line1, line2 })
+}
+
+/** A test message on the pole display's saved port. */
+export async function poleTest(): Promise<void> {
+  await tauri()?.core.invoke('pole_test')
 }
