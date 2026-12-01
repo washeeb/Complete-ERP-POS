@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { hardware, isDesktop, openDrawer, printersInfo, readScale, saveHardware, scalePorts, testPrint, type Config, type PrinterInfo } from '../hardware'
+import { closeCustomerDisplay, hardware, isDesktop, listMonitors, openCustomerDisplay, openDrawer, printersInfo, readScale, saveHardware, scalePorts, testPrint, type Config, type Monitor, type PrinterInfo } from '../hardware'
+import { openCustomerWindow } from '../customerDisplay'
 import { getPrefs, LAYOUTS, savePrefs, type Prefs } from '../prefs'
 import { applyTheme, getTheme, type ThemeChoice } from '../theme'
 import type { Bootstrap } from '../types'
@@ -21,6 +22,8 @@ export function TillSettings({ boot, online, onClose }: { boot: Bootstrap; onlin
   const [printers, setPrinters] = useState<PrinterInfo[]>([])
   const [ports, setPorts] = useState<string[]>([])
   const [prefs, setPrefs] = useState<Prefs>(getPrefs())
+  const [monitors, setMonitors] = useState<Monitor[]>([])
+  useEffect(() => { if (desktop) void listMonitors().then(setMonitors).catch(() => setMonitors([])) }, [desktop])
   const [theme, setTheme] = useState<ThemeChoice>(getTheme())
   const [scan, setScan] = useState('')
   const [note, setNote] = useState<{ text: string; bad?: boolean } | null>(null)
@@ -55,6 +58,9 @@ export function TillSettings({ boot, online, onClose }: { boot: Bootstrap; onlin
     const before = getPrefs()
     add('text_size', before.textScale, prefs.textScale)
     add('scan_beep', before.beep, prefs.beep)
+    add('selling_screen', before.layout, prefs.layout) // was missing: changing only the layout said "Nothing has changed"
+    add('customer_screen', before.customerScreen, prefs.customerScreen)
+    add('customer_screen_monitor', before.customerMonitor, prefs.customerMonitor)
     add('theme', getTheme(), theme)
     return out
   }
@@ -76,6 +82,7 @@ export function TillSettings({ boot, online, onClose }: { boot: Bootstrap; onlin
           const r = await api.tillSettings(approval, diff)
           if (hw && desktop) await saveHardware(hw)
           savePrefs(prefs)
+          if (desktop) await (prefs.customerScreen ? openCustomerDisplay(prefs.customerMonitor) : closeCustomerDisplay()).catch((e: unknown) => say(String(e), true))
           applyTheme(theme)
           setSaved(hw)
           say(`Saved, approved by ${r.approved_by}.`)
@@ -207,6 +214,34 @@ export function TillSettings({ boot, online, onClose }: { boot: Bootstrap; onlin
             </select>
           </label>
         </div>
+      </fieldset>
+
+      {/* The customer screen (owner 2026-11-29): a second monitor or the rear screen of a POS terminal. */}
+      <fieldset>
+        <legend>Customer screen</legend>
+        <p className="small muted">A second screen facing the customer shows your logo and name, each item as it is rung up, the total, then what was paid and the change.</p>
+        {desktop ? (
+          <>
+            <label className="check"><input type="checkbox" checked={prefs.customerScreen} onChange={(e) => setPrefs({ ...prefs, customerScreen: e.target.checked })} /> Show the customer screen when the till starts</label>
+            {prefs.customerScreen && (
+              <label>On which screen
+                <select value={prefs.customerMonitor ?? ''} onChange={(e) => setPrefs({ ...prefs, customerMonitor: e.target.value === '' ? null : Number(e.target.value) })}>
+                  <option value="">The first screen that is not the till's</option>
+                  {monitors.map((m) => <option key={m.index} value={m.index}>{m.name} · {m.width}×{m.height}{m.primary ? ' (the till’s screen)' : ''}</option>)}
+                </select>
+              </label>
+            )}
+            {monitors.length < 2 && <p className="small warn">Only one screen is connected now. Connect the customer screen (HDMI, VGA, or the terminal's rear screen), then come back here.</p>}
+            <div className="row">
+              <button type="button" onClick={() => void openCustomerDisplay(prefs.customerMonitor).then(() => say('The customer screen is showing.')).catch((e: unknown) => say(String(e), true))}>Show it now</button>
+              <button type="button" onClick={() => void closeCustomerDisplay().then(() => say('The customer screen is closed.'))}>Close it</button>
+            </div>
+          </>
+        ) : (
+          <div className="row">
+            <button type="button" onClick={() => void openCustomerWindow().then((t) => say(t, t.startsWith('The browser blocked')))}>Open the customer screen</button>
+          </div>
+        )}
       </fieldset>
 
       {note && <p className={note.bad ? 'error' : 'ok'} role="status">{note.text}</p>}

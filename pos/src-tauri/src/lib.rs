@@ -255,6 +255,76 @@ fn read_scale(state: State<AppState>) -> Result<String, String> {
     scale::read(&port, cfg.scale_baud.unwrap_or(9600))
 }
 
+/// A screen connected to this computer, for choosing where the customer screen goes.
+#[derive(Serialize)]
+struct MonitorInfo {
+    index: usize,
+    name: String,
+    width: u32,
+    height: u32,
+    primary: bool,
+}
+
+/// The screens connected now (owner 2026-11-29: a second monitor or a POS terminal's rear screen for the customer).
+#[tauri::command]
+fn list_monitors(app: tauri::AppHandle) -> Result<Vec<MonitorInfo>, String> {
+    let main = app.get_webview_window("main").ok_or("no window")?;
+    let primary = main.primary_monitor().map_err(|e| e.to_string())?;
+    let list = main.available_monitors().map_err(|e| e.to_string())?;
+    Ok(list
+        .iter()
+        .enumerate()
+        .map(|(i, m)| MonitorInfo {
+            index: i,
+            name: m.name().cloned().unwrap_or_else(|| format!("Screen {}", i + 1)),
+            width: m.size().width,
+            height: m.size().height,
+            primary: primary.as_ref().is_some_and(|p| p.position() == m.position()),
+        })
+        .collect())
+}
+
+/// The customer screen: the till's own page in customer mode (/pos/?display=customer), full screen on the chosen
+/// screen, or the first one that is not the till's. It takes no input; the cashier keeps typing in the till window.
+#[tauri::command]
+fn open_customer_display(app: tauri::AppHandle, state: State<AppState>, monitor: Option<usize>) -> Result<(), String> {
+    let server = state.config.lock().map_err(|e| e.to_string())?.server.clone().ok_or("No server is set up on this till yet.")?;
+    let url = url::Url::parse(&format!("{}/pos/?display=customer", server.trim_end_matches('/'))).map_err(|e| e.to_string())?;
+    let main = app.get_webview_window("main").ok_or("no window")?;
+    let monitors = main.available_monitors().map_err(|e| e.to_string())?;
+    let primary = main.primary_monitor().map_err(|e| e.to_string())?;
+    let target = monitor
+        .and_then(|i| monitors.get(i).cloned())
+        .or_else(|| monitors.iter().find(|m| primary.as_ref().map_or(true, |p| p.position() != m.position())).cloned())
+        .ok_or("Only one screen is connected: connect the customer screen, then try again.")?;
+    if let Some(old) = app.get_webview_window("customer") {
+        let _ = old.close();
+    }
+    let (pos, size, scale) = (target.position(), target.size(), target.scale_factor());
+    let allowed = server.clone();
+    let window = tauri::WebviewWindowBuilder::new(&app, "customer", WebviewUrl::External(url))
+        .title("Customer screen")
+        .decorations(false)
+        .position(f64::from(pos.x) / scale, f64::from(pos.y) / scale)
+        .inner_size(f64::from(size.width) / scale, f64::from(size.height) / scale)
+        .focused(false)
+        .skip_taskbar(true)
+        // Only the till's own server, like the till window.
+        .on_navigation(move |u| u.as_str().starts_with(&allowed))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let _ = window.set_fullscreen(true);
+    let _ = main.set_focus();
+    Ok(())
+}
+
+#[tauri::command]
+fn close_customer_display(app: tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("customer") {
+        let _ = w.close();
+    }
+}
+
 /// The local set-up page (the app's own files: tauri://localhost, or http://tauri.localhost on Windows).
 fn setup_url(query: &str) -> url::Url {
     let base = if cfg!(windows) { "http://tauri.localhost/index.html" } else { "tauri://localhost/index.html" };
@@ -333,7 +403,8 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            get_config, set_server, open_setup, open_back_office, set_hardware, set_settings, client_info, list_printers, printers_info, print_raw, open_drawer, show_window, save_unsent, list_scale_ports, read_scale
+            get_config, set_server, open_setup, open_back_office, set_hardware, set_settings, client_info, list_printers, printers_info, print_raw, open_drawer, show_window, save_unsent, list_scale_ports, read_scale,
+            list_monitors, open_customer_display, close_customer_display
         ])
         .run(tauri::generate_context!())
         .expect("error while running the till");
