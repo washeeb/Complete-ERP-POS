@@ -1,5 +1,5 @@
 import { tradeName } from './tradeName'
-import type { Bootstrap } from './types'
+import type { Bootstrap, DisplayPictures } from './types'
 
 /**
  * The customer screen (owner 2026-11-29): a second window, on the till's second monitor or the rear screen of a POS
@@ -11,12 +11,14 @@ import type { Bootstrap } from './types'
 
 export type DisplayLine = { name: string; qty: string; unit: string; total: number; note?: string | null }
 
-export type DisplayBrand = { name: string; color: string; on_color: string; logo_url: string | null; logo_dark_url: string | null }
+export type DisplayBrand = { name: string; color: string; on_color: string; logo_url: string | null; logo_dark_url: string | null
+  /** Slides between sales and the mobile money QR code (Sales → Customer screen); missing on servers before them. */
+  pictures?: DisplayPictures | null }
 
 export type DisplayState =
   | { stage: 'idle'; brand: DisplayBrand; currency: string; exponent: number; message?: string | null }
   | { stage: 'sale'; brand: DisplayBrand; currency: string; exponent: number; lines: DisplayLine[]; discount: number; total: number }
-  | { stage: 'pay'; brand: DisplayBrand; currency: string; exponent: number; lines: DisplayLine[]; total: number; paid: number; due: number; change: number }
+  | { stage: 'pay'; brand: DisplayBrand; currency: string; exponent: number; lines: DisplayLine[]; total: number; paid: number; due: number; change: number; method?: string }
   | { stage: 'done'; brand: DisplayBrand; currency: string; exponent: number; total: number; paid: number; change: number }
 
 const CHANNEL = 'zx-customer-display'
@@ -59,9 +61,9 @@ export function subscribe(on: (s: DisplayState) => void): () => void {
 export const isCustomerScreen = (): boolean => new URLSearchParams(location.search).get('display') === 'customer'
 
 /** The brand the customer sees: this till's branch's (trading name, colour, logo), as the till itself shows it. */
-export function displayBrand(boot: Pick<Bootstrap, 'company' | 'brand'>): DisplayBrand {
+export function displayBrand(boot: Pick<Bootstrap, 'company' | 'brand' | 'display'>): DisplayBrand {
   return { name: tradeName(boot), color: boot.brand?.color ?? '#2b6cb0', on_color: boot.brand?.on_color ?? '#ffffff',
-    logo_url: boot.brand?.logo_url ?? null, logo_dark_url: boot.brand?.logo_dark_url ?? null }
+    logo_url: boot.brand?.logo_url ?? null, logo_dark_url: boot.brand?.logo_dark_url ?? null, pictures: boot.display ?? null }
 }
 
 type ScreenDetails = { screens: (Screen & { availLeft: number; availTop: number; isPrimary: boolean })[]; currentScreen: Screen }

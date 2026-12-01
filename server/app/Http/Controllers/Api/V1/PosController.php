@@ -18,6 +18,7 @@ use App\Domain\Modules\ModuleService;
 use App\Domain\Payments\MomoCollections;
 use App\Domain\Pharmacy\PharmacyRules;
 use App\Domain\Pos\CashControl;
+use App\Domain\Pos\DisplayImages;
 use App\Domain\Pos\DrawerService;
 use App\Domain\Pos\PosSyncService;
 use App\Domain\Pos\ReturnService;
@@ -110,6 +111,8 @@ class PosController extends Controller
             'brand' => (fn ($b) => ['color' => $b['color'], 'on_color' => $b['on_color'], 'logo_url' => $b['logo_url'], 'logo_dark_url' => $b['logo_dark_url'],
                 'icon_url' => $b['icon_url'], 'receipt_logo' => $b['receipt_logo'], 'powered_by' => $b['powered_by'], 'credit' => $b['credit'], 'product' => config('brand.name'),
                 'trading_name' => $b['trading_name']])(Branding::forTenant($tenant, null, $device->branch_id)), // the branch's own brand, else its industry's, else the company's
+            // The customer screen's pictures: promotion slides between sales, the mobile money QR code at payment (owner 2026-11-29).
+            'display' => app(DisplayImages::class)->forTill($branch),
             'send_receipt' => array_values(array_filter(['sms', 'whatsapp', 'email'], fn ($ch) => (bool) Templates::find($device->tenant_id, 'receipt', $ch)?->is_active)),
             // Till screens are seen by tellers and customers: licence details stay in the back office (owner 2026-11-09).
             'license' => (fn ($s) => ['state' => $s['read_only'] ? 'read_only' : 'active', 'read_only' => $s['read_only'],

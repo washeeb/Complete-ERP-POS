@@ -46,7 +46,7 @@ final class Replication
     public const GROUPS = [
         'org' => ['label' => 'Company, branches, tills, modules, settings', 'direction' => 'down',
             'tables' => ['tenant' => 'tenants', 'legal_entity' => 'legal_entities', 'industry' => 'industries', 'branch' => 'branches', 'warehouse' => 'warehouses',
-                'till' => 'tills', 'branch_module' => 'branch_modules', 'setting' => 'settings', 'license' => 'licenses', 'message_template' => 'message_templates', 'brand_asset' => 'brand_assets',
+                'till' => 'tills', 'branch_module' => 'branch_modules', 'setting' => 'settings', 'license' => 'licenses', 'message_template' => 'message_templates', 'brand_asset' => 'brand_assets', 'display_image' => 'display_images',
                 'shift_template' => 'shift_templates', 'vault' => 'vaults']],
         'people' => ['label' => 'Users, roles and access', 'direction' => 'down',
             'tables' => ['user' => 'users', 'role' => 'roles', 'role_assignment' => 'role_assignments']],

@@ -40,6 +40,8 @@ export function CustomerScreen() {
   )
 
   if (state.stage === 'idle') {
+    const slides = state.brand.pictures?.slides ?? []
+    if (slides.length) return <Slideshow slides={slides} seconds={state.brand.pictures?.slide_seconds ?? 8} style={style} name={state.brand.name} logo={logo} />
     return (
       <main className="cd cd-idle" style={style} aria-label="Customer screen">
         {logo && <img className="cd-idle-logo" src={logo} alt="" />}
@@ -86,15 +88,55 @@ export function CustomerScreen() {
               <p className="cd-total-amount">{m(state.total)}</p>
             </>
           ) : (
+            <>
+            {state.method === 'momo' && state.brand.pictures?.momo_qr && state.due > 0 && <MomoQr qr={state.brand.pictures.momo_qr} amount={m(state.due)} />}
             <dl className="cd-sums">
               <dt>Total</dt><dd>{m(state.total)}</dd>
               {state.paid > 0 && <><dt>Paid</dt><dd>{m(state.paid)}</dd></>}
               {state.due > 0 && <><dt className="cd-due">To pay</dt><dd className="cd-due">{m(state.due)}</dd></>}
               {state.change > 0 && <><dt className="cd-change">Your change</dt><dd className="cd-change">{m(state.change)}</dd></>}
             </dl>
+            </>
           )}
         </aside>
       </section>
     </main>
+  )
+}
+
+/** Between sales: the promotion slides one after another (the till's own copies: they show offline too). */
+function Slideshow({ slides, seconds, style, name, logo }: { slides: { url: string; caption: string | null }[]; seconds: number; style: React.CSSProperties; name: string; logo: string | null }) {
+  const [i, setI] = useState(0)
+  const [src, setSrc] = useState<(string | null)[]>([])
+  const key = slides.map((x) => x.url).join('|')
+  useEffect(() => { void Promise.all(slides.map((x) => cachedImage(x.url))).then(setSrc) }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (slides.length < 2) return
+    const t = setInterval(() => setI((n) => (n + 1) % slides.length), Math.max(3, seconds) * 1000)
+    return () => clearInterval(t)
+  }, [slides.length, seconds])
+  const now = slides[i % slides.length]
+  return (
+    <main className="cd cd-slides" style={style} aria-label="Customer screen">
+      {slides.map((x, n) => src[n] && <img key={x.url} className={`cd-slide${n === i % slides.length ? ' cd-slide-on' : ''}`} src={src[n]!} alt={n === i % slides.length ? (x.caption ?? '') : ''} />)}
+      <footer className="cd-slide-bar">
+        {logo && <img className="cd-slide-logo" src={logo} alt="" />}
+        <span className="cd-slide-name">{name}</span>
+        {now?.caption && <span className="cd-slide-caption">{now.caption}</span>}
+      </footer>
+    </main>
+  )
+}
+
+/** Paying by mobile money: the branch's merchant QR code and the amount to type in. */
+function MomoQr({ qr, amount }: { qr: { url: string; caption: string | null }; amount: string }) {
+  const [src, setSrc] = useState<string | null>(null)
+  useEffect(() => { void cachedImage(qr.url).then(setSrc) }, [qr.url])
+  if (!src) return null
+  return (
+    <figure className="cd-qr" aria-label="Pay by mobile money">
+      <img src={src} alt="Mobile money QR code" />
+      <figcaption>Scan to pay <strong>{amount}</strong>{qr.caption ? <small>{qr.caption}</small> : null}</figcaption>
+    </figure>
   )
 }

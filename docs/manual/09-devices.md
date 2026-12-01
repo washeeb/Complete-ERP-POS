@@ -104,6 +104,13 @@ What you need: a second monitor (HDMI or VGA) turned to the customer, or a POS t
 
 It needs no sign-in and works offline: it only shows what the till on the same computer sends.
 
+**Promotion slides and the mobile money QR code: Sales → Customer screen.** Choose *Every branch* or one branch:
+
+- **Add a slide:** a picture (JPEG, PNG or WebP; landscape 16:9, e.g. 1920×1080, fills the screen best), with an optional caption under it. Up to 12 per branch. Between sales the customer screen shows them one after another (about 8 seconds each), with your logo and name at the bottom; **Shown / Hidden**, the up and down arrows and **Remove** manage them. A branch shows its own slides first, then those for every branch. **Why:** the screen advertises your offers while the till waits.
+- **Mobile money QR code:** a photo or scan of the merchant QR sticker from your network (MTN MoMo, Telecel Cash, AT or GhQR), with a caption such as your merchant ID. When the cashier chooses **Mobile money** in the payment window, the customer screen shows the code large, with the amount to pay; the customer scans it and types that amount. A branch without its own uses the one for every branch. **Why:** the customer pays the right merchant without asking for the number.
+
+The tills receive the pictures when they start (and keep their own copies, so the slides also show offline).
+
 ## 9.7 Receipt printer and cash drawer
 
 1. Install the printer's **Windows (or Android) driver** from the manufacturer, and print a Windows test page.
