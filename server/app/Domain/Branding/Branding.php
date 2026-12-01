@@ -368,7 +368,8 @@ final class Branding
     // --- image handling ------------------------------------------------------------------------------------------------
 
     /** @return array{0: string, 1: string, 2: int, 3: int} bytes, mime, width, height */
-    private static function reencode(string $bytes, string $kind): array
+    /** Cleaned and resized: logo 1200, icon 512 (square), slide 1920 (JPEG, for photos), qr 1000 (PNG, sharp edges). */
+    public static function reencode(string $bytes, string $kind): array
     {
         $info = @getimagesizefromstring($bytes);
         if (! $info || $info[0] < 32 || $info[1] < 32) {
@@ -389,7 +390,9 @@ final class Branding
             throw new DomainException('The image could not be read. Save it again as PNG.');
         }
         [$w, $h] = [imagesx($src), imagesy($src)];
-        $max = $kind === 'icon' ? 512 : 1200;
+        $max = match ($kind) {
+            'icon' => 512, 'slide' => 1920, 'qr' => 1000, default => 1200
+        };
         $scale = min(1, $max / max($w, $h));
         [$nw, $nh] = [max(1, (int) round($w * $scale)), max(1, (int) round($h * $scale))];
         if ($kind === 'icon') { // square canvas, centred, transparent around
@@ -409,7 +412,15 @@ final class Branding
         }
         imagedestroy($src);
         ob_start();
-        if ($info['mime'] === 'image/jpeg' && $kind !== 'icon') {
+        if ($kind === 'slide') { // photos: JPEG on white keeps a full-screen picture small
+            $flat = imagecreatetruecolor($nw, $nh);
+            imagefill($flat, 0, 0, imagecolorallocate($flat, 255, 255, 255));
+            imagecopy($flat, $dst, 0, 0, 0, 0, $nw, $nh);
+            imagedestroy($dst);
+            $dst = $flat;
+            imagejpeg($dst, null, 82);
+            $mime = 'image/jpeg';
+        } elseif ($info['mime'] === 'image/jpeg' && $kind !== 'icon' && $kind !== 'qr') {
             imagejpeg($dst, null, 90);
             $mime = 'image/jpeg';
         } else {

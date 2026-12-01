@@ -129,6 +129,8 @@ export type Bootstrap = {
   send_receipt?: ('sms' | 'whatsapp' | 'email')[] // channels the business has switched on for digital receipts
   license?: { state: string; read_only: boolean; message: string | null; ref: string }
   shift: Shift | null
+  /** The customer screen's pictures (Sales → Customer screen): slides between sales, the mobile money QR code at payment. */
+  display?: DisplayPictures
   /** A shift left open on this till by a till that is gone (wiped, reinstalled, replaced): continue it here with a manager's PIN. */
   left_open?: { id: string; opened_by: string | null; opened_at: string; sales: number; device: string | null } | null
   /** Cash control: vaults issued to this teller at this till, and the notes and coins to count (missing on servers before 0.30). */
@@ -191,3 +193,6 @@ export type Returnable = {
   lines: { id: string; product_id: string; product_uom_id: string; name: string; sku: string; uom: string; qty: string; line_total_minor: number; returnable_qty: string }[]
   tenders: { method: string; paid_minor: number; refundable_minor: number; reference: string | null }[]
 }
+
+/** Promotion slides shown between sales and the branch's mobile money QR code (owner 2026-11-29). */
+export type DisplayPictures = { slides: { url: string; caption: string | null }[]; momo_qr: { url: string; caption: string | null } | null; slide_seconds: number }

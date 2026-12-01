@@ -39,7 +39,7 @@ export function Pay({ total: bill, currency, exponent, busy, error, customer, ti
   nhis?: { amount: number; no: string } | null // Pharmacy: what the NHIS pays for this sale (the patient's card)
   onPay: (payments: Payment[], tipMinor: number, extra: PayExtra) => void; onCancel: () => void
   /** What the customer screen shows while paying (customerDisplay.ts). */
-  onProgress?: (p: { total: number; paid: number; due: number; change: number }) => void
+  onProgress?: (p: { total: number; paid: number; due: number; change: number; method: string }) => void
 }) {
   const [tradeIns, setTradeIns] = useState<TradeInItem[]>([])
   const [tradeInApproval, setTradeInApproval] = useState<PayExtra['tradeInApproval']>(null)
@@ -64,7 +64,8 @@ export function Pay({ total: bill, currency, exponent, busy, error, customer, ti
   const due = total - applied
   const change = payments.reduce((a, p) => a + (p.tendered_minor - p.amount_minor), 0)
   // The customer sees what they handed over (cash given = what it pays + the change).
-  useEffect(() => { onProgress?.({ total, paid: applied + change, due: Math.max(0, due), change }) }, [onProgress, total, applied, due, change])
+  // The way to pay chosen, so the customer screen can show the mobile money QR code.
+  useEffect(() => { onProgress?.({ total, paid: applied + change, due: Math.max(0, due), change, method }) }, [onProgress, total, applied, due, change, method])
   const quick = useMemo(() => {
     const unit = 10 ** exponent
     const steps = [1, 5, 10, 20, 50, 100, 200].map((n) => n * unit)

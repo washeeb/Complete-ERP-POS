@@ -29,6 +29,10 @@ export type Scope = {
 }
 /** Sales → Till favourites: the tiles a branch's tills show first, in order. */
 export type TillFavourite = { id: string; name: string; sku: string; price: string | null }
+/** The customer screen's pictures (owner 2026-11-29): promotion slides and the mobile money QR code. */
+export type DisplayPicture = { id: string; kind: 'slide' | 'momo_qr'; caption: string | null; active: boolean; url: string; about: string }
+export type DisplayPictures = { every: boolean; branches: { id: string; label: string }[]; branch: string | null; max_slides: number; slides: DisplayPicture[]; momo_qr: DisplayPicture | null }
+type DisplayAnswer = { message: string; slides: DisplayPicture[]; momo_qr: DisplayPicture | null }
 /** Duplicates (owner 2026-11-28): likely ones while typing, Possible duplicates, Merge into… */
 export type MergeKind = 'product' | 'supplier' | 'customer' | 'category' | 'brand'
 export type MergeMatch = { id: string; name: string; detail: string | null; why: string }
@@ -1319,6 +1323,23 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 
 export const api = {
   me: () => call<Me>('/office-api/me'),
+  displayPictures: (branch: string | null) => call<DisplayPictures>(`/office-api/customer-screen${branch ? `?branch=${branch}` : ''}`),
+  changeDisplayPicture: (id: string, body: { caption?: string; is_active?: boolean; move?: 'up' | 'down' }) =>
+    call<DisplayAnswer>(`/office-api/customer-screen/${id}`, { method: 'POST', body: JSON.stringify(body) }),
+  removeDisplayPicture: (id: string) => call<DisplayAnswer>(`/office-api/customer-screen/${id}/remove`, { method: 'POST', body: '{}' }),
+  /** Upload a slide or the QR code (a form, for the file). */
+  uploadDisplayPicture: async (kind: 'slide' | 'momo_qr', file: File, branch: string | null, caption: string) => {
+    const body = new FormData()
+    body.append('file', file)
+    body.append('kind', kind)
+    if (branch) body.append('branch', branch)
+    if (caption) body.append('caption', caption)
+    const res = await send('/office-api/customer-screen/upload', { method: 'POST', body, credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-XSRF-TOKEN': xsrf() } })
+    const j = await res.json().catch(() => ({}))
+    if (!res.ok) throw new ApiError(j.detail ?? j.message ?? `Error ${res.status}`, res.status, j.error ?? 'error')
+    return j as DisplayAnswer
+  },
   mergeSimilar: (kind: MergeKind, q: Record<string, string | null | undefined>, signal?: AbortSignal) =>
     call<{ matches: MergeMatch[] }>(`/office-api/merge/${kind}/similar?${new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][])}`, { signal }),
   mergeGroups: (kind: MergeKind) => call<{ groups: MergeGroup[] }>(`/office-api/merge/${kind}/groups`),

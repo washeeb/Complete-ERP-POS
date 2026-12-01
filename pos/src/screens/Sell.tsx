@@ -185,7 +185,7 @@ export function Sell({ boot, products, online, catalogVersion, queue, onPosted, 
     if (paying) return // the payment window publishes while paying
     publish(cart.lines.length ? { stage: 'sale', ...shown, lines: displayLines, discount: cart.discount, total: cart.total } : { stage: 'idle', ...shown })
   }, [paying, cart.lines.length, cart.discount, cart.total, displayLines, shown])
-  const payProgress = useCallback((p: { total: number; paid: number; due: number; change: number }) =>
+  const payProgress = useCallback((p: { total: number; paid: number; due: number; change: number; method: string }) =>
     publish({ stage: 'pay', ...shown, lines: displayLines, ...p }), [shown, displayLines])
   const results = useMemo(() => search(products, query), [products, query])
   // Stock left (setting "Show stock left on the till"): the stock last received, less this sale and unsent sales.

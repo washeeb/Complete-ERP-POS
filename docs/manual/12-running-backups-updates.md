@@ -303,6 +303,8 @@ What's there:
 
 **A customer screen for the till.** A second monitor or a POS terminal's rear screen can face the customer: your branch's logo and name, each item as it is rung up, the total, what was paid and the change, then thank you; a welcome between sales. Switch it on in the till's **⚙ Settings → Customer screen** (chapter 9.6b). Also: changing only the till's *Selling screen* in Settings now saves (it said *Nothing has changed*). **Why:** customers see prices and change as they happen.
 
+**Promotion slides and the mobile money QR code on the customer screen.** **Sales → Customer screen**: pictures shown between sales, and your merchant QR code shown with the amount when the customer pays by mobile money; for every branch or one branch (chapter 9.6b). **Why:** the screen advertises your offers, and customers pay the right merchant.
+
 **Export on the rebuilt lists.** Till sales, Till shifts, Till drawer, Products, Stock on hand, the Stock ledger, Stock adjustments, Stock counts, Transfers, Stock requests, Customers, Invoices, Suppliers, Purchase orders, Goods received, Direct purchases, Invoices from suppliers, Reorder levels, Expense claims, Supplier bills and Supplier payments each have **Export**, as every list does.
 - **Excel**, **CSV** or **PDF** of what the list shows: its search, filters and order, all pages, not only the one on screen.
 - A PDF holds about 800 rows; for a longer list **Export to PDF** is greyed out and says so. Narrow the list (for example to a date range), or use Excel or CSV, which take everything. **Why:** a PDF is laid out in the server's memory, and a very long one would stop it.

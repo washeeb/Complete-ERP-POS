@@ -36,6 +36,23 @@
 .cd-done .cd-thanks { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vmin; }
 .cd-thanks-title { margin: 0; font-size: clamp(32px, 10vmin, 130px); font-weight: 800; }
 
+/* Between sales: the slides fill the screen, gently crossfading; the shop's name stays at the bottom. */
+.cd-slides { background: #000; }
+.cd-slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .8s ease; }
+.cd-slide.cd-slide-on { opacity: 1; }
+.cd-slide-bar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 2vmin; padding: 1.6vmin 3vmin;
+  background: linear-gradient(transparent, rgb(0 0 0 / .75)); color: #fff; }
+.cd-slide-logo { height: 5vmin; max-width: 20vw; object-fit: contain; }
+.cd-slide-name { font-weight: 700; font-size: clamp(14px, 2.6vmin, 30px); }
+.cd-slide-caption { margin-left: auto; font-size: clamp(14px, 3vmin, 36px); font-weight: 600; text-align: right; }
+
+/* Paying by mobile money: the QR code large, on white so phones read it. */
+.cd-qr { margin: 0 0 2vmin; display: flex; flex-direction: column; align-items: center; gap: 1vmin; align-self: center; }
+.cd-qr img { width: min(36vmin, 340px); height: min(36vmin, 340px); object-fit: contain; background: #fff; padding: 1.6vmin; border-radius: 1.2vmin; }
+.cd-qr figcaption { font-size: clamp(14px, 2.8vmin, 32px); text-align: center; }
+.cd-qr figcaption small { display: block; font-size: .7em; color: #c9ced6; }
+@media (prefers-reduced-motion: reduce) { .cd-slide { transition: none; } }
+
 /* Small or portrait rear screens: the total above the items. */
 @media (max-aspect-ratio: 4/3), (max-width: 700px) {
   .cd-body { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }

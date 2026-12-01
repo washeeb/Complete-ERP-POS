@@ -8,6 +8,7 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\AccessRequestController;
 use App\Http\Controllers\BrandAssetController;
+use App\Http\Controllers\DisplayImageController;
 use App\Http\Controllers\ExpenseReceiptController;
 use App\Http\Controllers\Office\AccessPagesController as OfficeAccessPagesController;
 use App\Http\Controllers\Office\AccountingExportController as OfficeAccountingExportController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Office\CountsController as OfficeCountsController;
 use App\Http\Controllers\Office\CrmController as OfficeCrmController;
 use App\Http\Controllers\Office\CustomerOrdersController as OfficeCustomerOrdersController;
 use App\Http\Controllers\Office\CustomersController as OfficeCustomersController;
+use App\Http\Controllers\Office\CustomerScreenController as OfficeCustomerScreenController;
 use App\Http\Controllers\Office\DevicesController as OfficeDevicesController;
 use App\Http\Controllers\Office\DirectPurchasesController as OfficeDirectPurchasesController;
 use App\Http\Controllers\Office\DistributionController as OfficeDistributionController;
@@ -376,6 +378,11 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', Office
     Route::post('message-templates/{template}/{step}', [OfficeMessagingController::class, 'archiveTemplate'])->whereUuid('template')->whereIn('step', ['archive', 'restore']);
     Route::get('message-log', [OfficeMessagingController::class, 'log']);
     Route::post('message-log/{message}/retry', [OfficeMessagingController::class, 'retry'])->whereUuid('message');
+    // Customer screen: promotion slides and the mobile money QR code (owner 2026-11-29)
+    Route::get('customer-screen', [OfficeCustomerScreenController::class, 'index']);
+    Route::post('customer-screen/upload', [OfficeCustomerScreenController::class, 'upload']);
+    Route::post('customer-screen/{id}', [OfficeCustomerScreenController::class, 'change'])->whereUuid('id');
+    Route::post('customer-screen/{id}/remove', [OfficeCustomerScreenController::class, 'remove'])->whereUuid('id');
     // Duplicates: likely ones while typing, Possible duplicates, Merge into… (owner 2026-11-28)
     Route::get('merge/{kind}/similar', [OfficeMergeController::class, 'similar'])->whereIn('kind', ['product', 'supplier', 'customer', 'category', 'brand']);
     Route::get('merge/{kind}/groups', [OfficeMergeController::class, 'groups'])->whereIn('kind', ['product', 'supplier', 'customer', 'category', 'brand']);
@@ -928,6 +935,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', Office
 // The till app (built into public/pos by `npm run build:server` in pos/). Its files are served directly by the web server;
 // these routes only catch the bare address and a till app that has not been built yet.
 // A company's logo, icon or monogram (Setup → Branding), public: it prints on receipts and shows in the online shop.
+Route::get('/display/{slug}/{id}', DisplayImageController::class)->where('slug', '[a-z0-9-]+')->whereUuid('id')->name('display.image');
 Route::get('/brand/{slug}/{kind}', BrandAssetController::class)->where(['slug' => '[a-z0-9-]+', 'kind' => 'logo|logo_dark|icon|monogram\.svg'])->name('brand.asset');
 
 Route::get('/pos', fn () => redirect()->away(rtrim(url('/'), '/').'/pos/')); // the final slash kept, as /office
