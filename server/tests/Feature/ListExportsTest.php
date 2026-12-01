@@ -65,7 +65,8 @@ it('lists prices by unit with tax, filters by brand, and shows cost only to thos
     Livewire::test(PriceListExport::class)->assertTableColumnExists('cost');
 
     session()->put('price_list.products', [$plain->id]);
-    Livewire::test(PriceListExport::class)->assertCountTableRecords(1)->call('resetTable')->assertSuccessful();
+    // "Show all products" (Filament 5.12 refuses a table method called straight from the browser: the button is the way).
+    Livewire::test(PriceListExport::class)->assertCountTableRecords(1)->callAction('all')->assertSuccessful()->assertCountTableRecords(3); // every product again
 
     $clerk = withMfa(staff($this->owner, 'clerk', 2, 'storekeeper', ScopeType::Tenant, $this->tenant->id));
     $this->actingAs($clerk, 'web');
