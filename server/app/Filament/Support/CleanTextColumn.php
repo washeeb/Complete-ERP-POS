@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use Filament\Tables\Columns\TextColumn;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Model;
 
 /**
  * Every text column in every list (bound in place of Filament's TextColumn in AppServiceProvider): one line per row
@@ -21,14 +22,14 @@ class CleanTextColumn extends TextColumn
         return false;
     }
 
-    public function getCharacterLimit(): ?int
+    public function getCharacterLimit(mixed $state = null, ?Model $relatedRecord = null): ?int
     {
-        return parent::getCharacterLimit() ?? (parent::canWrap() ? self::WRAPPED_LIMIT : null);
+        return parent::getCharacterLimit($state, $relatedRecord) ?? (parent::canWrap() ? self::WRAPPED_LIMIT : null);
     }
 
-    public function getCharacterLimitEnd(): ?string
+    public function getCharacterLimitEnd(mixed $state = null, ?Model $relatedRecord = null): ?string
     {
-        return parent::getCharacterLimitEnd() ?? '...';
+        return parent::getCharacterLimitEnd($state, $relatedRecord) ?? '...';
     }
 
     public function hasStateFormatting(): bool
@@ -37,9 +38,9 @@ class CleanTextColumn extends TextColumn
     }
 
     /** Copying a shortened value copies all of it. */
-    public function getCopyableState(mixed $state): ?string
+    public function getCopyableState(mixed $state, ?Model $relatedRecord = null): ?string
     {
-        return parent::getCopyableState($state) ?? (is_scalar($state) || $state instanceof \Stringable ? (string) $state : null);
+        return parent::getCopyableState($state, $relatedRecord) ?? (is_scalar($state) || $state instanceof \Stringable ? (string) $state : null);
     }
 
     public function getDescriptionAbove(): string|Htmlable|null
@@ -52,10 +53,11 @@ class CleanTextColumn extends TextColumn
         return null;
     }
 
-    public function getTooltip(mixed $state = null): string|Htmlable|null
+    // Filament 5.12 added $relatedRecord (security update 2026-11-28); passed on unchanged.
+    public function getTooltip(mixed $state = null, ?Model $relatedRecord = null): string|Htmlable|null
     {
-        $own = parent::getTooltip($state);
-        $limit = $this->getCharacterLimit();
+        $own = parent::getTooltip($state, $relatedRecord);
+        $limit = $this->getCharacterLimit($state, $relatedRecord);
         $text = is_scalar($state) || $state instanceof \Stringable ? trim(strip_tags((string) $this->formatState($state))) : '';
         // formatState has already shortened it: compare with the full value.
         $full = is_scalar($state) || $state instanceof \Stringable ? trim((string) $state) : '';
