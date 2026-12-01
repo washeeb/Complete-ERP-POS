@@ -1,0 +1,2 @@
+### Added
+- **Pole display on the desktop till** (owner, 2026-11-29; free): a 2-line × 20 character customer display on a serial or USB-serial port (Epson/CD5220 command set). It shows the item just rung up and the total, then what is still to pay or what was paid and the change, then the change and *Thank you!*, and the shop's name between sales; amounts as GHS. Set in **⚙ Settings → Pole display (2 lines)** with a **Test** button.

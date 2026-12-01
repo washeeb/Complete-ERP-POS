@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-pole-show"
+description = "Enables the pole_show command without any pre-configured scope."
+commands.allow = ["pole_show"]
+
+[[permission]]
+identifier = "deny-pole-show"
+description = "Denies the pole_show command without any pre-configured scope."
+commands.deny = ["pole_show"]

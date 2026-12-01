@@ -111,6 +111,8 @@ It needs no sign-in and works offline: it only shows what the till on the same c
 
 The tills receive the pictures when they start (and keep their own copies, so the slides also show offline).
 
+**Pole display (two lines, desktop till).** A small display on a pole (2 lines × 20 characters, VFD or LCD) on a serial or USB-serial port. Connect it, then on the till **⚙ Settings → Pole display (2 lines)**: choose its **Port** (COM3…) and **Speed** (usually 9600, see its label), **Save** (a manager's PIN), then **Test the pole display**: it should read *Pole display works*. During a sale it shows the item just rung up with its price and the total; while paying, what is still to pay, or what was paid and the change; then the change and *Thank you!*; between sales your name and *Welcome*. Amounts show as *GHS* (these displays have no ₵). It works with or without a customer screen. **Why:** a cheap way for the customer to see the price and the change at small counters.
+
 ## 9.7 Receipt printer and cash drawer
 
 1. Install the printer's **Windows (or Android) driver** from the manufacturer, and print a Windows test page.

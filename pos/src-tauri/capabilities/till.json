@@ -28,6 +28,8 @@
     "allow-set-settings",
     "allow-list-monitors",
     "allow-open-customer-display",
-    "allow-close-customer-display"
+    "allow-close-customer-display",
+    "allow-pole-show",
+    "allow-pole-test"
   ]
 }

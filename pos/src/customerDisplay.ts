@@ -1,3 +1,5 @@
+import { isDesktop, poleShow } from './hardware'
+import { poleLines } from './pole'
 import { tradeName } from './tradeName'
 import type { Bootstrap, DisplayPictures } from './types'
 
@@ -40,6 +42,17 @@ export function publish(state: DisplayState): void {
   last = text
   try { localStorage.setItem(KEY, text) } catch { /* private mode: the open screen still gets it live */ }
   open()?.postMessage(state)
+  toPole(state)
+}
+
+let poleLast = ''
+/** The customer pole display on the desktop till (pole.ts): the same moment in two lines. A failure never stops a sale. */
+function toPole(state: DisplayState): void {
+  if (!isDesktop()) return
+  const [a, b] = poleLines(state)
+  if (a + '|' + b === poleLast) return
+  poleLast = a + '|' + b
+  void poleShow(a, b).catch(() => { poleLast = '' })
 }
 
 /** The customer window: the last state at once, then every change. Returns a function that stops listening. */
