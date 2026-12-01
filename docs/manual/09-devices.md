@@ -99,7 +99,7 @@ A screen facing the customer shows your logo and name (the branch's, see chapter
 
 What you need: a second monitor (HDMI or VGA) turned to the customer, or a POS terminal with a built-in rear screen. Windows sees both as a second monitor.
 
-- **Desktop till:** connect the screen, then on the till **⚙ Settings → Customer screen**: tick **Show the customer screen when the till starts**, choose **On which screen** (or leave *The first screen that is not the till's*), and **Save** (a manager's PIN). **Show it now** tries it straight away. It opens full screen on that monitor every time the till starts; the cashier keeps working in the till window.
+- **Desktop till (0.31 or later):** connect the screen, then on the till **⚙ Settings → Customer screen**: tick **Show the customer screen when the till starts**, choose **On which screen** (or leave *The first screen that is not the till's*), and **Save** (a manager's PIN). **Show it now** tries it straight away. It opens full screen on that monitor every time the till starts; the cashier keeps working in the till window.
 - **Browser till:** **⚙ Settings → Customer screen → Open the customer screen**. Chrome and Edge may ask to *manage windows on all your displays*: allow it and the window opens on the other screen; otherwise drag it there. Click it once and press **F11** for full screen. Allow pop-ups for the till if the browser blocks it.
 
 It needs no sign-in and works offline: it only shows what the till on the same computer sends.
@@ -111,7 +111,7 @@ It needs no sign-in and works offline: it only shows what the till on the same c
 
 The tills receive the pictures when they start (and keep their own copies, so the slides also show offline).
 
-**Pole display (two lines, desktop till).** A small display on a pole (2 lines × 20 characters, VFD or LCD) on a serial or USB-serial port. Connect it, then on the till **⚙ Settings → Pole display (2 lines)**: choose its **Port** (COM3…) and **Speed** (usually 9600, see its label), **Save** (a manager's PIN), then **Test the pole display**: it should read *Pole display works*. During a sale it shows the item just rung up with its price and the total; while paying, what is still to pay, or what was paid and the change; then the change and *Thank you!*; between sales your name and *Welcome*. Amounts show as *GHS* (these displays have no ₵). It works with or without a customer screen. **Why:** a cheap way for the customer to see the price and the change at small counters.
+**Pole display (two lines, desktop till 0.31 or later).** A small display on a pole (2 lines × 20 characters, VFD or LCD) on a serial or USB-serial port. Connect it, then on the till **⚙ Settings → Pole display (2 lines)**: choose its **Port** (COM3…) and **Speed** (usually 9600, see its label), **Save** (a manager's PIN), then **Test the pole display**: it should read *Pole display works*. During a sale it shows the item just rung up with its price and the total; while paying, what is still to pay, or what was paid and the change; then the change and *Thank you!*; between sales your name and *Welcome*. Amounts show as *GHS* (these displays have no ₵). It works with or without a customer screen. **Why:** a cheap way for the customer to see the price and the change at small counters.
 
 ## 9.7 Receipt printer and cash drawer
 
