@@ -116,7 +116,7 @@ class AdminPanelProvider extends PanelProvider
             // Who supports this installation: the desktop app keeps it, to show on its reconnect screen when the server is out of reach.
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString('<meta name="zx-support" content="'.e(json_encode([
                 'name' => config('brand.vendor').' support', 'phone' => (string) config('brand.support_phone'), 'email' => (string) config('brand.support_email')])).'">'))
-            ->renderHook(PanelsRenderHook::TOPBAR_AFTER, fn () => Look::hasTopTabs() ? view('layout.tabbar', ['tabs' => Look::tabs()]) : '')
+            ->renderHook(PanelsRenderHook::TOPBAR_AFTER, fn () => Look::hasTopTabs() ? view('layout.tabbar', ['tabs' => Look::classicTabs()]) : '')
             ->renderHook(PanelsRenderHook::BODY_END, fn () => view('layout.sidebar-focus')) // the current menu section at the top
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn () => view('layout.menu-search')) // type to find a page in the menu
             ->renderHook(PanelsRenderHook::SIDEBAR_START, fn () => Look::current() === 'side' ? view('layout.sidebar-brand') : '') // side look: the company at the top of the dark menu
@@ -128,7 +128,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::USER_MENU_BEFORE, fn () => Look::isNew() ? view('layout.who') : '') // name and role beside the photo
             // Industries: show one industry (its branches, catalogue, stock, sales, reports) or all.
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn () => Blade::render('@livewire(\'industry-switcher\')'))
-            ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn () => Look::isNew() ? view('layout.look-actions', ['tabs' => Look::tabs(), 'create' => Look::quickCreate()]) : '') // find a page, + New
+            ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_BEFORE, fn () => Look::isNew() ? view('layout.look-actions', ['tabs' => Look::classicTabs(), 'create' => Look::classicQuickCreate()]) : '') // find a page, + New
             ->renderHook(PanelsRenderHook::GLOBAL_SEARCH_AFTER, fn () => view('filament.calculator')) // calculator for everyone in the top bar
             ->renderHook(PanelsRenderHook::HEAD_END, fn () => new HtmlString(Watermark::meta()))
             // Where am I (current menu item, group and tab stand out) and file pickers that look like buttons.
