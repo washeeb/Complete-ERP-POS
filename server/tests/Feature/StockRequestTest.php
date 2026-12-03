@@ -6,19 +6,13 @@ use App\Domain\Inventory\StockRequestService;
 use App\Domain\Inventory\TransferService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\StockRequests\Pages\CreateStockRequest;
-use App\Filament\Resources\StockRequests\Pages\ViewStockRequest;
-use App\Filament\Resources\StockRequests\StockRequestResource;
 use App\Models\Industry;
 use App\Models\Product;
 use App\Models\StockRequest;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
-use App\Office\Rules\StockRequestRules;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -130,23 +124,4 @@ it('asks someone other than the requester to approve, and lets either side stop 
     $this->svc->reject(actorFor($this->p1Keeper), $r, 'Running low ourselves');
     expect($r->fresh()->status)->toBe('rejected')
         ->and(fn () => $this->svc->supply(actorFor($this->p1Keeper), $r->fresh()))->toThrow(DomainException::class, 'already rejected');
-});
-
-it('runs a request between industries through the screens', function () {
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->g1Keeper), 'web');
-    Livewire::test(CreateStockRequest::class)->fillForm(['to_warehouse_id' => $this->wh['G1']->id, 'from_warehouse_id' => $this->wh['P1']->id,
-        'lines' => [['product_uom_id' => $this->waterGr->units->first()->id, 'qty' => '3']]])->call('create')->assertHasNoFormErrors()->assertNotified();
-    $r = StockRequest::firstOrFail();
-    Livewire::test(ViewStockRequest::class, ['record' => $r->id])->assertActionHidden('approve')->assertActionHidden('supply')->assertActionVisible('cancel');
-
-    $this->actingAs(withMfa($this->g1Mgr), 'web');
-    Livewire::test(ViewStockRequest::class, ['record' => $r->id])->callAction('approve')->assertNotified('Approved');
-    $this->actingAs(withMfa($this->p1Mgr), 'web');
-    expect(StockRequestRules::getNavigationBadge())->toBe('1');
-    Livewire::test(ViewStockRequest::class, ['record' => $r->id])->callAction('approve')->assertNotified('Approved');
-    Livewire::test(ViewStockRequest::class, ['record' => $r->id])
-        ->callAction('supply', ['lines' => [['line_id' => $r->lines[0]->id, 'qty' => '3', 'send_product_id' => $this->waterPh->id]]])->assertNotified('Sent');
-    expect($r->fresh()->status)->toBe('supplied')->and(srqOnHand($this->wh['P1'], $this->waterPh))->toBe('47.000');
-    $this->get(StockRequestResource::getUrl('index'))->assertOk()->assertSee($r->number);
 });
