@@ -203,7 +203,8 @@ it('checks the system health and sends browser security headers', function () {
     expect(collect(app(SystemHealth::class)->run())->firstWhere('check', 'Scheduler')['status'])->toBe('ok');
     $this->artisan('erp:health')->assertFailed(); // no backup yet
 
-    $this->get('/office/sign-in')->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+    // The page is the built app (npm run build:office); a server without it (CI) answers 404 with the same headers.
+    $this->get('/office/sign-in')->assertStatus(is_file(public_path('office/index.html')) ? 200 : 404)->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN')
         ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     expect($this->get('/office/sign-in')->headers->get('Content-Security-Policy'))->toContain("frame-ancestors 'self'");
     $this->getJson('/api/public/v1/openapi.json')->assertHeader('X-Content-Type-Options', 'nosniff');
