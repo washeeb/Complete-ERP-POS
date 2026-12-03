@@ -2,7 +2,6 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Pages\RestaurantReport;
 use App\Models\Branch;
 use App\Models\DiningOrder;
 use App\Models\DiningOrderItem;
@@ -12,6 +11,7 @@ use App\Models\ModifierGroup;
 use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Office\Reports\RestaurantReport;
 use App\Office\Rules\DiningOrderRules;
 use App\Office\Rules\DiningTableRules;
 use App\Office\Rules\KitchenStationRules;

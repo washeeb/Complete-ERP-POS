@@ -2,12 +2,10 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Support\Erp;
-use App\Models\Warehouse;
+use App\Office\Reports\GroceryMarkdownsData;
 use App\Office\Rules\GroceryMarkdownsRules;
 use BackedEnum;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 /**
@@ -16,6 +14,8 @@ use UnitEnum;
  */
 class GroceryMarkdowns extends BatchesExpiry
 {
+    use GroceryMarkdownsData;
+
     /** The rules of this page (App\Office\Rules). */
     protected static function rules(): string
     {
@@ -36,22 +36,9 @@ class GroceryMarkdowns extends BatchesExpiry
 
     public bool $markdownsOnly = true; // without the full batch list
 
-    /** The industry whose menu this page sits in (Industries → Pharmacy → Near-expiry markdowns extends it). */
-    protected static string $module = 'grocery';
-
     /** Only for people who can see a branch that runs the module (a pharmacist at a pharmacy branch does not get the Grocery link). */
     public static function canAccess(): bool
     {
         return static::rules()::canAccess();
-    }
-
-    /** Warehouses of the branches that run the module (and the person may see). */
-    public function warehouses(): array
-    {
-        $ids = Erp::branchIds('stock.view');
-        $branches = DB::table('branch_modules')->where('module_key', static::$module)->where('status', 'enabled')->pluck('branch_id');
-
-        return Warehouse::whereIn('branch_id', $branches)->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->orderBy('code')->get()
-            ->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
     }
 }

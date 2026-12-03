@@ -34,6 +34,16 @@ class EstimatedCostsRules
     protected static bool $shouldRegisterNavigation = true;
 
     /** The classic framework's default. */
+    /** The line under the title: how many products still carry an estimate, and how far off the estimates were so far. */
+    public static function summary(): string
+    {
+        $row = DB::query()->fromSub(self::withRealCost(self::baseQuery())->toBase(), 'x')
+            ->selectRaw('COUNT(*) AS n, COUNT(real_cost) AS d, AVG(CASE WHEN real_cost > 0 THEN price / real_cost END) AS f')->first();
+        $real = $row->d ? ' Real factor so far: '.number_format((float) $row->f, 2).' on '.$row->d.' product(s).' : ' No deliveries yet to compare with.';
+
+        return $row->n.' product(s) carry an estimated cost until a delivery replaces it.'.$real;
+    }
+
     public static function shouldRegisterNavigation(): bool
     {
         return static::$shouldRegisterNavigation;

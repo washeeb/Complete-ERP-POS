@@ -2,13 +2,12 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
+use App\Office\Reports\RestaurantReportData;
 use App\Office\Rules\RestaurantReportRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Url;
 use UnitEnum;
 
@@ -16,6 +15,7 @@ use UnitEnum;
 class RestaurantReport extends Page
 {
     use ExportsPage;
+    use RestaurantReportData;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedChartBar;
 
@@ -46,27 +46,5 @@ class RestaurantReport extends Page
     {
         $this->from = $this->from ?: now()->startOfMonth()->toDateString();
         $this->to = $this->to ?: now()->toDateString();
-    }
-
-    private function branches(): ?array
-    {
-        return Erp::branchIds('restaurant.manage');
-    }
-
-    public function tips()
-    {
-        return DB::table('sales as s')->leftJoin('users as u', 'u.id', '=', 's.tip_user_id')
-            ->where('s.tip_minor', '>', 0)->where('s.status', 'posted')->whereBetween('s.occurred_at', [$this->from.' 00:00:00', $this->to.' 23:59:59.999999'])
-            ->when($this->branches() !== null, fn ($q) => $q->whereIn('s.branch_id', $this->branches()))
-            ->groupBy('u.name')->orderBy('u.name')->selectRaw('u.name, COUNT(*) AS bills, SUM(s.tip_minor) AS tips')->get();
-    }
-
-    public function voids()
-    {
-        return DB::table('dining_order_items as i')->join('dining_orders as o', 'o.id', '=', 'i.dining_order_id')
-            ->where('i.status', 'void')->whereBetween('i.added_at', [$this->from.' 00:00:00', $this->to.' 23:59:59.999999'])
-            ->when($this->branches() !== null, fn ($q) => $q->whereIn('o.branch_id', $this->branches()))
-            ->orderByDesc('i.added_at')->limit(500)
-            ->get(['o.number', 'i.added_at', 'i.name', 'i.qty', 'i.fired_at', 'i.void_reason', 'i.voided_by_name', 'i.added_by_name']);
     }
 }

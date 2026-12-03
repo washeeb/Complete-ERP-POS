@@ -3,7 +3,10 @@
 namespace App\Office\Rules;
 
 use App\Domain\Access\OwnerSeparation;
+use App\Models\AccessRequest;
+use App\Office\MenuRegistry;
 use App\Support\Erp;
+use Illuminate\Support\Facades\DB;
 
 /** Who may open and use MyApprovals's screens, and which records they see (moved from the classic class, part 3). */
 class MyApprovalsRules
@@ -30,6 +33,49 @@ class MyApprovalsRules
         $me = Erp::user();
 
         return $me && ($me->isSupport() || OwnerSeparation::isOwnerAccount($me));
+    }
+
+    /**
+     * The Home's "to approve" counts: one per kind this person may approve, with the list's address in the new back office
+     * (null when they may not open it). The classic dashboard widget kept its own copy until it goes (part 4).
+     *
+     * @return list<array{label: string, count: int, url: ?string}>
+     */
+    public static function items(): array
+    {
+        $me = Erp::user();
+        $out = [];
+        foreach (self::KINDS as [$label, $permission, $table, $status, $rules, $branchCol, $askedBy]) {
+            if (! Erp::canAnywhere($permission)) {
+                continue;
+            }
+            $branches = $branchCol ? Erp::branchIds($permission) : (Erp::branchIds($permission) === null ? null : []);
+            if ($branches === []) {
+                continue;
+            }
+            $n = DB::table($table)->where('tenant_id', (string) $me?->tenant_id)->where('status', $status)
+                ->when($branchCol && $branches !== null, fn ($q) => $q->whereIn($branchCol, $branches))
+                ->when($askedBy, fn ($q) => $q->where(fn ($w) => $w->whereNull($askedBy)->orWhere($askedBy, '<>', $me->id)))
+                ->count();
+            $out[] = ['label' => $label, 'count' => $n, 'url' => self::listPath($rules)];
+        }
+        if (self::decidesAccess()) { // IT Admin's access requests: the owner and SyncLytics support decide
+            $out[] = ['label' => 'Access requests', 'count' => AccessRequest::query()->waiting()->where('requested_by', '<>', $me->id)->count(), 'url' => self::listPath(AccessRequestRules::class, true)];
+        }
+        if (TimeApprovalsRules::canAccess()) { // time belongs to a branch through its project
+            $out[] = ['label' => 'Timesheets', 'count' => TimeApprovalsRules::waiting()->count(), 'url' => self::listPath(TimeApprovalsRules::class)];
+        }
+
+        return $out;
+    }
+
+    /** The list's address in the new back office, when this person may open it. */
+    private static function listPath(string $rules, bool $always = false): ?string
+    {
+        $row = collect(MenuRegistry::items())->firstWhere('class', $rules);
+        $may = $always || (method_exists($rules, 'canViewAny') ? $rules::canViewAny() : $rules::canAccess());
+
+        return $row && $may ? $row['path'] : null;
     }
 
     protected static bool $shouldRegisterNavigation = true;

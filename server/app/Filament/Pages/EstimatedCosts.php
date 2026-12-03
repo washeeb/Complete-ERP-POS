@@ -14,7 +14,6 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 /**
@@ -47,11 +46,7 @@ class EstimatedCosts extends Page implements HasTable
 
     public function getSubheading(): ?string
     {
-        $row = DB::query()->fromSub(self::withRealCost(self::baseQuery())->toBase(), 'x')
-            ->selectRaw('COUNT(*) AS n, COUNT(real_cost) AS d, AVG(CASE WHEN real_cost > 0 THEN price / real_cost END) AS f')->first();
-        $real = $row->d ? ' Real factor so far: '.number_format((float) $row->f, 2).' on '.$row->d.' product(s).' : ' No deliveries yet to compare with.';
-
-        return $row->n.' product(s) carry an estimated cost until a delivery replaces it.'.$real;
+        return EstimatedCostsRules::summary();
     }
 
     public static function baseQuery(): Builder

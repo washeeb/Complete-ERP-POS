@@ -6,7 +6,7 @@ use App\Domain\Manufacturing\MrpPlanner;
 use App\Domain\Manufacturing\WorkOrderService;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
-use App\Filament\Support\Fields;
+use App\Office\Reports\ProductionPlanningData;
 use App\Office\Rules\ProductionPlanningRules;
 use App\Support\Qty;
 use BackedEnum;
@@ -23,6 +23,7 @@ class ProductionPlanning extends Page
     use ExportsPage {
         getHeaderActions as exportActions;
     }
+    use ProductionPlanningData;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalculator;
 
@@ -41,41 +42,14 @@ class ProductionPlanning extends Page
     #[Url]
     public string $warehouse = '';
 
-    /** @var array{make: list<array<string, mixed>>, buy: list<array<string, mixed>>, load: list<array<string, mixed>>}|null */
-    private ?array $planCache = null;
-
     public static function canAccess(): bool
     {
         return ProductionPlanningRules::canAccess();
     }
 
-    public function mount(): void
-    {
-        $this->warehouse = $this->warehouse ?: (string) array_key_first($this->warehouses());
-    }
-
-    public function warehouses(): array
-    {
-        return Fields::warehouses('stock.view');
-    }
-
-    public function plan(): array
-    {
-        if (! $this->warehouse || ! array_key_exists($this->warehouse, $this->warehouses())) {
-            return ['make' => [], 'buy' => [], 'load' => []];
-        }
-
-        return $this->planCache ??= app(MrpPlanner::class)->plan($this->warehouse);
-    }
-
     public function qty(float $v): string
     {
         return MrpPlanner::qty($v);
-    }
-
-    public function canMake(): bool
-    {
-        return $this->warehouse !== '' && Erp::canAnywhere('manufacturing.produce');
     }
 
     /** Raise a draft work order for one suggestion. */

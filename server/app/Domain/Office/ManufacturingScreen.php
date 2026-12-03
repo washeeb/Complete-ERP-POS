@@ -4,7 +4,6 @@ namespace App\Domain\Office;
 
 use App\Domain\Manufacturing\BomService;
 use App\Domain\Manufacturing\MrpPlanner;
-use App\Filament\Pages\ProductionPlanning;
 use App\Models\Bom;
 use App\Models\BomLine;
 use App\Models\Branch;
@@ -15,6 +14,7 @@ use App\Models\User;
 use App\Models\WorkCentre;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderCost;
+use App\Office\Reports\ProductionPlanning;
 use App\Office\Rules\BomRules;
 use App\Office\Rules\WorkCentreRules;
 use App\Office\Rules\WorkOrderRules;

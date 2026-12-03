@@ -2,7 +2,6 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Pages\TemperatureLog;
 use App\Models\Branch;
 use App\Models\IotAlarm;
 use App\Models\IotConnection;
@@ -10,6 +9,7 @@ use App\Models\IotReading;
 use App\Models\IotSensor;
 use App\Models\MaintenanceAsset;
 use App\Models\User;
+use App\Office\Reports\TemperatureLog;
 use App\Office\Rules\IotCloudsRules;
 use App\Office\Rules\IotSensorRules;
 use App\Office\Rules\MaintenanceOrderRules;

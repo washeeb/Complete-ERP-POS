@@ -4,12 +4,12 @@ namespace App\Domain\Office;
 
 use App\Domain\Inventory\TransferService;
 use App\Domain\Support\Actor;
-use App\Filament\Pages\ShrinkReport;
-use App\Filament\Pages\SlowStock;
 use App\Models\ProductUom;
 use App\Models\StockTransfer;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Reports\ShrinkReport;
+use App\Office\Reports\SlowStock;
 use App\Office\Rules\ShrinkReportRules;
 use App\Office\Rules\SlowStockRules;
 use App\Support\Erp;

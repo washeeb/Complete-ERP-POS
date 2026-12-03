@@ -7,7 +7,6 @@ use App\Domain\Inventory\StockCostRuns;
 use App\Domain\Purchasing\SpendAnalytics;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\EstimatedCosts;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\GoLivePlan;
@@ -267,7 +266,7 @@ final class CostingScreen
     /** @param  array<string, mixed>  $p  delivered (yes / no / empty), page, per */
     public function estimates(array $p): array
     {
-        $row = (new EstimatedCosts)->getSubheading();
+        $row = EstimatedCostsRules::summary();
         $q = EstimatedCostsRules::baseQuery();
         match ($p['delivered'] ?? '') {
             'yes' => $q->whereRaw(self::DELIVERED, ['posted']),

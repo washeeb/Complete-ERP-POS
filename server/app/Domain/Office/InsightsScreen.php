@@ -8,7 +8,6 @@ use App\Domain\Analytics\DemandForecaster;
 use App\Domain\Analytics\LossPrevention;
 use App\Domain\Analytics\PricingAdvisor;
 use App\Domain\Analytics\StockHealth;
-use App\Filament\Pages\Insights as Page;
 use App\Models\User;
 use App\Office\Rules\InsightsRules;
 use App\Support\Erp;

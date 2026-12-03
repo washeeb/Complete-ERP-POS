@@ -3,7 +3,6 @@
 namespace App\Domain\Office;
 
 use App\Domain\Purchasing\ReorderLevels;
-use App\Filament\Widgets\Panels\MyApprovals;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -83,7 +82,7 @@ final class HomeData
         };
         try {
             if (MyApprovalsRules::canView()) {
-                foreach ((new MyApprovals)->items() as $i) {
+                foreach (MyApprovalsRules::items() as $i) {
                     $add($i['label'].' to approve', $i['count'], $i['url'] ? $this->path($i['url']) : null, $i['count'] > 0);
                 }
             }

@@ -2,11 +2,11 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Pages\ScaleItems;
 use App\Models\Customer;
 use App\Models\HealthReading;
 use App\Models\TaxGroup;
 use App\Models\User;
+use App\Office\Reports\ScaleItems;
 use App\Office\Rules\HealthReadingsRules;
 use App\Office\Rules\ScaleItemsRules;
 use App\Support\Erp;

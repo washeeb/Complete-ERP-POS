@@ -4,7 +4,6 @@ namespace App\Domain\Office;
 
 use App\Domain\Fashion\AlterationService;
 use App\Domain\Fashion\FashionReports;
-use App\Filament\Pages\StyleReport;
 use App\Models\Alteration;
 use App\Models\Branch;
 use App\Models\Brand;
@@ -12,6 +11,7 @@ use App\Models\Category;
 use App\Models\Style;
 use App\Models\TaxGroup;
 use App\Models\User;
+use App\Office\Reports\StyleReport;
 use App\Office\Rules\AlterationRules;
 use App\Office\Rules\StyleReportRules;
 use App\Office\Rules\StyleRules;
