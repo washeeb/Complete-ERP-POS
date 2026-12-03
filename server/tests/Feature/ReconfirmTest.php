@@ -4,7 +4,6 @@ use App\Domain\Payables\SupplierPaymentService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\Actor;
 use App\Filament\Pages\ConfirmItsYou;
-use App\Filament\Pages\ManageSettings;
 use App\Filament\Support\Erp;
 use App\Models\Account;
 use App\Models\AuditEvent;
@@ -50,7 +49,7 @@ it('always asks before new bank or MoMo details, and before changing the limit i
         ->and($this->supplier->fresh()->bank_account_no)->toBeNull();
 
     $this->actingAs($this->owner, 'web');
-    Livewire::test(ManageSettings::class)->set('data.'.str_replace('.', '__', Reconfirm::SETTING), 0)->call('save')->assertNotified("Confirm it's you first");
+    $this->postJson('/office-api/settings', ['values' => [Reconfirm::SETTING => 0]])->assertStatus(428)->assertJsonPath('error', 'reconfirm');
     expect((int) app(Settings::class)->get(Reconfirm::SETTING, $this->tenant->id))->toBe(300000);
 });
 

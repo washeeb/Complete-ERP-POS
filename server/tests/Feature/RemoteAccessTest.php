@@ -7,8 +7,6 @@ use App\Domain\Licensing\LicenseManager;
 use App\Domain\Licensing\Vendor\VendorLicensing;
 use App\Domain\Remote\RemoteAccess;
 use App\Domain\Support\AccessDenied;
-use App\Filament\Resources\Devices\Pages\ListDevices;
-use App\Filament\Resources\SupportAccessGrants\Pages\ListSupportAccessGrants;
 use App\Livewire\ReportProblem;
 use App\Mail\PlainMessage;
 use App\Models\AuditEvent;
@@ -87,10 +85,9 @@ it('lets the owner give SyncLytics support access for a time or until a problem 
     expect($this->remote->supportLevel($this->hq))->toBeNull(); // closed problem ends it
 
     $g2 = $this->remote->grant($this->a, ['level' => 'control', 'hours' => 4, 'reason' => 'Updates']);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
-    $this->get('/admin')->assertSee('SyncLytics support can see and control all devices');
-    Livewire::test(ListSupportAccessGrants::class)->assertSee('Updates')->callTableAction('revoke', $g2->id)->assertNotified('Support access withdrawn');
+    expect(json_encode($this->getJson('/office-api/system/support-access')->assertOk()->json()))->toContain('Updates');
+    $this->postJson("/office-api/system/support-access/{$g2->id}/revoke")->assertOk();
     expect($this->remote->supportLevel($this->hq))->toBeNull()->and($g2->fresh()->revoked_by_name)->toBe($this->owner->name);
 
     // Only someone allowed to may give it.
@@ -140,9 +137,9 @@ it('opens a device on the remote support relay only for those allowed, and logs 
     $this->actingAs($it)->get(route('remote.connect', [$device, 'control']))->assertOk()
         ->assertSee('https://remote.example.test/?gotodevicename=TILL-01&amp;viewmode=11', false)
         ->assertSee('will be asked to accept');
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    Livewire::test(ListDevices::class)->assertTableActionVisible('view_screen', $device)->assertTableActionVisible('take_control', $device)
-        ->assertActionVisible('remote_agent');
+    $devices = $this->actingAs(withMfa($it), 'web')->getJson('/office-api/devices')->assertOk()->json();
+    expect(collect($devices['rows'])->firstWhere('id', $device->id))->toMatchArray(['can_view' => true, 'can_control' => true])
+        ->and($devices['remote_available'])->toBeTrue();
     $this->actingAs($clerk)->get(route('remote.connect', [$device, 'view']))->assertForbidden();
 
     // Support: only while the owner's grant is in force, and only at its level.
