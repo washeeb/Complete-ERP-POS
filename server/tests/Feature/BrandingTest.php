@@ -35,7 +35,9 @@ function brandPng(string $path, int $w, int $h, array $rgb = [200, 30, 40]): str
 it('shows the product brand before sign-in, with a small "Powered by" line', function () {
     expect(config('brand.name'))->toBe('ZionEX Suite')->and(config('brand.vendor'))->toBe('SyncLytics')
         ->and(Branding::vendorContact())->toBe('SyncLytics (hotline 024 563 6889, info@synclyticsenterprisesystems.com)');
-    $this->get('/admin/login')->assertOk()->assertSee('/brand/logo.svg', false)->assertSee('/brand/logo-dark.svg', false)->assertSee('Powered by SES Labs')->assertDontSee('Synclytics');
+    $state = $this->getJson('/office-auth/state')->assertOk();
+    expect($state->json('logo'))->toBe('/brand/logo.svg')->and($state->json('logo_dark'))->toBe('/brand/logo-dark.svg')
+        ->and($state->json('powered_by.text'))->toBe('Powered by SES Labs')->and($state->getContent())->not->toContain('Synclytics');
     expect(file_exists(public_path('brand/logo.svg')))->toBeTrue()->and(file_exists(public_path('brand/icon-512.png')))->toBeTrue();
 });
 
@@ -146,5 +148,5 @@ it('keeps the branding page to people who manage the company', function () {
 });
 
 it('tells the desktop app who supports this installation, for its reconnect screen', function () {
-    $this->get('/admin/login')->assertOk()->assertSee('<meta name="zx-support"', false)->assertSee('024 563 6889', false);
+    expect(officePage())->toContain('<meta name="zx-support"')->toContain('024 563 6889');
 });

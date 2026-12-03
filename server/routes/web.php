@@ -37,6 +37,7 @@ use App\Http\Controllers\Office\ExpenseClaimsController as OfficeExpenseClaimsCo
 use App\Http\Controllers\Office\ExpiryController as OfficeExpiryController;
 use App\Http\Controllers\Office\ExportController as OfficeExportController;
 use App\Http\Controllers\Office\FashionController as OfficeFashionController;
+use App\Http\Controllers\Office\FrameController as OfficeFrameController;
 use App\Http\Controllers\Office\GoLiveController as OfficeGoLiveController;
 use App\Http\Controllers\Office\GoodsReceiptsController as OfficeGoodsReceiptsController;
 use App\Http\Controllers\Office\HrController as OfficeHrController;
@@ -151,6 +152,9 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::post('notifications/clear', [OfficeNotificationsController::class, 'clear']);
     Route::get('menu', [OfficeController::class, 'menu']);
     Route::get('search', [OfficeController::class, 'search']);
+    // Around every page, as the classic back office (classic removal part 4): the notices across the top, Powered by, Report a problem.
+    Route::get('frame', [OfficeFrameController::class, 'frame']);
+    Route::post('problems', [OfficeFrameController::class, 'report'])->middleware('throttle:10,10,office-problems');
     Route::post('prefs', [OfficeController::class, 'prefs']);
     Route::get('home', [OfficeController::class, 'home']);
     Route::post('home-layout', [OfficeController::class, 'homeLayout']);
@@ -1094,3 +1098,7 @@ Route::post('admin-ui/favourite', function (Request $request, AccessService $acc
 
     return response()->json(['favourites' => $list]);
 })->middleware(['auth', 'throttle:30,1,favourite'])->name('ui.favourite');
+
+// A page of the classic back office that no longer exists (classic removal part 4): a saved link or bookmark opens its
+// page in the new back office, as when the classic pages were only switched off (ClassicOff). Anything else stays 404.
+Route::fallback('App\Http\Middleware\ClassicOff@fallback');

@@ -7,7 +7,6 @@ use App\Domain\Licensing\LicenseManager;
 use App\Domain\Licensing\Vendor\VendorLicensing;
 use App\Domain\Remote\RemoteAccess;
 use App\Domain\Support\AccessDenied;
-use App\Livewire\ReportProblem;
 use App\Mail\PlainMessage;
 use App\Models\AuditEvent;
 use App\Models\Branch;
@@ -17,12 +16,10 @@ use App\Models\Till;
 use App\Models\User;
 use App\Models\Vendor\VendorAddon;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -112,10 +109,9 @@ it('keeps a picture of the screen with a problem report (till and back office) a
 
     // Back office: an attached picture, and support may connect until it is solved.
     app('auth')->forgetGuards();
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(ReportProblem::class)->set('message', 'Stock count will not post')->set('screenshot', UploadedFile::fake()->image('screen.png', 400, 300))
-        ->set('letSupportConnect', true)->call('send')->assertHasNoErrors();
+    $this->post('/office-api/problems', ['message' => 'Stock count will not post', 'screenshot' => UploadedFile::fake()->image('screen.png', 400, 300),
+        'let_support_connect' => '1'], ['Accept' => 'application/json'])->assertCreated();
     $r2 = SupportReport::where('source', 'back_office')->sole();
     expect($r2->screenshot_path)->not->toBeNull()
         ->and(SupportAccessGrant::where('support_report_id', $r2->id)->value('level'))->toBe('control');

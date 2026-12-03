@@ -3,7 +3,6 @@
 use App\Domain\Access\AccessService;
 use App\Domain\Access\SignInGuard;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Users\UserResource;
 use App\Http\Middleware\SignOutWhenIdle;
 use App\Mail\PlainMessage;
 use App\Models\AuditEvent;
@@ -53,9 +52,9 @@ it('lets IT in only with the authenticator app or a passkey, never a code by mes
 it('signs IT out after 15 minutes without a click or key; the bell refreshing is not activity', function () {
     $it = withMfa($this->it);
     $this->actingAs($it, 'web')->withSession([SignOutWhenIdle::SESSION_KEY => now()->subMinutes(10)->getTimestamp()])
-        ->get(UserResource::getUrl())->assertOk();
+        ->get('/admin/profile')->assertOk();
     $this->actingAs($it, 'web')->withSession([SignOutWhenIdle::SESSION_KEY => now()->subMinutes(16)->getTimestamp()])
-        ->get(UserResource::getUrl())->assertRedirect();
+        ->get('/admin/profile')->assertRedirect();
     $this->assertGuest('web');
     expect(AuditEvent::where('action', 'auth.idle_signed_out')->where('subject_id', $it->id)->exists())->toBeTrue();
 

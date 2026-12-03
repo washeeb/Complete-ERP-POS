@@ -84,7 +84,7 @@ class SignInController extends Controller
         return response()->json(['company' => PanelBrand::name(), 'color' => $brand['color'], 'logo' => $brand['has_logo'] ? $brand['logo_url'] : (string) config('brand.logo'),
             'logo_dark' => $brand['has_logo'] ? $brand['logo_dark_url'] : (string) config('brand.logo_dark'), 'tagline' => Branding::poweredBy() ? (string) config('brand.tagline') : null,
             'signed_in' => $request->user() !== null, 'challenge' => $pending ? $this->challenge($pending['user'], $pending['provider']) : null,
-            'passkey_message' => $request->session()->get('authenticatePasskey::message')]);
+            'passkey_message' => $request->session()->get('authenticatePasskey::message'), 'powered_by' => FrameController::poweredBy()]);
     }
 
     /** @return array{user: User, provider: string, remember: bool, hash: string}|null */

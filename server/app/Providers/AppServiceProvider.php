@@ -9,35 +9,21 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\AuditLog;
 use App\Domain\Sync\Transport\HttpSyncTransport;
 use App\Domain\Sync\Transport\SyncTransport;
-use App\Filament\Support\CleanTextColumn;
-use App\Filament\Support\TableExport;
 use App\Http\Middleware\RecordSlowRequests;
 use App\Http\Responses\HomeLoginResponse;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
 use App\Providers\Filament\VendorPanelProvider;
 use App\Security\Authorizer;
-use App\Support\People;
 use App\Support\RequestMemo;
 use App\Support\Settings;
 use App\Support\TenantContext;
-use App\Support\UserPrefs;
-use Filament\Actions\Action;
-use Filament\Actions\CreateAction;
-use Filament\Actions\EditAction;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
-use Filament\Forms\Components\TextInput;
-use Filament\Infolists\Components\TextEntry;
-use Filament\Resources\Pages\Page as ResourcePage;
-use Filament\Schemas\Schema;
 use Filament\Support\Exceptions\Halt;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Tables\Table;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Console\ServeCommand;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -51,7 +37,6 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(LoginResponse::class, HomeLoginResponse::class); // after signing in: the person's own home page
-        $this->app->bind(TextColumn::class, CleanTextColumn::class); // every list: one line per row, details on hover
         // SyncLytics' licence generator (/vendor): only on the licence server, and its files are left out of client builds.
         if (config('license.server.enabled') && class_exists(VendorPanelProvider::class)) {
             $this->app->register(VendorPanelProvider::class);
@@ -72,27 +57,6 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Names and codes in capitals (owner decision 2026-10-22): shown as typed in capitals; the services store them so.
-        TextInput::macro('caps', function () {
-            /** @var TextInput $this */
-            return $this->extraInputAttributes(['style' => 'text-transform: uppercase']);
-        });
-        // Who did it: the name at the time, as recorded (also on prints). If the account has been renamed since, an icon
-        // and a hint give today's name; People → Users → Name history lists every rename.
-        // In lists a name stays on one line: a long one is shortened, the full name on hover (CleanTextColumn).
-        foreach ([TextColumn::class, TextEntry::class] as $component) {
-            $component::macro('asPerson', function (string $idColumn) {
-                /** @var TextColumn|TextEntry $this */
-                $renamed = fn ($state, $record) => People::renamedTo($record?->{$idColumn}, $state);
-                if ($this instanceof TextColumn) {
-                    $this->limit(24);
-                }
-
-                return $this->icon(fn ($state, $record) => $renamed($state, $record) ? 'heroicon-m-arrows-right-left' : null)->iconPosition('after')
-                    ->tooltip(fn ($state, $record) => ($now = $renamed($state, $record)) ? "Account now named {$now}" : null);
-            });
-        }
-
         // Back-office sign-ins and sign-outs, with the computer, in the audit log (tills record theirs as pos.login).
         $signIn = function (string $action, $user) {
             if (! $user instanceof User || ! $user->tenant_id || app()->runningInConsole() && ! app()->runningUnitTests()) {
@@ -125,22 +89,6 @@ class AppServiceProvider extends ServiceProvider
         if (! in_array(config('erp.node.role'), ['hq', 'branch', 'standalone'], true)) {
             throw new \RuntimeException('ERP_NODE_ROLE must be hq, branch or standalone.');
         }
-
-        // Every list in the back office can be exported (CSV / PDF) with its current search, filters and sort.
-        Table::configureUsing(fn (Table $table) => $table->pushHeaderActions([TableExport::group()]));
-
-        // Each person's preferences (Profile → Preferences): rows a list shows at first, and how dates are written in
-        // lists and record pages. Lists with their own sizes (e.g. the chart of accounts) keep them.
-        Table::configureUsing(fn (Table $table) => $table->paginated(UserPrefs::ROWS)->defaultPaginationPageOption(fn () => UserPrefs::get('rows'))
-            ->defaultDateDisplayFormat(fn () => UserPrefs::dateFormat())->defaultDateTimeDisplayFormat(fn () => UserPrefs::dateTimeFormat()));
-        Schema::configureUsing(fn (Schema $schema) => $schema->defaultDateDisplayFormat(fn () => UserPrefs::dateFormat())->defaultDateTimeDisplayFormat(fn () => UserPrefs::dateTimeFormat()));
-
-        // Filament shows "New" and "Edit" buttons to everyone unless told otherwise, so a person could see a button that
-        // only leads to "no access". On a resource's own pages they follow the resource's rules (canCreate / canEdit),
-        // the same ones its create and edit pages enforce. Relation managers and custom pages keep their own rules.
-        $resourceOf = fn (Action $action): ?string => ($page = $action->getLivewire()) instanceof ResourcePage ? $page::getResource() : null;
-        CreateAction::configureUsing(fn (CreateAction $a) => $a->authorize(fn (CreateAction $action): bool => ($r = $resourceOf($action)) === null || $r::canCreate()));
-        EditAction::configureUsing(fn (EditAction $a) => $a->authorize(fn (EditAction $action, ?Model $record): bool => ($r = $resourceOf($action)) === null || $record === null || $r::canEdit($record)));
 
         // Dotted abilities are ERP permissions: $user->can('admin.users.manage', $branch).
         // No target = only a company-wide grant counts. Anything else falls through to policies.

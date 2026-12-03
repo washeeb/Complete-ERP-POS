@@ -41,4 +41,10 @@ it('answers a back-office request with the problem and its reference, and leaves
 
     expect($handler->render($request, new HttpException(503))->getStatusCode())->toBe(503)
         ->and($handler->render(Request::create('/admin', 'GET'), new RuntimeException('secret'))->getContent())->not->toContain('RuntimeException in');
+
+    // The new back office's requests too (classic removal part 4): it shows the problem and the reference.
+    $office = Request::create('/office-api/customers', 'POST', server: ['HTTP_ACCEPT' => 'application/json']);
+    $office->attributes->set('request_id', 'REF-2');
+    $body = json_decode($handler->render($office, sqlError('23502', 'null value in column "phone" of relation "customers"'))->getContent(), true);
+    expect($body['reference'])->toBe('REF-2')->and($body['problem'])->toContain('Phone was left empty');
 });

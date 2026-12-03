@@ -1,7 +1,7 @@
 <?php
 
+use App\Filament\Pages\LicensePage;
 use App\Filament\Pages\SetupWizard;
-use App\Filament\Resources\Users\UserResource;
 use App\Models\Branch;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -20,14 +20,14 @@ it('sends an L3+ person without an authenticator to two-factor setup', function 
     $this->get(SetupWizard::getUrl())->assertRedirect(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
 
     setUpBranches($this->owner);
-    $this->get(UserResource::getUrl())->assertRedirect(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
+    $this->get(LicensePage::getUrl())->assertRedirect(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
 });
 
 it('does not force two-factor below the configured level', function () {
     setUpBranches($this->owner);
     $clerk = staff($this->owner, 'clerk', 2);
 
-    $this->actingAs($clerk)->get('/admin')->assertOk();
+    $this->actingAs($clerk)->get('/admin')->assertRedirect('/office/'); // the classic home opens the new back office's
 });
 
 it('sends the owner to the setup wizard until the company is set up', function () {
@@ -48,5 +48,5 @@ it('completes setup from the wizard screen', function () {
 
     expect($this->tenant->fresh()->isSetUp())->toBeTrue()
         ->and(Branch::count())->toBe(4);
-    $this->get('/admin')->assertOk();
+    $this->get('/admin')->assertRedirect('/office/');
 });

@@ -259,6 +259,7 @@ import { TodoPage } from './pages/TodoPage'
 import { adminEquivalent, adminPathFor, appPathFor, areaOf } from './paths'
 import { LeaveDialog } from './shell/LeaveDialog'
 import { NoAccessBar } from './shell/NoAccessBar'
+import { ConnectionNotices, FrameBanners, PoweredBy, ProgressCard } from './shell/Frame'
 import { SideLook } from './shell/SideLook'
 import { TopLook } from './shell/TopLook'
 import { themes } from './theme'
@@ -387,6 +388,8 @@ function Shell({ me, menu, setMe }: { me: Me; menu: Menu; setMe: (m: Me) => void
   return (
     <>
       <Look me={me} menu={menu} current={current} page={page} todo={todo} atHome={route.page === 'home'} atTodo={route.page === 'todo'} onLook={onLook} onFavourites={(favourites) => setMe({ ...me, favourites })}>
+        {/* The notices across the top of every page, as the classic back office: licence, practice company, support, the owner. */}
+        <FrameBanners />
         {/* A page, or part of it, refused: why, and Ask for access (one notice per page address). */}
         <NoAccessBar key={location.pathname + location.search} />
         {route.page === 'home' ? <HomePage me={me} menu={menu} />
@@ -643,8 +646,11 @@ function Shell({ me, menu, setMe }: { me: Me; menu: Menu; setMe: (m: Me) => void
                                                                                                                 : route.page === 'customer-screen' ? <CustomerScreenPage />
                       : <GoToNew admin={admin} />}
         <LeaveDialog />
+        <PoweredBy />
       </Look>
       <Toaster toasterId={toaster} position="top-end" />
+      <ConnectionNotices toaster={toaster} />
+      <ProgressCard />
     </>
   )
 }

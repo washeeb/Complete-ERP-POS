@@ -10,6 +10,7 @@ import { AreaPanel } from './AreaPanel'
 import { CreateMenu } from './CreateMenu'
 import { Search } from './Search'
 import { Bell } from './Bell'
+import { Calculator } from './Calculator'
 import { ScopePicker } from './ScopePicker'
 import { UserMenu } from './UserMenu'
 
@@ -63,6 +64,7 @@ export function TopLook({ me, menu, current, page, todo, atHome, atTodo, onLook,
         <div className={s.right}>
           <span className={s.hideSmall}><CreateMenu menu={menu} /></span>
           <ScopePicker me={me} />
+          <Calculator />
           <Bell />
           <UserMenu me={me} onLook={onLook} />
         </div>

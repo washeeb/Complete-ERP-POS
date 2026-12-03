@@ -20,6 +20,21 @@ class ClassicOff
         if (config('erp.classic_back_office') || ! $request->isMethodSafe()) {
             return $next($request); // switched on, or signing out (POST)
         }
+
+        return self::redirect($request);
+    }
+
+    /** The route of last resort (routes/web.php): a classic page that no longer exists; anything else stays 404. */
+    public function fallback(Request $request): Response
+    {
+        abort_unless($request->isMethodSafe() && $request->is('admin', 'admin/*'), 404);
+
+        return self::redirect($request);
+    }
+
+    /** To the classic page's page in the new back office (its home when there is none). */
+    public static function redirect(Request $request): Response
+    {
         $q = $request->getQueryString();
 
         return redirect()->away(rtrim(url('/'), '/').(OfficeUrl::from('/'.ltrim($request->path(), '/').($q ? "?{$q}" : '')) ?? '/office/'));

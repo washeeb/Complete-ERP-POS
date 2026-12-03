@@ -21,10 +21,6 @@ use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\Recorder;
-use App\Filament\Pages\GoLive;
-use App\Filament\Pages\ImportData;
-use App\Filament\Resources\SupportReports\SupportReportResource;
-use App\Livewire\ReportProblem;
 use App\Mail\PlainMessage;
 use App\Models\Account;
 use App\Models\BackupRun;
@@ -46,7 +42,6 @@ use App\Support\TenantContext;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -230,11 +225,12 @@ it('makes a practice company that copies the shop, signs staff in with their own
     expect(WebhookDelivery::count())->toBe(0);
     app(TenantContext::class)->set($this->tenant->id);
 
-    // Practice staff see the banner on every page; the go-live tools belong to the real company only.
-    $this->actingAs(withMfa(User::withoutGlobalScopes()->where('tenant_id', $practice->id)->where('username', $this->owner->username)->first()));
-    $this->get('/admin')->assertOk()->assertSee('PRACTICE COMPANY');
-    $this->get(GoLive::getUrl())->assertForbidden();
+    // Practice staff see the notice on every page; the go-live tools belong to the real company only (OfficeFrameTest).
+    $this->actingAs(withMfa(User::withoutGlobalScopes()->where('tenant_id', $practice->id)->where('username', $this->owner->username)->first()), 'web');
+    expect(collect($this->getJson('/office-api/frame')->assertOk()->json('banners'))->pluck('kind'))->toContain('practice');
+    $this->getJson('/office-api/system/go-live')->assertForbidden();
     $this->flushSession();
+    app('auth')->forgetGuards();
     app(TenantContext::class)->set($this->tenant->id);
 
     // One practice company at a time; archiving stops its logins.
@@ -272,17 +268,17 @@ it('takes problem reports from the back office and the till and e-mails them to 
 });
 
 it('shows the go-live page, problem reports and the import sources to the right people', function () {
-    $this->actingAs(withMfa($this->owner));
-    $this->get(GoLive::getUrl())->assertOk()->assertSee('Checklist')->assertSee('Practice company');
-    $this->get(SupportReportResource::getUrl())->assertOk();
-    $this->get(ImportData::getUrl().'?type=opening_balances&source=quickbooks')->assertOk()->assertSee('Balances as of')->assertSee('QuickBooks');
-    $this->get('/admin')->assertOk()->assertSee('Report a problem');
-    Livewire::test(ReportProblem::class)->set('message', 'hi')->call('send')->assertHasErrors('message')
-        ->set('message', 'The dashboard shows yesterday twice.')->set('page', '/admin')->call('send')->assertHasNoErrors();
-    expect(SupportReport::where('source', 'back_office')->value('page'))->toBe('/admin');
+    $this->actingAs(withMfa($this->owner), 'web');
+    expect(collect($this->getJson('/office-api/system/go-live')->assertOk()->json('steps'))->pluck('key'))->toContain('practice');
+    $this->getJson('/office-api/system/problem-reports')->assertOk();
+    expect(json_encode($this->getJson('/office-api/system/import?type=opening_balances')->assertOk()->json(), JSON_UNESCAPED_UNICODE))->toContain('QuickBooks');
+    $this->postJson('/office-api/problems', ['message' => 'hi'])->assertStatus(422);
+    $this->postJson('/office-api/problems', ['message' => 'The dashboard shows yesterday twice.', 'page' => '/office/'])->assertCreated();
+    expect(SupportReport::where('source', 'back_office')->value('page'))->toBe('/office/');
     $this->flushSession();
+    app('auth')->forgetGuards();
     $cashier = staff($this->owner, 'efua', 2, 'teller', ScopeType::Branch, $this->hq->id);
-    $this->actingAs(withMfa($cashier));
-    $this->get(GoLive::getUrl())->assertForbidden();
-    $this->get(SupportReportResource::getUrl())->assertForbidden();
+    $this->actingAs(withMfa($cashier), 'web');
+    $this->getJson('/office-api/system/go-live')->assertForbidden();
+    $this->getJson('/office-api/system/problem-reports')->assertForbidden();
 });

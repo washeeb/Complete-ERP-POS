@@ -1,0 +1,419 @@
+{
+    "accountant|4": {
+        "mi": [
+            "accounts | General and administrative | /office/accounts?q=General+and+administrative | Code: 6950",
+            "brands | INDOMIE | /office/brands?q=INDOMIE | ",
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "products | INDOMIE NOODLES 70G | /office/products?q=INDOMIE+NOODLES+70G | SKU: NOODLE-70 · Category: NOODLES & PASTA",
+            "products | METFORMIN 500MG TABLETS (PACK OF 56) | /office/products?q=METFORMIN+500MG+TABLETS+%28PACK+OF+56%29 | SKU: METF-500 · Category: MEDICINES",
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES",
+            "promotions | Indomie 5 for GHS 22 | /office/promotions?q=Indomie+5+for+GHS+22 | ",
+            "uoms | Millilitre | /office/units?q=Millilitre | Code: ML"
+        ],
+        "milo": [
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES"
+        ],
+        "po": [
+            "accounts | Container deposits held | /office/accounts?q=Container+deposits+held | Code: 2340",
+            "accounts | Customer deposits | /office/accounts?q=Customer+deposits | Code: 2330",
+            "accounts | Loyalty points | /office/accounts?q=Loyalty+points | Code: 2320",
+            "accounts | Prepayments and deposits | /office/accounts?q=Prepayments+and+deposits | Code: 1500",
+            "accounts | Transport and fuel | /office/accounts?q=Transport+and+fuel | Code: 6500",
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "promotions | WELCOME10 coupon | /office/promotions?q=WELCOME10+coupon | "
+        ],
+        "grn": [],
+        "hq": [],
+        "ama": [
+            "customers | MAMA ESI CHOP BAR (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000002 · Phone: +233300000002"
+        ],
+        "cash": [
+            "accounts | Cash and bank | /office/accounts?q=Cash+and+bank | Code: 1100",
+            "accounts | Cash differences awaiting approval | /office/accounts?q=Cash+differences+awaiting+approval | Code: 1125",
+            "accounts | Cash on hand – office and safe | /office/accounts?q=Cash+on+hand+%E2%80%93+office+and+safe | Code: 1120",
+            "accounts | Cash on hand – tills | /office/accounts?q=Cash+on+hand+%E2%80%93+tills | Code: 1110",
+            "accounts | Cash over and short | /office/accounts?q=Cash+over+and+short | Code: 6810",
+            "accounts | Cash with cashiers (received from tills) | /office/accounts?q=Cash+with+cashiers+%28received+from+tills%29 | Code: 1115",
+            "accounts | Petty cash | /office/accounts?q=Petty+cash | Code: 1170"
+        ],
+        "00": [
+            "30 results"
+        ],
+        "ke": [
+            "accounts | Marketing and advertising | /office/accounts?q=Marketing+and+advertising | Code: 6700",
+            "brands | KEY | /office/brands?q=KEY | ",
+            "categories | BAKERY | /office/categories?q=BAKERY | ",
+            "products | KEY SOAP BAR | /office/products?q=KEY+SOAP+BAR | SKU: SOAP-KEY · Category: HOUSEHOLD"
+        ],
+        "a b": [
+            "30 results"
+        ],
+        "\"head office\"": [],
+        "100%": [],
+        "zzz": []
+    },
+    "auditor|1": {
+        "mi": [
+            "accounts | General and administrative | /office/accounts?q=General+and+administrative | Code: 6950",
+            "brands | INDOMIE | /office/brands?q=INDOMIE | ",
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "products | INDOMIE NOODLES 70G | /office/products?q=INDOMIE+NOODLES+70G | SKU: NOODLE-70 · Category: NOODLES & PASTA",
+            "products | METFORMIN 500MG TABLETS (PACK OF 56) | /office/products?q=METFORMIN+500MG+TABLETS+%28PACK+OF+56%29 | SKU: METF-500 · Category: MEDICINES",
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES",
+            "promotions | Indomie 5 for GHS 22 | /office/promotions?q=Indomie+5+for+GHS+22 | ",
+            "uoms | Millilitre | /office/units?q=Millilitre | Code: ML"
+        ],
+        "milo": [
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES"
+        ],
+        "po": [
+            "accounts | Container deposits held | /office/accounts?q=Container+deposits+held | Code: 2340",
+            "accounts | Customer deposits | /office/accounts?q=Customer+deposits | Code: 2330",
+            "accounts | Loyalty points | /office/accounts?q=Loyalty+points | Code: 2320",
+            "accounts | Prepayments and deposits | /office/accounts?q=Prepayments+and+deposits | Code: 1500",
+            "accounts | Transport and fuel | /office/accounts?q=Transport+and+fuel | Code: 6500",
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "promotions | WELCOME10 coupon | /office/promotions?q=WELCOME10+coupon | "
+        ],
+        "grn": [],
+        "hq": [],
+        "ama": [
+            "customers | MAMA ESI CHOP BAR (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000002 · Phone: +233300000002"
+        ],
+        "cash": [
+            "accounts | Cash and bank | /office/accounts?q=Cash+and+bank | Code: 1100",
+            "accounts | Cash differences awaiting approval | /office/accounts?q=Cash+differences+awaiting+approval | Code: 1125",
+            "accounts | Cash on hand – office and safe | /office/accounts?q=Cash+on+hand+%E2%80%93+office+and+safe | Code: 1120",
+            "accounts | Cash on hand – tills | /office/accounts?q=Cash+on+hand+%E2%80%93+tills | Code: 1110",
+            "accounts | Cash over and short | /office/accounts?q=Cash+over+and+short | Code: 6810",
+            "accounts | Cash with cashiers (received from tills) | /office/accounts?q=Cash+with+cashiers+%28received+from+tills%29 | Code: 1115",
+            "accounts | Petty cash | /office/accounts?q=Petty+cash | Code: 1170"
+        ],
+        "00": [
+            "30 results"
+        ],
+        "ke": [
+            "accounts | Marketing and advertising | /office/accounts?q=Marketing+and+advertising | Code: 6700",
+            "brands | KEY | /office/brands?q=KEY | ",
+            "categories | BAKERY | /office/categories?q=BAKERY | ",
+            "products | KEY SOAP BAR | /office/products?q=KEY+SOAP+BAR | SKU: SOAP-KEY · Category: HOUSEHOLD"
+        ],
+        "a b": [
+            "30 results"
+        ],
+        "\"head office\"": [],
+        "100%": [],
+        "zzz": []
+    },
+    "branch_manager|4": {
+        "mi": [
+            "brands | INDOMIE | /office/brands?q=INDOMIE | ",
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "products | INDOMIE NOODLES 70G | /office/products?q=INDOMIE+NOODLES+70G | SKU: NOODLE-70 · Category: NOODLES & PASTA",
+            "products | METFORMIN 500MG TABLETS (PACK OF 56) | /office/products?q=METFORMIN+500MG+TABLETS+%28PACK+OF+56%29 | SKU: METF-500 · Category: MEDICINES",
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES",
+            "promotions | Indomie 5 for GHS 22 | /office/promotions?q=Indomie+5+for+GHS+22 | ",
+            "uoms | Millilitre | /office/units?q=Millilitre | Code: ML"
+        ],
+        "milo": [
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES"
+        ],
+        "po": [
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "promotions | WELCOME10 coupon | /office/promotions?q=WELCOME10+coupon | "
+        ],
+        "grn": [],
+        "hq": [],
+        "ama": [
+            "customers | MAMA ESI CHOP BAR (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000002 · Phone: +233300000002"
+        ],
+        "cash": [],
+        "00": [
+            "30 results"
+        ],
+        "ke": [
+            "brands | KEY | /office/brands?q=KEY | ",
+            "categories | BAKERY | /office/categories?q=BAKERY | ",
+            "products | KEY SOAP BAR | /office/products?q=KEY+SOAP+BAR | SKU: SOAP-KEY · Category: HOUSEHOLD"
+        ],
+        "a b": [
+            "categories | BAKERY | /office/categories?q=BAKERY | ",
+            "categories | BAKING & SUGAR | /office/categories?q=BAKING+%26+SUGAR | ",
+            "categories | BEVERAGES | /office/categories?q=BEVERAGES | ",
+            "customers | MAMA ESI CHOP BAR (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000002 · Phone: +233300000002",
+            "products | AMLODIPINE 5MG TABLETS (PACK OF 28) | /office/products?q=AMLODIPINE+5MG+TABLETS+%28PACK+OF+28%29 | SKU: AMLO-5 · Category: MEDICINES",
+            "products | FRYTOL VEGETABLE OIL 1L | /office/products?q=FRYTOL+VEGETABLE+OIL+1L | SKU: OIL-FRY-1L · Category: COOKING OIL",
+            "products | FRYTOL VEGETABLE OIL 5L | /office/products?q=FRYTOL+VEGETABLE+OIL+5L | SKU: OIL-FRY-5L · Category: COOKING OIL",
+            "products | KEY SOAP BAR | /office/products?q=KEY+SOAP+BAR | SKU: SOAP-KEY · Category: HOUSEHOLD",
+            "products | METFORMIN 500MG TABLETS (PACK OF 56) | /office/products?q=METFORMIN+500MG+TABLETS+%28PACK+OF+56%29 | SKU: METF-500 · Category: MEDICINES",
+            "products | PARACETAMOL 500MG TABLETS (STRIP OF 10) | /office/products?q=PARACETAMOL+500MG+TABLETS+%28STRIP+OF+10%29 | SKU: PARA-500 · Category: MEDICINES",
+            "products | SLICED BREAD | /office/products?q=SLICED+BREAD | SKU: BREAD-SLC · Category: BAKERY",
+            "promotions | Bread happy hour 20% | /office/promotions?q=Bread+happy+hour+20%25 | ",
+            "suppliers | ACCRA WHOLESALE DISTRIBUTORS (SAMPLE) | /office/suppliers?q=ACCRA+WHOLESALE+DISTRIBUTORS+%28SAMPLE%29 | Code: ACCRA-DIST · Phone: +233 30 000 0000",
+            "uoms | Bag | /office/units?q=Bag | Code: BAG"
+        ],
+        "\"head office\"": [],
+        "100%": [],
+        "zzz": []
+    },
+    "it_admin|4": {
+        "mi": [
+            "roles | IT Admin | /office/roles/<id> | ",
+            "users | U4it_admin | /office/users/<id> | Username: u4it_admin"
+        ],
+        "milo": [],
+        "po": [],
+        "grn": [],
+        "hq": [],
+        "ama": [
+            "users | Ama Owner | /office/users?q=Ama+Owner | Username: ownere0c6"
+        ],
+        "cash": [
+            "roles | Cashier | /office/roles/<id> | "
+        ],
+        "00": [],
+        "ke": [
+            "roles | Marketing | /office/roles/<id> | ",
+            "roles | Picker / Packer | /office/roles/<id> | ",
+            "roles | Storekeeper | /office/roles/<id> | "
+        ],
+        "a b": [
+            "roles | Branch Manager | /office/roles/<id> | "
+        ],
+        "\"head office\"": [],
+        "100%": [],
+        "zzz": []
+    },
+    "owner|9": {
+        "mi": [
+            "accounts | General and administrative | /office/accounts?q=General+and+administrative | Code: 6950",
+            "brands | INDOMIE | /office/brands?q=INDOMIE | ",
+            "products | IDEAL EVAPORATED MILK 160G | /office/products/<id>/edit | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "products | INDOMIE NOODLES 70G | /office/products/<id>/edit | SKU: NOODLE-70 · Category: NOODLES & PASTA",
+            "products | METFORMIN 500MG TABLETS (PACK OF 56) | /office/products/<id>/edit | SKU: METF-500 · Category: MEDICINES",
+            "products | MILO 400G TIN | /office/products/<id>/edit | SKU: MILO-400 · Category: BEVERAGES",
+            "promotions | Indomie 5 for GHS 22 | /office/promotions?edit=<id> | ",
+            "roles | IT Admin | /office/roles/<id> | ",
+            "uoms | Millilitre | /office/units?q=Millilitre | Code: ML"
+        ],
+        "milo": [
+            "products | MILO 400G TIN | /office/products/<id>/edit | SKU: MILO-400 · Category: BEVERAGES"
+        ],
+        "po": [
+            "accounts | Container deposits held | /office/accounts?q=Container+deposits+held | Code: 2340",
+            "accounts | Customer deposits | /office/accounts?q=Customer+deposits | Code: 2330",
+            "accounts | Loyalty points | /office/accounts?q=Loyalty+points | Code: 2320",
+            "accounts | Prepayments and deposits | /office/accounts?q=Prepayments+and+deposits | Code: 1500",
+            "accounts | Transport and fuel | /office/accounts?q=Transport+and+fuel | Code: 6500",
+            "products | IDEAL EVAPORATED MILK 160G | /office/products/<id>/edit | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "promotions | WELCOME10 coupon | /office/promotions?edit=<id> | "
+        ],
+        "grn": [],
+        "hq": [
+            "branches | Head Office | /office/branches/<id> | Code: HQ"
+        ],
+        "ama": [
+            "customers | MAMA ESI CHOP BAR (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000002 · Phone: +233300000002",
+            "users | Ama Owner | /office/users/<id> | Username: ownere0c6"
+        ],
+        "cash": [
+            "accounts | Cash and bank | /office/accounts?q=Cash+and+bank | Code: 1100",
+            "accounts | Cash differences awaiting approval | /office/accounts?q=Cash+differences+awaiting+approval | Code: 1125",
+            "accounts | Cash on hand – office and safe | /office/accounts?q=Cash+on+hand+%E2%80%93+office+and+safe | Code: 1120",
+            "accounts | Cash on hand – tills | /office/accounts?q=Cash+on+hand+%E2%80%93+tills | Code: 1110",
+            "accounts | Cash over and short | /office/accounts?q=Cash+over+and+short | Code: 6810",
+            "accounts | Cash with cashiers (received from tills) | /office/accounts?q=Cash+with+cashiers+%28received+from+tills%29 | Code: 1115",
+            "accounts | Petty cash | /office/accounts?q=Petty+cash | Code: 1170",
+            "roles | Cashier | /office/roles/<id> | "
+        ],
+        "00": [
+            "30 results"
+        ],
+        "ke": [
+            "accounts | Marketing and advertising | /office/accounts?q=Marketing+and+advertising | Code: 6700",
+            "brands | KEY | /office/brands?q=KEY | ",
+            "categories | BAKERY | /office/categories?q=BAKERY | ",
+            "products | KEY SOAP BAR | /office/products/<id>/edit | SKU: SOAP-KEY · Category: HOUSEHOLD",
+            "roles | Marketing | /office/roles/<id> | ",
+            "roles | Picker / Packer | /office/roles/<id> | ",
+            "roles | Storekeeper | /office/roles/<id> | "
+        ],
+        "a b": [
+            "30 results"
+        ],
+        "\"head office\"": [
+            "branches | Head Office | /office/branches/<id> | Code: HQ"
+        ],
+        "100%": [],
+        "zzz": []
+    },
+    "pharmacist|4": {
+        "mi": [
+            "brands | INDOMIE | /office/brands?q=INDOMIE | ",
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "products | INDOMIE NOODLES 70G | /office/products?q=INDOMIE+NOODLES+70G | SKU: NOODLE-70 · Category: NOODLES & PASTA",
+            "products | METFORMIN 500MG TABLETS (PACK OF 56) | /office/products?q=METFORMIN+500MG+TABLETS+%28PACK+OF+56%29 | SKU: METF-500 · Category: MEDICINES",
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES",
+            "promotions | Indomie 5 for GHS 22 | /office/promotions?q=Indomie+5+for+GHS+22 | ",
+            "uoms | Millilitre | /office/units?q=Millilitre | Code: ML"
+        ],
+        "milo": [
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES"
+        ],
+        "po": [
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "promotions | WELCOME10 coupon | /office/promotions?q=WELCOME10+coupon | "
+        ],
+        "grn": [],
+        "hq": [],
+        "ama": [
+            "customers | MAMA ESI CHOP BAR (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000002 · Phone: +233300000002"
+        ],
+        "cash": [],
+        "00": [
+            "30 results"
+        ],
+        "ke": [
+            "brands | KEY | /office/brands?q=KEY | ",
+            "categories | BAKERY | /office/categories?q=BAKERY | ",
+            "products | KEY SOAP BAR | /office/products?q=KEY+SOAP+BAR | SKU: SOAP-KEY · Category: HOUSEHOLD"
+        ],
+        "a b": [
+            "categories | BAKERY | /office/categories?q=BAKERY | ",
+            "categories | BAKING & SUGAR | /office/categories?q=BAKING+%26+SUGAR | ",
+            "categories | BEVERAGES | /office/categories?q=BEVERAGES | ",
+            "customers | MAMA ESI CHOP BAR (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000002 · Phone: +233300000002",
+            "products | AMLODIPINE 5MG TABLETS (PACK OF 28) | /office/products?q=AMLODIPINE+5MG+TABLETS+%28PACK+OF+28%29 | SKU: AMLO-5 · Category: MEDICINES",
+            "products | FRYTOL VEGETABLE OIL 1L | /office/products?q=FRYTOL+VEGETABLE+OIL+1L | SKU: OIL-FRY-1L · Category: COOKING OIL",
+            "products | FRYTOL VEGETABLE OIL 5L | /office/products?q=FRYTOL+VEGETABLE+OIL+5L | SKU: OIL-FRY-5L · Category: COOKING OIL",
+            "products | KEY SOAP BAR | /office/products?q=KEY+SOAP+BAR | SKU: SOAP-KEY · Category: HOUSEHOLD",
+            "products | METFORMIN 500MG TABLETS (PACK OF 56) | /office/products?q=METFORMIN+500MG+TABLETS+%28PACK+OF+56%29 | SKU: METF-500 · Category: MEDICINES",
+            "products | PARACETAMOL 500MG TABLETS (STRIP OF 10) | /office/products?q=PARACETAMOL+500MG+TABLETS+%28STRIP+OF+10%29 | SKU: PARA-500 · Category: MEDICINES",
+            "products | SLICED BREAD | /office/products?q=SLICED+BREAD | SKU: BREAD-SLC · Category: BAKERY",
+            "promotions | Bread happy hour 20% | /office/promotions?q=Bread+happy+hour+20%25 | ",
+            "uoms | Bag | /office/units?q=Bag | Code: BAG"
+        ],
+        "\"head office\"": [],
+        "100%": [],
+        "zzz": []
+    },
+    "purchasing_officer|2": {
+        "mi": [
+            "brands | INDOMIE | /office/brands?q=INDOMIE | ",
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "products | INDOMIE NOODLES 70G | /office/products?q=INDOMIE+NOODLES+70G | SKU: NOODLE-70 · Category: NOODLES & PASTA",
+            "products | METFORMIN 500MG TABLETS (PACK OF 56) | /office/products?q=METFORMIN+500MG+TABLETS+%28PACK+OF+56%29 | SKU: METF-500 · Category: MEDICINES",
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES",
+            "promotions | Indomie 5 for GHS 22 | /office/promotions?q=Indomie+5+for+GHS+22 | ",
+            "uoms | Millilitre | /office/units?q=Millilitre | Code: ML"
+        ],
+        "milo": [
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES"
+        ],
+        "po": [
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "promotions | WELCOME10 coupon | /office/promotions?q=WELCOME10+coupon | "
+        ],
+        "grn": [],
+        "hq": [],
+        "ama": [],
+        "cash": [],
+        "00": [
+            "30 results"
+        ],
+        "ke": [
+            "brands | KEY | /office/brands?q=KEY | ",
+            "categories | BAKERY | /office/categories?q=BAKERY | ",
+            "products | KEY SOAP BAR | /office/products?q=KEY+SOAP+BAR | SKU: SOAP-KEY · Category: HOUSEHOLD"
+        ],
+        "a b": [
+            "categories | BAKERY | /office/categories?q=BAKERY | ",
+            "categories | BAKING & SUGAR | /office/categories?q=BAKING+%26+SUGAR | ",
+            "categories | BEVERAGES | /office/categories?q=BEVERAGES | ",
+            "products | AMLODIPINE 5MG TABLETS (PACK OF 28) | /office/products?q=AMLODIPINE+5MG+TABLETS+%28PACK+OF+28%29 | SKU: AMLO-5 · Category: MEDICINES",
+            "products | FRYTOL VEGETABLE OIL 1L | /office/products?q=FRYTOL+VEGETABLE+OIL+1L | SKU: OIL-FRY-1L · Category: COOKING OIL",
+            "products | FRYTOL VEGETABLE OIL 5L | /office/products?q=FRYTOL+VEGETABLE+OIL+5L | SKU: OIL-FRY-5L · Category: COOKING OIL",
+            "products | KEY SOAP BAR | /office/products?q=KEY+SOAP+BAR | SKU: SOAP-KEY · Category: HOUSEHOLD",
+            "products | METFORMIN 500MG TABLETS (PACK OF 56) | /office/products?q=METFORMIN+500MG+TABLETS+%28PACK+OF+56%29 | SKU: METF-500 · Category: MEDICINES",
+            "products | PARACETAMOL 500MG TABLETS (STRIP OF 10) | /office/products?q=PARACETAMOL+500MG+TABLETS+%28STRIP+OF+10%29 | SKU: PARA-500 · Category: MEDICINES",
+            "products | SLICED BREAD | /office/products?q=SLICED+BREAD | SKU: BREAD-SLC · Category: BAKERY",
+            "promotions | Bread happy hour 20% | /office/promotions?q=Bread+happy+hour+20%25 | ",
+            "suppliers | ACCRA WHOLESALE DISTRIBUTORS (SAMPLE) | /office/suppliers/<id> | Code: ACCRA-DIST · Phone: +233 30 000 0000",
+            "uoms | Bag | /office/units?q=Bag | Code: BAG"
+        ],
+        "\"head office\"": [],
+        "100%": [],
+        "zzz": []
+    },
+    "storekeeper|2": {
+        "mi": [
+            "brands | INDOMIE | /office/brands?q=INDOMIE | ",
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "products | INDOMIE NOODLES 70G | /office/products?q=INDOMIE+NOODLES+70G | SKU: NOODLE-70 · Category: NOODLES & PASTA",
+            "products | METFORMIN 500MG TABLETS (PACK OF 56) | /office/products?q=METFORMIN+500MG+TABLETS+%28PACK+OF+56%29 | SKU: METF-500 · Category: MEDICINES",
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES",
+            "promotions | Indomie 5 for GHS 22 | /office/promotions?q=Indomie+5+for+GHS+22 | ",
+            "uoms | Millilitre | /office/units?q=Millilitre | Code: ML"
+        ],
+        "milo": [
+            "products | MILO 400G TIN | /office/products?q=MILO+400G+TIN | SKU: MILO-400 · Category: BEVERAGES"
+        ],
+        "po": [
+            "products | IDEAL EVAPORATED MILK 160G | /office/products?q=IDEAL+EVAPORATED+MILK+160G | SKU: MILK-EV-160 · Category: BEVERAGES",
+            "promotions | WELCOME10 coupon | /office/promotions?q=WELCOME10+coupon | "
+        ],
+        "grn": [],
+        "hq": [],
+        "ama": [],
+        "cash": [],
+        "00": [
+            "30 results"
+        ],
+        "ke": [
+            "brands | KEY | /office/brands?q=KEY | ",
+            "categories | BAKERY | /office/categories?q=BAKERY | ",
+            "products | KEY SOAP BAR | /office/products?q=KEY+SOAP+BAR | SKU: SOAP-KEY · Category: HOUSEHOLD"
+        ],
+        "a b": [
+            "categories | BAKERY | /office/categories?q=BAKERY | ",
+            "categories | BAKING & SUGAR | /office/categories?q=BAKING+%26+SUGAR | ",
+            "categories | BEVERAGES | /office/categories?q=BEVERAGES | ",
+            "products | AMLODIPINE 5MG TABLETS (PACK OF 28) | /office/products?q=AMLODIPINE+5MG+TABLETS+%28PACK+OF+28%29 | SKU: AMLO-5 · Category: MEDICINES",
+            "products | FRYTOL VEGETABLE OIL 1L | /office/products?q=FRYTOL+VEGETABLE+OIL+1L | SKU: OIL-FRY-1L · Category: COOKING OIL",
+            "products | FRYTOL VEGETABLE OIL 5L | /office/products?q=FRYTOL+VEGETABLE+OIL+5L | SKU: OIL-FRY-5L · Category: COOKING OIL",
+            "products | KEY SOAP BAR | /office/products?q=KEY+SOAP+BAR | SKU: SOAP-KEY · Category: HOUSEHOLD",
+            "products | METFORMIN 500MG TABLETS (PACK OF 56) | /office/products?q=METFORMIN+500MG+TABLETS+%28PACK+OF+56%29 | SKU: METF-500 · Category: MEDICINES",
+            "products | PARACETAMOL 500MG TABLETS (STRIP OF 10) | /office/products?q=PARACETAMOL+500MG+TABLETS+%28STRIP+OF+10%29 | SKU: PARA-500 · Category: MEDICINES",
+            "products | SLICED BREAD | /office/products?q=SLICED+BREAD | SKU: BREAD-SLC · Category: BAKERY",
+            "promotions | Bread happy hour 20% | /office/promotions?q=Bread+happy+hour+20%25 | ",
+            "suppliers | ACCRA WHOLESALE DISTRIBUTORS (SAMPLE) | /office/suppliers?q=ACCRA+WHOLESALE+DISTRIBUTORS+%28SAMPLE%29 | Code: ACCRA-DIST · Phone: +233 30 000 0000",
+            "uoms | Bag | /office/units?q=Bag | Code: BAG"
+        ],
+        "\"head office\"": [],
+        "100%": [],
+        "zzz": []
+    },
+    "teller|2": {
+        "mi": [],
+        "milo": [],
+        "po": [],
+        "grn": [],
+        "hq": [],
+        "ama": [
+            "customers | MAMA ESI CHOP BAR (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000002 · Phone: +233300000002"
+        ],
+        "cash": [],
+        "00": [
+            "customers | ASANTE PROVISIONS (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000001 · Phone: +233300000001",
+            "customers | KWAME MENSAH (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000003 · Phone: +233300000003",
+            "customers | MAMA ESI CHOP BAR (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000002 · Phone: +233300000002"
+        ],
+        "ke": [],
+        "a b": [
+            "customers | MAMA ESI CHOP BAR (SAMPLE) | /office/customers/<id> | Code: CUS-TEST-000002 · Phone: +233300000002"
+        ],
+        "\"head office\"": [],
+        "100%": [],
+        "zzz": []
+    }
+}

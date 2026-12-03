@@ -11,6 +11,7 @@ import { AreaPanel } from './AreaPanel'
 import { CreateMenu } from './CreateMenu'
 import { Search } from './Search'
 import { Bell } from './Bell'
+import { Calculator } from './Calculator'
 import { ScopePicker } from './ScopePicker'
 import { UserMenu } from './UserMenu'
 
@@ -96,6 +97,7 @@ export function SideLook({ me, menu, current, page, todo, atHome, atTodo, onLook
           <Text weight="semibold" size={400} truncate wrap={false} className={s.name}>{me.company.name}</Text>
           <div className={s.grow}><Search menu={menu} /></div>
           <ScopePicker me={me} />
+          <Calculator />
           <Bell />
           <UserMenu me={me} onLook={onLook} />
         </header>
