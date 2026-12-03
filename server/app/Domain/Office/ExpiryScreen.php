@@ -3,10 +3,10 @@
 namespace App\Domain\Office;
 
 use App\Domain\Inventory\ExpiryService;
-use App\Filament\Pages\ExpiryReturns;
 use App\Models\Supplier;
 use App\Models\SupplierReturn;
 use App\Models\User;
+use App\Office\Rules\ExpiryReturnsRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Settings;
@@ -27,7 +27,7 @@ final class ExpiryScreen
 
     public static function canView(): bool
     {
-        return ExpiryReturns::canAccess();
+        return ExpiryReturnsRules::canAccess();
     }
 
     private static function pairs(array $a): array

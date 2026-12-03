@@ -2,8 +2,8 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Support\Erp;
 use App\Models\StockCostRunLine;
+use App\Office\Rules\EstimatedCostsRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -42,7 +42,7 @@ class EstimatedCosts extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('stock.cost.manage') || Erp::canAnywhere('stock.cost.approve');
+        return EstimatedCostsRules::canAccess();
     }
 
     public function getSubheading(): ?string
@@ -56,18 +56,13 @@ class EstimatedCosts extends Page implements HasTable
 
     public static function baseQuery(): Builder
     {
-        return StockCostRunLine::query()->join('stock_cost_runs as r', 'r.id', '=', 'stock_cost_run_lines.stock_cost_run_id')
-            ->where('r.status', 'posted')->whereNull('r.reverses_id')->where('stock_cost_run_lines.kind', 'estimate');
+        return EstimatedCostsRules::baseQuery();
     }
 
     /** The first delivery after the run, per base unit. */
     public static function withRealCost(Builder $query): Builder
     {
-        $real = DB::table('goods_receipt_lines as g')->join('goods_receipts as gr', 'gr.id', '=', 'g.goods_receipt_id')
-            ->whereColumn('g.product_id', 'stock_cost_run_lines.product_id')->where('gr.status', 'posted')->whereColumn('gr.posted_at', '>', 'r.posted_at')
-            ->where('g.qty', '>', 0)->orderBy('gr.posted_at')->limit(1)->selectRaw('g.net_minor / (g.qty * COALESCE(NULLIF(g.factor, 0), 1))');
-
-        return $query->select('stock_cost_run_lines.*')->selectRaw('stock_cost_run_lines.price_minor AS price')->selectSub($real, 'real_cost');
+        return EstimatedCostsRules::withRealCost($query);
     }
 
     public function table(Table $table): Table

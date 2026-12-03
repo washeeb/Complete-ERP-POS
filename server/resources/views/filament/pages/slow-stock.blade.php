@@ -6,7 +6,7 @@
             @foreach ($this->warehouses() as $id => $label)<option value="{{ $id }}">{{ $label }}</option>@endforeach
         </x-filament::input.select></x-filament::input.wrapper></label>
         <label>Not sold for <x-filament::input.wrapper><x-filament::input.select wire:model.live="days">
-            @foreach (\App\Filament\Pages\SlowStock::PERIODS as $d => $label)<option value="{{ $d }}">{{ $label }}</option>@endforeach
+            @foreach (\App\Office\Rules\SlowStockRules::PERIODS as $d => $label)<option value="{{ $d }}">{{ $label }}</option>@endforeach
         </x-filament::input.select></x-filament::input.wrapper></label>
     </div>
 

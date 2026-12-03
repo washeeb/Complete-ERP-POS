@@ -6,10 +6,10 @@ use App\Domain\Customers\StoredValues;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\StoredValues\Pages\ListStoredValues;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Filament\Support\QuickCreate;
 use App\Models\Customer;
 use App\Models\StoredValue;
+use App\Office\Rules\StoredValueRules;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -34,7 +34,7 @@ class StoredValueResource extends Resource
     /** Follows the industry in view (owner 2026-11-09: every industry independent). */
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::owner(parent::getEloquentQuery(), 'customer');
+        return StoredValueRules::getEloquentQuery();
     }
 
     protected static ?string $model = StoredValue::class;
@@ -51,22 +51,22 @@ class StoredValueResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('giftcards.manage');
+        return StoredValueRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // "Sell gift card"; store credit comes from returns
+        return StoredValueRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return StoredValueRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return StoredValueRules::canDelete($record);
     }
 
     public static function sellAction(): Action

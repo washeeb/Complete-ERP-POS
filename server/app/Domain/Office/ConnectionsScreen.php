@@ -4,10 +4,6 @@ namespace App\Domain\Office;
 
 use App\Domain\Api\ApiClients;
 use App\Domain\Sync\Replication;
-use App\Filament\Resources\ApiClients\ApiClientResource;
-use App\Filament\Resources\MomoCharges\MomoChargeResource;
-use App\Filament\Resources\SupportAccessGrants\SupportAccessGrantResource;
-use App\Filament\Resources\SyncPeers\SyncPeerResource;
 use App\Models\ApiClient;
 use App\Models\Branch;
 use App\Models\MomoCharge;
@@ -18,6 +14,10 @@ use App\Models\SupportReport;
 use App\Models\SyncPeer;
 use App\Models\User;
 use App\Models\WebhookEndpoint;
+use App\Office\Rules\ApiClientRules;
+use App\Office\Rules\MomoChargeRules;
+use App\Office\Rules\SupportAccessGrantRules;
+use App\Office\Rules\SyncPeerRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Settings;
@@ -43,7 +43,7 @@ final class ConnectionsScreen
 
     public static function canApi(): bool
     {
-        return ApiClientResource::canViewAny();
+        return ApiClientRules::canViewAny();
     }
 
     public function apiClients(): array
@@ -62,7 +62,7 @@ final class ConnectionsScreen
 
     public static function canMomo(): bool
     {
-        return MomoChargeResource::canViewAny();
+        return MomoChargeRules::canViewAny();
     }
 
     public const TONE = ['success' => 'success', 'failed' => 'danger', 'expired' => 'danger'];
@@ -70,7 +70,7 @@ final class ConnectionsScreen
     /** @param  array<string, mixed>  $p  q (cashier, number, transaction), status, unused, from, to, page, per */
     public function momo(array $p): array
     {
-        $q = MomoChargeResource::getEloquentQuery();
+        $q = MomoChargeRules::getEloquentQuery();
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where(fn ($w) => $w->where('requested_by_name', 'ilike', "%{$s}%")->orWhere('phone', 'ilike', "%{$s}%")->orWhere('provider_ref', 'ilike', "%{$s}%"));
         }
@@ -119,7 +119,7 @@ final class ConnectionsScreen
 
     public static function canSupport(): bool
     {
-        return SupportAccessGrantResource::canViewAny();
+        return SupportAccessGrantRules::canViewAny();
     }
 
     public function supportAccess(): array
@@ -145,7 +145,7 @@ final class ConnectionsScreen
 
     public static function canSync(): bool
     {
-        return SyncPeerResource::canViewAny();
+        return SyncPeerRules::canViewAny();
     }
 
     public function sync(): array
@@ -156,7 +156,7 @@ final class ConnectionsScreen
             'empty' => $branch ? 'Join head office with: php artisan erp:node:join <url> <hq-node-id> <company-id>' : 'Use “Add branch server” to let a branch server sync with this one.',
             'rows' => SyncPeer::orderBy('name')->get()->map(function (SyncPeer $p) {
                 $n = fn (string $s) => $p->inbox()->where('status', $s)->count();
-                $unsent = SyncPeerResource::unsent($p);
+                $unsent = SyncPeerRules::unsent($p);
                 $waiting = array_filter([$unsent ? "{$unsent} to send" : null, ($x = $n('staged')) ? "{$x} to review" : null, ($x = $n('skipped')) ? "{$x} held (group off)" : null,
                     ($x = $n('failed')) ? "{$x} failed" : null]);
                 $review = $p->inbox()->whereIn('status', ['staged', 'skipped'])->selectRaw('sync_group, event_type, count(*) as n')->groupBy('sync_group', 'event_type')->get();

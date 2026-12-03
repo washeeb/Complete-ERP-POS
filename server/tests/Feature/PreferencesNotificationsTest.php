@@ -2,8 +2,8 @@
 
 use App\Domain\Access\AccessService;
 use App\Domain\Messaging\Notifier;
-use App\Filament\Pages\IntegrationsPage;
 use App\Http\Responses\HomeLoginResponse;
+use App\Office\Rules\IntegrationsRules;
 use App\Support\NotifyPrefs;
 use App\Support\UserPrefs;
 use Filament\Facades\Filament;
@@ -60,7 +60,7 @@ it('shows the profile page with its preferences and notifications', function () 
 
 it('shows Integrations only when the licence names the add-on, with each connection\'s state', function () {
     $this->actingAs(withMfa($this->owner));
-    expect(IntegrationsPage::canAccess())->toBeFalse();
+    expect(IntegrationsRules::canAccess())->toBeFalse();
     $this->get('/admin/integrations')->assertForbidden();
 
     activateTestLicense(['features' => ['integrations']]);
@@ -70,7 +70,7 @@ it('shows Integrations only when the licence names the add-on, with each connect
         'credentials' => encrypt('{}'), 'is_active' => true, 'created_at' => now(), 'updated_at' => now()]);
 
     $this->actingAs(withMfa($this->owner->fresh()));
-    expect(IntegrationsPage::canAccess())->toBeTrue();
+    expect(IntegrationsRules::canAccess())->toBeTrue();
     $this->get('/admin/integrations')->assertOk()->assertSee('GRA E-VAT')->assertSee('Mobile money')->assertSee('Branch servers')
         ->assertSee('Needs attention')->assertSee('Through Arkesel');
 });

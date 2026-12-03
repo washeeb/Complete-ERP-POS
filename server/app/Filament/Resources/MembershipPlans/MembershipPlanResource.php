@@ -2,14 +2,13 @@
 
 namespace App\Filament\Resources\MembershipPlans;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Services\MembershipService;
 use App\Filament\Resources\MembershipPlans\Pages\ListMembershipPlans;
 use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Models\MembershipPlan;
 use App\Models\Product;
+use App\Office\Rules\MembershipPlanRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -34,7 +33,7 @@ class MembershipPlanResource extends Resource
     /** Follows the industry in view (owner 2026-11-09: every industry independent). */
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::product(parent::getEloquentQuery());
+        return MembershipPlanRules::getEloquentQuery();
     }
 
     protected static ?string $model = MembershipPlan::class;
@@ -49,22 +48,22 @@ class MembershipPlanResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('services.memberships') && ModuleService::enabledAnywhere('services');
+        return MembershipPlanRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::can('services.memberships') && config('erp.node.role') !== 'branch'; // plans are head-office data
+        return MembershipPlanRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return self::canCreate();
+        return MembershipPlanRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return MembershipPlanRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

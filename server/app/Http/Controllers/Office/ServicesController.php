@@ -9,9 +9,6 @@ use App\Domain\Services\LicenceKeyService;
 use App\Domain\Services\MembershipService;
 use App\Domain\Services\PassService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\Appointments\AppointmentResource;
-use App\Filament\Resources\MembershipPlans\MembershipPlanResource;
-use App\Filament\Resources\Memberships\MembershipResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Appointment;
@@ -20,6 +17,9 @@ use App\Models\Customer;
 use App\Models\MembershipPlan;
 use App\Models\Product;
 use App\Models\SaleLine;
+use App\Office\Rules\AppointmentRules;
+use App\Office\Rules\MembershipPlanRules;
+use App\Office\Rules\MembershipRules;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -57,7 +57,7 @@ class ServicesController extends Controller
 
     public function bookingForm(Request $request): JsonResponse
     {
-        return response()->json($this->screen($request, AppointmentResource::canCreate())->bookingForm((string) $request->query('branch', '') ?: null));
+        return response()->json($this->screen($request, AppointmentRules::canCreate())->bookingForm((string) $request->query('branch', '') ?: null));
     }
 
     public function staff(Request $request): JsonResponse
@@ -77,7 +77,7 @@ class ServicesController extends Controller
 
     public function book(Request $request, AppointmentService $svc): JsonResponse
     {
-        $this->screen($request, AppointmentResource::canCreate());
+        $this->screen($request, AppointmentRules::canCreate());
         $d = $request->validate(['branch_id' => ['required', 'uuid'], 'product_id' => ['required', 'uuid'], 'employee_id' => ['required', 'uuid'], 'starts_at' => ['required', 'date'],
             'customer_id' => ['nullable', 'uuid'], 'customer_name' => ['nullable', 'string', 'max:120'], 'phone' => ['nullable', 'string', 'max:20'], 'note' => ['nullable', 'string', 'max:255']],
             ['branch_id.*' => 'Choose the branch.', 'product_id.*' => 'Choose the service.', 'employee_id.*' => 'Choose who will do it.', 'starts_at.*' => 'Enter the date and time.']);
@@ -141,7 +141,7 @@ class ServicesController extends Controller
     /** Sign up a customer: the first period is invoiced straight away. */
     public function enrol(Request $request, MembershipService $svc): JsonResponse
     {
-        $this->screen($request, MembershipResource::canCreate());
+        $this->screen($request, MembershipRules::canCreate());
         $d = $request->validate(['customer_id' => ['required', 'uuid'], 'membership_plan_id' => ['required', 'uuid'], 'branch_id' => ['required', 'uuid'],
             'starts_on' => ['required', 'date_format:Y-m-d'], 'price' => ['nullable', 'numeric', 'min:0.01']],
             ['customer_id.*' => 'Choose the customer.', 'membership_plan_id.*' => 'Choose the plan.', 'branch_id.*' => 'Choose the branch it is invoiced from.']);
@@ -181,7 +181,7 @@ class ServicesController extends Controller
 
     public function planSave(Request $request, MembershipService $svc, ?string $id = null): JsonResponse
     {
-        $this->screen($request, MembershipPlanResource::canCreate());
+        $this->screen($request, MembershipPlanRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'price' => ['required', 'numeric', 'min:0.01'], 'interval_months' => ['required', Rule::in(array_keys(MembershipService::INTERVALS))],
             'product_id' => ['required', 'uuid'], 'description' => ['nullable', 'string', 'max:2000'], 'is_active' => ['boolean'], 'items' => ['nullable', 'array', 'max:50'],
             'items.*.product_ids' => ['required', 'array', 'min:1'], 'items.*.product_ids.*' => ['uuid'], 'items.*.sessions' => ['nullable', 'integer', 'min:1', 'max:1000'],

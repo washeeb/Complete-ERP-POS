@@ -7,7 +7,7 @@ use App\Filament\Support\Erp;
 use App\Models\Project;
 use App\Models\ProjectTask;
 use App\Models\TimeEntry;
-use App\Support\Ui\ProjectUi;
+use App\Office\Rules\MyTimeRules;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -51,7 +51,7 @@ class MyTime extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return ProjectUi::can('projects.time');
+        return MyTimeRules::canAccess();
     }
 
     public function mount(): void
@@ -82,10 +82,7 @@ class MyTime extends Page implements HasTable
     /** @return array<string, string> open projects the person may log time on */
     public static function projects(): array
     {
-        $b = Erp::branchIds('projects.time'); // people who log time need not see the projects pages
-
-        return Project::query()->whereIn('status', ['planned', 'active', 'on_hold'])->when($b !== null, fn ($q) => $q->whereIn('branch_id', $b))
-            ->orderBy('number')->get()->mapWithKeys(fn ($p) => [$p->id => "{$p->number} {$p->name}"])->all();
+        return MyTimeRules::projects();
     }
 
     private static function taskField(): Select

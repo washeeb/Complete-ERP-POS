@@ -4,8 +4,6 @@ namespace App\Domain\Office;
 
 use App\Domain\Electronics\RepairService;
 use App\Domain\Inventory\SerialRegistry;
-use App\Filament\Resources\RepairJobs\RepairJobResource;
-use App\Filament\Resources\SerialNumbers\SerialNumberResource;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Product;
@@ -17,6 +15,8 @@ use App\Models\SerialNumber;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\RepairJobRules;
+use App\Office\Rules\SerialNumberRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Ui\Fields;
@@ -65,7 +65,7 @@ final class ElectronicsScreen
 
     public function repairsQuery(): Builder
     {
-        return RepairJobResource::getEloquentQuery();
+        return RepairJobRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, status, page, per */
@@ -83,7 +83,7 @@ final class ElectronicsScreen
         $total = (clone $q)->count();
         $ids = Erp::branchIds('electronics.repairs');
 
-        return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::pairs(RepairJob::STATUSES), 'can_create' => RepairJobResource::canCreate(),
+        return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::pairs(RepairJob::STATUSES), 'can_create' => RepairJobRules::canCreate(),
             'branches' => self::pairs(Branch::when($ids !== null, fn ($b) => $b->whereIn('id', $ids))->whereNull('archived_at')->orderBy('code')->pluck('name', 'id')->all()),
             'rows' => $q->orderByDesc('received_at')->forPage($page, $per)->get()->map(fn (RepairJob $j) => ['id' => $j->id, 'number' => $j->number,
                 'received' => $j->received_at?->format('j M H:i'), 'customer' => $j->customer_name, 'phone' => $j->phone, 'device' => $j->device, 'serial' => $j->serial,
@@ -124,7 +124,7 @@ final class ElectronicsScreen
 
     public function serialsQuery(): Builder
     {
-        return SerialNumberResource::getEloquentQuery();
+        return SerialNumberRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, status, page, per */

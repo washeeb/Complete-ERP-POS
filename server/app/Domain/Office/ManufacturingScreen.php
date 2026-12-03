@@ -5,9 +5,6 @@ namespace App\Domain\Office;
 use App\Domain\Manufacturing\BomService;
 use App\Domain\Manufacturing\MrpPlanner;
 use App\Filament\Pages\ProductionPlanning;
-use App\Filament\Resources\Boms\BomResource;
-use App\Filament\Resources\WorkCentres\WorkCentreResource;
-use App\Filament\Resources\WorkOrders\WorkOrderResource;
 use App\Models\Bom;
 use App\Models\BomLine;
 use App\Models\Branch;
@@ -18,6 +15,9 @@ use App\Models\User;
 use App\Models\WorkCentre;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderCost;
+use App\Office\Rules\BomRules;
+use App\Office\Rules\WorkCentreRules;
+use App\Office\Rules\WorkOrderRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Qty;
@@ -71,7 +71,7 @@ final class ManufacturingScreen
 
     public static function canView(): bool
     {
-        return WorkOrderResource::canViewAny();
+        return WorkOrderRules::canViewAny();
     }
 
     public static function canSetup(): bool
@@ -88,7 +88,7 @@ final class ManufacturingScreen
 
     public function ordersQuery(): Builder
     {
-        return WorkOrderResource::getEloquentQuery();
+        return WorkOrderRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, open (1 by default; all), status, page, per */
@@ -150,7 +150,7 @@ final class ManufacturingScreen
             'cost' => ['material' => $m($o->material_minor), 'labour' => $m($o->labour_minor), 'by_product' => $m($o->by_product_minor), 'output' => $m($o->output_minor),
                 'wip' => $o->wipMinor(), 'variance' => $m($o->variance_minor),
                 'per_unit' => Qty::toMilli((string) $o->qty_done) > 0 ? (int) round(($o->material_minor + $o->labour_minor - $o->by_product_minor) * 1000 / Qty::toMilli((string) $o->qty_done)) : null],
-            'materials' => self::table(WorkOrderResource::materialRows($o)), 'operations' => self::table(WorkOrderResource::operationRows($o)),
+            'materials' => self::table(WorkOrderRules::materialRows($o)), 'operations' => self::table(WorkOrderRules::operationRows($o)),
             'costs' => WorkOrderCost::where('work_order_id', $o->id)->orderBy('occurred_at')->get()->map(fn (WorkOrderCost $c) => ['id' => $c->id, 'when' => $c->occurred_at->format('j M H:i'),
                 'what' => $c->kind === 'labour' ? $c->note : 'Left in work in progress at finish', 'minutes' => $c->minutes === null ? '' : self::num($c->minutes),
                 'amount' => (int) $c->amount_minor, 'by' => $c->actor_name])->all(),
@@ -172,7 +172,7 @@ final class ManufacturingScreen
 
     public function bomsQuery(): Builder
     {
-        return BomResource::getEloquentQuery();
+        return BomRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, status, page, per */
@@ -188,7 +188,7 @@ final class ManufacturingScreen
         [$per, $page] = self::page($p);
         $total = (clone $q)->count();
 
-        return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(Bom::STATUSES), 'can_create' => BomResource::canCreate(),
+        return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(Bom::STATUSES), 'can_create' => BomRules::canCreate(),
             'rows' => $q->orderBy('boms.code')->orderByDesc('boms.revision')->forPage($page, $per)->get()->map(fn (Bom $b) => ['id' => $b->id, 'code' => "{$b->code} rev {$b->revision}",
                 'product' => $b->product?->name, 'batch' => Fields::qty($b->output_qty), 'lines' => (int) $b->lines_count, 'qc' => (bool) $b->qc_required, 'status' => $b->status,
                 'status_label' => Bom::STATUSES[$b->status] ?? $b->status, 'tone' => self::BOM_TONE[$b->status] ?? 'subtle'])->all()];
@@ -258,16 +258,16 @@ final class ManufacturingScreen
     /** @param  array<string, mixed>  $p  show */
     public function centres(array $p): array
     {
-        $q = WorkCentreResource::getEloquentQuery();
+        $q = WorkCentreRules::getEloquentQuery();
         match ($p['show'] ?? '') {
             'archived' => $q->whereNotNull('archived_at'), 'both' => null, default => $q->whereNull('archived_at')
         };
         $archive = new CompanyScreen($this->user);
         $e = $this->m()['exponent'];
 
-        return $this->m() + ['can_create' => WorkCentreResource::canCreate(), 'branches' => self::choices(Branch::choices(null)),
+        return $this->m() + ['can_create' => WorkCentreRules::canCreate(), 'branches' => self::choices(Branch::choices(null)),
             'rows' => $q->orderBy('code')->get()->map(fn (WorkCentre $c) => ['id' => $c->id, 'code' => $c->code, 'name' => $c->name, 'branch' => Branch::whereKey($c->branch_id)->value('code'),
-                'rate' => (int) $c->hourly_rate_minor, 'hours' => self::num($c->hours_per_day), 'can_edit' => WorkCentreResource::canCreate(),
+                'rate' => (int) $c->hourly_rate_minor, 'hours' => self::num($c->hours_per_day), 'can_edit' => WorkCentreRules::canCreate(),
                 'values' => ['name' => $c->name, 'branch_id' => $c->branch_id, 'hourly_rate' => number_format($c->hourly_rate_minor / (10 ** $e), $e, '.', ''),
                     'hours_per_day' => self::num($c->hours_per_day)]] + $archive->archiveOf($c))->all()];
     }

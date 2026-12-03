@@ -7,9 +7,9 @@ use App\Domain\Purchasing\GoodsReceiptService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\GoodsReceipts\GoodsReceiptResource;
 use App\Http\Controllers\Controller;
 use App\Models\GoodsReceipt;
+use App\Office\Rules\GoodsReceiptRules;
 use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,7 +68,7 @@ class GoodsReceiptsController extends Controller
 
     private function find(string $id): GoodsReceipt
     {
-        return GoodsReceiptResource::getEloquentQuery()->findOrFail($id);
+        return GoodsReceiptRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function allowed(): void

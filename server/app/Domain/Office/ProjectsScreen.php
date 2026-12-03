@@ -4,10 +4,6 @@ namespace App\Domain\Office;
 
 use App\Domain\Projects\Projects;
 use App\Domain\Projects\Timesheets;
-use App\Filament\Pages\MyTime;
-use App\Filament\Pages\ProjectRates;
-use App\Filament\Pages\TimeApprovals;
-use App\Filament\Resources\Projects\ProjectResource;
 use App\Models\Customer;
 use App\Models\Project;
 use App\Models\ProjectCost;
@@ -16,6 +12,10 @@ use App\Models\ProjectRate;
 use App\Models\ProjectTask;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Office\Rules\MyTimeRules;
+use App\Office\Rules\ProjectRatesRules;
+use App\Office\Rules\ProjectRules;
+use App\Office\Rules\TimeApprovalsRules;
 use App\Security\Authorizer;
 use App\Support\IndustryContext;
 use App\Support\Money;
@@ -72,7 +72,7 @@ final class ProjectsScreen
 
     public static function canView(): bool
     {
-        return ProjectResource::canViewAny();
+        return ProjectRules::canViewAny();
     }
 
     public static function canManage(): bool
@@ -87,24 +87,24 @@ final class ProjectsScreen
 
     public static function canTime(): bool
     {
-        return MyTime::canAccess();
+        return MyTimeRules::canAccess();
     }
 
     public static function canApprove(): bool
     {
-        return TimeApprovals::canAccess();
+        return TimeApprovalsRules::canAccess();
     }
 
     public static function canRates(): bool
     {
-        return ProjectRates::canAccess();
+        return ProjectRatesRules::canAccess();
     }
 
     // -------------------------------------------------------------------------------------------- Projects
 
     public function query(): Builder
     {
-        return ProjectResource::getEloquentQuery();
+        return ProjectRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, status (active by default; all), billing, page, per */
@@ -128,7 +128,7 @@ final class ProjectsScreen
         $rows = $q->withSum('costs', 'cost_minor')->orderByDesc('projects.created_at')->forPage($page, $per)->get();
 
         return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'status' => $status, 'statuses' => self::choices(Project::STATUSES),
-            'billings' => self::choices(Project::BILLING), 'can_create' => ProjectResource::canCreate(),
+            'billings' => self::choices(Project::BILLING), 'can_create' => ProjectRules::canCreate(),
             'rows' => $rows->map(fn (Project $r) => ['id' => $r->id, 'number' => $r->number, 'name' => $r->name, 'customer' => $r->customer?->name,
                 'billing' => match ($r->billing) {
                     'milestones' => 'Milestones', 'time' => 'Time & materials', default => 'Internal'
@@ -171,7 +171,7 @@ final class ProjectsScreen
                 'budget_cost' => $this->amount($r?->budget_cost_minor), 'contract' => $this->amount($r?->contract_minor), 'hourly_rate' => $this->amount($r?->hourly_rate_minor),
                 'markup' => $r ? self::num($r->materials_markup_bp / 100) : '0', 'service_product_id' => (string) $r?->service_product_id,
                 'service_name' => $r?->serviceProduct?->name, 'description' => (string) $r?->description],
-            'actions' => ['edit' => $open && ($r ? $manage : ProjectResource::canCreate())]];
+            'actions' => ['edit' => $open && ($r ? $manage : ProjectRules::canCreate())]];
         if (! $r) {
             return $base;
         }
@@ -215,7 +215,7 @@ final class ProjectsScreen
     /** Open projects the person may log time on, with their open tasks. */
     public function timeProjects(): array
     {
-        return collect(MyTime::projects())->map(fn ($l, $id) => ['id' => (string) $id, 'label' => $l])->values()->all();
+        return collect(MyTimeRules::projects())->map(fn ($l, $id) => ['id' => (string) $id, 'label' => $l])->values()->all();
     }
 
     public function timeTasks(string $projectId): array
@@ -247,7 +247,7 @@ final class ProjectsScreen
 
     public function approvals(): array
     {
-        $rows = TimeApprovals::waiting()->with(['user', 'project', 'task'])->orderBy('work_date')->get();
+        $rows = TimeApprovalsRules::waiting()->with(['user', 'project', 'task'])->orderBy('work_date')->get();
 
         return ['people' => $rows->groupBy('user_id')->map(fn ($list) => ['id' => $list->first()->user_id, 'name' => $list->first()->user?->name ?? '—',
             'total' => TimeEntry::hours((int) $list->sum('minutes')),

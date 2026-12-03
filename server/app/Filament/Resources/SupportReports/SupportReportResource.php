@@ -6,6 +6,7 @@ use App\Domain\Launch\SupportReports;
 use App\Filament\Resources\SupportReports\Pages\ListSupportReports;
 use App\Filament\Support\Erp;
 use App\Models\SupportReport;
+use App\Office\Rules\SupportReportRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -40,29 +41,27 @@ class SupportReportResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::can('support.view');
+        return SupportReportRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return SupportReportRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return SupportReportRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SupportReportRules::canDelete($record);
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = SupportReport::where('status', 'open')->count();
-
-        return $n ? (string) $n : null;
+        return SupportReportRules::getNavigationBadge();
     }
 
     public static function infolist(Schema $schema): Schema

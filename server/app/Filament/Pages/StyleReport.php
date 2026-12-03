@@ -4,12 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Domain\Fashion\ConsignmentService;
 use App\Domain\Fashion\FashionReports;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
 use App\Models\Branch;
 use App\Models\Style;
 use App\Models\Supplier;
+use App\Office\Rules\StyleReportRules;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -49,7 +49,7 @@ class StyleReport extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('sales.view') && ModuleService::enabledAnywhere('fashion');
+        return StyleReportRules::canAccess();
     }
 
     public function mount(): void

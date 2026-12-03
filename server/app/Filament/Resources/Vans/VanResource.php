@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Vans;
 
 use App\Domain\Distribution\VanService;
 use App\Domain\Distribution\VanSettlementService;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\Vans\Pages\ListVans;
 use App\Filament\Resources\VanSettlements\VanSettlementResource;
 use App\Filament\Support\ArchiveUi;
@@ -13,6 +12,7 @@ use App\Filament\Support\Fields;
 use App\Models\Branch;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\VanRules;
 use App\Support\IndustryContext;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -50,29 +50,27 @@ class VanResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.view') && ModuleService::enabledAnywhere('distribution');
+        return VanRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('setup.company.manage');
+        return VanRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('setup.company.manage');
+        return VanRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return VanRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('stock.view');
-
-        return parent::getEloquentQuery()->where('is_van', true)->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return VanRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

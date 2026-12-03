@@ -10,6 +10,7 @@ use App\Mail\PlainMessage;
 use App\Models\AuditEvent;
 use App\Models\Role;
 use App\Models\User;
+use App\Office\Rules\UserRules;
 use App\Security\ScopeType;
 use App\Security\SecurityLevel;
 use App\Support\Settings;
@@ -92,7 +93,7 @@ it('adds the SyncLytics support account on the server only, above the owner, alw
         ->and(fn () => app(AccessService::class)->grant(actorFor($this->owner), $this->clerk, Role::where('key', 'superadmin')->sole(), ScopeType::Tenant, $this->tenant->id))
         ->toThrow(DomainException::class);
     $this->actingAs(withMfa($this->owner))->get(UserResource::getUrl())->assertOk()->assertSee('SyncLytics support (Superadmin)');
-    expect(UserResource::canEdit($support))->toBeFalse();
+    expect(UserRules::canEdit($support))->toBeFalse();
 
     // Each sign-in is told to the owner.
     auth()->logout();

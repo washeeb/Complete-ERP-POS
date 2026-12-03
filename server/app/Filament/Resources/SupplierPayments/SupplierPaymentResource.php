@@ -8,11 +8,11 @@ use App\Domain\Payables\WithholdingTax;
 use App\Filament\Resources\SupplierPayments\Pages\ListSupplierPayments;
 use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
-use App\Filament\Support\IndustryScope;
 use App\Models\Account;
 use App\Models\Branch;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Office\Rules\SupplierPaymentRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -64,27 +64,27 @@ class SupplierPaymentResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('payables.view') && config('erp.node.role') !== 'branch';
+        return SupplierPaymentRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return SupplierPaymentRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return SupplierPaymentRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SupplierPaymentRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(parent::getEloquentQuery()->with('supplier', 'account'));
+        return SupplierPaymentRules::getEloquentQuery();
     }
 
     public static function payAction(?Supplier $supplier = null): Action

@@ -2,7 +2,6 @@
 
 namespace App\Filament\Widgets\Panels;
 
-use App\Domain\Access\OwnerSeparation;
 use App\Filament\Pages\PricesToReview;
 use App\Filament\Pages\TimeApprovals;
 use App\Filament\Resources\AccessRequests\AccessRequestResource;
@@ -15,6 +14,7 @@ use App\Filament\Resources\StockAdjustments\StockAdjustmentResource;
 use App\Filament\Resources\StockCostRuns\StockCostRunResource;
 use App\Filament\Support\Erp;
 use App\Models\AccessRequest;
+use App\Office\Rules\MyApprovalsRules;
 use Filament\Widgets\Widget;
 use Illuminate\Support\Facades\DB;
 
@@ -74,13 +74,11 @@ class MyApprovals extends Widget
 
     public static function canView(): bool
     {
-        return collect(self::KINDS)->contains(fn ($k) => Erp::canAnywhere($k[1])) || TimeApprovals::canAccess() || self::decidesAccess();
+        return MyApprovalsRules::canView();
     }
 
     public static function decidesAccess(): bool
     {
-        $me = Erp::user();
-
-        return $me && ($me->isSupport() || OwnerSeparation::isOwnerAccount($me));
+        return MyApprovalsRules::decidesAccess();
     }
 }

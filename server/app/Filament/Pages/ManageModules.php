@@ -6,6 +6,7 @@ use App\Domain\Modules\ModuleService;
 use App\Domain\Support\Recorder;
 use App\Filament\Support\Erp;
 use App\Models\Branch;
+use App\Office\Rules\ManageModulesRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -41,7 +42,7 @@ class ManageModules extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('admin.modules.manage');
+        return ManageModulesRules::canAccess();
     }
 
     public function mount(): void

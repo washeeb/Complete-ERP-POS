@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Domain\Access\AccessService;
 use App\Filament\Support\Erp;
 use App\Models\User;
+use App\Office\Rules\StaffCardsRules;
 use App\Security\SecurityLevel;
 use App\Support\StaffCard;
 use BackedEnum;
@@ -49,7 +50,7 @@ class StaffCards extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::can('admin.users.manage');
+        return StaffCardsRules::canAccess();
     }
 
     public function table(Table $table): Table

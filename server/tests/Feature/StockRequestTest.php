@@ -14,6 +14,7 @@ use App\Models\Product;
 use App\Models\StockRequest;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
+use App\Office\Rules\StockRequestRules;
 use App\Security\ScopeType;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
@@ -142,7 +143,7 @@ it('runs a request between industries through the screens', function () {
     $this->actingAs(withMfa($this->g1Mgr), 'web');
     Livewire::test(ViewStockRequest::class, ['record' => $r->id])->callAction('approve')->assertNotified('Approved');
     $this->actingAs(withMfa($this->p1Mgr), 'web');
-    expect(StockRequestResource::getNavigationBadge())->toBe('1');
+    expect(StockRequestRules::getNavigationBadge())->toBe('1');
     Livewire::test(ViewStockRequest::class, ['record' => $r->id])->callAction('approve')->assertNotified('Approved');
     Livewire::test(ViewStockRequest::class, ['record' => $r->id])
         ->callAction('supply', ['lines' => [['line_id' => $r->lines[0]->id, 'qty' => '3', 'send_product_id' => $this->waterPh->id]]])->assertNotified('Sent');

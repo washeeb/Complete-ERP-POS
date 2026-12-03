@@ -4,10 +4,10 @@ namespace App\Filament\Pages;
 
 use App\Domain\Manufacturing\MrpPlanner;
 use App\Domain\Manufacturing\WorkOrderService;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
 use App\Filament\Support\Fields;
+use App\Office\Rules\ProductionPlanningRules;
 use App\Support\Qty;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -46,7 +46,7 @@ class ProductionPlanning extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('stock.view') && ModuleService::enabledAnywhere('manufacturing');
+        return ProductionPlanningRules::canAccess();
     }
 
     public function mount(): void

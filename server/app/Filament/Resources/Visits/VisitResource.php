@@ -2,12 +2,11 @@
 
 namespace App\Filament\Resources\Visits;
 
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\Visits\Pages\ListVisits;
-use App\Filament\Support\Erp;
 use App\Models\Customer;
 use App\Models\SalesRoute;
 use App\Models\Visit;
+use App\Office\Rules\VisitRules;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -34,29 +33,27 @@ class VisitResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('customers.view') && ModuleService::enabledAnywhere('distribution');
+        return VisitRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return VisitRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return VisitRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return VisitRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('customers.view');
-
-        return parent::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return VisitRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

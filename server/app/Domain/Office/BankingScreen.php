@@ -5,13 +5,13 @@ namespace App\Domain\Office;
 use App\Domain\Banking\BankingService;
 use App\Domain\Banking\StatementCsv;
 use App\Domain\Org\ArchiveService;
-use App\Filament\Pages\BankReconciliation;
-use App\Filament\Resources\BankAccounts\BankAccountResource;
-use App\Filament\Resources\MoneyTransfers\MoneyTransferResource;
 use App\Models\BankAccount;
 use App\Models\BankStatementLine;
 use App\Models\MoneyTransfer;
 use App\Models\User;
+use App\Office\Rules\BankAccountRules;
+use App\Office\Rules\BankReconciliationRules;
+use App\Office\Rules\MoneyTransferRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
@@ -33,7 +33,7 @@ final class BankingScreen
 
     public static function canView(): bool
     {
-        return BankAccountResource::canViewAny();
+        return BankAccountRules::canViewAny();
     }
 
     public static function canManage(): bool
@@ -43,12 +43,12 @@ final class BankingScreen
 
     public static function canReconcile(): bool
     {
-        return BankReconciliation::canAccess();
+        return BankReconciliationRules::canAccess();
     }
 
     public static function canTransfers(): bool
     {
-        return MoneyTransferResource::canViewAny();
+        return MoneyTransferRules::canViewAny();
     }
 
     private function currency(): string
@@ -123,7 +123,7 @@ final class BankingScreen
     /** @param  array<string, mixed>  $p  q, sort (moved_on | amount_minor), dir, page, per */
     public function transfers(array $p): array
     {
-        $q = MoneyTransferResource::getEloquentQuery()->with('fromAccount', 'toAccount');
+        $q = MoneyTransferRules::getEloquentQuery()->with('fromAccount', 'toAccount');
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn ($w) => $w->where('number', 'ilike', "%{$search}%")->orWhere('reference', 'ilike', "%{$search}%"));

@@ -3,7 +3,7 @@
     <div class="fin-filters">
         <label>Report
             <x-filament::input.wrapper><x-filament::input.select wire:model.live="report">
-                @foreach (\App\Filament\Pages\FinancialReports::REPORTS as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach
+                @foreach (\App\Office\Rules\FinancialReportsRules::REPORTS as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach
             </x-filament::input.select></x-filament::input.wrapper>
         </label>
         @if ($report === 'ledger')

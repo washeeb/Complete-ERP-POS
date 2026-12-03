@@ -8,6 +8,7 @@ use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
 use App\Models\CrmDeal;
 use App\Models\CrmStage;
+use App\Office\Rules\CrmStageRules;
 use BackedEnum;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
@@ -41,22 +42,22 @@ class CrmStageResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Crm::enabled() && Erp::canAnywhere('crm.setup');
+        return CrmStageRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return self::canViewAny();
+        return CrmStageRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return self::canViewAny();
+        return CrmStageRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // deals refer to stages: switch one off instead
+        return CrmStageRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Domain\Purchasing\SpendAnalytics;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
+use App\Office\Rules\SpendAnalyticsRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -42,7 +43,7 @@ class SpendAnalyticsPage extends Page
 
     public static function canAccess(): bool
     {
-        return (Erp::canAnywhere('payables.view') || Erp::canAnywhere('purchasing.approve')) && config('erp.node.role') !== 'branch';
+        return SpendAnalyticsRules::canAccess();
     }
 
     public function mount(): void

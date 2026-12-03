@@ -7,10 +7,6 @@ use App\Domain\Pos\OfficeReturns;
 use App\Domain\Pos\ReturnService;
 use App\Domain\Pos\TillApprovals;
 use App\Domain\Support\Actor;
-use App\Filament\Pages\TillRequests;
-use App\Filament\Resources\OfficeReturns\OfficeReturnResource;
-use App\Filament\Resources\ReviewItems\ReviewItemResource;
-use App\Filament\Resources\StoredValues\StoredValueResource;
 use App\Models\Branch;
 use App\Models\OfficeReturn;
 use App\Models\ReviewItem;
@@ -19,6 +15,10 @@ use App\Models\SaleLine;
 use App\Models\StoredValue;
 use App\Models\TillApproval;
 use App\Models\User;
+use App\Office\Rules\OfficeReturnRules;
+use App\Office\Rules\ReviewItemRules;
+use App\Office\Rules\StoredValueRules;
+use App\Office\Rules\TillRequestsRules;
 use App\Security\Authorizer;
 use App\Support\Erp;
 use App\Support\Money;
@@ -70,7 +70,7 @@ final class SalesDeskScreen
 
     public static function canTill(): bool
     {
-        return TillRequests::canAccess();
+        return TillRequestsRules::canAccess();
     }
 
     /** @return list<string> branches where this person approves something at the tills (as the current page) */
@@ -119,7 +119,7 @@ final class SalesDeskScreen
 
     public static function canReturns(): bool
     {
-        return OfficeReturnResource::canViewAny();
+        return OfficeReturnRules::canViewAny();
     }
 
     /** @return list<string>|null the branches where the person enters or approves returns (null: every branch) */
@@ -132,7 +132,7 @@ final class SalesDeskScreen
     {
         $ids = self::returnBranches();
 
-        return OfficeReturnResource::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('office_returns.branch_id', $ids));
+        return OfficeReturnRules::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('office_returns.branch_id', $ids));
     }
 
     /** @param  array<string, mixed>  $p  q (number or receipt), status, page, per */
@@ -194,14 +194,14 @@ final class SalesDeskScreen
 
     public static function canReview(): bool
     {
-        return ReviewItemResource::canViewAny();
+        return ReviewItemRules::canViewAny();
     }
 
     /** @param  array<string, mixed>  $p  status (open · resolved · all), type, page, per */
     public function review(array $p): array
     {
         $status = in_array($p['status'] ?? null, ['open', 'resolved', 'all'], true) ? $p['status'] : 'open';
-        $q = ReviewItemResource::getEloquentQuery()->when($status !== 'all', fn ($q) => $q->where('status', $status))
+        $q = ReviewItemRules::getEloquentQuery()->when($status !== 'all', fn ($q) => $q->where('status', $status))
             ->when(array_key_exists($p['type'] ?? '', ReviewItem::TYPES), fn ($q) => $q->where('type', $p['type']));
         [$per, $page] = self::page($p);
         $total = (clone $q)->count();
@@ -218,13 +218,13 @@ final class SalesDeskScreen
 
     public static function canCards(): bool
     {
-        return StoredValueResource::canViewAny();
+        return StoredValueRules::canViewAny();
     }
 
     /** @param  array<string, mixed>  $p  q (card number or customer), kind, page, per */
     public function cards(array $p): array
     {
-        $q = StoredValueResource::getEloquentQuery()->with('customer');
+        $q = StoredValueRules::getEloquentQuery()->with('customer');
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn ($w) => $w->where('stored_values.code', 'ilike', "%{$search}%")->orWhereHas('customer', fn ($c) => $c->where('name', 'ilike', "%{$search}%")));

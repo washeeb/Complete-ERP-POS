@@ -2,9 +2,9 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Resources\JournalEntries\JournalEntryResource;
 use App\Models\JournalEntry;
 use App\Models\User;
+use App\Office\Rules\JournalEntryRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
@@ -26,7 +26,7 @@ final class JournalsScreen
 
     public static function canView(): bool
     {
-        return JournalEntryResource::canViewAny();
+        return JournalEntryRules::canViewAny();
     }
 
     public static function canJournal(): bool
@@ -41,7 +41,7 @@ final class JournalsScreen
 
     public function filtered(array $p): Builder
     {
-        $q = JournalEntryResource::getEloquentQuery();
+        $q = JournalEntryRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('journal_entries.number', 'ilike', "%{$search}%")->orWhere('journal_entries.memo', 'ilike', "%{$search}%"));
@@ -105,7 +105,7 @@ final class JournalsScreen
 
     public function find(string $id): ?JournalEntry
     {
-        return JournalEntryResource::getEloquentQuery()->with('lines.account', 'lines.branch', 'reverses')->find($id);
+        return JournalEntryRules::getEloquentQuery()->with('lines.account', 'lines.branch', 'reverses')->find($id);
     }
 
     /** A journal with its lines (debit and credit), what it reverses, what reversed it, and whether it may be reversed now. */

@@ -5,12 +5,12 @@ namespace App\Filament\Resources\Sales;
 use App\Domain\Pos\SaleDetails;
 use App\Filament\Resources\Sales\Pages\ListSales;
 use App\Filament\Resources\Sales\Pages\ViewSale;
-use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
 use App\Filament\Support\ListFilters;
 use App\Models\Branch;
 use App\Models\Sale;
 use App\Models\SalePayment;
+use App\Office\Rules\SaleRules;
 use App\Support\Money;
 use App\Support\Qty;
 use App\Support\Ui\FinanceUi;
@@ -59,35 +59,32 @@ class SaleResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('sales.view');
+        return SaleRules::canViewAny();
     }
 
     public static function canView(Model $record): bool
     {
-        return Erp::can('sales.view', Branch::find($record->branch_id));
+        return SaleRules::canView($record);
     }
 
     public static function canCreate(): bool
     {
-        return false; // sales come from tills
+        return SaleRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false; // posted sales are immutable; returns arrive with POS returns
+        return SaleRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SaleRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('sales.view');
-
-        return parent::getEloquentQuery()->with('branch', 'till', 'payments')
-            ->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return SaleRules::getEloquentQuery();
     }
 
     private static function money(int $minor, Sale $sale): string

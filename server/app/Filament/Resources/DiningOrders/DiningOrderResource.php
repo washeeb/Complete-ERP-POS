@@ -2,12 +2,11 @@
 
 namespace App\Filament\Resources\DiningOrders;
 
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\DiningOrders\Pages\ListDiningOrders;
 use App\Filament\Resources\DiningOrders\Pages\ViewDiningOrder;
-use App\Filament\Support\Erp;
 use App\Models\DiningOrder;
 use App\Models\DiningOrderItem;
+use App\Office\Rules\DiningOrderRules;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -41,31 +40,27 @@ class DiningOrderResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('restaurant.manage') || Erp::canAnywhere('restaurant.void')) && ModuleService::enabledAnywhere('restaurant');
+        return DiningOrderRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return DiningOrderRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return DiningOrderRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return DiningOrderRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $a = Erp::branchIds('restaurant.manage');
-        $b = Erp::branchIds('restaurant.void');
-        $all = ($a === null && Erp::canAnywhere('restaurant.manage')) || ($b === null && Erp::canAnywhere('restaurant.void'));
-
-        return parent::getEloquentQuery()->with(['table', 'items'])->when(! $all, fn ($q) => $q->whereIn('branch_id', array_merge($a ?? [], $b ?? [])));
+        return DiningOrderRules::getEloquentQuery();
     }
 
     public static function infolist(Schema $schema): Schema

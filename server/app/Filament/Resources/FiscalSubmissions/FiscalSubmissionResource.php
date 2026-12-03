@@ -6,6 +6,7 @@ use App\Domain\Fiscal\FiscalService;
 use App\Filament\Resources\FiscalSubmissions\Pages\ListFiscalSubmissions;
 use App\Filament\Support\Erp;
 use App\Models\FiscalSubmission;
+use App\Office\Rules\FiscalSubmissionRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -38,22 +39,22 @@ class FiscalSubmissionResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('finance.view');
+        return FiscalSubmissionRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return FiscalSubmissionRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return FiscalSubmissionRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return FiscalSubmissionRules::canDelete($record);
     }
 
     public static function infolist(Schema $schema): Schema

@@ -4,6 +4,7 @@ namespace App\Filament\Vendor\Pages;
 
 use App\Filament\Vendor\Resources\Licenses\LicenseResource;
 use App\Models\Vendor\VendorLicense;
+use App\Office\Rules\SupportConsoleRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -39,20 +40,12 @@ class SupportConsole extends Page implements HasTable
     protected string $view = 'filament.pages.table-page';
 
     /** A report older than this means the server (or its internet, or its scheduler) is down. */
-    public const SILENT_HOURS = 3;
+    public const SILENT_HOURS = SupportConsoleRules::SILENT_HOURS;
 
     /** 'fail', 'silent', 'warning', 'ok' or 'none' (never reported: an older version, or sharing switched off). */
     public static function state(VendorLicense $l): string
     {
-        if (! $l->health_at) {
-            return 'none';
-        }
-        if ($l->health_at->lt(now()->subHours(self::SILENT_HOURS))) {
-            return 'silent';
-        }
-        $statuses = collect($l->health['checks'] ?? [])->pluck('status');
-
-        return $statuses->contains('fail') ? 'fail' : ($statuses->contains('warning') || ($l->health['devices']['with_problems'] ?? 0) > 0 ? 'warning' : 'ok');
+        return SupportConsoleRules::state($l);
     }
 
     private const LABELS = ['fail' => 'Needs attention', 'silent' => 'Not reporting', 'warning' => 'Warning', 'ok' => 'OK', 'none' => 'No reports'];

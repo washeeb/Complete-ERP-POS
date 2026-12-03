@@ -5,10 +5,6 @@ namespace App\Domain\Office;
 use App\Domain\Pos\CashControl;
 use App\Domain\Pos\DayCloseService;
 use App\Domain\Pos\TellerVaults;
-use App\Filament\Pages\CashDesk;
-use App\Filament\Pages\CashSetup;
-use App\Filament\Pages\CloseDay;
-use App\Filament\Pages\IncomeControl;
 use App\Models\Account;
 use App\Models\BankAccount;
 use App\Models\Branch;
@@ -22,6 +18,10 @@ use App\Models\User;
 use App\Models\Vault;
 use App\Models\VaultCover;
 use App\Models\VaultSession;
+use App\Office\Rules\CashDeskRules;
+use App\Office\Rules\CashSetupRules;
+use App\Office\Rules\CloseDayRules;
+use App\Office\Rules\IncomeControlRules;
 use App\Security\Authorizer;
 use App\Support\Erp;
 use App\Support\Money;
@@ -40,22 +40,22 @@ final class CashScreen
 
     public static function canClose(): bool
     {
-        return CloseDay::canAccess();
+        return CloseDayRules::canAccess();
     }
 
     public static function canDesk(): bool
     {
-        return CashDesk::canAccess();
+        return CashDeskRules::canAccess();
     }
 
     public static function canIncome(): bool
     {
-        return IncomeControl::canAccess();
+        return IncomeControlRules::canAccess();
     }
 
     public static function canSetup(): bool
     {
-        return CashSetup::canAccess();
+        return CashSetupRules::canAccess();
     }
 
     private function currency(): string

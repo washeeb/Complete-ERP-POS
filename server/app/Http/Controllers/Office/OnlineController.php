@@ -11,12 +11,12 @@ use App\Domain\Office\StockScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Service\ServiceDesk;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\SalesChannels\SalesChannelResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\SalesChannel;
 use App\Models\Ticket;
 use App\Models\WhatsappOrder;
+use App\Office\Rules\SalesChannelRules;
 use App\Support\Erp;
 use App\Support\Ui\ServiceUi;
 use Illuminate\Http\JsonResponse;
@@ -90,7 +90,7 @@ class OnlineController extends Controller
 
     public function channelSave(Request $request, ChannelAdmin $admin, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, SalesChannelResource::canCreate());
+        $screen = $this->screen($request, SalesChannelRules::canCreate());
         $d = $request->validate(['type' => [$id ? 'nullable' : 'required', 'string', 'max:40'], 'name' => ['required', 'string', 'max:80'], 'branch_id' => ['required', 'uuid'],
             'warehouse_id' => ['required', 'uuid'], 'price_list_id' => ['required', 'uuid'], 'safety_stock' => ['nullable', 'numeric', 'min:0'], 'base_url' => ['nullable', 'url', 'max:255'],
             'slug' => ['nullable', 'string', 'max:60'], 'headline' => ['nullable', 'string', 'max:120'], 'intro' => ['nullable', 'string', 'max:500'],

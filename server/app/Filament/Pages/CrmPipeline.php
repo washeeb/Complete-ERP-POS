@@ -8,6 +8,7 @@ use App\Filament\Support\CrmUi;
 use App\Filament\Support\Erp;
 use App\Models\CrmDeal;
 use App\Models\CrmStage;
+use App\Office\Rules\CrmPipelineRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -42,7 +43,7 @@ class CrmPipeline extends Page
 
     public static function canAccess(): bool
     {
-        return CrmUi::canView();
+        return CrmPipelineRules::canAccess();
     }
 
     public function getSubheading(): ?string

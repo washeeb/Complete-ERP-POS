@@ -6,6 +6,7 @@ use App\Domain\Branding\Branding;
 use App\Filament\Support\Erp;
 use App\Models\BrandAsset;
 use App\Models\Tenant;
+use App\Office\Rules\BrandingRules;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -46,7 +47,7 @@ class BrandingPage extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::can('setup.company.manage');
+        return BrandingRules::canAccess();
     }
 
     public function mount(): void

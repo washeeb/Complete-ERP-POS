@@ -13,7 +13,7 @@ use App\Filament\Support\Fields;
 use App\Models\Branch;
 use App\Models\Ticket;
 use App\Models\WhatsappOrder;
-use App\Support\Settings;
+use App\Office\Rules\WhatsappOrderRules;
 use App\Support\Ui\ServiceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -55,35 +55,32 @@ class WhatsappOrderResource extends Resource
     /** Shown once WhatsApp orders are switched on (or some came in), to people who handle online orders. */
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere(WhatsappOrders::PERMISSION)
-            && (app(Settings::class)->get('whatsapp.orders', Erp::user()?->tenant_id) || WhatsappOrder::exists());
+        return WhatsappOrderRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // they come from WhatsApp
+        return WhatsappOrderRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return WhatsappOrderRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return WhatsappOrderRules::canDelete($record);
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = WhatsappOrder::where('status', 'new')->count();
-
-        return $n ? (string) $n : null;
+        return WhatsappOrderRules::getNavigationBadge();
     }
 
     public static function from(WhatsappOrder $o): string
     {
-        return trim(($o->customer?->name ?? $o->from_name ?? '').' +'.$o->from_phone);
+        return WhatsappOrderRules::from($o);
     }
 
     /** Photos shown in the page; documents (PDF) as links. Each opens full size in a new tab. */

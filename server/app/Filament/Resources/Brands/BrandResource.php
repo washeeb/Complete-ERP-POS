@@ -8,6 +8,7 @@ use App\Filament\Support\IndustryField;
 use App\Filament\Support\SimpleCatalogResource;
 use App\Models\Brand;
 use App\Models\Product;
+use App\Office\Rules\BrandRules;
 use BackedEnum;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -19,6 +20,12 @@ use UnitEnum;
 
 class BrandResource extends SimpleCatalogResource
 {
+    /** The rules of this page (App\Office\Rules). */
+    protected static function rules(): string
+    {
+        return BrandRules::class;
+    }
+
     use GlobalSearch;
 
     protected static ?string $recordTitleAttribute = 'name';

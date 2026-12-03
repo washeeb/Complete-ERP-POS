@@ -11,6 +11,7 @@ use App\Models\Employee;
 use App\Models\PayrollProfile;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Office\Rules\TimesheetsRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -53,7 +54,7 @@ class Timesheets extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('attendance.manage') && config('erp.node.role') !== 'branch';
+        return TimesheetsRules::canAccess();
     }
 
     public function mount(): void

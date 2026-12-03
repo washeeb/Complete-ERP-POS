@@ -10,8 +10,7 @@ use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
 use App\Models\Permission;
 use App\Models\Role;
-use App\Models\RoleAssignment;
-use App\Security\RoleCatalog;
+use App\Office\Rules\RoleRules;
 use App\Security\SecurityLevel;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -56,31 +55,28 @@ class RoleResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::can('admin.users.view');
+        return RoleRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::can('admin.roles.manage');
+        return RoleRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::can('admin.roles.manage') && $record->security_level <= Erp::user()->security_level;
+        return RoleRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return RoleRules::canDelete($record);
     }
 
     /** Roles of industries not switched on here are left out, unless someone already holds them. */
     public static function getEloquentQuery(): Builder
     {
-        $hidden = RoleCatalog::hiddenKeys();
-
-        return parent::getEloquentQuery()->when($hidden, fn ($q) => $q->where(fn ($q) => $q->whereNotIn('key', $hidden)
-            ->orWhereIn('id', RoleAssignment::query()->select('role_id'))));
+        return RoleRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

@@ -10,6 +10,7 @@ use App\Models\Account;
 use App\Models\BankAccount;
 use App\Models\BankStatementLine;
 use App\Models\Branch;
+use App\Office\Rules\BankReconciliationRules;
 use App\Support\Ui\FinanceUi;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -47,7 +48,7 @@ class BankReconciliation extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('banking.manage') && config('erp.node.role') !== 'branch';
+        return BankReconciliationRules::canAccess();
     }
 
     public function mount(): void

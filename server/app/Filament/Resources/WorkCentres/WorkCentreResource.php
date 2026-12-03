@@ -3,13 +3,12 @@
 namespace App\Filament\Resources\WorkCentres;
 
 use App\Domain\Manufacturing\BomService;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\WorkCentres\Pages\ListWorkCentres;
 use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Models\Branch;
 use App\Models\WorkCentre;
+use App\Office\Rules\WorkCentreRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -30,7 +29,7 @@ class WorkCentreResource extends Resource
     /** Follows the industry in view (owner 2026-11-09: every industry independent). */
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(parent::getEloquentQuery());
+        return WorkCentreRules::getEloquentQuery();
     }
 
     protected static ?string $model = WorkCentre::class;
@@ -45,22 +44,22 @@ class WorkCentreResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.view') && ModuleService::enabledAnywhere('manufacturing');
+        return WorkCentreRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('manufacturing.setup');
+        return WorkCentreRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('manufacturing.setup');
+        return WorkCentreRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return WorkCentreRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

@@ -2,11 +2,11 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Resources\GoodsReceipts\GoodsReceiptResource;
-use App\Filament\Resources\Waybills\WaybillResource;
 use App\Models\GoodsReceipt;
 use App\Models\User;
 use App\Models\Waybill;
+use App\Office\Rules\GoodsReceiptRules;
+use App\Office\Rules\WaybillRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Ui\Fields;
@@ -29,12 +29,12 @@ final class GoodsReceiptsScreen
 
     public static function canView(): bool
     {
-        return GoodsReceiptResource::canViewAny();
+        return GoodsReceiptRules::canViewAny();
     }
 
     public function filtered(array $p): Builder
     {
-        $q = GoodsReceiptResource::getEloquentQuery();
+        $q = GoodsReceiptRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('goods_receipts.number', 'ilike', "%{$search}%")->orWhere('goods_receipts.supplier_ref', 'ilike', "%{$search}%")
@@ -126,9 +126,9 @@ final class GoodsReceiptsScreen
                 'refuse' => $g->status === 'held' && $manager,
                 'reverse' => $g->status === 'posted' && $manager,
                 'labels' => ProductsScreen::canView(),
-                'waybill' => $waybill && WaybillResource::canViewAny()
+                'waybill' => $waybill && WaybillRules::canViewAny()
                     ? ['label' => 'Supplier waybill', 'open' => '/office/waybills/'.($waybill instanceof Model ? $waybill->getKey() : $waybill)]
-                    : (WaybillResource::canCreate() ? ['label' => 'Supplier waybill', 'open' => '/office/waybills/new?'.http_build_query(['kind' => 'inbound', 'source' => $g->id])] : null),
+                    : (WaybillRules::canCreate() ? ['label' => 'Supplier waybill', 'open' => '/office/waybills/new?'.http_build_query(['kind' => 'inbound', 'source' => $g->id])] : null),
             ],
         ];
     }

@@ -2,8 +2,8 @@
 
 namespace App\Support;
 
-use App\Filament\Pages\OwnerTodayPage;
 use App\Models\User;
+use App\Office\Rules\OwnerTodayRules;
 use Filament\Facades\Filament;
 use Throwable;
 
@@ -125,7 +125,7 @@ final class UserPrefs
     {
         $homes = ['dashboard' => 'Business Portal'];
         try {
-            if ($user && OwnerTodayPage::canAccess()) {
+            if ($user && OwnerTodayRules::canAccess()) {
                 $homes['today'] = 'Today (the day at a glance)';
             }
         } catch (Throwable) {

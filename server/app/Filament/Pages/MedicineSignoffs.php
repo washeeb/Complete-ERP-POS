@@ -9,6 +9,7 @@ use App\Filament\Support\Erp;
 use App\Filament\Support\PagedRecords;
 use App\Models\Branch;
 use App\Models\Tenant;
+use App\Office\Rules\MedicineSignoffsRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -50,7 +51,7 @@ class MedicineSignoffs extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return PrescriptionResource::canViewAny();
+        return MedicineSignoffsRules::canAccess();
     }
 
     public function getSubheading(): ?string

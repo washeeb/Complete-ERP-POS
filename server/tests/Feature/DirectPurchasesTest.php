@@ -34,6 +34,7 @@ use App\Models\Supplier;
 use App\Models\SupplierProduct;
 use App\Models\Uom;
 use App\Models\Warehouse;
+use App\Office\Rules\DirectPurchaseRules;
 use App\Security\ScopeType;
 use App\Support\Settings;
 use Illuminate\Http\UploadedFile;
@@ -143,11 +144,11 @@ it('lets the preparer or an approver correct it while it waits for approval, and
 
     // The Edit button shows for them, and for an approver; not for someone else.
     $this->actingAs(withMfa($store), 'web');
-    expect(DirectPurchaseResource::canEdit($doc->fresh()))->toBeTrue();
+    expect(DirectPurchaseRules::canEdit($doc->fresh()))->toBeTrue();
     $this->actingAs(withMfa($other), 'web');
-    expect(DirectPurchaseResource::canEdit($doc->fresh()))->toBeFalse();
+    expect(DirectPurchaseRules::canEdit($doc->fresh()))->toBeFalse();
     $this->actingAs($gm, 'web');
-    expect(DirectPurchaseResource::canEdit($doc->fresh()))->toBeTrue();
+    expect(DirectPurchaseRules::canEdit($doc->fresh()))->toBeTrue();
 
     // Someone else at the same level cannot; an approver can, and can still approve it.
     expect(fn () => $this->svc->save(actorFor($other), $doc->fresh(), $data('7', 'B-1')))->toThrow(AccessDenied::class);

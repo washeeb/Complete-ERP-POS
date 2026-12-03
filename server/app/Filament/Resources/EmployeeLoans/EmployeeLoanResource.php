@@ -8,6 +8,7 @@ use App\Filament\Support\Erp;
 use App\Models\Account;
 use App\Models\Employee;
 use App\Models\EmployeeLoan;
+use App\Office\Rules\EmployeeLoanRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -37,27 +38,27 @@ class EmployeeLoanResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('loans.manage') || Erp::canAnywhere('payroll.prepare') || Erp::canAnywhere('payroll.approve')) && config('erp.node.role') !== 'branch';
+        return EmployeeLoanRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return EmployeeLoanRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return EmployeeLoanRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return EmployeeLoanRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('employee');
+        return EmployeeLoanRules::getEloquentQuery();
     }
 
     public static function issueAction(): Action

@@ -7,11 +7,11 @@ use App\Domain\Office\CostingScreen;
 use App\Domain\Purchasing\LandedCostService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\StockCostRuns\StockCostRunResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\LandedCost;
 use App\Models\StockCostRun;
+use App\Office\Rules\StockCostRunRules;
 use App\Support\Exports\Exporter;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
@@ -87,19 +87,19 @@ class CostingController extends Controller
 
     public function runForm(Request $request): JsonResponse
     {
-        return response()->json($this->screen($request, StockCostRunResource::canCreate())->runForm());
+        return response()->json($this->screen($request, StockCostRunRules::canCreate())->runForm());
     }
 
     public function runProducts(Request $request): JsonResponse
     {
-        $screen = $this->screen($request, StockCostRunResource::canCreate());
+        $screen = $this->screen($request, StockCostRunRules::canCreate());
 
         return response()->json(['results' => $screen->products(mb_substr(trim((string) $request->query('q', '')), 0, 60))]);
     }
 
     public function runSave(Request $request, StockCostRuns $svc): JsonResponse
     {
-        $this->screen($request, StockCostRunResource::canCreate());
+        $this->screen($request, StockCostRunRules::canCreate());
         $ids = ['nullable', 'array', 'max:5000'];
         $d = $request->validate(['method' => ['required', Rule::in(array_keys(StockCostRun::METHODS))], 'value' => ['required', 'numeric'],
             'price_list_id' => ['required', 'uuid'], 'tax_mode' => ['required', Rule::in(array_keys(StockCostRun::TAX_MODES))],

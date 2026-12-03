@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Appointments;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Services\AppointmentService;
 use App\Filament\Resources\Appointments\Pages\ListAppointments;
 use App\Filament\Support\Erp;
@@ -12,6 +11,7 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Employee;
 use App\Models\Product;
+use App\Office\Rules\AppointmentRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -44,29 +44,27 @@ class AppointmentResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('services.appointments') && ModuleService::enabledAnywhere('services');
+        return AppointmentRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('services.appointments');
+        return AppointmentRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return AppointmentRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return AppointmentRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('services.appointments');
-
-        return parent::getEloquentQuery()->with('employee:id,name', 'product:id,name')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return AppointmentRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

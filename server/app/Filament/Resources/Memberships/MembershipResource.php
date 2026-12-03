@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Memberships;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Services\MembershipService;
 use App\Filament\Resources\Memberships\Pages\ListMemberships;
 use App\Filament\Support\Erp;
@@ -11,6 +10,7 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Membership;
 use App\Models\MembershipPlan;
+use App\Office\Rules\MembershipRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -42,29 +42,27 @@ class MembershipResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('services.memberships') && ModuleService::enabledAnywhere('services');
+        return MembershipRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('services.memberships');
+        return MembershipRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return MembershipRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return MembershipRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('services.memberships');
-
-        return parent::getEloquentQuery()->with('plan:id,name,interval_months', 'customer:id,name,phone')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return MembershipRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

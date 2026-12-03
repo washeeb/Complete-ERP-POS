@@ -3,7 +3,6 @@
 namespace App\Domain\Office;
 
 use App\Domain\Org\ArchiveService;
-use App\Filament\Resources\Users\UserResource;
 use App\Models\Branch;
 use App\Models\Industry;
 use App\Models\LegalEntity;
@@ -12,6 +11,7 @@ use App\Models\RoleAssignment;
 use App\Models\Till;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\UserRules;
 use App\Security\RoleCatalog;
 use App\Security\ScopeType;
 use App\Security\SecurityLevel;
@@ -40,12 +40,12 @@ final class UsersScreen
 
     public static function canView(): bool
     {
-        return UserResource::canViewAny();
+        return UserRules::canViewAny();
     }
 
     public static function canManage(): bool
     {
-        return UserResource::canCreate();
+        return UserRules::canCreate();
     }
 
     public static function canGrant(): bool
@@ -60,7 +60,7 @@ final class UsersScreen
 
     public function filtered(array $p): Builder
     {
-        $q = UserResource::getEloquentQuery();
+        $q = UserRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('users.name', 'ilike', "%{$search}%")->orWhere('users.username', 'ilike', "%{$search}%")
@@ -129,12 +129,12 @@ final class UsersScreen
 
     public function find(string $id): ?User
     {
-        return UserResource::getEloquentQuery()->find($id);
+        return UserRules::getEloquentQuery()->find($id);
     }
 
     public static function canEdit(User $u): bool
     {
-        return UserResource::canEdit($u);
+        return UserRules::canEdit($u);
     }
 
     private function grantOf(RoleAssignment $g): array

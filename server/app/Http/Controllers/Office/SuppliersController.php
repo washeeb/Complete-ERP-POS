@@ -11,10 +11,10 @@ use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Suppliers\SupplierResource;
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
 use App\Models\SupplierDocument;
+use App\Office\Rules\SupplierRules;
 use App\Security\ReconfirmNeeded;
 use App\Support\Money;
 use Closure;
@@ -203,7 +203,7 @@ class SuppliersController extends Controller
 
     private function find(string $id): Supplier
     {
-        return SupplierResource::getEloquentQuery()->findOrFail($id);
+        return SupplierRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function act(Request $request, Closure $fn): JsonResponse

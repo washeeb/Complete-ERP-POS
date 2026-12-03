@@ -2,7 +2,7 @@
 
 namespace App\Filament\Pages;
 
-use App\Http\Controllers\Office\CustomerScreenController;
+use App\Office\Rules\CustomerScreenRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -30,6 +30,6 @@ class CustomerScreen extends Page
 
     public static function canAccess(): bool
     {
-        return CustomerScreenController::can();
+        return CustomerScreenRules::canAccess();
     }
 }

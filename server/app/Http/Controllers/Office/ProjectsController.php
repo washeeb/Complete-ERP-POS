@@ -7,9 +7,6 @@ use App\Domain\Office\StockScreen;
 use App\Domain\Projects\Projects;
 use App\Domain\Projects\Timesheets;
 use App\Domain\Support\Actor;
-use App\Filament\Pages\MyTime;
-use App\Filament\Pages\TimeApprovals;
-use App\Filament\Resources\Projects\ProjectResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Customer;
@@ -21,6 +18,9 @@ use App\Models\ProjectTask;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\MyTimeRules;
+use App\Office\Rules\ProjectRules;
+use App\Office\Rules\TimeApprovalsRules;
 use App\Security\Authorizer;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
@@ -63,7 +63,7 @@ class ProjectsController extends Controller
 
     public function show(Request $request, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, $id ? ProjectsScreen::canView() : ProjectResource::canCreate());
+        $screen = $this->screen($request, $id ? ProjectsScreen::canView() : ProjectRules::canCreate());
         $customer = $request->query('customer');
 
         return response()->json($screen->project($id ? $this->project($screen, $id) : null, is_string($customer) && Customer::whereKey($customer)->exists() ? $customer : null));
@@ -71,7 +71,7 @@ class ProjectsController extends Controller
 
     public function save(Request $request, Projects $projects, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, $id ? ProjectsScreen::canManage() : ProjectResource::canCreate());
+        $screen = $this->screen($request, $id ? ProjectsScreen::canManage() : ProjectRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'status' => ['nullable', 'in:planned,active,on_hold'], 'billing' => ['required', Rule::in(array_keys(Project::BILLING))],
             'customer_id' => ['nullable', 'uuid'], 'branch_id' => ['required', 'uuid'], 'manager_id' => ['nullable', 'uuid'], 'starts_on' => ['nullable', 'date'], 'ends_on' => ['nullable', 'date'],
             'budget_cost' => ['nullable', 'numeric', 'min:0'], 'contract' => ['nullable', 'numeric', 'min:0'], 'hourly_rate' => ['nullable', 'numeric', 'min:0'],
@@ -86,7 +86,7 @@ class ProjectsController extends Controller
         }
         $d['markup'] = $d['markup'] ?? 0;
 
-        return $this->act(fn (Actor $actor) => ['id' => $projects->save($actor, $p, ProjectResource::toDomain($d))->id, 'message' => 'Saved.']);
+        return $this->act(fn (Actor $actor) => ['id' => $projects->save($actor, $p, ProjectRules::toDomain($d))->id, 'message' => 'Saved.']);
     }
 
     /** issue · return (stock) · invoice_time (all, or the chosen costs) · finish · cancel · reopen. */
@@ -198,7 +198,7 @@ class ProjectsController extends Controller
     {
         $screen = $this->screen($request, ProjectsScreen::canTime());
         $project = (string) $request->query('project', '');
-        abort_unless(array_key_exists($project, MyTime::projects()), 404);
+        abort_unless(array_key_exists($project, MyTimeRules::projects()), 404);
 
         return response()->json(['tasks' => $screen->timeTasks($project)]);
     }
@@ -234,7 +234,7 @@ class ProjectsController extends Controller
         $act = (string) $request->input('action');
         if ($act === 'start') {
             $d = $request->validate(['project_id' => ['required', 'uuid'], 'task_id' => ['nullable', 'uuid'], 'note' => ['nullable', 'string', 'max:255']], ['project_id.*' => 'Choose the project.']);
-            abort_unless(array_key_exists($d['project_id'], MyTime::projects()), 422, 'Choose the project.');
+            abort_unless(array_key_exists($d['project_id'], MyTimeRules::projects()), 422, 'Choose the project.');
             $project = Project::findOrFail($d['project_id']);
             $task = ($d['task_id'] ?? null) ? ProjectTask::where('project_id', $project->id)->findOrFail($d['task_id']) : null;
 
@@ -267,7 +267,7 @@ class ProjectsController extends Controller
         $this->screen($request, ProjectsScreen::canApprove());
         $d = $request->validate(['ids' => ['required', 'array', 'min:1'], 'ids.*' => ['uuid'], 'action' => ['required', 'in:approve,reject'],
             'reason' => ['required_if:action,reject', 'nullable', 'string', 'max:255']], ['ids.*' => 'Choose the time to approve.', 'reason.*' => 'Say what to correct.']);
-        $entries = TimeApprovals::waiting()->whereIn('time_entries.id', $d['ids'])->get();
+        $entries = TimeApprovalsRules::waiting()->whereIn('time_entries.id', $d['ids'])->get();
         abort_if($entries->isEmpty(), 422, 'That time is no longer waiting.');
 
         return $this->act(fn (Actor $actor) => ['message' => $d['action'] === 'approve'

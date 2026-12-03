@@ -17,6 +17,7 @@ use App\Models\Industry;
 use App\Models\StockAdjustment;
 use App\Models\StockCount;
 use App\Models\Warehouse;
+use App\Office\Rules\ImportDataRules;
 use App\Support\Exports\Exporter;
 use App\Support\IndustryContext;
 use App\Support\Progress;
@@ -106,9 +107,7 @@ class ImportData extends Page
 
     public static function canAccess(): bool
     {
-        $user = Erp::user();
-
-        return $user !== null && app(ImportService::class)->available($user) !== [];
+        return ImportDataRules::canAccess();
     }
 
     public function mount(): void

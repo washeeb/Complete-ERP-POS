@@ -2,9 +2,9 @@
 
 namespace App\Filament\Pages;
 
-use App\Filament\Support\Erp;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Office\Rules\WithholdingTaxReturnRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -44,7 +44,7 @@ class WithholdingTaxReturn extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('payables.view') && config('erp.node.role') !== 'branch';
+        return WithholdingTaxReturnRules::canAccess();
     }
 
     public function mount(): void

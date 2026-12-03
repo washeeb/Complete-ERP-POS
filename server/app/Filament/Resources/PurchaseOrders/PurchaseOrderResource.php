@@ -19,8 +19,8 @@ use App\Filament\Support\QuickCreate;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
-use App\Models\SupplierProduct;
 use App\Models\Warehouse;
+use App\Office\Rules\PurchaseOrderRules;
 use App\Support\Gs1;
 use App\Support\Money;
 use App\Support\Qty;
@@ -85,36 +85,32 @@ class PurchaseOrderResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('purchasing.view');
+        return PurchaseOrderRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('purchasing.manage');
+        return PurchaseOrderRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return $record->status === 'draft' && Erp::can('purchasing.manage', $record->warehouse);
+        return PurchaseOrderRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // cancel instead
+        return PurchaseOrderRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('purchasing.view');
-
-        return parent::getEloquentQuery()->with('supplier', 'warehouse')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return PurchaseOrderRules::getEloquentQuery();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = static::getEloquentQuery()->where('status', 'pending_approval')->count();
-
-        return $n ? (string) $n : null;
+        return PurchaseOrderRules::getNavigationBadge();
     }
 
     public static function money(?int $minor, PurchaseOrder $po): string
@@ -160,12 +156,7 @@ class PurchaseOrderResource extends Resource
     /** "Supplier sells at least 2, in multiples of 5" for the chosen supplier and pack; null when they set no rule. */
     public static function packRule(?string $supplierId, ?string $productUomId): ?string
     {
-        $sp = $supplierId && $productUomId ? SupplierProduct::where('supplier_id', $supplierId)->where('product_uom_id', $productUomId)->first() : null;
-        $min = $sp ? (float) $sp->min_order_qty : 0;
-        $step = $sp ? (float) $sp->order_multiple : 0;
-
-        return $min > 0 || $step > 0 ? 'Supplier sells '.implode(', ', array_filter([$min > 0 ? 'at least '.Fields::qty($sp->min_order_qty) : null,
-            $step > 0 ? 'in multiples of '.Fields::qty($sp->order_multiple) : null])) : null;
+        return PurchaseOrderRules::packRule($supplierId, $productUomId);
     }
 
     public static function infolist(Schema $schema): Schema

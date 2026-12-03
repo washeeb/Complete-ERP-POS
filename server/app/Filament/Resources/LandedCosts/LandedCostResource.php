@@ -5,11 +5,11 @@ namespace App\Filament\Resources\LandedCosts;
 use App\Domain\Purchasing\LandedCostService;
 use App\Filament\Resources\LandedCosts\Pages\ListLandedCosts;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Filament\Support\MiniTable;
 use App\Models\GoodsReceipt;
 use App\Models\LandedCost;
 use App\Models\LandedCostLine;
+use App\Office\Rules\LandedCostRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -42,22 +42,22 @@ class LandedCostResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('payables.view') || Erp::canAnywhere('purchasing.view');
+        return LandedCostRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return LandedCostRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false; // posted once; a correction is another landed cost
+        return LandedCostRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return LandedCostRules::canDelete($record);
     }
 
     public static function spreadAction(): Action
@@ -114,7 +114,7 @@ class LandedCostResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(parent::getEloquentQuery()->with('charges'));
+        return LandedCostRules::getEloquentQuery();
     }
 
     public static function getPages(): array

@@ -10,14 +10,14 @@ use App\Domain\Office\ProductsScreen;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Products\ProductResource;
-use App\Filament\Resources\StockCostRuns\StockCostRunResource;
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Industry;
 use App\Models\Product;
 use App\Models\Uom;
+use App\Office\Rules\ProductRules;
+use App\Office\Rules\StockCostRunRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Ui\QuickCreate;
@@ -129,7 +129,7 @@ class ProductsController extends Controller
                     $skipped = [];
                     foreach ($products as $p) {
                         try {
-                            DB::transaction(fn () => ProductResource::changeUnit($actor, $p, $data));
+                            DB::transaction(fn () => ProductRules::changeUnit($actor, $p, $data));
                             $done++;
                         } catch (DomainException $e) {
                             $skipped[] = "{$p->name}: {$e->getMessage()}";
@@ -147,7 +147,7 @@ class ProductsController extends Controller
         $this->allowed();
         $data = $request->validate(['to' => ['required', Rule::in(['prices', 'cost_run'])]] + $this->pickRules());
         if ($data['to'] === 'cost_run') {
-            abort_unless(StockCostRunResource::canCreate(), 403, 'You cannot start a cost run.');
+            abort_unless(StockCostRunRules::canCreate(), 403, 'You cannot start a cost run.');
         }
         $ids = $this->picked($request)->pluck('id')->all();
         Filament::setCurrentPanel(Filament::getPanel('admin'));

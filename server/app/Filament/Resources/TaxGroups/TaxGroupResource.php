@@ -9,6 +9,7 @@ use App\Filament\Support\GlobalSearch;
 use App\Filament\Support\SimpleCatalogResource;
 use App\Models\TaxGroup;
 use App\Models\TaxRate;
+use App\Office\Rules\TaxGroupRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -25,6 +26,12 @@ use UnitEnum;
 
 class TaxGroupResource extends SimpleCatalogResource
 {
+    /** The rules of this page (App\Office\Rules). */
+    protected static function rules(): string
+    {
+        return TaxGroupRules::class;
+    }
+
     use GlobalSearch;
 
     protected static ?string $recordTitleAttribute = 'name';
@@ -53,9 +60,7 @@ class TaxGroupResource extends SimpleCatalogResource
 
     public static function getNavigationBadge(): ?string
     {
-        $unverified = TaxGroup::whereNull('verified_at')->count();
-
-        return $unverified ? (string) $unverified : null;
+        return static::rules()::getNavigationBadge();
     }
 
     public static function getNavigationBadgeColor(): ?string

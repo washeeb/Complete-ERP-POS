@@ -13,6 +13,7 @@ use App\Filament\Support\QuickCreate;
 use App\Models\Supplier;
 use App\Models\SupplierReturn;
 use App\Models\Warehouse;
+use App\Office\Rules\ExpiryReturnsRules;
 use App\Support\Settings;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -58,7 +59,7 @@ class ExpiryReturns extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('stock.expiry');
+        return ExpiryReturnsRules::canAccess();
     }
 
     public function getSubheading(): ?string

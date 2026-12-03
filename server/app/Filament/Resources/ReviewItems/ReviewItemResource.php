@@ -7,6 +7,7 @@ use App\Filament\Resources\ReviewItems\Pages\ListReviewItems;
 use App\Filament\Resources\Sales\SaleResource;
 use App\Filament\Support\Erp;
 use App\Models\ReviewItem;
+use App\Office\Rules\ReviewItemRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Textarea;
@@ -34,30 +35,27 @@ class ReviewItemResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('sync.review');
+        return ReviewItemRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return ReviewItemRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return ReviewItemRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return ReviewItemRules::canDelete($record);
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $ids = Erp::branchIds('sync.review');
-        $n = ReviewItem::where('status', 'open')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->count();
-
-        return $n ? (string) $n : null;
+        return ReviewItemRules::getNavigationBadge();
     }
 
     public static function getNavigationBadgeColor(): ?string
@@ -67,9 +65,7 @@ class ReviewItemResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('sync.review');
-
-        return parent::getEloquentQuery()->with('branch')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return ReviewItemRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

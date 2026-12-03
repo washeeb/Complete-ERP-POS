@@ -10,6 +10,7 @@ use App\Domain\Analytics\PricingAdvisor;
 use App\Domain\Analytics\StockHealth;
 use App\Filament\Pages\Insights as Page;
 use App\Models\User;
+use App\Office\Rules\InsightsRules;
 use App\Support\Erp;
 use App\Support\Ui\Fields;
 use App\Support\Ui\FinanceUi;
@@ -27,13 +28,13 @@ final class InsightsScreen
 
     public static function canView(): bool
     {
-        return Page::canAccess();
+        return InsightsRules::canAccess();
     }
 
     /** @return array<string, string> the tabs this person may open */
     public static function tabs(): array
     {
-        $tabs = Page::TABS;
+        $tabs = InsightsRules::TABS;
         if (! Erp::canAnywhere('insights.loss_prevention')) {
             unset($tabs['loss']);
         }
@@ -78,7 +79,7 @@ final class InsightsScreen
             default => $this->forecast($warehouse),
         };
 
-        return ['tab' => $tab, 'tabs' => PurchaseOrdersScreen::choices($tabs), 'title' => Page::TABS[$tab] ?? '', 'warehouse' => $warehouse,
+        return ['tab' => $tab, 'tabs' => PurchaseOrdersScreen::choices($tabs), 'title' => InsightsRules::TABS[$tab] ?? '', 'warehouse' => $warehouse,
             'warehouses' => PurchaseOrdersScreen::choices($warehouses), 'by_warehouse' => in_array($tab, ['forecast', 'stock', 'pricing'], true), 'tables' => $tables];
     }
 

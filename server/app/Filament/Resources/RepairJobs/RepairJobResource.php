@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\RepairJobs;
 
 use App\Domain\Electronics\RepairService;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\RepairJobs\Pages\ListRepairJobs;
 use App\Filament\Resources\RepairJobs\Pages\ViewRepairJob;
 use App\Filament\Support\Erp;
@@ -13,6 +12,7 @@ use App\Models\Branch;
 use App\Models\RepairJob;
 use App\Models\Supplier;
 use App\Models\Warehouse;
+use App\Office\Rules\RepairJobRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -73,29 +73,27 @@ class RepairJobResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('electronics.repairs') && ModuleService::enabledAnywhere('electronics');
+        return RepairJobRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('electronics.repairs');
+        return RepairJobRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false; // progress through the actions; the log keeps the story
+        return RepairJobRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return RepairJobRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('electronics.repairs');
-
-        return parent::getEloquentQuery()->with('lines')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return RepairJobRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

@@ -6,6 +6,7 @@ use App\Domain\Hr\HrService;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
 use App\Models\PayrollProfile;
+use App\Office\Rules\PayrollProfileRules;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\TextInput;
@@ -28,7 +29,7 @@ class PayrollProfilePage extends Page
 
     public static function canAccess(): bool
     {
-        return (Erp::canAnywhere('payroll.prepare') || Erp::canAnywhere('payroll.approve')) && config('erp.node.role') !== 'branch';
+        return PayrollProfileRules::canAccess();
     }
 
     public function profile(): ?PayrollProfile

@@ -7,9 +7,9 @@ use App\Domain\Office\TransfersScreen;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\StockTransfers\StockTransferResource;
 use App\Http\Controllers\Controller;
 use App\Models\StockTransfer;
+use App\Office\Rules\StockTransferRules;
 use Closure;
 use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
@@ -45,7 +45,7 @@ class TransfersController extends Controller
     {
         $this->allowed();
         $t = $id ? $this->find($id) : null;
-        abort_unless($t ? StockTransferResource::canEdit($t) : StockTransferResource::canCreate(), 403, $t ? 'Only a draft can be changed, by the sending side.' : 'You cannot transfer stock.');
+        abort_unless($t ? StockTransferRules::canEdit($t) : StockTransferRules::canCreate(), 403, $t ? 'Only a draft can be changed, by the sending side.' : 'You cannot transfer stock.');
 
         return response()->json((new TransfersScreen($request->user()))->form($t));
     }
@@ -87,7 +87,7 @@ class TransfersController extends Controller
 
     private function find(string $id): StockTransfer
     {
-        return StockTransferResource::getEloquentQuery()->findOrFail($id);
+        return StockTransferRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function act(Request $request, Closure $fn): JsonResponse

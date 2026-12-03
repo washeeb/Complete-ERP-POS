@@ -8,12 +8,7 @@ use App\Domain\Launch\SupportReports;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Licensing\LicenseService;
 use App\Domain\Support\SystemHealth;
-use App\Filament\Pages\Backups;
-use App\Filament\Pages\IntegrationsPage;
 use App\Filament\Pages\LicensePage;
-use App\Filament\Pages\SystemHealthPage;
-use App\Filament\Resources\AuditEvents\AuditEventResource;
-use App\Filament\Resources\SupportReports\SupportReportResource;
 use App\Models\AuditEvent;
 use App\Models\BackupDestination;
 use App\Models\BackupRun;
@@ -21,6 +16,12 @@ use App\Models\Computer;
 use App\Models\License;
 use App\Models\SupportReport;
 use App\Models\User;
+use App\Office\Rules\AuditEventRules;
+use App\Office\Rules\BackupsRules;
+use App\Office\Rules\IntegrationsRules;
+use App\Office\Rules\LicenseRules;
+use App\Office\Rules\SupportReportRules;
+use App\Office\Rules\SystemHealthRules;
 use App\Support\ClientInfo;
 use App\Support\Erp;
 use App\Support\Plain;
@@ -68,7 +69,7 @@ final class SystemScreen
 
     public static function canHealth(): bool
     {
-        return SystemHealthPage::canAccess();
+        return SystemHealthRules::canAccess();
     }
 
     public function health(): array
@@ -86,7 +87,7 @@ final class SystemScreen
 
     public static function canBackups(): bool
     {
-        return Backups::canAccess();
+        return BackupsRules::canAccess();
     }
 
     /** A destination's settings for its form: secrets never leave the server (their boxes start empty; empty keeps them). */
@@ -113,7 +114,7 @@ final class SystemScreen
 
     public static function canLicence(): bool
     {
-        return LicensePage::canAccess();
+        return LicenseRules::canAccess();
     }
 
     public static function canManageLicence(): bool
@@ -149,12 +150,12 @@ final class SystemScreen
 
     public static function canAudit(): bool
     {
-        return AuditEventResource::canViewAny();
+        return AuditEventRules::canViewAny();
     }
 
     public function auditQuery(): Builder
     {
-        return AuditEventResource::getEloquentQuery();
+        return AuditEventRules::getEloquentQuery();
     }
 
     public const SOURCES = ['web' => 'Back office', 'pos' => 'POS', 'api' => 'API', 'cli' => 'Command line', 'system' => 'System', 'sync' => 'Sync'];
@@ -206,7 +207,7 @@ final class SystemScreen
 
     public static function canReports(): bool
     {
-        return SupportReportResource::canViewAny();
+        return SupportReportRules::canViewAny();
     }
 
     /** @param  array<string, mixed>  $p  q, status (open by default; "all"), source, page, per */
@@ -245,7 +246,7 @@ final class SystemScreen
 
     public static function canIntegrations(): bool
     {
-        return IntegrationsPage::canAccess();
+        return IntegrationsRules::canAccess();
     }
 
     public function integrations(): array

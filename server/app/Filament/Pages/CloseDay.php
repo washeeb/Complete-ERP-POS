@@ -9,6 +9,7 @@ use App\Models\BankAccount;
 use App\Models\Branch;
 use App\Models\DayClose;
 use App\Models\Tenant;
+use App\Office\Rules\CloseDayRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -56,7 +57,7 @@ class CloseDay extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere(DayCloseService::PERMISSION);
+        return CloseDayRules::canAccess();
     }
 
     public function mount(): void

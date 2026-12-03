@@ -10,6 +10,7 @@ use App\Filament\Support\ExportsPage;
 use App\Models\Account;
 use App\Models\Branch;
 use App\Models\FiscalPeriod;
+use App\Office\Rules\BudgetsRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Notifications\Notification;
@@ -47,7 +48,7 @@ class Budgets extends Page
 
     public static function canAccess(): bool
     {
-        return (Erp::canAnywhere('budgets.manage') || Erp::canAnywhere('finance.view')) && config('erp.node.role') !== 'branch';
+        return BudgetsRules::canAccess();
     }
 
     public function mount(): void

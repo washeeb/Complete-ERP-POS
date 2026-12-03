@@ -11,7 +11,7 @@ use App\Models\Category;
 use App\Models\PriceList;
 use App\Models\PricingRule;
 use App\Models\Product;
-use App\Support\IndustryContext;
+use App\Office\Rules\PricingRuleRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
@@ -39,16 +39,16 @@ use UnitEnum;
  */
 class PricingRuleResource extends SimpleCatalogResource
 {
+    /** The rules of this page (App\Office\Rules). */
+    protected static function rules(): string
+    {
+        return PricingRuleRules::class;
+    }
+
     /** Follows the industry in view (owner 2026-11-09: every industry independent). */
     public static function getEloquentQuery(): Builder
     {
-        // Rules of the industries in view: by their product, their category, or the list a whole-list rule sets.
-        $ids = IndustryContext::visibleIds();
-
-        return parent::getEloquentQuery()->when($ids !== null, fn ($q) => $q->where(fn ($w) => $w
-            ->whereHas('product', fn ($p) => $p->whereIn('industry_id', $ids))
-            ->orWhereHas('category', fn ($c) => $c->withoutGlobalScope('industry')->whereIn('industry_id', $ids))
-            ->orWhere(fn ($x) => $x->where('scope', 'company')->whereHas('priceList', fn ($l) => $l->whereIn('industry_id', $ids)))));
+        return static::rules()::getEloquentQuery();
     }
 
     protected static ?string $model = PricingRule::class;

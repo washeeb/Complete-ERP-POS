@@ -8,16 +8,6 @@ use App\Domain\Inventory\StockChecks;
 use App\Domain\Logistics\WaybillService;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Purchasing\ReorderService;
-use App\Filament\Pages\BatchesExpiry;
-use App\Filament\Pages\ExpiryReturns;
-use App\Filament\Pages\MyDay;
-use App\Filament\Pages\ReorderSuggestions;
-use App\Filament\Resources\Bins\BinResource;
-use App\Filament\Resources\StockAdjustments\StockAdjustmentResource;
-use App\Filament\Resources\StockLevels\StockLevelResource;
-use App\Filament\Resources\StockTransfers\StockTransferResource;
-use App\Filament\Resources\SupplierReturns\SupplierReturnResource;
-use App\Filament\Resources\Waybills\WaybillResource;
 use App\Models\Bin;
 use App\Models\Delivery;
 use App\Models\GoodsReceipt;
@@ -31,6 +21,16 @@ use App\Models\SupplierReturn;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\Waybill;
+use App\Office\Rules\BatchesExpiryRules;
+use App\Office\Rules\BinRules;
+use App\Office\Rules\ExpiryReturnsRules;
+use App\Office\Rules\MyDayRules;
+use App\Office\Rules\ReorderSuggestionsRules;
+use App\Office\Rules\StockAdjustmentRules;
+use App\Office\Rules\StockLevelRules;
+use App\Office\Rules\StockTransferRules;
+use App\Office\Rules\SupplierReturnRules;
+use App\Office\Rules\WaybillRules;
 use App\Support\Codes;
 use App\Support\Erp;
 use App\Support\Money;
@@ -75,12 +75,12 @@ final class StockFloorScreen
 
     public static function canReturns(): bool
     {
-        return SupplierReturnResource::canViewAny();
+        return SupplierReturnRules::canViewAny();
     }
 
     public function returnsQuery(): Builder
     {
-        return SupplierReturnResource::getEloquentQuery();
+        return SupplierReturnRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q (number or supplier), status, settlement, supplier, page, per */
@@ -137,7 +137,7 @@ final class StockFloorScreen
                 'settle' => $r->status === 'posted' && ! $r->settled_at ? ['label' => $refLabel, 'refund' => $r->settlement === 'refund' ? (int) $r->total_minor : null,
                     'accounts' => $r->settlement === 'refund' ? self::choices(FinanceUi::moneyAccounts()) : null,
                     'replacement' => $r->settlement === 'replacement'] : null,
-                'waybill' => $waybill ? "/office/waybills/{$waybill->id}" : (WaybillResource::canCreate() ? "/office/waybills/new?kind=supplier_return&source={$r->id}" : null),
+                'waybill' => $waybill ? "/office/waybills/{$waybill->id}" : (WaybillRules::canCreate() ? "/office/waybills/new?kind=supplier_return&source={$r->id}" : null),
                 'print' => route('print.supplier-return', $r->id, false)]];
     }
 
@@ -145,12 +145,12 @@ final class StockFloorScreen
 
     public static function canWaybills(): bool
     {
-        return WaybillResource::canViewAny();
+        return WaybillRules::canViewAny();
     }
 
     public function waybillsQuery(): Builder
     {
-        return WaybillResource::getEloquentQuery();
+        return WaybillRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, status, kind, page, per */
@@ -171,7 +171,7 @@ final class StockFloorScreen
         $total = (clone $q)->count();
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(Waybill::STATUSES), 'kinds' => self::choices(Waybill::KINDS),
-            'can_create' => WaybillResource::canCreate(),
+            'can_create' => WaybillRules::canCreate(),
             'rows' => $q->orderByDesc('created_at')->forPage($page, $per)->get()->map(fn (Waybill $w) => ['id' => $w->id, 'number' => $w->number, 'date' => $w->created_at?->toDateString(),
                 'kind' => Waybill::KINDS[$w->kind] ?? $w->kind, 'source' => $w->source_number, 'to' => $w->to_name, 'vehicle' => $w->vehicle_no, 'driver' => $w->driver_name,
                 'status' => $w->status, 'status_label' => Waybill::STATUSES[$w->status] ?? $w->status])->all()];
@@ -228,13 +228,13 @@ final class StockFloorScreen
 
     public static function canBins(): bool
     {
-        return BinResource::canViewAny();
+        return BinRules::canViewAny();
     }
 
     /** @param  array<string, mixed>  $p  q, warehouse, archived (1 = show archived), page, per */
     public function bins(array $p): array
     {
-        $q = BinResource::getEloquentQuery()->when(($p['archived'] ?? '') !== '1', fn ($q) => $q->whereNull('bins.archived_at'), fn ($q) => $q->whereNotNull('bins.archived_at'));
+        $q = BinRules::getEloquentQuery()->when(($p['archived'] ?? '') !== '1', fn ($q) => $q->whereNull('bins.archived_at'), fn ($q) => $q->whereNotNull('bins.archived_at'));
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn ($w) => $w->where('code', 'ilike', "%{$search}%")->orWhere('name', 'ilike', "%{$search}%"));
@@ -252,12 +252,12 @@ final class StockFloorScreen
 
         return ['total' => $total, 'page' => $page, 'per' => $per,
             'warehouses' => self::choices($bwh->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all()),
-            'can_create' => BinResource::canCreate(),
+            'can_create' => BinRules::canCreate(),
             'rows' => $bins->map(fn (Bin $b) => ['id' => $b->id, 'code' => $b->code, 'name' => $b->name, 'warehouse_id' => $b->warehouse_id, 'warehouse' => $b->warehouse?->code,
                 'kind' => Bin::KINDS[$b->kind] ?? $b->kind, 'pick_order' => (int) $b->pick_order, 'active' => (bool) $b->is_active, 'archived' => (bool) $b->archived_at,
                 'holds' => ($holds->get($b->id) ?? collect())->take(4)->map(fn ($r) => Fields::qty($r->on_hand).' '.$r->name)->implode(', ') ?: 'empty',
                 'products' => self::choices(($holds->get($b->id) ?? collect())->filter(fn ($r) => (float) $r->on_hand > 0)->pluck('name', 'id')->all()),
-                'can_edit' => BinResource::canEdit($b),
+                'can_edit' => BinRules::canEdit($b),
                 'can_move' => Erp::can('stock.receive', $b->warehouse) || Erp::can('stock.transfer', $b->warehouse),
                 'can_archive' => ! $b->archived_at && $archive->allowed($this->user, $b), 'can_restore' => (bool) $b->archived_at && $archive->allowed($this->user, $b)])->all()];
     }
@@ -279,7 +279,7 @@ final class StockFloorScreen
 
     public static function canMyDay(): bool
     {
-        return MyDay::canAccess();
+        return MyDayRules::canAccess();
     }
 
     /** @return array<string, string> the stores this person may see */
@@ -308,22 +308,22 @@ final class StockFloorScreen
             ->where('sl.on_hand', '<>', 0)->where('p.track_stock', true)
             ->whereNotExists(fn ($q) => $q->from('stock_count_lines as l')->join('stock_counts as c', 'c.id', '=', 'l.stock_count_id')
                 ->whereColumn('l.product_id', 'sl.product_id')->where('c.warehouse_id', $w->id)->where('c.status', 'posted')->whereNotNull('l.counted_qty'))->count();
-        $expiryPage = ExpiryReturns::canAccess() ? '/office/expiry' : (BatchesExpiry::canAccess() ? '/office/batches' : null);
+        $expiryPage = ExpiryReturnsRules::canAccess() ? '/office/expiry' : (BatchesExpiryRules::canAccess() ? '/office/batches' : null);
         $low = count(app(ReorderService::class)->suggestions($w));
         $e30 = $expiring(30);
         $card = fn (string $label, int $value, string $hint, ?string $url, string $tone) => compact('label', 'value', 'hint', 'url', 'tone');
         $cards = [
-            $card('Low stock', $low, 'At or below the minimum (counting what is on order)', ReorderSuggestions::canAccess() ? "/office/what-to-order?warehouse={$w->id}" : null, $low ? 'warning' : 'ok'),
+            $card('Low stock', $low, 'At or below the minimum (counting what is on order)', ReorderSuggestionsRules::canAccess() ? "/office/what-to-order?warehouse={$w->id}" : null, $low ? 'warning' : 'ok'),
             $card('Expired, still in stock', $expired, 'Take them off the shelf', $expiryPage, $expired ? 'danger' : 'ok'),
             $card('Expiring in 30 days', $e30, 'Batches with stock', $expiryPage, $e30 ? 'warning' : 'ok'),
             $card('Expiring in 31–90 days', max(0, $expiring(90) - $e30), 'Plan returns or markdowns', $expiryPage, 'info'),
             $card('Negative stock', DB::table('stock_levels')->where('warehouse_id', $w->id)->where('on_hand', '<', 0)->count(), 'Sold more than the system had: count them',
-                StockLevelResource::canViewAny() ? '/office/stock' : null, 'danger'),
+                StockLevelRules::canViewAny() ? '/office/stock' : null, 'danger'),
             $card('Never counted here', $neverCounted, 'Products with stock, no count yet', null, 'info'),
             $card('Adjustments waiting for a manager', StockAdjustment::where('warehouse_id', $w->id)->where('status', 'submitted')->count(), 'Submitted, not yet posted',
-                StockAdjustmentResource::canViewAny() ? '/office/adjustments' : null, 'info'),
+                StockAdjustmentRules::canViewAny() ? '/office/adjustments' : null, 'info'),
             $card('Transfers on the way here', StockTransfer::where('to_warehouse_id', $w->id)->where('status', 'in_transit')->count(), 'Receive them when they arrive',
-                StockTransferResource::canViewAny() ? '/office/transfers' : null, 'info'),
+                StockTransferRules::canViewAny() ? '/office/transfers' : null, 'info'),
             $card('Orders to receive', PurchaseOrder::where('warehouse_id', $w->id)->whereIn('status', ['approved', 'partially_received'])->count(), 'Approved purchase orders',
                 PurchaseOrdersScreen::canView() ? '/office/purchase-orders' : null, 'info'),
         ];

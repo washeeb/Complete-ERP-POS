@@ -2,11 +2,11 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Resources\Customers\CustomerResource;
-use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\User;
+use App\Office\Rules\CustomerRules;
+use App\Office\Rules\InvoiceRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Ui\Fields;
@@ -36,7 +36,7 @@ final class InvoicesScreen
 
     public static function canView(): bool
     {
-        return InvoiceResource::canViewAny();
+        return InvoiceRules::canViewAny();
     }
 
     private function currency(): string
@@ -47,7 +47,7 @@ final class InvoicesScreen
     /** The invoices the search and filters pick (also for the export). */
     public function filtered(array $p): Builder
     {
-        $q = InvoiceResource::getEloquentQuery()->select('invoices.*')->selectRaw(self::OPEN.' AS open_minor');
+        $q = InvoiceRules::getEloquentQuery()->select('invoices.*')->selectRaw(self::OPEN.' AS open_minor');
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('number', 'ilike', "%{$search}%")->orWhere('customer_name', 'ilike', "%{$search}%")
@@ -156,7 +156,7 @@ final class InvoicesScreen
             'currency' => $cur, 'exponent' => Money::exponent($cur),
             'id' => $i->id, 'number' => $i->number, 'status' => $i->status, 'status_label' => Invoice::STATUSES[$i->status] ?? $i->status,
             'customer' => ['id' => $i->customer_id, 'name' => $i->customer_name, 'tax_no' => $i->customer_tax_no,
-                'open' => CustomerResource::canViewAny() ? "/office/customers/{$i->customer_id}" : null],
+                'open' => CustomerRules::canViewAny() ? "/office/customers/{$i->customer_id}" : null],
             'ref' => $i->customer_ref, 'branch' => $i->branch ? "{$i->branch->code} · {$i->branch->name}" : null,
             'issued_on' => $i->issued_on?->toDateString(), 'due_on' => $i->due_on?->toDateString(),
             'overdue' => $open > 0 && $i->due_on?->lt($today), 'prices_include_tax' => (bool) $i->prices_include_tax,

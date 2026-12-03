@@ -6,6 +6,7 @@ use App\Domain\Analytics\InsightAlerts;
 use App\Filament\Resources\AiAlerts\Pages\ListAiAlerts;
 use App\Filament\Support\Erp;
 use App\Models\AiAlert;
+use App\Office\Rules\AiAlertRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -37,38 +38,32 @@ class AiAlertResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('insights.view');
+        return AiAlertRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return AiAlertRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return AiAlertRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return AiAlertRules::canDelete($record);
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = self::getEloquentQuery()->where('status', 'open')->whereIn('severity', ['high', 'warning'])->count();
-
-        return $n ? (string) $n : null;
+        return AiAlertRules::getNavigationBadge();
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('insights.view');
-
-        return parent::getEloquentQuery()
-            ->when(! Erp::canAnywhere('insights.loss_prevention'), fn ($q) => $q->where('kind', '<>', 'loss'))
-            ->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids)); // company-wide alerts (margins, cash, staff) need a company-wide grant
+        return AiAlertRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

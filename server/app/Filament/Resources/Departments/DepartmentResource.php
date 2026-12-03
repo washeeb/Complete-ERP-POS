@@ -7,6 +7,7 @@ use App\Filament\Resources\Departments\Pages\ListDepartments;
 use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
 use App\Models\Department;
+use App\Office\Rules\DepartmentRules;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
@@ -24,22 +25,22 @@ class DepartmentResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('hr.view') || Erp::canAnywhere('hr.manage')) && config('erp.node.role') !== 'branch';
+        return DepartmentRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('hr.manage');
+        return DepartmentRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('hr.manage');
+        return DepartmentRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return DepartmentRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

@@ -8,6 +8,7 @@ use App\Filament\Resources\IotSensors\RelationManagers\AlarmsRelationManager;
 use App\Filament\Resources\MaintenanceOrders\MaintenanceOrderResource;
 use App\Filament\Support\Erp;
 use App\Models\IotAlarm;
+use App\Office\Rules\IotAlarmsRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -42,17 +43,12 @@ class IotAlarms extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return IotSensorResource::allowed('iot.view');
+        return IotAlarmsRules::canAccess();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        if (! self::canAccess()) {
-            return null;
-        }
-        $n = IotSensorResource::scoped(IotAlarm::query())->where('status', 'open')->count();
-
-        return $n ? (string) $n : null;
+        return IotAlarmsRules::getNavigationBadge();
     }
 
     public static function getNavigationBadgeColor(): ?string

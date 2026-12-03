@@ -6,9 +6,9 @@ use App\Domain\Projects\Projects;
 use App\Filament\Support\Erp;
 use App\Models\ProjectRate;
 use App\Models\User;
+use App\Office\Rules\ProjectRatesRules;
 use App\Security\Authorizer;
 use App\Support\Ui\FinanceUi;
-use App\Support\Ui\ProjectUi;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -44,7 +44,7 @@ class ProjectRates extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return ProjectUi::can('projects.manage');
+        return ProjectRatesRules::canAccess();
     }
 
     public function getSubheading(): ?string

@@ -6,6 +6,7 @@ use App\Filament\Resources\TaxRates\Pages\ListTaxRates;
 use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\SimpleCatalogResource;
 use App\Models\TaxRate;
+use App\Office\Rules\TaxRateRules;
 use BackedEnum;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
@@ -16,6 +17,12 @@ use UnitEnum;
 
 class TaxRateResource extends SimpleCatalogResource
 {
+    /** The rules of this page (App\Office\Rules). */
+    protected static function rules(): string
+    {
+        return TaxRateRules::class;
+    }
+
     protected static ?string $model = TaxRate::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;

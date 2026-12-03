@@ -2,9 +2,9 @@
 
 namespace App\Filament\Pages;
 
-use App\Domain\Modules\ModuleService;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
+use App\Office\Rules\ScaleItemsRules;
 use App\Support\IndustryContext;
 use App\Support\Settings;
 use BackedEnum;
@@ -37,7 +37,7 @@ class ScaleItems extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('catalog.view') && ModuleService::enabledAnywhere('grocery');
+        return ScaleItemsRules::canAccess();
     }
 
     public function prefixes(): string

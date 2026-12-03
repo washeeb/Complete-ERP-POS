@@ -4,12 +4,12 @@ namespace App\Domain\Office;
 
 use App\Domain\Ai\AiGateway;
 use App\Domain\Fashion\ConsignmentService;
-use App\Filament\Pages\ConsignmentToPay;
-use App\Filament\Resources\SupplierInvoices\SupplierInvoiceResource;
 use App\Models\Branch;
 use App\Models\SupplierBill;
 use App\Models\SupplierInvoice;
 use App\Models\User;
+use App\Office\Rules\ConsignmentToPayRules;
+use App\Office\Rules\SupplierInvoiceRules;
 use App\Support\Erp;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,7 +29,7 @@ final class SupplierInvoicesScreen
 
     public static function canView(): bool
     {
-        return SupplierInvoiceResource::canViewAny();
+        return SupplierInvoiceRules::canViewAny();
     }
 
     public static function canManage(): bool
@@ -39,13 +39,13 @@ final class SupplierInvoicesScreen
 
     public static function canConsignment(): bool
     {
-        return ConsignmentToPay::canAccess();
+        return ConsignmentToPayRules::canAccess();
     }
 
     /** '' = To enter (the current default), 'all', or a status. */
     public function filtered(array $p): Builder
     {
-        $q = SupplierInvoiceResource::getEloquentQuery();
+        $q = SupplierInvoiceRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('supplier_invoices.invoice_no', 'ilike', "%{$search}%")
@@ -97,7 +97,7 @@ final class SupplierInvoicesScreen
 
         return [
             'currency' => $currency, 'exponent' => Money::exponent($currency), 'total' => (int) $t->n, 'amount' => (int) $t->amount,
-            'waiting' => (clone SupplierInvoiceResource::getEloquentQuery())->where('status', 'received')->count(),
+            'waiting' => (clone SupplierInvoiceRules::getEloquentQuery())->where('status', 'received')->count(),
             'page' => $page, 'per' => $per, 'sort' => 'created_at', 'dir' => ($p['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc',
             'rows' => $this->sorted($p)->forPage($page, $per)->get()->map(fn (SupplierInvoice $r) => $this->rowOf($r))->all(),
         ];

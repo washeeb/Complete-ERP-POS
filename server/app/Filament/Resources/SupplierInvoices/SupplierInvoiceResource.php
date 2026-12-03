@@ -8,10 +8,10 @@ use App\Domain\Purchasing\SupplierPortal;
 use App\Filament\Resources\SupplierBills\SupplierBillResource;
 use App\Filament\Resources\SupplierInvoices\Pages\ListSupplierInvoices;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Models\Branch;
 use App\Models\SupplierBill;
 use App\Models\SupplierInvoice;
+use App\Office\Rules\SupplierInvoiceRules;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -48,29 +48,27 @@ class SupplierInvoiceResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('payables.view') || Erp::canAnywhere('payables.manage');
+        return SupplierInvoiceRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // they come from the supplier portal
+        return SupplierInvoiceRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return SupplierInvoiceRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SupplierInvoiceRules::canDelete($record);
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = SupplierInvoice::where('status', 'received')->count();
-
-        return $n > 0 ? (string) $n : null;
+        return SupplierInvoiceRules::getNavigationBadge();
     }
 
     public static function table(Table $table): Table
@@ -127,7 +125,7 @@ class SupplierInvoiceResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::owner(parent::getEloquentQuery()->with(['supplier', 'purchaseOrder', 'bill']), 'supplier');
+        return SupplierInvoiceRules::getEloquentQuery();
     }
 
     public static function getPages(): array

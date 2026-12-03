@@ -8,6 +8,7 @@ use App\Models\IotAlarm;
 use App\Models\IotCheck;
 use App\Models\IotDay;
 use App\Models\IotSensor;
+use App\Office\Rules\TemperatureLogRules;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;
@@ -44,7 +45,7 @@ class TemperatureLog extends Page
 
     public static function canAccess(): bool
     {
-        return IotSensorResource::allowed('iot.view');
+        return TemperatureLogRules::canAccess();
     }
 
     public function mount(): void

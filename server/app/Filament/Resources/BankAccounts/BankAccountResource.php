@@ -11,6 +11,7 @@ use App\Filament\Support\Erp;
 use App\Models\Account;
 use App\Models\BankAccount;
 use App\Models\Branch;
+use App\Office\Rules\BankAccountRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -48,22 +49,22 @@ class BankAccountResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('banking.manage') || Erp::canAnywhere('finance.view')) && config('erp.node.role') !== 'branch';
+        return BankAccountRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('banking.manage');
+        return BankAccountRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('banking.manage');
+        return BankAccountRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return BankAccountRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

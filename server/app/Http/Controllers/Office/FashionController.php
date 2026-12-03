@@ -8,13 +8,13 @@ use App\Domain\Fashion\StyleService;
 use App\Domain\Office\FashionScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\Alterations\AlterationResource;
-use App\Filament\Resources\Styles\StyleResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Branch;
 use App\Models\Style;
 use App\Models\Supplier;
+use App\Office\Rules\AlterationRules;
+use App\Office\Rules\StyleRules;
 use App\Support\Erp;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
@@ -40,26 +40,26 @@ class FashionController extends Controller
 
     public function styles(Request $request): JsonResponse
     {
-        return response()->json($this->screen($request, StyleResource::canViewAny())->styles($request->query()));
+        return response()->json($this->screen($request, StyleRules::canViewAny())->styles($request->query()));
     }
 
     public function style(Request $request, string $id): JsonResponse
     {
-        $screen = $this->screen($request, StyleResource::canViewAny());
+        $screen = $this->screen($request, StyleRules::canViewAny());
 
         return response()->json($screen->style($screen->stylesQuery()->findOrFail($id)));
     }
 
     public function styleForm(Request $request, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, StyleResource::canCreate());
+        $screen = $this->screen($request, StyleRules::canCreate());
 
         return response()->json($screen->styleForm($id ? $screen->stylesQuery()->findOrFail($id) : null));
     }
 
     public function styleSave(Request $request, StyleService $svc, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, StyleResource::canCreate());
+        $screen = $this->screen($request, StyleRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'industry_id' => ['nullable', 'string', 'max:40'], 'category_id' => ['nullable', 'uuid'],
             'brand_id' => ['nullable', 'uuid'], 'tax_group_id' => ['required', 'uuid'], 'season' => ['nullable', 'string', 'max:30'], 'collection' => ['nullable', 'string', 'max:60'],
             'price' => ['nullable', 'numeric', 'min:0'], 'sizes' => ['required', 'array', 'min:1'], 'sizes.*' => ['string', 'max:20'], 'colours' => ['required', 'array', 'min:1'],
@@ -74,7 +74,7 @@ class FashionController extends Controller
     /** generate (create the sizes and colours) · price (one price for all). */
     public function styleAction(Request $request, string $id, StyleService $svc): JsonResponse
     {
-        $style = $this->screen($request, StyleResource::canCreate())->stylesQuery()->findOrFail($id);
+        $style = $this->screen($request, StyleRules::canCreate())->stylesQuery()->findOrFail($id);
         switch ((string) $request->input('action')) {
             case 'generate':
                 return $this->act(function (Actor $actor) use ($svc, $style) {
@@ -97,7 +97,7 @@ class FashionController extends Controller
 
     public function styleArchive(Request $request, string $id, ArchiveService $svc): JsonResponse
     {
-        $style = $this->screen($request, StyleResource::canViewAny())->stylesQuery()->findOrFail($id);
+        $style = $this->screen($request, StyleRules::canViewAny())->stylesQuery()->findOrFail($id);
         $d = $request->validate(['restore' => ['boolean'], 'reason' => ['required_unless:restore,true', 'nullable', 'string', 'min:3', 'max:255']], ['reason.*' => 'Say why (at least 3 letters).']);
         $this->allowed($svc->allowed($request->user(), $style));
 
@@ -112,12 +112,12 @@ class FashionController extends Controller
 
     public function alterations(Request $request): JsonResponse
     {
-        return response()->json($this->screen($request, AlterationResource::canViewAny())->alterations($request->query()));
+        return response()->json($this->screen($request, AlterationRules::canViewAny())->alterations($request->query()));
     }
 
     public function alterationStore(Request $request, AlterationService $svc): JsonResponse
     {
-        $this->screen($request, AlterationResource::canCreate());
+        $this->screen($request, AlterationRules::canCreate());
         $d = $request->validate(['branch_id' => ['required', 'uuid'], 'customer_name' => ['required', 'string', 'max:120'], 'phone' => ['nullable', 'string', 'max:20'],
             'garment' => ['required', 'string', 'max:160'], 'charge' => ['nullable', 'numeric', 'min:0'], 'due_on' => ['nullable', 'date'], 'work' => ['required', 'string', 'max:2000']],
             ['branch_id.*' => 'Choose the branch.', 'customer_name.*' => 'Enter the customer.', 'garment.*' => 'Say which garment.', 'work.*' => 'Say what work to do.']);
@@ -130,7 +130,7 @@ class FashionController extends Controller
     /** progress (status, tailor) · hand_over (a free one, ready). */
     public function alterationAction(Request $request, string $id, AlterationService $svc): JsonResponse
     {
-        $a = $this->screen($request, AlterationResource::canViewAny())->alterationsQuery()->findOrFail($id);
+        $a = $this->screen($request, AlterationRules::canViewAny())->alterationsQuery()->findOrFail($id);
         switch ((string) $request->input('action')) {
             case 'progress':
                 $d = $request->validate(['status' => ['required', 'string'], 'tailor' => ['nullable', 'string', 'max:120']], ['status.*' => 'Choose where it stands.']);

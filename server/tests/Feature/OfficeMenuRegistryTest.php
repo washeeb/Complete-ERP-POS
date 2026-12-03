@@ -52,8 +52,10 @@ it('lists every page once, at a new back office address', function () {
     $never = ['BankReconciliation', 'ConfirmItsYou', 'PayrollProfilePage', 'AssetClassResource', 'DepartmentResource'];
     $panel = Filament::getPanel('admin');
     $missing = collect(array_merge($panel->getPages(), $panel->getResources()))
-        ->reject(fn ($c) => in_array(class_basename($c), $never, true) || $items->contains('class', $c))->values()->all();
-    expect($missing)->toBe([]);
+        ->reject(fn ($c) => in_array(class_basename($c), $never, true) || $items->contains('admin', rtrim((string) parse_url($c::getUrl(), PHP_URL_PATH), '/') ?: '/admin'))->values()->all();
+    expect($missing)->toBe([])
+        // and each page's rules are the new back office's own (part 3), not the classic class
+        ->and($items->pluck('class')->every(fn ($c) => str_starts_with($c, 'App\\Office\\Rules\\')))->toBeTrue();
 });
 
 it('shows each person the same menu and "+ New" list as the classic panel did', function (string $role, int $level, ?string $scope) {

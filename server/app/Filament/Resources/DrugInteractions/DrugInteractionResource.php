@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\DrugInteractions;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Pharmacy\PharmacyService;
 use App\Filament\Resources\DrugInteractions\Pages\ListDrugInteractions;
 use App\Filament\Support\Erp;
 use App\Models\DrugInteraction;
+use App\Office\Rules\DrugInteractionRules;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -37,22 +37,22 @@ class DrugInteractionResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('pharmacy.manage') || Erp::canAnywhere('pharmacy.dispense')) && ModuleService::enabledAnywhere('pharmacy');
+        return DrugInteractionRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('pharmacy.manage');
+        return DrugInteractionRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('pharmacy.manage');
+        return DrugInteractionRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // a rule that no longer applies is set to "minor" with a note, so past warnings stay explainable
+        return DrugInteractionRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

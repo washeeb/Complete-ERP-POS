@@ -4,12 +4,12 @@ namespace App\Domain\Office;
 
 use App\Domain\Messaging\Gateways;
 use App\Domain\Messaging\Templates;
-use App\Filament\Pages\MessagingSetup;
-use App\Filament\Resources\Messages\MessageResource;
-use App\Filament\Resources\MessageTemplates\MessageTemplateResource;
 use App\Models\Message;
 use App\Models\MessageProvider;
 use App\Models\MessageTemplate;
+use App\Office\Rules\MessageRules;
+use App\Office\Rules\MessageTemplateRules;
+use App\Office\Rules\MessagingSetupRules;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -25,17 +25,17 @@ final class MessagingScreen
 
     public static function canSetup(): bool
     {
-        return MessagingSetup::canAccess();
+        return MessagingSetupRules::canAccess();
     }
 
     public static function canTemplates(): bool
     {
-        return MessageTemplateResource::canViewAny();
+        return MessageTemplateRules::canViewAny();
     }
 
     public static function canLog(): bool
     {
-        return MessageResource::canViewAny();
+        return MessageRules::canViewAny();
     }
 
     private static function pairs(array $a): array
@@ -69,7 +69,7 @@ final class MessagingScreen
 
     public static function templatesQuery(): Builder
     {
-        return MessageTemplateResource::getEloquentQuery();
+        return MessageTemplateRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, channel, show (in use | archived | both) */

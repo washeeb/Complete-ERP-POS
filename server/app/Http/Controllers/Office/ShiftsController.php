@@ -9,10 +9,10 @@ use App\Domain\Pos\TellerVaults;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Shifts\ShiftResource;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Shift;
+use App\Office\Rules\ShiftRules;
 use App\Support\Erp;
 use App\Support\Exports\Exporter;
 use App\Support\Money;
@@ -49,7 +49,7 @@ class ShiftsController extends Controller
     {
         $s = $this->find($id);
         abort_if($s->isOpen(), 422, 'The report is made when the shift is closed.');
-        ['intro' => $intro, 'sheets' => $sheets] = ShiftResource::reportContent($s);
+        ['intro' => $intro, 'sheets' => $sheets] = ShiftRules::reportContent($s);
 
         return $exporter->pdf(Actor::user($request->user(), 'web'), "Shift report {$s->branch->code} · {$s->till->code}", $sheets, [], 'portrait', $intro);
     }

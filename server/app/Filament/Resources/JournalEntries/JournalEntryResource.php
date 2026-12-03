@@ -7,8 +7,8 @@ use App\Filament\Resources\JournalEntries\Pages\ListJournalEntries;
 use App\Filament\Resources\JournalEntries\Pages\ViewJournalEntry;
 use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
-use App\Filament\Support\IndustryScope;
 use App\Models\JournalEntry;
+use App\Office\Rules\JournalEntryRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -36,7 +36,7 @@ class JournalEntryResource extends Resource
     /** Follows the industry in view (owner 2026-11-09: every industry independent). */
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::journal(parent::getEloquentQuery());
+        return JournalEntryRules::getEloquentQuery();
     }
 
     use GlobalSearch;
@@ -67,22 +67,22 @@ class JournalEntryResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('finance.view') && config('erp.node.role') !== 'branch';
+        return JournalEntryRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // the "New journal" action posts through the journal service
+        return JournalEntryRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return JournalEntryRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return JournalEntryRules::canDelete($record);
     }
 
     /** The journal form: date, description and debit/credit lines. */
@@ -102,8 +102,7 @@ class JournalEntryResource extends Resource
 
     public static function toLines(array $data): array
     {
-        return array_map(fn ($l) => ['account_id' => $l['account_id'], 'debit_minor' => FinanceUi::toMinor($l['debit'] ?? null),
-            'credit_minor' => FinanceUi::toMinor($l['credit'] ?? null), 'branch_id' => $l['branch_id'] ?? null], array_values($data['lines'] ?? []));
+        return JournalEntryRules::toLines($data);
     }
 
     public static function table(Table $table): Table

@@ -11,6 +11,7 @@ use App\Filament\Support\SimpleCatalogResource;
 use App\Models\Branch;
 use App\Models\Industry;
 use App\Models\PriceList;
+use App\Office\Rules\PriceListRules;
 use App\Support\IndustryContext;
 use BackedEnum;
 use Filament\Actions\CreateAction;
@@ -28,6 +29,12 @@ use UnitEnum;
 
 class PriceListResource extends SimpleCatalogResource
 {
+    /** The rules of this page (App\Office\Rules). */
+    protected static function rules(): string
+    {
+        return PriceListRules::class;
+    }
+
     use GlobalSearch;
 
     protected static ?string $recordTitleAttribute = 'name';

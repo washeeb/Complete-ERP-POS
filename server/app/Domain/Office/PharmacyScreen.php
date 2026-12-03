@@ -6,16 +6,16 @@ use App\Domain\Modules\EnabledModules;
 use App\Domain\Pharmacy\InteractionStarter;
 use App\Domain\Pharmacy\PharmacyReports;
 use App\Domain\Pharmacy\PharmacyService;
-use App\Filament\Pages\ControlledDrugRegister;
-use App\Filament\Resources\DrugInteractions\DrugInteractionResource;
-use App\Filament\Resources\Prescriptions\PrescriptionResource;
-use App\Filament\Resources\RefillReminders\RefillReminderResource;
-use App\Filament\Resources\Sales\SaleResource;
 use App\Models\DrugInteraction;
 use App\Models\Prescription;
 use App\Models\RefillReminder;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\ControlledDrugRegisterRules;
+use App\Office\Rules\DrugInteractionRules;
+use App\Office\Rules\PrescriptionRules;
+use App\Office\Rules\RefillReminderRules;
+use App\Office\Rules\SaleRules;
 use App\Support\Erp;
 use App\Support\People;
 use App\Support\Ui\Fields;
@@ -59,7 +59,7 @@ final class PharmacyScreen
     public function prescriptions(array $p): array
     {
         [$per, $page] = self::paging($p);
-        $q = PrescriptionResource::getEloquentQuery();
+        $q = PrescriptionRules::getEloquentQuery();
         if (($search = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where(fn ($w) => $w->where('number', 'ilike', "%{$search}%")->orWhere('reference', 'ilike', "%{$search}%")
                 ->orWhere('prescriber_name', 'ilike', "%{$search}%")->orWhereHas('customer', fn ($c) => $c->where('name', 'ilike', "%{$search}%")));
@@ -82,7 +82,7 @@ final class PharmacyScreen
         $lines = $r->sale?->lines()->where('prescription_id', $r->id)->get() ?? collect();
 
         return ['id' => $r->id, 'number' => $r->number, 'dispensed_at' => ($r->sale?->occurred_at ?? $r->created_at)?->toIso8601String(),
-            'patient' => $r->customer?->name, 'receipt' => $r->sale?->receipt_no, 'sale_id' => $r->sale_id && SaleResource::canViewAny() ? $r->sale_id : null,
+            'patient' => $r->customer?->name, 'receipt' => $r->sale?->receipt_no, 'sale_id' => $r->sale_id && SaleRules::canViewAny() ? $r->sale_id : null,
             'prescriber' => $r->prescriber_name, 'prescriber_reg_no' => $r->prescriber_reg_no, 'facility' => $r->facility, 'reference' => $r->reference,
             'issued_on' => $r->issued_on?->toDateString(), 'pharmacist' => self::person($r->pharmacist_id, $r->pharmacist_name), 'offline' => (bool) $r->approved_offline,
             'medicines' => $lines->map(fn ($l) => Fields::qty((string) $l->qty).' '.$l->uom_code.' × '.$l->name)->values()->all(),
@@ -93,7 +93,7 @@ final class PharmacyScreen
     public function reminders(array $p): array
     {
         [$per, $page] = self::paging($p);
-        $q = RefillReminderResource::getEloquentQuery();
+        $q = RefillReminderRules::getEloquentQuery();
         if (($search = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where(fn ($w) => $w->where('product_name', 'ilike', "%{$search}%")->orWhereHas('customer', fn ($c) => $c->where('name', 'ilike', "%{$search}%")));
         }
@@ -127,7 +127,7 @@ final class PharmacyScreen
             $q->where('severity', $p['severity']);
         }
 
-        return ['total' => (clone $q)->count(), 'page' => $page, 'per' => $per, 'can_manage' => DrugInteractionResource::canCreate(),
+        return ['total' => (clone $q)->count(), 'page' => $page, 'per' => $per, 'can_manage' => DrugInteractionRules::canCreate(),
             'severities' => self::pairs(DrugInteraction::SEVERITIES), 'starter' => count(InteractionStarter::ROWS), 'unchecked' => PharmacyService::unchecked(),
             'rows' => $q->orderBy('ingredient_a')->orderBy('ingredient_b')->forPage($page, $per)->get()->map(fn (DrugInteraction $r) => [
                 'id' => $r->id, 'ingredient_a' => $r->ingredient_a, 'ingredient_b' => $r->ingredient_b, 'severity' => $r->severity,
@@ -141,7 +141,7 @@ final class PharmacyScreen
      */
     public function warehouses(): array
     {
-        $ids = PrescriptionResource::branchIds();
+        $ids = PrescriptionRules::branchIds();
 
         return Warehouse::whereIn('branch_id', app(EnabledModules::class)->branches('pharmacy'))->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->orderBy('code')->get()
             ->map(fn ($w) => ['id' => $w->id, 'label' => "{$w->code} · {$w->name}"])->all();
@@ -161,7 +161,7 @@ final class PharmacyScreen
         $products = $warehouse !== '' && $from <= $to ? PharmacyReports::controlledRegister($warehouse, $from, $to) : [];
 
         return ['warehouses' => $warehouses, 'warehouse' => $warehouse, 'from' => $from, 'to' => $to, 'bad_period' => $from > $to,
-            'can_claims' => ControlledDrugRegister::canAccess() && Erp::canAnywhere('pharmacy.manage'),
+            'can_claims' => ControlledDrugRegisterRules::canAccess() && Erp::canAnywhere('pharmacy.manage'),
             'print' => $warehouse !== '' ? route('print.controlled-register', ['warehouse' => $warehouse, 'from' => $from, 'to' => $to], false) : null,
             'claims' => route('print.nhis-claims', ['from' => $from, 'to' => $to], false),
             'products' => array_map(fn ($x) => ['id' => $x['product']->id, 'name' => $x['product']->name.($x['product']->strength ? ' '.$x['product']->strength : ''),

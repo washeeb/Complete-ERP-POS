@@ -14,6 +14,7 @@ use App\Filament\Support\Erp;
 use App\Filament\Support\Fields;
 use App\Filament\Support\GlobalSearch;
 use App\Models\StockAdjustment;
+use App\Office\Rules\StockAdjustmentRules;
 use App\Support\Exports\Exporter;
 use App\Support\Money;
 use App\Support\Qty;
@@ -72,29 +73,27 @@ class StockAdjustmentResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.view');
+        return StockAdjustmentRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('stock.adjust');
+        return StockAdjustmentRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return $record->status === 'draft' && Erp::canAnywhere('stock.adjust');
+        return StockAdjustmentRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return StockAdjustmentRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('stock.view');
-
-        return parent::getEloquentQuery()->with('warehouse')->withCount('lines')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return StockAdjustmentRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema
@@ -228,29 +227,7 @@ class StockAdjustmentResource extends Resource
     /** @return array{headings: list<string>, rows: list<list<string>>, total: int} */
     public static function lineRows(StockAdjustment $r): array
     {
-        $currency = FinanceUi::currency();
-        $rows = [];
-        $total = 0;
-        if ($r->status === 'posted') {
-            foreach ($r->lines()->with('product', 'unit.uom')->get() as $l) {
-                $rows[] = [$l->line_no, $l->product->sku, $l->product->name, StockAdjustment::MODES[$l->mode], self::q($l->qty).' '.$l->unit->uom->code,
-                    self::q($l->on_hand_before), self::q($l->change_qty), self::q(Qty::format(Qty::toMilli((string) $l->on_hand_before) + Qty::toMilli((string) $l->change_qty))),
-                    $l->batch_no ?? '', InventoryService::ADJUSTMENT_REASONS[$l->reason_code ?? $r->reason_code] ?? '', $l->note ?? ''];
-            }
-            $total = $r->value_minor;
-        } else {
-            $p = app(StockAdjustmentService::class)->preview($r);
-            foreach ($p['lines'] as $x) {
-                $l = $x['line'];
-                $rows[] = [$l->line_no, $l->product->sku, $l->product->name, StockAdjustment::MODES[$l->mode], self::q($l->qty).' '.$l->unit->uom->code,
-                    Qty::format($x['before']), Qty::format($x['change']), Qty::format($x['after']), $l->batch_no ?? '',
-                    InventoryService::ADJUSTMENT_REASONS[$l->reason_code ?? $r->reason_code] ?? '', $l->note ?? ''];
-            }
-            $total = $p['value'];
-        }
-
-        return ['headings' => ['#', 'SKU', 'Product', 'Change', 'Quantity', 'On hand before', 'Change (base units)', 'On hand after', 'Batch', 'Reason', 'Note'],
-            'rows' => $rows, 'total' => $total, 'currency' => $currency];
+        return StockAdjustmentRules::lineRows($r);
     }
 
     private static function linesHtml(StockAdjustment $r): string

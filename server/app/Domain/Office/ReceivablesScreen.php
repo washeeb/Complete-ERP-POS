@@ -4,12 +4,12 @@ namespace App\Domain\Office;
 
 use App\Domain\Customers\CustomerLedger;
 use App\Domain\Sales\ReceivablesService;
-use App\Filament\Pages\AgedReceivables;
-use App\Filament\Resources\CustomerPayments\CustomerPaymentResource;
 use App\Models\Customer;
 use App\Models\CustomerPayment;
 use App\Models\SalePayment;
 use App\Models\User;
+use App\Office\Rules\AgedReceivablesRules;
+use App\Office\Rules\CustomerPaymentRules;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -29,17 +29,17 @@ final class ReceivablesScreen
 
     public static function canViewPayments(): bool
     {
-        return CustomerPaymentResource::canViewAny();
+        return CustomerPaymentRules::canViewAny();
     }
 
     public static function canViewAging(): bool
     {
-        return AgedReceivables::canAccess();
+        return AgedReceivablesRules::canAccess();
     }
 
     public function filtered(array $p): Builder
     {
-        $q = CustomerPaymentResource::getEloquentQuery();
+        $q = CustomerPaymentRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('customer_payments.number', 'ilike', "%{$search}%")->orWhere('customer_payments.reference', 'ilike', "%{$search}%")
@@ -109,7 +109,7 @@ final class ReceivablesScreen
     public function options(): array
     {
         return ['methods' => self::choices(ReceivablesService::METHODS),
-            'people' => self::choices(CustomerPaymentResource::getEloquentQuery()->reorder()->whereNotNull('received_by_name')->distinct()->orderBy('received_by_name')
+            'people' => self::choices(CustomerPaymentRules::getEloquentQuery()->reorder()->whereNotNull('received_by_name')->distinct()->orderBy('received_by_name')
                 ->pluck('received_by_name', 'received_by_name')->all()),
             'per' => self::PER_PAGE];
     }

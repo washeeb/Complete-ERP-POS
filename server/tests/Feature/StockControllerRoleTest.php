@@ -5,13 +5,13 @@ use App\Domain\Support\AccessDenied;
 use App\Filament\Pages\ManageSettings;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\JournalEntries\JournalEntryResource;
-use App\Filament\Resources\PriceLists\PriceListResource;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Sales\SaleResource;
 use App\Filament\Resources\StockAdjustments\StockAdjustmentResource;
 use App\Filament\Resources\StockLevels\StockLevelResource;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\Role;
+use App\Office\Rules\PriceListRules;
 use App\Security\ScopeType;
 use Filament\Facades\Filament;
 
@@ -36,7 +36,7 @@ it('gives a stock controller products and stock, and nothing at the top level', 
     // Product pages without the Prices section (prices need a manager).
     $this->get(ProductResource::getUrl('create'))->assertDontSee('One row per price list and unit');
     // Prices can be seen (read-only), not changed.
-    expect(PriceListResource::canCreate())->toBeFalse();
+    expect(PriceListRules::canCreate())->toBeFalse();
     foreach ([SaleResource::getUrl('index'), JournalEntryResource::getUrl('index'),
         CustomerResource::getUrl('index'), UserResource::getUrl('index'), ManageSettings::getUrl()] as $url) {
         expect($this->get($url)->status())->toBe(403, $url);
@@ -48,7 +48,7 @@ it('lets a stock controller given one branch keep products up to date, but not c
     $this->actingAs($kofi);
     $this->get(ProductResource::getUrl('index'))->assertOk();
     $this->get(ProductResource::getUrl('create'))->assertOk()->assertDontSee('Retail price');
-    expect(PriceListResource::canCreate())->toBeFalse(); // price lists stay with managers
+    expect(PriceListRules::canCreate())->toBeFalse(); // price lists stay with managers
 
     $product = makeProduct($this->owner, 'ITEMB', 'Item B', retail: '10.00');
     app(CatalogService::class)->saveProduct(actorFor($kofi), $product, ['name' => 'ITEM B (renamed)']);

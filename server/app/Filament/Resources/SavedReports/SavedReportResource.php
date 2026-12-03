@@ -8,6 +8,7 @@ use App\Filament\Pages\ReportBuilder;
 use App\Filament\Resources\SavedReports\Pages\ListSavedReports;
 use App\Filament\Support\Erp;
 use App\Models\SavedReport;
+use App\Office\Rules\SavedReportRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
@@ -37,29 +38,27 @@ class SavedReportResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('reports.build');
+        return SavedReportRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return SavedReportRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return SavedReportRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SavedReportRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $me = Erp::user()?->id;
-
-        return parent::getEloquentQuery()->where(fn ($q) => $q->where('owner_id', $me)->orWhere('shared', true));
+        return SavedReportRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

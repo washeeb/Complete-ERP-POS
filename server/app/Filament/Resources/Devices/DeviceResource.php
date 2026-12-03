@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Devices;
 
 use App\Domain\Devices\DeviceService;
 use App\Domain\Remote\DeviceHealth;
-use App\Domain\Remote\RemoteAccess;
 use App\Filament\Resources\Devices\Pages\CreateDevice;
 use App\Filament\Resources\Devices\Pages\ListDevices;
 use App\Filament\Support\ArchiveUi;
@@ -14,6 +13,7 @@ use App\Models\Branch;
 use App\Models\Device;
 use App\Models\DeviceCommand;
 use App\Models\Till;
+use App\Office\Rules\DeviceRules;
 use App\Support\ClientInfo;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -57,29 +57,27 @@ class DeviceResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('admin.devices.manage');
+        return DeviceRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('admin.devices.manage');
+        return DeviceRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false; // devices change through register / re-issue / revoke actions only
+        return DeviceRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return DeviceRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('admin.devices.manage');
-
-        return parent::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return DeviceRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema
@@ -173,17 +171,7 @@ class DeviceResource extends Resource
     /** 'control', 'view' or null: what the signed-in person may do on this device through the relay right now. */
     public static function remoteLevel(Device $device): ?string
     {
-        $user = Erp::user();
-        if (! $user || config('remote.relay_url') === '' || ! $device->isActive() || empty($device->last_client['computer'])) {
-            return null;
-        }
-        $branch = Branch::find($device->branch_id);
-        if (! $branch) {
-            return null;
-        }
-        $remote = app(RemoteAccess::class);
-
-        return $user->isSupport() ? $remote->supportLevel($branch) : $remote->staffLevel($user, $branch);
+        return DeviceRules::remoteLevel($device);
     }
 
     public static function getPages(): array

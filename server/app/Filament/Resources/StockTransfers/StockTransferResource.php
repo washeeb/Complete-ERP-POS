@@ -12,6 +12,7 @@ use App\Filament\Support\Fields;
 use App\Filament\Support\GlobalSearch;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
+use App\Office\Rules\StockTransferRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -65,38 +66,32 @@ class StockTransferResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.transfer') || Erp::canAnywhere('stock.view');
+        return StockTransferRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('stock.transfer');
+        return StockTransferRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return $record->status === 'draft' && Erp::can('stock.transfer', $record->fromWarehouse);
+        return StockTransferRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return StockTransferRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('stock.view');
-
-        return parent::getEloquentQuery()->with('fromWarehouse', 'toWarehouse')
-            ->when($ids !== null, fn ($q) => $q->where(fn ($q) => $q->whereIn('from_branch_id', $ids)->orWhereIn('to_branch_id', $ids)));
+        return StockTransferRules::getEloquentQuery();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $ids = Erp::branchIds('stock.transfer');
-        $n = StockTransfer::where('status', 'in_transit')->when($ids !== null, fn ($q) => $q->whereIn('to_branch_id', $ids))->count();
-
-        return $n ? (string) $n : null;
+        return StockTransferRules::getNavigationBadge();
     }
 
     public static function toFormData(StockTransfer $t): array

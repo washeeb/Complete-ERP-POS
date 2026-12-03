@@ -3,10 +3,10 @@
 namespace App\Domain\Office;
 
 use App\Domain\Pos\ReturnService;
-use App\Filament\Pages\ReturnsReport;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\User;
+use App\Office\Rules\ReturnsReportRules;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +30,7 @@ final class ReturnsScreen
 
     public static function canView(): bool
     {
-        return ReturnsReport::canAccess();
+        return ReturnsReportRules::canAccess();
     }
 
     private function sales(): SalesScreen

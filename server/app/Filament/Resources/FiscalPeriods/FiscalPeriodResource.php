@@ -7,6 +7,7 @@ use App\Domain\Finance\PeriodService;
 use App\Filament\Resources\FiscalPeriods\Pages\ListFiscalPeriods;
 use App\Filament\Support\Erp;
 use App\Models\FiscalPeriod;
+use App\Office\Rules\FiscalPeriodRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -35,22 +36,22 @@ class FiscalPeriodResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('finance.view') && config('erp.node.role') !== 'branch';
+        return FiscalPeriodRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return FiscalPeriodRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return FiscalPeriodRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return FiscalPeriodRules::canDelete($record);
     }
 
     public static function table(Table $table): Table

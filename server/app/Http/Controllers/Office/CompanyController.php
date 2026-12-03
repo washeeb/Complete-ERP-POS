@@ -8,9 +8,6 @@ use App\Domain\Org\ArchiveService;
 use App\Domain\Org\IndustryService;
 use App\Domain\Org\OrgService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\Branches\BranchResource;
-use App\Filament\Resources\Industries\IndustryResource;
-use App\Filament\Resources\LegalEntities\LegalEntityResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Branch;
@@ -19,6 +16,9 @@ use App\Models\Industry;
 use App\Models\LegalEntity;
 use App\Models\Till;
 use App\Models\Warehouse;
+use App\Office\Rules\BranchRules;
+use App\Office\Rules\IndustryRules;
+use App\Office\Rules\LegalEntityRules;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,7 +54,7 @@ class CompanyController extends Controller
 
     public function branchForm(Request $request): JsonResponse
     {
-        return response()->json($this->screen($request, BranchResource::canCreate())->branch(null));
+        return response()->json($this->screen($request, BranchRules::canCreate())->branch(null));
     }
 
     public function branchShow(Request $request, string $id): JsonResponse
@@ -66,7 +66,7 @@ class CompanyController extends Controller
 
     public function branchCreate(Request $request, OrgService $org): JsonResponse
     {
-        $this->screen($request, BranchResource::canCreate());
+        $this->screen($request, BranchRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:120'], 'legal_entity_id' => ['nullable', 'uuid'], 'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:255'], 'tills' => ['required', 'integer', 'min:0', 'max:50']],
             ['name.*' => 'Give the branch a name.', 'tills.*' => 'A branch can start with 0 to 50 tills.']);
@@ -80,7 +80,7 @@ class CompanyController extends Controller
     {
         $screen = $this->screen($request, CompanyScreen::canBranches());
         $b = $this->findBranch($screen, $id);
-        $this->allowed(BranchResource::canEdit($b));
+        $this->allowed(BranchRules::canEdit($b));
         $d = $request->validate(['name' => ['required', 'string', 'max:120'], 'legal_entity_id' => ['nullable', 'uuid'], 'industry_id' => ['nullable', 'uuid'],
             'phone' => ['nullable', 'string', 'max:30'], 'address' => ['nullable', 'string', 'max:255'], 'reason' => ['nullable', 'string', 'max:255'],
             'settings' => ['nullable', 'array'], 'settings.*' => ['nullable', 'string', 'max:40']], ['name.*' => 'Give the branch a name.']);
@@ -163,7 +163,7 @@ class CompanyController extends Controller
 
     public function industrySave(Request $request, IndustryService $svc, ?string $id = null): JsonResponse
     {
-        $this->screen($request, IndustryResource::canCreate());
+        $this->screen($request, IndustryRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:120'], 'module_key' => ['required', 'string', 'max:40'], 'legal_entity_id' => ['nullable', 'uuid'],
             'sort' => ['nullable', 'integer', 'min:-1000', 'max:1000']], ['name.*' => 'Give the industry a name.', 'module_key.*' => 'Choose the industry module its branches run.']);
         $i = $id ? Industry::findOrFail($id) : new Industry;
@@ -179,7 +179,7 @@ class CompanyController extends Controller
 
     public function entitySave(Request $request, OrgService $org, ?string $id = null): JsonResponse
     {
-        $this->screen($request, LegalEntityResource::canCreate());
+        $this->screen($request, LegalEntityRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:150'], 'registration_no' => ['nullable', 'string', 'max:40'], 'tin' => ['nullable', 'string', 'max:15'],
             'vat_no' => ['nullable', 'string', 'max:30'], 'address' => ['nullable', 'string', 'max:255'], 'is_primary' => ['boolean']], ['name.*' => 'Enter the registered name.']);
         $e = $id ? LegalEntity::findOrFail($id) : new LegalEntity;

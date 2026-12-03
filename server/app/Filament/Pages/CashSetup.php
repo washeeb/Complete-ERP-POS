@@ -12,6 +12,7 @@ use App\Models\Till;
 use App\Models\User;
 use App\Models\Vault;
 use App\Models\VaultCover;
+use App\Office\Rules\CashSetupRules;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -43,7 +44,7 @@ class CashSetup extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('cash.setup');
+        return CashSetupRules::canAccess();
     }
 
     public function mount(): void

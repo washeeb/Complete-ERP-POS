@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Boms;
 
 use App\Domain\Manufacturing\BomService;
 use App\Domain\Manufacturing\WorkOrderService;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\Boms\Pages\CreateBom;
 use App\Filament\Resources\Boms\Pages\EditBom;
 use App\Filament\Resources\Boms\Pages\ListBoms;
@@ -12,12 +11,12 @@ use App\Filament\Resources\Boms\Pages\ViewBom;
 use App\Filament\Resources\WorkOrders\WorkOrderResource;
 use App\Filament\Support\Erp;
 use App\Filament\Support\Fields;
-use App\Filament\Support\IndustryScope;
 use App\Filament\Support\MiniTable;
 use App\Models\Bom;
 use App\Models\BomLine;
 use App\Models\Product;
 use App\Models\WorkCentre;
+use App\Office\Rules\BomRules;
 use App\Support\Qty;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -64,27 +63,27 @@ class BomResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.view') && ModuleService::enabledAnywhere('manufacturing');
+        return BomRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('manufacturing.setup');
+        return BomRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return $record->status === 'draft' && Erp::canAnywhere('manufacturing.setup');
+        return BomRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return BomRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::product(parent::getEloquentQuery()->with('product')->withCount('lines'));
+        return BomRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

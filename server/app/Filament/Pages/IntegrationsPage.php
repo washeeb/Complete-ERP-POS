@@ -3,8 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Domain\Integrations\IntegrationsOverview;
-use App\Domain\Licensing\LicenseManager;
 use App\Filament\Support\Erp;
+use App\Office\Rules\IntegrationsRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -17,7 +17,7 @@ use UnitEnum;
  */
 class IntegrationsPage extends Page
 {
-    public const ADDON = 'integrations';
+    public const ADDON = IntegrationsRules::ADDON;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPuzzlePiece;
 
@@ -35,7 +35,7 @@ class IntegrationsPage extends Page
 
     public static function canAccess(): bool
     {
-        return app(LicenseManager::class)->hasAddon(self::ADDON) && (Erp::can('admin.settings.manage') || Erp::can('messaging.manage'));
+        return IntegrationsRules::canAccess();
     }
 
     public function getSubheading(): ?string

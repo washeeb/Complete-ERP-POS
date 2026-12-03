@@ -6,10 +6,10 @@ use App\Domain\Office\PricingScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Pricing\PricingRules;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\PricingRules\PricingRuleResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\PricingRule;
+use App\Office\Rules\PricingRuleRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -46,8 +46,8 @@ class PricingController extends Controller
     public function save(Request $request, PricingRules $pricing, ?string $rule = null): JsonResponse
     {
         $this->allowed(PricingScreen::canRules());
-        $r = $rule ? (PricingRuleResource::getEloquentQuery()->find($rule) ?? abort(404)) : new PricingRule;
-        abort_unless($rule ? PricingRuleResource::canEdit($r) : PricingRuleResource::canCreate(), 403, 'You cannot change pricing rules.');
+        $r = $rule ? (PricingRuleRules::getEloquentQuery()->find($rule) ?? abort(404)) : new PricingRule;
+        abort_unless($rule ? PricingRuleRules::canEdit($r) : PricingRuleRules::canCreate(), 403, 'You cannot change pricing rules.');
         $d = $request->validate(['scope' => ['required', 'string'], 'category_id' => ['nullable', 'uuid'], 'product_id' => ['nullable', 'uuid'], 'price_list_id' => ['required', 'uuid'],
             'method' => ['required', 'string'], 'value' => ['nullable', 'numeric'], 'amount' => ['nullable', 'numeric'], 'tax_mode' => ['nullable', 'string'],
             'round_minor' => ['nullable', 'integer'], 'round_mode' => ['nullable', 'string'], 'on_change' => ['nullable', 'string'], 'is_active' => ['boolean']],
@@ -60,7 +60,7 @@ class PricingController extends Controller
     public function applyAll(PricingRules $pricing): JsonResponse
     {
         $this->allowed(PricingScreen::canRules());
-        abort_unless(PricingRuleResource::canCreate(), 403, 'You cannot apply pricing rules.');
+        abort_unless(PricingRuleRules::canCreate(), 403, 'You cannot apply pricing rules.');
         @set_time_limit(1800);
 
         return $this->act(function (Actor $actor) use ($pricing) {
@@ -73,7 +73,7 @@ class PricingController extends Controller
     public function archive(Request $request, string $rule, string $step, ArchiveService $archive): JsonResponse
     {
         $this->allowed(PricingScreen::canRules());
-        $r = PricingRuleResource::getEloquentQuery()->find($rule) ?? abort(404);
+        $r = PricingRuleRules::getEloquentQuery()->find($rule) ?? abort(404);
         $d = $request->validate(['reason' => [$step === 'archive' ? 'required' : 'nullable', 'string', 'min:3', 'max:255']], ['reason.*' => 'Say why (at least 3 letters).']);
 
         return $this->act(function (Actor $actor) use ($archive, $r, $step, $d) {

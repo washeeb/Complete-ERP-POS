@@ -6,7 +6,7 @@ use App\Domain\Catalog\SharedProducts;
 use App\Filament\Support\Erp;
 use App\Models\Industry;
 use App\Models\Product;
-use App\Support\IndustryContext;
+use App\Office\Rules\SharedProductsRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -45,9 +45,7 @@ class SharedProductsPage extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        $user = Erp::user();
-
-        return $user !== null && Erp::canAnywhere('catalog.manage') && IndustryContext::companyWide($user) && Industry::licensed()->exists();
+        return SharedProductsRules::canAccess();
     }
 
     public function getSubheading(): ?string

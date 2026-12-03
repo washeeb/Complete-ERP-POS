@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\NhisClaims;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Pharmacy\NhisClaims;
 use App\Filament\Resources\NhisClaims\Pages\ListNhisClaims;
 use App\Filament\Resources\NhisClaims\Pages\ViewNhisClaim;
@@ -10,6 +9,7 @@ use App\Filament\Resources\NhisClaims\RelationManagers\LinesRelationManager;
 use App\Filament\Support\Erp;
 use App\Models\Branch;
 use App\Models\NhisClaim;
+use App\Office\Rules\NhisClaimRules;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -47,38 +47,34 @@ class NhisClaimResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere(NhisClaims::PERMISSION) && ModuleService::enabledAnywhere('pharmacy');
+        return NhisClaimRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // "Prepare a claim"
+        return NhisClaimRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return NhisClaimRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return NhisClaimRules::canDelete($record);
     }
 
     /** Only the branches the person may claim for. */
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds(NhisClaims::PERMISSION);
-
-        return parent::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return NhisClaimRules::getEloquentQuery();
     }
 
     /** @return array<string, string> */
     public static function branches(): array
     {
-        $ids = Erp::branchIds(NhisClaims::PERMISSION);
-
-        return Branch::where('is_active', true)->when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->orderBy('name')->pluck('name', 'id')->all();
+        return NhisClaimRules::branches();
     }
 
     public static function prepareAction(): Action

@@ -9,12 +9,12 @@ use App\Filament\Resources\SupplierBills\Pages\ViewSupplierBill;
 use App\Filament\Support\Erp;
 use App\Filament\Support\Fields;
 use App\Filament\Support\GlobalSearch;
-use App\Filament\Support\IndustryScope;
 use App\Filament\Support\QuickCreate;
 use App\Models\GoodsReceipt;
 use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Models\TaxGroup;
+use App\Office\Rules\SupplierBillRules;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -77,59 +77,44 @@ class SupplierBillResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('payables.view') && config('erp.node.role') !== 'branch';
+        return SupplierBillRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('payables.manage') && config('erp.node.role') !== 'branch';
+        return SupplierBillRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return SupplierBillRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SupplierBillRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(parent::getEloquentQuery()->with('supplier'));
+        return SupplierBillRules::getEloquentQuery();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = SupplierBill::where('status', 'pending_approval')->count();
-
-        return $n ? (string) $n : null;
+        return SupplierBillRules::getNavigationBadge();
     }
 
     /** "GRN-HQ-000001 · Indomie noodles — 3 CTN to bill" → billable line data, for one supplier. */
     public static function billableLines(?string $supplierId, ?array $grnIds = null): array
     {
-        if (! $supplierId) {
-            return [];
-        }
-        $out = [];
-        $q = GoodsReceipt::where('supplier_id', $supplierId)->where('status', 'posted')->when($grnIds, fn ($q) => $q->whereIn('id', $grnIds))->orderBy('number');
-        foreach ($q->get() as $grn) {
-            foreach (app(BillService::class)->billable($grn) as $l) {
-                $out[$l['goods_receipt_line_id']] = $l + ['label' => "{$grn->number} · {$l['name']} — ".Fields::qty($l['open_qty'], $l['uom']).' to bill'];
-            }
-        }
-
-        return $out;
+        return SupplierBillRules::billableLines($supplierId, $grnIds);
     }
 
     /** @return array<string, array<string, mixed>> order line id => what can still be billed */
     public static function billableOrderLines(?string $supplierId): array
     {
-        $s = $supplierId ? Supplier::find($supplierId) : null;
-
-        return $s ? collect(app(BillService::class)->billableOrderLines($s))->keyBy('purchase_order_line_id')->all() : [];
+        return SupplierBillRules::billableOrderLines($supplierId);
     }
 
     public static function form(Schema $schema): Schema
@@ -200,20 +185,7 @@ class SupplierBillResource extends Resource
 
     public static function toDomain(array $data): array
     {
-        $lines = [];
-        foreach ($data['stock_lines'] ?? [] as $l) {
-            $lines[] = ['goods_receipt_line_id' => $l['goods_receipt_line_id'], 'qty' => (string) $l['qty'], 'unit_cost_minor' => FinanceUi::toMinor($l['unit_cost'])];
-        }
-        foreach ($data['order_lines'] ?? [] as $l) {
-            $lines[] = ['purchase_order_line_id' => $l['purchase_order_line_id'], 'qty' => (string) $l['qty'], 'unit_cost_minor' => FinanceUi::toMinor($l['unit_cost'])];
-        }
-        foreach ($data['expense_lines'] ?? [] as $l) {
-            $lines[] = ['account_id' => $l['account_id'], 'description' => $l['description'] ?? null, 'amount_minor' => FinanceUi::toMinor($l['amount']),
-                'tax_group_id' => $l['tax_group_id'] ?? null, 'department_id' => $l['department_id'] ?? null, 'project_id' => $l['project_id'] ?? null, 'maintenance_order_id' => $l['maintenance_order_id'] ?? null];
-        }
-
-        return ['supplier_invoice_no' => $data['supplier_invoice_no'], 'bill_date' => $data['bill_date'], 'due_on' => $data['due_on'] ?? null,
-            'note' => $data['note'] ?? null, 'lines' => $lines];
+        return SupplierBillRules::toDomain($data);
     }
 
     public static function table(Table $table): Table

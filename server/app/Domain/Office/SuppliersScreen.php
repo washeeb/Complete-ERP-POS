@@ -8,11 +8,11 @@ use App\Domain\Purchasing\SupplierMessages;
 use App\Domain\Purchasing\SupplierOnboarding;
 use App\Domain\Purchasing\SupplierPortal;
 use App\Domain\Purchasing\SupplierScorecard;
-use App\Filament\Resources\Suppliers\SupplierResource;
 use App\Models\ProductUom;
 use App\Models\Supplier;
 use App\Models\SupplierDocument;
 use App\Models\User;
+use App\Office\Rules\SupplierRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
@@ -39,12 +39,12 @@ final class SuppliersScreen
 
     public static function canView(): bool
     {
-        return SupplierResource::canViewAny();
+        return SupplierRules::canViewAny();
     }
 
     public static function canManage(): bool
     {
-        return SupplierResource::canCreate();
+        return SupplierRules::canCreate();
     }
 
     public static function canApprove(): bool
@@ -67,7 +67,7 @@ final class SuppliersScreen
     /** The suppliers the list's search and filters pick. */
     public function filtered(array $p): Builder
     {
-        $q = SupplierResource::getEloquentQuery();
+        $q = SupplierRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('suppliers.code', 'ilike', "%{$search}%")->orWhere('suppliers.name', 'ilike', "%{$search}%")

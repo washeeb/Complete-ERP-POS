@@ -8,10 +8,10 @@ use App\Filament\Resources\FixedAssets\Pages\ListFixedAssets;
 use App\Filament\Resources\FixedAssets\Pages\ViewFixedAsset;
 use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
-use App\Filament\Support\IndustryScope;
 use App\Models\Account;
 use App\Models\AssetClass;
 use App\Models\FixedAsset;
+use App\Office\Rules\FixedAssetRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -65,27 +65,27 @@ class FixedAssetResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('assets.manage') || Erp::canAnywhere('finance.view')) && config('erp.node.role') !== 'branch';
+        return FixedAssetRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('assets.manage') && config('erp.node.role') !== 'branch';
+        return FixedAssetRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return FixedAssetRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return FixedAssetRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(parent::getEloquentQuery()->with('assetClass', 'branch'));
+        return FixedAssetRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

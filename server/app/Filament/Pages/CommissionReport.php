@@ -2,12 +2,12 @@
 
 namespace App\Filament\Pages;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Services\CommissionService;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
 use App\Models\Commission;
 use App\Models\Tenant;
+use App\Office\Rules\CommissionReportRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -45,7 +45,7 @@ class CommissionReport extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('services.commissions') && ModuleService::enabledAnywhere('services');
+        return CommissionReportRules::canAccess();
     }
 
     public function mount(): void

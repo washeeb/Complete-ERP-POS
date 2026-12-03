@@ -22,6 +22,7 @@ use App\Models\Supplier;
 use App\Models\SupplierProduct;
 use App\Models\Till;
 use App\Models\Warehouse;
+use App\Office\Rules\PharmacyPanelRules;
 use App\Security\ScopeType;
 use App\Support\Dashboard\Panels;
 use Filament\Facades\Filament;
@@ -111,7 +112,7 @@ it('lists what waits for the person, never their own requests', function () {
 it('shows the pharmacy panel to people who dispense', function () {
     $pharmacist = withMfa(staff($this->owner, 'abena', 4, 'pharmacist', ScopeType::Branch, $this->branches['HQ']->id));
     $this->actingAs($pharmacist);
-    expect(PharmacyPanel::canView())->toBeTrue();
+    expect(PharmacyPanelRules::canView())->toBeTrue();
     Livewire::test(PharmacyPanel::class)->assertOk()->assertSee('Prescriptions today');
     expect(array_column(Panels::layoutFor($pharmacist), 'key'))->toContain('pharmacy');
 });

@@ -3,10 +3,10 @@
 namespace App\Filament\Resources\TillDrawerEvents;
 
 use App\Filament\Resources\TillDrawerEvents\Pages\ListTillDrawerEvents;
-use App\Filament\Support\Erp;
 use App\Filament\Support\ListFilters;
 use App\Models\Branch;
 use App\Models\TillDrawerEvent;
+use App\Office\Rules\TillDrawerEventRules;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Forms\Components\DatePicker;
@@ -36,29 +36,27 @@ class TillDrawerEventResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('sales.view');
+        return TillDrawerEventRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return TillDrawerEventRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return TillDrawerEventRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return TillDrawerEventRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('sales.view');
-
-        return parent::getEloquentQuery()->with('account', 'shift.till', 'shift.branch')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return TillDrawerEventRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

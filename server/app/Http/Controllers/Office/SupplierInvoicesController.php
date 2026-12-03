@@ -9,11 +9,11 @@ use App\Domain\Purchasing\SupplierPortal;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\SupplierInvoices\SupplierInvoiceResource;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
+use App\Office\Rules\SupplierInvoiceRules;
 use Closure;
 use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
@@ -103,7 +103,7 @@ class SupplierInvoicesController extends Controller
 
     private function find(string $id): SupplierInvoice
     {
-        return SupplierInvoiceResource::getEloquentQuery()->findOrFail($id);
+        return SupplierInvoiceRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function act(Request $request, Closure $fn): JsonResponse

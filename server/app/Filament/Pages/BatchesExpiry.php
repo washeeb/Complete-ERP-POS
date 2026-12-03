@@ -15,6 +15,7 @@ use App\Models\Markdown;
 use App\Models\Product;
 use App\Models\StockBatch;
 use App\Models\Warehouse;
+use App\Office\Rules\BatchesExpiryRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -36,6 +37,12 @@ use UnitEnum;
  */
 class BatchesExpiry extends Page
 {
+    /** The rules of this page (App\Office\Rules). */
+    protected static function rules(): string
+    {
+        return BatchesExpiryRules::class;
+    }
+
     use ExportsPage;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCalendar;
@@ -61,7 +68,7 @@ class BatchesExpiry extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('stock.view') && DB::table('products')->where('track_batches', true)->exists();
+        return static::rules()::canAccess();
     }
 
     public function warehouses(): array

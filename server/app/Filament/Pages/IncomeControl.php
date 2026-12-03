@@ -11,6 +11,7 @@ use App\Models\Branch;
 use App\Models\CashHandover;
 use App\Models\CashVariance;
 use App\Models\Tenant;
+use App\Office\Rules\IncomeControlRules;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -49,9 +50,7 @@ class IncomeControl extends Page
 
     public static function canAccess(): bool
     {
-        $u = Erp::user();
-
-        return $u && app(CashControl::class)->enabled($u->tenant_id) && (Erp::canAnywhere('cash.control') || Erp::canAnywhere('cash.view'));
+        return IncomeControlRules::canAccess();
     }
 
     public function currency(): string

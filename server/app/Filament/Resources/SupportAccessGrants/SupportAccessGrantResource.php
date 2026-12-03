@@ -6,6 +6,7 @@ use App\Domain\Remote\RemoteAccess;
 use App\Filament\Resources\SupportAccessGrants\Pages\ListSupportAccessGrants;
 use App\Filament\Support\Erp;
 use App\Models\SupportAccessGrant;
+use App\Office\Rules\SupportAccessGrantRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
@@ -30,22 +31,22 @@ class SupportAccessGrantResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::can('support.access.grant') || Erp::can('support.view');
+        return SupportAccessGrantRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // the "Give support access" action, with its own form
+        return SupportAccessGrantRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return SupportAccessGrantRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SupportAccessGrantRules::canDelete($record);
     }
 
     public static function table(Table $table): Table

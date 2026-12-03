@@ -9,6 +9,7 @@ use App\Domain\Support\DomainException;
 use App\Filament\Support\Erp;
 use App\Models\BackupDestination;
 use App\Models\BackupRun;
+use App\Office\Rules\BackupsRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Field;
@@ -39,7 +40,7 @@ class Backups extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::can('admin.settings.manage');
+        return BackupsRules::canAccess();
     }
 
     public function runs()

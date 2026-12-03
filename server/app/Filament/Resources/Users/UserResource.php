@@ -11,8 +11,8 @@ use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
 use App\Filament\Support\LocalAvatars;
 use App\Models\User;
+use App\Office\Rules\UserRules;
 use App\Security\SecurityLevel;
-use App\Support\IndustryContext;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -56,29 +56,27 @@ class UserResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::can('admin.users.view');
+        return UserRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::can('admin.users.manage');
+        return UserRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::can('admin.users.manage') && $record->security_level <= Erp::user()->security_level;
+        return UserRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // deactivate instead: users are named on audit history
+        return UserRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        // Users are not tenant-scoped by a global scope (auth needs them first), so filter here.
-        // An industry shows only its own staff; company-wide people only under "All industries" (owner 2026-11-09).
-        return IndustryContext::userScope(parent::getEloquentQuery()->where('tenant_id', Erp::user()?->tenant_id));
+        return UserRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\Reservations;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Restaurant\ReservationService;
 use App\Filament\Resources\Reservations\Pages\ListReservations;
 use App\Filament\Support\Erp;
 use App\Models\Branch;
 use App\Models\DiningTable;
 use App\Models\Reservation;
+use App\Office\Rules\ReservationRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -47,29 +47,27 @@ class ReservationResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('restaurant.serve') || Erp::canAnywhere('restaurant.manage')) && ModuleService::enabledAnywhere('restaurant');
+        return ReservationRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('restaurant.serve');
+        return ReservationRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return $record->status === 'booked' && Erp::can('restaurant.serve', Branch::find($record->branch_id));
+        return ReservationRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return ReservationRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('restaurant.serve');
-
-        return parent::getEloquentQuery()->with(['table', 'branch'])->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return ReservationRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

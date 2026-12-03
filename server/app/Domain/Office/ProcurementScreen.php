@@ -7,9 +7,6 @@ use App\Domain\Purchasing\OrderSender;
 use App\Domain\Purchasing\PurchaseRequestService;
 use App\Domain\Purchasing\RfqService;
 use App\Domain\Purchasing\SupplierMessages;
-use App\Filament\Resources\PurchaseAgreements\PurchaseAgreementResource;
-use App\Filament\Resources\PurchaseRequests\PurchaseRequestResource;
-use App\Filament\Resources\Rfqs\RfqResource;
 use App\Models\Department;
 use App\Models\ProductUom;
 use App\Models\PurchaseAgreement;
@@ -19,6 +16,9 @@ use App\Models\Rfq;
 use App\Models\RfqSupplier;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Office\Rules\PurchaseAgreementRules;
+use App\Office\Rules\PurchaseRequestRules;
+use App\Office\Rules\RfqRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Qty;
@@ -84,12 +84,12 @@ final class ProcurementScreen
 
     public static function canRequests(): bool
     {
-        return PurchaseRequestResource::canViewAny();
+        return PurchaseRequestRules::canViewAny();
     }
 
     public function requestsQuery(): Builder
     {
-        return PurchaseRequestResource::getEloquentQuery();
+        return PurchaseRequestRules::getEloquentQuery();
     }
 
     public const REQUEST_TONE = ['requested' => 'warning', 'quoting' => 'informative', 'ordered' => 'success', 'rejected' => 'danger', 'cancelled' => 'subtle'];
@@ -109,7 +109,7 @@ final class ProcurementScreen
         $waiting = (clone $q)->reorder()->where('purchase_requests.status', 'requested')->count();
 
         return ['total' => $total, 'waiting' => $waiting, 'page' => $page, 'per' => $per, 'statuses' => self::choices(PurchaseRequest::STATUSES),
-            'can_create' => PurchaseRequestResource::canCreate(),
+            'can_create' => PurchaseRequestRules::canCreate(),
             'rows' => $q->orderByDesc('purchase_requests.created_at')->forPage($page, $per)->get()->map(fn (PurchaseRequest $r) => ['id' => $r->id, 'number' => $r->number,
                 'asked_on' => $r->created_at?->toDateString(), 'store' => $r->warehouse?->name, 'lines' => (int) $r->lines_count, 'needed_by' => $r->needed_by?->toDateString(),
                 'by' => $r->requested_by_name, 'status' => $r->status, 'status_label' => PurchaseRequest::STATUSES[$r->status] ?? $r->status,
@@ -133,7 +133,7 @@ final class ProcurementScreen
             'actions' => [
                 'order' => $manage ? ['suppliers' => self::choices(Supplier::where('is_active', true)->orderBy('name')->pluck('name', 'id')->all())] : null,
                 'quotes' => $manage && $r->lines->every(fn ($l) => (bool) $l->product_uom_id)
-                    ? ['suppliers' => self::choices(RfqResource::supplierOptions()), 'closes_at' => now()->addDays(3)->setTime(17, 0)->format('Y-m-d\TH:i')] : null,
+                    ? ['suppliers' => self::choices(RfqRules::supplierOptions()), 'closes_at' => now()->addDays(3)->setTime(17, 0)->format('Y-m-d\TH:i')] : null,
                 'reject' => $manage, 'cancel' => $r->status === 'requested' && $r->requested_by === $this->user->id]];
     }
 
@@ -151,12 +151,12 @@ final class ProcurementScreen
 
     public static function canRfqs(): bool
     {
-        return RfqResource::canViewAny();
+        return RfqRules::canViewAny();
     }
 
     public function rfqsQuery(): Builder
     {
-        return RfqResource::getEloquentQuery();
+        return RfqRules::getEloquentQuery();
     }
 
     /** The label and tone of a request for quotation, as the current list ("Ready to compare" once the closing time passed). */
@@ -183,7 +183,7 @@ final class ProcurementScreen
         [$per, $page] = self::page($p);
         $total = (clone $q)->count();
 
-        return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(Rfq::STATUSES), 'can_create' => RfqResource::canCreate(),
+        return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(Rfq::STATUSES), 'can_create' => RfqRules::canCreate(),
             'rows' => $q->orderByDesc('rfqs.created_at')->forPage($page, $per)->get()->map(function (Rfq $r) {
                 [$label, $tone] = self::rfqState($r);
 
@@ -225,7 +225,7 @@ final class ProcurementScreen
             'comparison' => $cmp ? $this->comparison($cmp) : null,
             'actions' => [
                 'send' => $open ? ['channels' => self::choices(app(SupplierMessages::class)->channels($r->tenant_id))] : null,
-                'links' => $open, 'invite' => $open ? ['suppliers' => self::choices(RfqResource::supplierOptions())] : null, 'enter_quote' => $open,
+                'links' => $open, 'invite' => $open ? ['suppliers' => self::choices(RfqRules::supplierOptions())] : null, 'enter_quote' => $open,
                 'close' => $r->status === 'open' && $manage ? ['early' => $r->closes_at->isFuture()] : null,
                 'award' => in_array($r->status, ['open', 'closed'], true) && $unsealed && $manage && $quoted && $cmp ? $this->awardForm($cmp) : null,
                 'cancel' => in_array($r->status, ['open', 'closed'], true) && $manage]];
@@ -271,7 +271,7 @@ final class ProcurementScreen
     {
         $w = Fields::warehouses('purchasing.manage');
 
-        return ['warehouses' => self::choices($w), 'warehouse_id' => (string) (array_key_first($w) ?? ''), 'suppliers' => self::choices(RfqResource::supplierOptions()),
+        return ['warehouses' => self::choices($w), 'warehouse_id' => (string) (array_key_first($w) ?? ''), 'suppliers' => self::choices(RfqRules::supplierOptions()),
             'closes_at' => now()->addDays(3)->setTime(17, 0)->format('Y-m-d\TH:i'), 'today' => now()->toDateString()];
     }
 
@@ -279,12 +279,12 @@ final class ProcurementScreen
 
     public static function canAgreements(): bool
     {
-        return PurchaseAgreementResource::canViewAny();
+        return PurchaseAgreementRules::canViewAny();
     }
 
     public function agreementsQuery(): Builder
     {
-        return PurchaseAgreementResource::getEloquentQuery()->with('supplier');
+        return PurchaseAgreementRules::getEloquentQuery()->with('supplier');
     }
 
     private static function agreementTone(PurchaseAgreement $a): string
@@ -310,7 +310,7 @@ final class ProcurementScreen
         $total = (clone $q)->count();
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(PurchaseAgreement::STATUSES),
-            'suppliers' => self::choices(Supplier::orderBy('name')->pluck('name', 'id')->all()), 'can_create' => PurchaseAgreementResource::canCreate(),
+            'suppliers' => self::choices(Supplier::orderBy('name')->pluck('name', 'id')->all()), 'can_create' => PurchaseAgreementRules::canCreate(),
             'rows' => $q->orderBy('purchase_agreements.ends_on')->forPage($page, $per)->get()->map(fn (PurchaseAgreement $a) => ['id' => $a->id, 'number' => $a->number,
                 'supplier' => $a->supplier?->name, 'title' => $a->title, 'kind' => $a->kind === 'blanket' ? 'Blanket order' : 'Contract', 'ends_on' => $a->ends_on?->toDateString(),
                 'status_label' => $a->statusLabel(), 'tone' => self::agreementTone($a)])->all()];
@@ -336,7 +336,7 @@ final class ProcurementScreen
             'orders' => $orders->map(fn (PurchaseOrder $p) => ['id' => $p->id, 'number' => $p->number, 'status' => PurchaseOrder::STATUSES[$p->status] ?? $p->status,
                 'total' => (int) $p->total_minor, 'open' => "/office/purchase-orders/{$p->id}"])->all(),
             'actions' => [
-                'edit' => PurchaseAgreementResource::canEdit($a),
+                'edit' => PurchaseAgreementRules::canEdit($a),
                 'activate' => $a->status === 'draft' && Erp::canAnywhere('purchasing.approve'),
                 'release' => $a->inForce() && Erp::canAnywhere('purchasing.manage') ? ['warehouses' => self::choices(Fields::warehouses('purchasing.manage')),
                     'lines' => $a->lines->map(fn ($l) => ['id' => $l->id, 'item' => "{$l->name} · ".Money::display($l->unit_cost_minor, $cur)." / {$l->uom_code}"])->all()] : null,

@@ -2,17 +2,14 @@
 
 namespace App\Filament\Pages;
 
-use App\Domain\Catalog\CatalogService;
 use App\Domain\Pharmacy\HealthReadings;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ListFilters;
 use App\Models\Customer;
 use App\Models\HealthReading;
-use App\Models\Industry;
-use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\TaxGroup;
-use App\Models\Uom;
+use App\Office\Rules\HealthReadingsRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -55,7 +52,7 @@ class HealthReadingsPage extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('pharmacy.patients');
+        return HealthReadingsRules::canAccess();
     }
 
     public function getSubheading(): ?string
@@ -97,12 +94,7 @@ class HealthReadingsPage extends Page implements HasTable
 
     public static function addService($actor, array $data): Product
     {
-        $list = PriceList::where('is_default', true)->firstOrFail();
-        $uom = Uom::firstOrCreate(['code' => 'SVC'], ['name' => 'Service', 'decimals' => 0]);
-        $product = app(CatalogService::class)->saveProduct($actor, new Product, ['name' => $data['name'], 'industry_id' => Industry::where('module_key', 'pharmacy')->value('id'), 'base_uom_id' => $uom->id, 'tax_group_id' => $data['tax_group_id'], 'track_stock' => false, 'is_active' => true,
-            'reading_kind' => ($data['reading_kind'] ?? null) ?: null, 'prices' => [['price_list_id' => $list->id, 'uom_id' => $uom->id, 'min_qty' => '1', 'amount' => (string) $data['price']]]]);
-
-        return $product;
+        return HealthReadingsRules::addService($actor, $data);
     }
 
     public function table(Table $table): Table

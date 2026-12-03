@@ -21,6 +21,7 @@ use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Models\TaxGroup;
 use App\Models\Uom;
+use App\Office\Rules\CompanyWideAccessRules;
 use App\Security\ScopeType;
 use App\Support\Erp;
 use App\Support\IndustryContext;
@@ -160,7 +161,7 @@ it('limits company-wide access by role, and the owner can tighten it', function 
 it('lists people who have company-wide access but should not, and gives them a branch', function () {
     $old = staff($this->owner, 'pick', 2, 'picker_packer');
     $grant = RoleAssignment::where('user_id', $old->id)->firstOrFail();
-    expect(CompanyWideAccess::getNavigationBadge())->toBe('1');
+    expect(CompanyWideAccessRules::getNavigationBadge())->toBe('1');
 
     $this->actingAs(withMfa($this->owner), 'web');
     Livewire::test(CompanyWideAccess::class)->assertCanSeeTableRecords([$grant])
@@ -168,7 +169,7 @@ it('lists people who have company-wide access but should not, and gives them a b
 
     $now = RoleAssignment::where('user_id', $old->id)->active()->get();
     expect($now)->toHaveCount(1)->and($now[0]->scope_type)->toBe(ScopeType::Branch)->and($now[0]->scope_id)->toBe($this->b['G1']->id)
-        ->and($now[0]->role_id)->toBe($grant->role_id)->and(CompanyWideAccess::getNavigationBadge())->toBeNull();
+        ->and($now[0]->role_id)->toBe($grant->role_id)->and(CompanyWideAccessRules::getNavigationBadge())->toBeNull();
 });
 
 it('asks staff with several branches of one industry nothing, and head office chooses', function () {

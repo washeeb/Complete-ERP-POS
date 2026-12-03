@@ -9,11 +9,11 @@ use App\Filament\Resources\Tickets\Pages\CreateTicket;
 use App\Filament\Resources\Tickets\Pages\ListTickets;
 use App\Filament\Resources\Tickets\Pages\ViewTicket;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\MaintenanceAsset;
 use App\Models\Ticket;
+use App\Office\Rules\TicketRules;
 use App\Support\Ui\ServiceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -52,22 +52,22 @@ class TicketResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return ServiceUi::can('helpdesk.view') || ServiceUi::can('helpdesk.raise');
+        return TicketRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return ServiceUi::can('helpdesk.work') || ServiceUi::can('helpdesk.raise');
+        return TicketRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false; // worked from its page (reply, note, pass on, resolve)
+        return TicketRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return TicketRules::canDelete($record);
     }
 
     public static function getNavigationLabel(): string
@@ -77,17 +77,12 @@ class TicketResource extends Resource
 
     public static function getNavigationBadge(): ?string
     {
-        if (! ServiceUi::can('helpdesk.work')) {
-            return null;
-        }
-        $n = Ticket::where('assigned_to', Erp::user()?->id)->whereIn('status', ['new', 'open'])->count();
-
-        return $n ? (string) $n : null;
+        return TicketRules::getNavigationBadge();
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(ServiceUi::tickets(parent::getEloquentQuery()->with(['customer', 'assignee'])));
+        return TicketRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

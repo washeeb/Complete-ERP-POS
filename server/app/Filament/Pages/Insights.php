@@ -11,6 +11,7 @@ use App\Domain\Analytics\StockHealth;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
 use App\Filament\Support\Fields;
+use App\Office\Rules\InsightsRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Carbon\CarbonImmutable;
@@ -24,8 +25,7 @@ class Insights extends Page
 {
     use ExportsPage;
 
-    public const TABS = ['forecast' => 'Forecast & reorder', 'stock' => 'Stock health', 'customers' => 'Customers', 'pricing' => 'Pricing',
-        'cash' => 'Cash flow', 'loss' => 'Loss prevention'];
+    public const TABS = InsightsRules::TABS;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedLightBulb;
 
@@ -45,7 +45,7 @@ class Insights extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('insights.view');
+        return InsightsRules::canAccess();
     }
 
     public function mount(): void

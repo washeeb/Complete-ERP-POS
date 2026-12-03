@@ -11,7 +11,6 @@ use App\Domain\Support\DomainException;
 use App\Filament\Pages\GroceryMarkdowns;
 use App\Filament\Pages\ManageModules;
 use App\Filament\Pages\ScaleItems;
-use App\Filament\Resources\Prescriptions\PrescriptionResource;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Widgets\IndustryHighlights;
@@ -24,6 +23,9 @@ use App\Models\Role;
 use App\Models\TaxGroup;
 use App\Models\Till;
 use App\Models\Uom;
+use App\Office\Rules\GroceryMarkdownsRules;
+use App\Office\Rules\PrescriptionRules;
+use App\Office\Rules\ScaleItemsRules;
 use App\Security\Authorizer;
 use App\Security\ScopeType;
 use App\Support\Erp;
@@ -151,16 +153,16 @@ it('shows only industry modules the licence covers, and only installed industrie
 it('shows only the chosen industry\'s module screens, and refuses a second industry on a branch with a message', function () {
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
-    expect(PrescriptionResource::canViewAny())->toBeTrue(); // all industries: pharmacy is installed
+    expect(PrescriptionRules::canViewAny())->toBeTrue(); // all industries: pharmacy is installed
 
     IndustryContext::set($this->grocery->id);
-    expect(PrescriptionResource::canViewAny())->toBeFalse()
+    expect(PrescriptionRules::canViewAny())->toBeFalse()
         ->and(ModuleService::enabledAnywhere('pharmacy'))->toBeFalse()
         ->and(ModuleService::enabledAnywhere('grocery'))->toBeTrue();
     $this->get('/admin')->assertOk()->assertDontSee('Prescriptions');
 
     IndustryContext::set($this->pharmacy->id);
-    expect(PrescriptionResource::canViewAny())->toBeTrue();
+    expect(PrescriptionRules::canViewAny())->toBeTrue();
     IndustryContext::set(null);
 
     // Switching grocery on at a pharmacy branch: "Not saved" with the reason, no error page.
@@ -196,13 +198,13 @@ it('gives grocery its own menu: markdowns at grocery stores and the scale items'
     $mince->forceFill(['plu' => '123', 'industry_id' => $this->grocery->id])->saveQuietly();
 
     IndustryContext::set($this->grocery->id);
-    expect(GroceryMarkdowns::canAccess())->toBeTrue()->and(ScaleItems::canAccess())->toBeTrue();
+    expect(GroceryMarkdownsRules::canAccess())->toBeTrue()->and(ScaleItemsRules::canAccess())->toBeTrue();
     $this->get('/admin')->assertOk()->assertSee('Markdowns')->assertSee('Scale items');
     $this->get(ScaleItems::getUrl())->assertOk()->assertSee('00123')->assertSee('MINCED BEEF')->assertSee('85.00');
     $this->get(GroceryMarkdowns::getUrl())->assertOk()->assertSee('Grocery Spintex')->assertDontSee('Pharmacy Osu')->assertDontSee('All batches on hand');
 
     IndustryContext::set($this->pharmacy->id);
-    expect(GroceryMarkdowns::canAccess())->toBeFalse()->and(ScaleItems::canAccess())->toBeFalse();
+    expect(GroceryMarkdownsRules::canAccess())->toBeFalse()->and(ScaleItemsRules::canAccess())->toBeFalse();
 });
 
 it('gives a new industry its code from the name, never a taken one, and keeps it', function () {

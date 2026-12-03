@@ -3,10 +3,9 @@
 namespace App\Filament\Resources\MoneyTransfers;
 
 use App\Filament\Resources\MoneyTransfers\Pages\ListMoneyTransfers;
-use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
-use App\Filament\Support\IndustryScope;
 use App\Models\MoneyTransfer;
+use App\Office\Rules\MoneyTransferRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -46,27 +45,27 @@ class MoneyTransferResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('banking.manage') || Erp::canAnywhere('finance.view')) && config('erp.node.role') !== 'branch';
+        return MoneyTransferRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return MoneyTransferRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return MoneyTransferRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return MoneyTransferRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(parent::getEloquentQuery()->with('fromAccount', 'toAccount'));
+        return MoneyTransferRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

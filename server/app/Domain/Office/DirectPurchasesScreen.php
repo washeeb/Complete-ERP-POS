@@ -5,7 +5,6 @@ namespace App\Domain\Office;
 use App\Domain\Ai\AiGateway;
 use App\Domain\Purchasing\DirectPurchases;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\DirectPurchases\DirectPurchaseResource;
 use App\Models\DirectPurchase;
 use App\Models\DirectPurchaseLine;
 use App\Models\Industry;
@@ -16,6 +15,7 @@ use App\Models\SupplierPayment;
 use App\Models\TaxGroup;
 use App\Models\Uom;
 use App\Models\User;
+use App\Office\Rules\DirectPurchaseRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
@@ -41,17 +41,17 @@ final class DirectPurchasesScreen
 
     public static function canView(): bool
     {
-        return DirectPurchaseResource::canViewAny();
+        return DirectPurchaseRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return DirectPurchaseResource::canCreate();
+        return DirectPurchaseRules::canCreate();
     }
 
     public function filtered(array $p): Builder
     {
-        $q = DirectPurchaseResource::getEloquentQuery()->with('supplier');
+        $q = DirectPurchaseRules::getEloquentQuery()->with('supplier');
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('direct_purchases.number', 'ilike', "%{$search}%")->orWhere('direct_purchases.invoice_no', 'ilike', "%{$search}%")
@@ -144,7 +144,7 @@ final class DirectPurchasesScreen
             'pages' => count((array) ($d->attachments ?? [])),
             'product_ids' => $d->lines->pluck('product_id')->unique()->values()->all(),
             'actions' => [
-                'edit' => DirectPurchaseResource::canEdit($d), 'correcting' => $d->status === 'submitted',
+                'edit' => DirectPurchaseRules::canEdit($d), 'correcting' => $d->status === 'submitted',
                 'submit' => $d->status === 'draft' && $why !== null && Erp::canAnywhere('purchasing.direct'),
                 'post' => $d->isOpen() && $why === null ? ['what' => ['paid' => 'Receives the goods, enters the bill and records the payment of ', 'credit' => 'Receives the goods and enters the bill for ',
                     'consignment' => 'Receives the goods at no cost, on consignment worth '][$d->settlement].Money::display((int) $d->total_minor, $cur)

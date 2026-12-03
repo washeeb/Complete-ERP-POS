@@ -2,15 +2,13 @@
 
 namespace App\Filament\Resources\SerialNumbers;
 
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\SerialNumbers\Pages\ListSerialNumbers;
 use App\Filament\Resources\SerialNumbers\Pages\ViewSerialNumber;
-use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Models\Customer;
 use App\Models\Sale;
 use App\Models\SerialNumber;
 use App\Models\Warehouse;
+use App\Office\Rules\SerialNumberRules;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -33,7 +31,7 @@ class SerialNumberResource extends Resource
     /** Follows the industry in view (owner 2026-11-09: every industry independent). */
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::product(parent::getEloquentQuery());
+        return SerialNumberRules::getEloquentQuery();
     }
 
     protected static ?string $model = SerialNumber::class;
@@ -52,22 +50,22 @@ class SerialNumberResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.view') && ModuleService::enabledAnywhere('electronics');
+        return SerialNumberRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return SerialNumberRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return SerialNumberRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SerialNumberRules::canDelete($record);
     }
 
     public static function infolist(Schema $schema): Schema

@@ -9,6 +9,7 @@ use App\Filament\Support\Erp;
 use App\Models\License;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
+use App\Office\Rules\LicenseRules;
 use BackedEnum;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
 use BaconQrCode\Renderer\ImageRenderer;
@@ -48,12 +49,12 @@ class LicensePage extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::user() !== null; // everyone sees why the system is locked; only the owner/GM can change it
+        return LicenseRules::canAccess();
     }
 
     public static function shouldRegisterNavigation(): bool
     {
-        return Erp::canAnywhere('setup.company.manage');
+        return LicenseRules::shouldRegisterNavigation();
     }
 
     public function status(): array

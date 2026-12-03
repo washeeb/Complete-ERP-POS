@@ -8,6 +8,7 @@ use App\Filament\Support\Erp;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Office\Rules\LeaveRequestRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -38,37 +39,32 @@ class LeaveRequestResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('leave.approve') || Erp::canAnywhere('hr.manage')) && config('erp.node.role') !== 'branch';
+        return LeaveRequestRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return LeaveRequestRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return LeaveRequestRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return LeaveRequestRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::canAnywhere('hr.manage') ? null : Erp::branchIds('leave.approve');
-
-        return parent::getEloquentQuery()->with('employee', 'leaveType')
-            ->when($ids !== null, fn ($q) => $q->whereHas('employee', fn ($e) => $e->whereIn('branch_id', $ids)));
+        return LeaveRequestRules::getEloquentQuery();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = static::getEloquentQuery()->where('status', 'requested')->count();
-
-        return $n ? (string) $n : null;
+        return LeaveRequestRules::getNavigationBadge();
     }
 
     /** Request leave (for yourself from My HR, or by HR for anyone). */

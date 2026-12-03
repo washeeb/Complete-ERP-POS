@@ -17,6 +17,7 @@ use App\Filament\Support\Fields;
 use App\Filament\Support\GlobalSearch;
 use App\Filament\Support\IndustryField;
 use App\Models\Supplier;
+use App\Office\Rules\SupplierRules;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -72,22 +73,22 @@ class SupplierResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('purchasing.view') || Erp::can('suppliers.manage');
+        return SupplierRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('suppliers.manage'); // suppliers serve the whole company
+        return SupplierRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('suppliers.manage'); // suppliers serve the whole company
+        return SupplierRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // set inactive instead: orders and receipts refer to suppliers
+        return SupplierRules::canDelete($record);
     }
 
     public static function toFormData(Supplier $s): array

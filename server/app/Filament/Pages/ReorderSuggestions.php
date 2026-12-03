@@ -14,6 +14,7 @@ use App\Models\Supplier;
 use App\Models\SupplierProduct;
 use App\Models\Tenant;
 use App\Models\Warehouse;
+use App\Office\Rules\ReorderSuggestionsRules;
 use App\Support\Money;
 use App\Support\Qty;
 use BackedEnum;
@@ -62,7 +63,7 @@ class ReorderSuggestions extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('purchasing.manage');
+        return ReorderSuggestionsRules::canAccess();
     }
 
     /** Every line to order for the chosen warehouse and supplier, with the buyer's changes (paged by PagedRecords). */

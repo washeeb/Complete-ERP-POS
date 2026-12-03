@@ -7,6 +7,7 @@ use App\Domain\Reports\OwnerToday;
 use App\Filament\Resources\ReviewItems\ReviewItemResource;
 use App\Filament\Support\Erp;
 use App\Models\Tenant;
+use App\Office\Rules\OwnerTodayRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -36,7 +37,7 @@ class OwnerTodayPage extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere(DailySummary::PERMISSION);
+        return OwnerTodayRules::canAccess();
     }
 
     public function data(): array

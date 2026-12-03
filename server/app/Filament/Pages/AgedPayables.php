@@ -4,8 +4,8 @@ namespace App\Filament\Pages;
 
 use App\Domain\Payables\SupplierLedger;
 use App\Filament\Resources\SupplierPayments\SupplierPaymentResource;
-use App\Filament\Support\Erp;
 use App\Models\Supplier;
+use App\Office\Rules\AgedPayablesRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Pages\Page;
@@ -35,7 +35,7 @@ class AgedPayables extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('payables.view') && config('erp.node.role') !== 'branch';
+        return AgedPayablesRules::canAccess();
     }
 
     protected function getHeaderActions(): array

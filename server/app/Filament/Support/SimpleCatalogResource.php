@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use App\Domain\Catalog\CatalogService;
 use App\Models\Product;
+use App\Office\Rules\SimpleCatalogRules;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
@@ -20,6 +21,12 @@ use Illuminate\Database\Eloquent\Model;
  */
 abstract class SimpleCatalogResource extends Resource
 {
+    /** The rules of this page (App\Office\Rules). */
+    protected static function rules(): string
+    {
+        return SimpleCatalogRules::class;
+    }
+
     protected static string $viewPermission = 'catalog.view';
 
     protected static string $managePermission = 'catalog.manage';
@@ -30,7 +37,7 @@ abstract class SimpleCatalogResource extends Resource
     /** The industry a record belongs to, for $industryPricing (null = company-level). */
     public static function recordIndustry(Model $record): ?string
     {
-        return $record->getAttribute('industry_id');
+        return static::rules()::recordIndustry($record);
     }
 
     /** Unused ones can be deleted (categories, brands, units). */
@@ -41,17 +48,17 @@ abstract class SimpleCatalogResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return self::allowed(static::$viewPermission);
+        return static::rules()::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return self::allowed(static::$managePermission);
+        return static::rules()::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return static::$industryPricing ? Erp::canForIndustry(static::$managePermission, static::recordIndustry($record)) : self::allowed(static::$managePermission);
+        return static::rules()::canEdit($record);
     }
 
     /**
@@ -65,7 +72,7 @@ abstract class SimpleCatalogResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return false; // referenced by products and history; deactivate or rename instead
+        return static::rules()::canDelete($record);
     }
 
     /** Wire the standard create/edit modals to the service. */

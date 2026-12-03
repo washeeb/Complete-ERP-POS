@@ -7,7 +7,6 @@ use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockAdjustmentService;
 use App\Domain\Support\Actor;
 use App\Filament\Pages\BatchesExpiry;
-use App\Filament\Pages\ExpiryReturns;
 use App\Filament\Pages\GroceryMarkdowns;
 use App\Filament\Pages\PharmacyMarkdowns;
 use App\Models\Markdown;
@@ -16,6 +15,8 @@ use App\Models\StockAdjustment;
 use App\Models\StockBatch;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\BatchesExpiryRules;
+use App\Office\Rules\ExpiryReturnsRules;
 use App\Support\Erp;
 use App\Support\Ui\Fields;
 use App\Support\Ui\FinanceUi;
@@ -38,7 +39,7 @@ final class BatchesScreen
 
     public static function canView(?string $kind = null): bool
     {
-        return $kind === null ? BatchesExpiry::canAccess() : (isset(self::KINDS[$kind]) && self::KINDS[$kind]::canAccess());
+        return $kind === null ? BatchesExpiryRules::canAccess() : (isset(self::KINDS[$kind]) && self::KINDS[$kind]::canAccess());
     }
 
     private function page(?string $warehouse): BatchesExpiry
@@ -80,7 +81,7 @@ final class BatchesScreen
             'labels' => $markdowns->isNotEmpty() ? route('print.markdown-labels', ['ids' => $markdowns->pluck('id')->implode(',')], false) : null,
             'expired' => $page->expired()->map(fn ($b) => self::batch($b))->all(),
             'batches' => $page->markdownsOnly ? [] : $page->batches()->map(fn ($b) => self::batch($b))->all(),
-            'expiry_returns' => ExpiryReturns::canAccess() ? '/office/expiry' : null,
+            'expiry_returns' => ExpiryReturnsRules::canAccess() ? '/office/expiry' : null,
             'sheet' => '/office/import?type=opening_batches',
         ];
     }

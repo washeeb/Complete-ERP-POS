@@ -2,7 +2,6 @@
 
 namespace App\Filament\Pages;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Services\AppointmentService;
 use App\Filament\Resources\Appointments\AppointmentResource;
 use App\Filament\Support\Erp;
@@ -10,6 +9,7 @@ use App\Filament\Support\ExportsPage;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Tenant;
+use App\Office\Rules\StaffCalendarRules;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -47,7 +47,7 @@ class StaffCalendar extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('services.appointments') && ModuleService::enabledAnywhere('services');
+        return StaffCalendarRules::canAccess();
     }
 
     public function mount(): void

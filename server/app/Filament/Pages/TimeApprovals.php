@@ -5,7 +5,7 @@ namespace App\Filament\Pages;
 use App\Domain\Projects\Timesheets;
 use App\Filament\Support\Erp;
 use App\Models\TimeEntry;
-use App\Support\Ui\ProjectUi;
+use App\Office\Rules\TimeApprovalsRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -43,17 +43,12 @@ class TimeApprovals extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return ProjectUi::can('projects.approve');
+        return TimeApprovalsRules::canAccess();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        if (! self::canAccess()) {
-            return null;
-        }
-        $n = self::waiting()->distinct('user_id')->count('user_id');
-
-        return $n ? (string) $n : null;
+        return TimeApprovalsRules::getNavigationBadge();
     }
 
     public function getSubheading(): ?string
@@ -64,10 +59,7 @@ class TimeApprovals extends Page implements HasTable
     /** Sent time on projects of the branches the person approves for, not their own. */
     public static function waiting(): Builder
     {
-        $b = Erp::branchIds('projects.approve');
-
-        return TimeEntry::query()->where('status', 'submitted')->where('user_id', '<>', Erp::user()?->id)
-            ->when($b !== null, fn ($q) => $q->whereHas('project', fn ($p) => $p->whereIn('branch_id', $b)));
+        return TimeApprovalsRules::waiting();
     }
 
     public function table(Table $table): Table

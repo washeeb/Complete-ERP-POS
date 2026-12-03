@@ -3,10 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Domain\Iot\Clouds;
-use App\Filament\Resources\IotSensors\IotSensorResource;
 use App\Filament\Support\Erp;
 use App\Models\IotConnection;
 use App\Models\IotSensor;
+use App\Office\Rules\IotCloudsRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
@@ -45,7 +45,7 @@ class IotClouds extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return IotSensorResource::allowed('iot.manage');
+        return IotCloudsRules::canAccess();
     }
 
     public function getSubheading(): ?string

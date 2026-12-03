@@ -19,6 +19,7 @@ use App\Models\GoodsReceipt;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\Warehouse;
+use App\Office\Rules\SupplierBillRules;
 use App\Security\ScopeType;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Storage;
@@ -83,7 +84,7 @@ it('reads an invoice quoting the order: goods to the delivery, the repair to the
 
     // Entered as is (with the transport charged to an account), then read again: the duplicate is pointed out.
     $this->actingAs($this->accountant);
-    app(BillService::class)->create(actorFor($this->accountant), $this->supplier, $this->branches['HQ'], SupplierBillResource::toDomain(array_merge($doc->form, [
+    app(BillService::class)->create(actorFor($this->accountant), $this->supplier, $this->branches['HQ'], SupplierBillRules::toDomain(array_merge($doc->form, [
         'expense_lines' => [['account_id' => $this->repairs->id, 'description' => 'Transport', 'amount' => '100.00']]])));
     expect(implode(' ', InvoiceScanner::checks($doc->fresh())))->toContain('already entered as BILL-');
 });

@@ -6,10 +6,10 @@ use App\Domain\Office\PromotionsScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Pricing\PromotionService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\Promotions\PromotionResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Promotion;
+use App\Office\Rules\PromotionRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -52,7 +52,7 @@ class PromotionsController extends Controller
     public function show(Request $request, string $promotion): JsonResponse
     {
         $this->allowed(PromotionsScreen::canView());
-        $p = PromotionResource::getEloquentQuery()->find($promotion) ?? abort(404);
+        $p = PromotionRules::getEloquentQuery()->find($promotion) ?? abort(404);
 
         return response()->json(['id' => $p->id, 'values' => (new PromotionsScreen($request->user()))->values($p)]);
     }
@@ -60,8 +60,8 @@ class PromotionsController extends Controller
     public function save(Request $request, PromotionService $promotions, ?string $promotion = null): JsonResponse
     {
         $this->allowed(PromotionsScreen::canView());
-        $p = $promotion ? (PromotionResource::getEloquentQuery()->find($promotion) ?? abort(404)) : new Promotion;
-        abort_unless($promotion ? PromotionResource::canEdit($p) : PromotionResource::canCreate(), 403, 'You cannot change promotions.');
+        $p = $promotion ? (PromotionRules::getEloquentQuery()->find($promotion) ?? abort(404)) : new Promotion;
+        abort_unless($promotion ? PromotionRules::canEdit($p) : PromotionRules::canCreate(), 403, 'You cannot change promotions.');
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'industry_id' => ['nullable', 'string'], 'is_active' => ['boolean'], 'type' => ['required', 'string'],
             'coupon_code' => ['nullable', 'string', 'max:30'], 'percent' => ['nullable', 'numeric', 'min:0.01', 'max:100'], 'amount' => ['nullable', 'numeric', 'min:0.01'],
             'min_spend' => ['nullable', 'numeric', 'min:0'], 'buy_qty' => ['nullable', 'integer', 'min:1'], 'get_qty' => ['nullable', 'integer', 'min:1'],
@@ -86,14 +86,14 @@ class PromotionsController extends Controller
         }
         $d['days'] = array_map('intval', $d['days']);
 
-        return $this->act(fn (Actor $actor) => ['id' => $promotions->save($actor, $p, PromotionResource::toDomain($d))->id,
+        return $this->act(fn (Actor $actor) => ['id' => $promotions->save($actor, $p, PromotionRules::toDomain($d))->id,
             'message' => $promotion ? 'Promotion saved.' : 'Promotion added. Tills pick it up at their next sync.']);
     }
 
     public function archive(Request $request, string $promotion, string $step, ArchiveService $archive): JsonResponse
     {
         $this->allowed(PromotionsScreen::canView());
-        $p = PromotionResource::getEloquentQuery()->find($promotion) ?? abort(404);
+        $p = PromotionRules::getEloquentQuery()->find($promotion) ?? abort(404);
         $d = $request->validate(['reason' => [$step === 'archive' ? 'required' : 'nullable', 'string', 'min:3', 'max:255']], ['reason.*' => 'Say why (at least 3 letters).']);
 
         return $this->act(function (Actor $actor) use ($archive, $p, $step, $d) {

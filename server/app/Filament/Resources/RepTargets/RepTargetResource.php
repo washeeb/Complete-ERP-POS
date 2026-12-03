@@ -3,11 +3,11 @@
 namespace App\Filament\Resources\RepTargets;
 
 use App\Domain\Distribution\RouteService;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\RepTargets\Pages\ListRepTargets;
 use App\Filament\Support\Erp;
 use App\Models\RepTarget;
 use App\Models\User;
+use App\Office\Rules\RepTargetRules;
 use App\Support\IndustryContext;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -37,22 +37,22 @@ class RepTargetResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('distribution.routes') && ModuleService::enabledAnywhere('distribution');
+        return RepTargetRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return self::canViewAny();
+        return RepTargetRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return self::canViewAny();
+        return RepTargetRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return RepTargetRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

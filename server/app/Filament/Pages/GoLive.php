@@ -12,6 +12,7 @@ use App\Models\GoLivePlan;
 use App\Models\ParallelDay;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Office\Rules\GoLiveRules;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -55,7 +56,7 @@ class GoLive extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::can('golive.manage') && ! Tenant::isPractice(Erp::user()?->tenant_id);
+        return GoLiveRules::canAccess();
     }
 
     /** Worked out once per drawing of the page (the view asks several times); cleared before each drawing, after any action. */

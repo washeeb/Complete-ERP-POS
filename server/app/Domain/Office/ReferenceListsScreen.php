@@ -3,12 +3,6 @@
 namespace App\Domain\Office;
 
 use App\Domain\Org\ArchiveService;
-use App\Filament\Resources\Brands\BrandResource;
-use App\Filament\Resources\Categories\CategoryResource;
-use App\Filament\Resources\PriceLists\PriceListResource;
-use App\Filament\Resources\TaxGroups\TaxGroupResource;
-use App\Filament\Resources\TaxRates\TaxRateResource;
-use App\Filament\Resources\Uoms\UomResource;
 use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
@@ -20,6 +14,12 @@ use App\Models\TaxGroup;
 use App\Models\TaxRate;
 use App\Models\Uom;
 use App\Models\User;
+use App\Office\Rules\BrandRules;
+use App\Office\Rules\CategoryRules;
+use App\Office\Rules\PriceListRules;
+use App\Office\Rules\TaxGroupRules;
+use App\Office\Rules\TaxRateRules;
+use App\Office\Rules\UomRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use Illuminate\Database\Eloquent\Builder;
@@ -37,12 +37,12 @@ final class ReferenceListsScreen
 {
     /** kind => [Resource, model, product field to move by (or null), deletable, archivable] */
     public const KINDS = [
-        'categories' => [CategoryResource::class, Category::class, 'category_id', true, true],
-        'brands' => [BrandResource::class, Brand::class, 'brand_id', true, false],
-        'units' => [UomResource::class, Uom::class, null, true, false],
-        'tax-rates' => [TaxRateResource::class, TaxRate::class, null, false, true],
-        'tax-groups' => [TaxGroupResource::class, TaxGroup::class, null, false, false],
-        'price-lists' => [PriceListResource::class, PriceList::class, null, false, true],
+        'categories' => [CategoryRules::class, Category::class, 'category_id', true, true],
+        'brands' => [BrandRules::class, Brand::class, 'brand_id', true, false],
+        'units' => [UomRules::class, Uom::class, null, true, false],
+        'tax-rates' => [TaxRateRules::class, TaxRate::class, null, false, true],
+        'tax-groups' => [TaxGroupRules::class, TaxGroup::class, null, false, false],
+        'price-lists' => [PriceListRules::class, PriceList::class, null, false, true],
     ];
 
     /** The fields each kind's form saves (the rest of the record is never touched from the screen). */

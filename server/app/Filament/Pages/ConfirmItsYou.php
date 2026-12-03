@@ -2,19 +2,16 @@
 
 namespace App\Filament\Pages;
 
-use App\Domain\Support\Actor;
-use App\Domain\Support\AuditLog;
 use App\Filament\Support\Erp;
 use App\Models\User;
+use App\Office\Rules\ConfirmItsYouRules;
 use App\Security\Reconfirm;
 use App\Security\SignInCode;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Str;
 
 /**
  * "Confirm it's you" before money leaves (App\Security\Reconfirm): the authenticator code, a passkey, a code sent by
@@ -41,7 +38,7 @@ class ConfirmItsYou extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::user() !== null;
+        return ConfirmItsYouRules::canAccess();
     }
 
     public function mount(): void
@@ -92,7 +89,6 @@ class ConfirmItsYou extends Page
 
     public static function confirmed(User $user, string $how): void
     {
-        Reconfirm::mark();
-        DB::transaction(fn () => app(AuditLog::class)->record(Actor::user($user, 'web'), 'auth.reconfirmed', $user, [], 'Confirmed it is them before a payment ('.Str::lower($how).')'));
+        ConfirmItsYouRules::confirmed($user, $how);
     }
 }

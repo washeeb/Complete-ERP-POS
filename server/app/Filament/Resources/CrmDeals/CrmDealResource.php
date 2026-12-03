@@ -10,11 +10,11 @@ use App\Filament\Resources\CrmLeads\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\CustomerOrders\CustomerOrderResource;
 use App\Filament\Support\CrmUi;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Models\CrmDeal;
 use App\Models\CrmLead;
 use App\Models\CrmStage;
 use App\Models\Customer;
+use App\Office\Rules\CrmDealRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -54,27 +54,27 @@ class CrmDealResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return CrmUi::canView();
+        return CrmDealRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return CrmUi::canManage();
+        return CrmDealRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return CrmUi::canManage() && $record->status === 'open';
+        return CrmDealRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // closed as won or lost
+        return CrmDealRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(CrmUi::scope(parent::getEloquentQuery()->with(['stage', 'customer', 'lead', 'owner', 'order'])));
+        return CrmDealRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

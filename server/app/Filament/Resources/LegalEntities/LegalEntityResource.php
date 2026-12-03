@@ -7,6 +7,7 @@ use App\Filament\Resources\LegalEntities\Pages\ListLegalEntities;
 use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
 use App\Models\LegalEntity;
+use App\Office\Rules\LegalEntityRules;
 use BackedEnum;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
@@ -39,22 +40,22 @@ class LegalEntityResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::can('setup.company.manage') || Erp::canAnywhere('finance.view');
+        return LegalEntityRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::can('setup.company.manage');
+        return LegalEntityRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::can('setup.company.manage');
+        return LegalEntityRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // its books and receipts point at it; switch it off instead
+        return LegalEntityRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

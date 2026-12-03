@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\ModifierGroups;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Restaurant\RestaurantSetup;
 use App\Filament\Resources\ModifierGroups\Pages\ListModifierGroups;
 use App\Filament\Support\ArchiveUi;
@@ -10,6 +9,7 @@ use App\Filament\Support\Erp;
 use App\Filament\Support\IndustryField;
 use App\Models\ModifierGroup;
 use App\Models\Product;
+use App\Office\Rules\ModifierGroupRules;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Hidden;
@@ -43,22 +43,22 @@ class ModifierGroupResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('restaurant.manage') && ModuleService::enabledAnywhere('restaurant') && config('erp.node.role') !== 'branch';
+        return ModifierGroupRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('restaurant.manage');
+        return ModifierGroupRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('restaurant.manage');
+        return ModifierGroupRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // switch it off instead; past bills keep the choices they were sold with
+        return ModifierGroupRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

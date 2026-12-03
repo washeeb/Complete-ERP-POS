@@ -3,11 +3,11 @@
 namespace App\Filament\Resources\Alterations;
 
 use App\Domain\Fashion\AlterationService;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\Alterations\Pages\ListAlterations;
 use App\Filament\Support\Erp;
 use App\Models\Alteration;
 use App\Models\Branch;
+use App\Office\Rules\AlterationRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -40,29 +40,27 @@ class AlterationResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('fashion.alterations') && ModuleService::enabledAnywhere('fashion');
+        return AlterationRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('fashion.alterations');
+        return AlterationRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return AlterationRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return AlterationRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('fashion.alterations');
-
-        return parent::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return AlterationRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

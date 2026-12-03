@@ -5,9 +5,9 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Office\ReturnsScreen;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ReturnsReport;
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
+use App\Office\Rules\ReturnsReportRules;
 use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -36,7 +36,7 @@ class ReturnsController extends Controller
         $this->allowed();
         $s = (new ReturnsScreen($request->user()))->filtered([])->whereKey($sale)->first() ?? abort(404); // only a return this person may see
         try {
-            return ReturnsReport::slipPdf(Actor::user($request->user(), 'web'), $s instanceof Sale ? $s : Sale::findOrFail($sale));
+            return ReturnsReportRules::slipPdf(Actor::user($request->user(), 'web'), $s instanceof Sale ? $s : Sale::findOrFail($sale));
         } catch (DomainException $e) { // e.g. a licence that does not allow output
             return response()->json(['error' => $e->errorCode, 'detail' => $e->getMessage()], 422);
         }

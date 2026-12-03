@@ -6,7 +6,6 @@ use App\Domain\Ai\AiGateway;
 use App\Domain\Ai\InvoiceScanner;
 use App\Domain\Projects\Projects;
 use App\Domain\Service\ServiceDesk;
-use App\Filament\Resources\SupplierBills\SupplierBillResource;
 use App\Models\AiDocument;
 use App\Models\Department;
 use App\Models\GoodsReceipt;
@@ -17,6 +16,7 @@ use App\Models\SupplierBill;
 use App\Models\SupplierInvoice;
 use App\Models\TaxGroup;
 use App\Models\User;
+use App\Office\Rules\SupplierBillRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Ui\Fields;
@@ -41,17 +41,17 @@ final class SupplierBillsScreen
 
     public static function canView(): bool
     {
-        return SupplierBillResource::canViewAny();
+        return SupplierBillRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return SupplierBillResource::canCreate();
+        return SupplierBillRules::canCreate();
     }
 
     public function filtered(array $p): Builder
     {
-        $q = SupplierBillResource::getEloquentQuery();
+        $q = SupplierBillRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('supplier_bills.number', 'ilike', "%{$search}%")->orWhere('supplier_bills.supplier_invoice_no', 'ilike', "%{$search}%")
@@ -189,7 +189,7 @@ final class SupplierBillsScreen
     {
         $currency = $this->currency();
         $fmt = fn (int $minor) => Money::format($minor, $currency);
-        $lines = SupplierBillResource::billableLines($supplierId);
+        $lines = SupplierBillRules::billableLines($supplierId);
         $grnOf = DB::table('goods_receipt_lines')->whereIn('id', array_keys($lines))->pluck('goods_receipt_id', 'id'); // one query for the list
 
         return [
@@ -197,7 +197,7 @@ final class SupplierBillsScreen
             'stock' => array_values(array_map(fn ($l) => ['id' => $l['goods_receipt_line_id'], 'label' => $l['label'], 'qty' => Fields::qty($l['open_qty']),
                 'cost' => $fmt((int) $l['order_cost_minor']), 'grn' => $grnOf[$l['goods_receipt_line_id']] ?? null], $lines)),
             'orders' => array_values(array_map(fn ($l) => ['id' => $l['purchase_order_line_id'], 'label' => "{$l['order']} · {$l['name']} — ".Fields::qty($l['open_qty'], $l['uom']).' to bill',
-                'qty' => Fields::qty($l['open_qty']), 'cost' => $fmt((int) $l['order_cost_minor'])], SupplierBillResource::billableOrderLines($supplierId))),
+                'qty' => Fields::qty($l['open_qty']), 'cost' => $fmt((int) $l['order_cost_minor'])], SupplierBillRules::billableOrderLines($supplierId))),
         ];
     }
 

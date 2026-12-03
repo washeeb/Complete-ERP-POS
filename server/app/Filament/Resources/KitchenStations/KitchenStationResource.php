@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\KitchenStations;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Restaurant\RestaurantSetup;
 use App\Filament\Resources\KitchenStations\Pages\ListKitchenStations;
 use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
 use App\Models\Branch;
 use App\Models\KitchenStation;
+use App\Office\Rules\KitchenStationRules;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -41,29 +41,27 @@ class KitchenStationResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('restaurant.manage') && ModuleService::enabledAnywhere('restaurant');
+        return KitchenStationRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('restaurant.manage');
+        return KitchenStationRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::can('restaurant.manage', Branch::find($record->branch_id));
+        return KitchenStationRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return KitchenStationRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('restaurant.manage');
-
-        return parent::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return KitchenStationRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

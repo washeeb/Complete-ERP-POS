@@ -10,13 +10,13 @@ use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\SupplierBills\SupplierBillResource;
 use App\Http\Controllers\Controller;
 use App\Models\AiDocument;
 use App\Models\Branch;
 use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Models\SupplierInvoice;
+use App\Office\Rules\SupplierBillRules;
 use App\Security\ReconfirmNeeded;
 use App\Support\Ui\QuickCreate;
 use Closure;
@@ -131,7 +131,7 @@ class SupplierBillsController extends Controller
         $blank = fn ($x) => is_string($x) && trim($x) === '' ? null : $x;
 
         return $this->act($request, function (Actor $actor) use ($bills, $v, $d, $blank) {
-            $bill = $bills->create($actor, Supplier::findOrFail($v['supplier_id']), Branch::findOrFail($v['branch_id']), SupplierBillResource::toDomain([
+            $bill = $bills->create($actor, Supplier::findOrFail($v['supplier_id']), Branch::findOrFail($v['branch_id']), SupplierBillRules::toDomain([
                 'supplier_invoice_no' => $v['supplier_invoice_no'], 'bill_date' => $v['bill_date'], 'due_on' => $blank($v['due_on'] ?? null), 'note' => $blank($v['note'] ?? null),
                 'stock_lines' => $v['stock_lines'] ?? [], 'order_lines' => $v['order_lines'] ?? [],
                 'expense_lines' => array_map(fn ($l) => array_map($blank, $l), $v['expense_lines'] ?? []),
@@ -166,7 +166,7 @@ class SupplierBillsController extends Controller
 
     private function find(string $id): SupplierBill
     {
-        return SupplierBillResource::getEloquentQuery()->findOrFail($id);
+        return SupplierBillRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function act(Request $request, Closure $fn): JsonResponse

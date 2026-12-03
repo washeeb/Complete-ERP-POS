@@ -16,6 +16,7 @@ use App\Models\PurchaseOrder;
 use App\Models\StockAdjustment;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
+use App\Office\Rules\MyDayRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -51,7 +52,7 @@ class MyDay extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('stock.view');
+        return MyDayRules::canAccess();
     }
 
     /** @return array<string, string> the stores this person may see */

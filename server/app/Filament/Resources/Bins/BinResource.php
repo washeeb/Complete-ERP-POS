@@ -11,6 +11,7 @@ use App\Models\Bin;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\Warehouse;
+use App\Office\Rules\BinRules;
 use App\Support\Codes;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -46,30 +47,27 @@ class BinResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.view');
+        return BinRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('warehouse.manage') || Erp::canAnywhere('stock.bins');
+        return BinRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::can('warehouse.manage', $record->warehouse) || Erp::can('stock.bins', $record->warehouse);
+        return BinRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // switch off instead: movements refer to bins
+        return BinRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('stock.view');
-
-        return parent::getEloquentQuery()->with('warehouse')
-            ->when($ids !== null, fn ($q) => $q->whereIn('warehouse_id', Warehouse::whereIn('branch_id', $ids)->pluck('id')));
+        return BinRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

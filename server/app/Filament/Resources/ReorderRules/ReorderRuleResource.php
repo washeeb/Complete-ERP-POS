@@ -11,6 +11,7 @@ use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\ReorderRule;
 use App\Models\Warehouse;
+use App\Office\Rules\ReorderRuleRules;
 use App\Support\Qty;
 use App\Support\RequestMemo;
 use App\Support\Settings;
@@ -47,30 +48,27 @@ class ReorderRuleResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('warehouse.manage') || Erp::canAnywhere('stock.levels') || Erp::canAnywhere('purchasing.manage');
+        return ReorderRuleRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('warehouse.manage') || Erp::canAnywhere('stock.levels');
+        return ReorderRuleRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::can('warehouse.manage', $record->warehouse) || Erp::can('stock.levels', $record->warehouse);
+        return ReorderRuleRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return ReorderRuleRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('stock.view');
-
-        return parent::getEloquentQuery()->with('product', 'warehouse')->where('source', '<>', 'default') // rows back on the default are history only
-            ->when($ids !== null, fn ($q) => $q->whereIn('warehouse_id', Warehouse::whereIn('branch_id', $ids)->pluck('id')));
+        return ReorderRuleRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema
@@ -117,12 +115,7 @@ class ReorderRuleResource extends Resource
     /** A level in base units shown in the product's buying unit, with the base figure after it. */
     public static function inBuyingUnit(string $productId, $state, ?array $u = null): string
     {
-        $u ??= ReorderLevels::buyingUnit($productId);
-        if ($u['factor'] === 1_000_000) {
-            return Fields::qty((string) $state);
-        }
-
-        return Fields::qty(Qty::format((int) round(Qty::toMilli((string) $state) * 1_000_000 / $u['factor'])), $u['code']).' ('.Fields::qty((string) $state).')';
+        return ReorderRuleRules::inBuyingUnit($productId, $state, $u);
     }
 
     /** Buying units and stock on hand for the rows on screen, worked out once for the page (not per row). */

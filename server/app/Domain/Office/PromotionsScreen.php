@@ -4,14 +4,14 @@ namespace App\Domain\Office;
 
 use App\Domain\Org\ArchiveService;
 use App\Domain\Pricing\PromotionEngine;
-use App\Filament\Resources\Customers\CustomerResource;
-use App\Filament\Resources\Promotions\PromotionResource;
 use App\Models\Branch;
 use App\Models\Category;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Promotion;
 use App\Models\User;
+use App\Office\Rules\CustomerRules;
+use App\Office\Rules\PromotionRules;
 use App\Support\IndustryContext;
 
 /**
@@ -28,7 +28,7 @@ final class PromotionsScreen
 
     public static function canView(): bool
     {
-        return PromotionResource::canViewAny();
+        return PromotionRules::canViewAny();
     }
 
     private static function pairs(array $a): array
@@ -41,7 +41,7 @@ final class PromotionsScreen
     {
         $per = in_array((int) ($p['per'] ?? 0), self::PER_PAGE, true) ? (int) $p['per'] : 25;
         $page = max(1, (int) ($p['page'] ?? 1));
-        $q = PromotionResource::getEloquentQuery();
+        $q = PromotionRules::getEloquentQuery();
         if (($search = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where(fn ($w) => $w->where('name', 'ilike', "%{$search}%")->orWhere('coupon_code', 'ilike', "%{$search}%"));
         }
@@ -55,14 +55,14 @@ final class PromotionsScreen
             'archived' => $q->whereNotNull('promotions.archived_at'), 'both' => null, default => $q->whereNull('promotions.archived_at'),
         };
         $archive = app(ArchiveService::class);
-        $canEdit = PromotionResource::canCreate();
+        $canEdit = PromotionRules::canCreate();
 
         return ['total' => (clone $q)->count(), 'page' => $page, 'per' => $per, 'can_create' => $canEdit,
             'rows' => $q->orderBy('name')->forPage($page, $per)->get()->map(function (Promotion $r) use ($archive, $canEdit) {
                 $allowed = $archive->allowed($this->user, $r);
 
                 return ['id' => $r->id, 'name' => $r->name, 'coupon' => $r->coupon_code, 'type' => PromotionEngine::TYPES[$r->type] ?? $r->type,
-                    'offer' => PromotionResource::describe($r), 'when' => $this->when($r), 'running' => (bool) $r->is_active, 'archived' => $r->archived_at !== null,
+                    'offer' => PromotionRules::describe($r), 'when' => $this->when($r), 'running' => (bool) $r->is_active, 'archived' => $r->archived_at !== null,
                     'can_edit' => $canEdit, 'can_archive' => $allowed && ! $r->archived_at, 'can_restore' => $allowed && (bool) $r->archived_at];
             })->all()];
     }
@@ -78,7 +78,7 @@ final class PromotionsScreen
     {
         $industries = IndustryContext::choices($this->user);
 
-        return ['types' => self::pairs(PromotionEngine::TYPES), 'currency' => CustomerResource::currency(),
+        return ['types' => self::pairs(PromotionEngine::TYPES), 'currency' => CustomerRules::currency(),
             'industries' => count(array_diff_key($industries, [IndustryContext::SHARED => true])) > 1 || isset($industries[IndustryContext::SHARED]) ? self::pairs($industries) : [],
             'default_industry' => IndustryContext::defaultId(),
             'categories' => self::pairs(Category::orderBy('name')->pluck('name', 'id')->all()),
@@ -97,7 +97,7 @@ final class PromotionsScreen
     /** One promotion as the form shows it (percentages and money as people write them, as the current screen). */
     public function values(Promotion $p): array
     {
-        $f = PromotionResource::toForm($p);
+        $f = PromotionRules::toForm($p);
         $products = Product::whereIn('id', $p->product_ids ?? [])->get()->map(fn ($x) => ['id' => $x->id, 'label' => "{$x->sku} · {$x->name}"])->all();
         $keep = array_values($p->branch_ids ?? []);
         $str = fn ($v) => $v === null ? '' : (string) $v;

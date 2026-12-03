@@ -12,6 +12,7 @@ use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\StockCount;
 use App\Models\Tenant;
+use App\Office\Rules\StockCountRules;
 use App\Support\Money;
 use App\Support\Qty;
 use BackedEnum;
@@ -62,44 +63,38 @@ class StockCountResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.count') || Erp::canAnywhere('stock.count.approve');
+        return StockCountRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // started with the "Start a count" action
+        return StockCountRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return StockCountRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return StockCountRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $a = Erp::branchIds('stock.count');
-        $b = Erp::branchIds('stock.count.approve');
-        $ids = $a === null || $b === null ? null : array_values(array_unique([...$a, ...$b]));
-
-        return parent::getEloquentQuery()->with('warehouse', 'bin')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return StockCountRules::getEloquentQuery();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = static::getEloquentQuery()->where('status', 'submitted')->count();
-
-        return $n ? (string) $n : null;
+        return StockCountRules::getNavigationBadge();
     }
 
     /** Expected figures are hidden from counters on a blind count until it is submitted. */
     public static function showsExpected(StockCount $c): bool
     {
-        return ! $c->blind || $c->status !== 'counting' || Erp::can('stock.count.approve', $c->warehouse);
+        return StockCountRules::showsExpected($c);
     }
 
     public static function infolist(Schema $schema): Schema

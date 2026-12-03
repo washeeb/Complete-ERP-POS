@@ -3,14 +3,14 @@
 namespace App\Domain\Office;
 
 use App\Domain\Org\ArchiveService;
-use App\Filament\Pages\PricesToReview;
-use App\Filament\Resources\PricingRules\PricingRuleResource;
 use App\Models\Category;
 use App\Models\PriceList;
 use App\Models\PriceSuggestion;
 use App\Models\PricingRule;
 use App\Models\Product;
 use App\Models\User;
+use App\Office\Rules\PricesToReviewRules;
+use App\Office\Rules\PricingRuleRules;
 use App\Security\Authorizer;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
@@ -31,12 +31,12 @@ final class PricingScreen
 
     public static function canRules(): bool
     {
-        return PricingRuleResource::canViewAny();
+        return PricingRuleRules::canViewAny();
     }
 
     public static function canReview(): bool
     {
-        return PricesToReview::canAccess();
+        return PricesToReviewRules::canAccess();
     }
 
     private static function pairs(array $a): array
@@ -47,7 +47,7 @@ final class PricingScreen
     /** @param  array<string, mixed>  $p  show (in use | archived | both) */
     public function rules(array $p): array
     {
-        $q = PricingRuleResource::getEloquentQuery()->with('category', 'product', 'priceList');
+        $q = PricingRuleRules::getEloquentQuery()->with('category', 'product', 'priceList');
         match ($p['show'] ?? '') {
             'archived' => $q->whereNotNull('pricing_rules.archived_at'),
             'both' => null,
@@ -55,7 +55,7 @@ final class PricingScreen
         };
         $archive = app(ArchiveService::class);
 
-        return ['can_create' => PricingRuleResource::canCreate(),
+        return ['can_create' => PricingRuleRules::canCreate(),
             'rows' => $q->orderBy('scope')->orderBy('created_at')->get()->map(function (PricingRule $r) use ($archive) {
                 $allowed = $archive->allowed($this->user, $r);
 
@@ -65,7 +65,7 @@ final class PricingScreen
                     'price_list' => $r->priceList?->name, 'rule' => $r->describe(), 'gives' => PricingRule::TAX_MODES[$r->tax_mode] ?? $r->tax_mode,
                     'rounding' => (PricingRule::ROUNDING[$r->round_minor] ?? $r->round_minor).($r->round_mode === 'up' ? ', up' : ''),
                     'on_change' => PricingRule::ON_CHANGE[$r->on_change] ?? $r->on_change, 'active' => (bool) $r->is_active, 'archived' => $r->archived_at !== null,
-                    'can_edit' => PricingRuleResource::canEdit($r), 'can_archive' => $allowed && ! $r->archived_at, 'can_restore' => $allowed && (bool) $r->archived_at,
+                    'can_edit' => PricingRuleRules::canEdit($r), 'can_archive' => $allowed && ! $r->archived_at, 'can_restore' => $allowed && (bool) $r->archived_at,
                     'values' => ['scope' => $r->scope, 'category_id' => $r->category_id, 'product_id' => $r->product_id, 'product' => $r->product?->name, 'price_list_id' => $r->price_list_id,
                         'method' => $r->method, 'value' => match ($r->method) {
                             'multiply' => (string) (($r->value_bp ?? 0) / 10000), 'markup', 'margin' => (string) (($r->value_bp ?? 0) / 100), default => ''

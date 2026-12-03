@@ -2,8 +2,7 @@
 
 namespace App\Filament\Pages;
 
-use App\Domain\Org\MergeService;
-use App\Filament\Support\Erp;
+use App\Office\Rules\PossibleDuplicatesRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -31,8 +30,6 @@ class PossibleDuplicates extends Page
 
     public static function canAccess(): bool
     {
-        $merges = app(MergeService::class);
-
-        return collect(array_keys(MergeService::KINDS))->contains(fn ($kind) => $merges->allowed(Erp::user(), $kind));
+        return PossibleDuplicatesRules::canAccess();
     }
 }

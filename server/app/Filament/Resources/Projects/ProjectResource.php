@@ -12,12 +12,12 @@ use App\Filament\Resources\Projects\RelationManagers\MilestonesRelationManager;
 use App\Filament\Resources\Projects\RelationManagers\TasksRelationManager;
 use App\Filament\Support\Erp;
 use App\Filament\Support\Fields;
-use App\Filament\Support\IndustryScope;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Project;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\ProjectRules;
 use App\Security\Authorizer;
 use App\Support\IndustryContext;
 use App\Support\Ui\FinanceUi;
@@ -61,27 +61,27 @@ class ProjectResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return ProjectUi::can('projects.view');
+        return ProjectRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return ProjectUi::can('projects.manage');
+        return ProjectRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return ProjectUi::can('projects.view'); // the page shows the project; changing it needs projects.manage (checked on save)
+        return ProjectRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // finished or cancelled, never deleted
+        return ProjectRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(ProjectUi::scope(parent::getEloquentQuery()->with(['customer', 'manager'])));
+        return ProjectRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema
@@ -138,18 +138,7 @@ class ProjectResource extends Resource
 
     public static function toDomain(array $data): array
     {
-        foreach (['budget_cost' => 'budget_cost_minor', 'contract' => 'contract_minor', 'hourly_rate' => 'hourly_rate_minor'] as $in => $out) {
-            if (array_key_exists($in, $data)) {
-                $data[$out] = $data[$in] === null || $data[$in] === '' ? null : FinanceUi::toMinor($data[$in]);
-                unset($data[$in]);
-            }
-        }
-        if (array_key_exists('markup', $data)) {
-            $data['materials_markup_bp'] = (int) round(((float) $data['markup']) * 100);
-            unset($data['markup']);
-        }
-
-        return $data;
+        return ProjectRules::toDomain($data);
     }
 
     public static function table(Table $table): Table

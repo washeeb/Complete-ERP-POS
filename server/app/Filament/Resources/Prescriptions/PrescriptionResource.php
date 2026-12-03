@@ -2,13 +2,12 @@
 
 namespace App\Filament\Resources\Prescriptions;
 
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\Prescriptions\Pages\ListPrescriptions;
 use App\Filament\Resources\Prescriptions\Pages\ViewPrescription;
 use App\Filament\Resources\Sales\SaleResource;
-use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
 use App\Models\Prescription;
+use App\Office\Rules\PrescriptionRules;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -56,47 +55,33 @@ class PrescriptionResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('pharmacy.dispense') || Erp::canAnywhere('pharmacy.manage')) && ModuleService::enabledAnywhere('pharmacy');
+        return PrescriptionRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return PrescriptionRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return PrescriptionRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return PrescriptionRules::canDelete($record);
     }
 
     /** Branches where the person dispenses or manages the pharmacy (null = every branch). */
     public static function branchIds(): ?array
     {
-        $ids = [];
-        foreach (['pharmacy.dispense', 'pharmacy.manage'] as $p) {
-            if (! Erp::canAnywhere($p)) {
-                continue;
-            }
-            $b = Erp::branchIds($p);
-            if ($b === null) {
-                return null;
-            }
-            $ids = array_merge($ids, $b);
-        }
-
-        return array_values(array_unique($ids));
+        return PrescriptionRules::branchIds();
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = self::branchIds();
-
-        return parent::getEloquentQuery()->with('customer', 'sale')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return PrescriptionRules::getEloquentQuery();
     }
 
     public static function infolist(Schema $schema): Schema

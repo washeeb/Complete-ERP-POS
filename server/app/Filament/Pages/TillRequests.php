@@ -8,6 +8,7 @@ use App\Filament\Support\Erp;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\TillApproval;
+use App\Office\Rules\TillRequestsRules;
 use App\Security\Authorizer;
 use App\Support\Money;
 use BackedEnum;
@@ -96,21 +97,12 @@ class TillRequests extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        $u = Erp::user();
-
-        return $u !== null && collect(self::permissions())->contains(fn ($p) => app(Authorizer::class)->allowsAnywhere($u, $p));
+        return TillRequestsRules::canAccess();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $u = Erp::user();
-        if (! $u) {
-            return null;
-        }
-        $svc = app(TillApprovals::class);
-        $n = TillApproval::whereIn('branch_id', self::branches())->where('status', 'pending')->where('expires_at', '>', now())->get()->filter(fn ($r) => $svc->mayDecide($u, $r))->count();
-
-        return $n ? (string) $n : null;
+        return TillRequestsRules::getNavigationBadge();
     }
 
     public static function getNavigationBadgeColor(): ?string

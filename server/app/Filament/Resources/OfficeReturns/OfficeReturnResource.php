@@ -9,11 +9,11 @@ use App\Filament\Resources\OfficeReturns\Pages\ListOfficeReturns;
 use App\Filament\Resources\OfficeReturns\Pages\ViewOfficeReturn;
 use App\Filament\Support\Erp;
 use App\Filament\Support\Fields;
-use App\Filament\Support\IndustryScope;
 use App\Filament\Support\MiniTable;
 use App\Models\OfficeReturn;
 use App\Models\Sale;
 use App\Models\SaleLine;
+use App\Office\Rules\OfficeReturnRules;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -43,7 +43,7 @@ class OfficeReturnResource extends Resource
     /** Follows the industry in view (owner 2026-11-09: every industry independent). */
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(parent::getEloquentQuery());
+        return OfficeReturnRules::getEloquentQuery();
     }
 
     protected static ?string $model = OfficeReturn::class;
@@ -60,22 +60,22 @@ class OfficeReturnResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('returns.office') || Erp::canAnywhere('returns.office.approve');
+        return OfficeReturnRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // started from the sale
+        return OfficeReturnRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return OfficeReturnRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return OfficeReturnRules::canDelete($record);
     }
 
     /** On a sale's page: the goods coming back, and how the customer is refunded. */

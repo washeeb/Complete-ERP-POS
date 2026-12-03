@@ -4,11 +4,11 @@ namespace App\Filament\Resources\CustomerPayments;
 
 use App\Domain\Sales\ReceivablesService;
 use App\Filament\Resources\CustomerPayments\Pages\ListCustomerPayments;
-use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
 use App\Filament\Support\ListFilters;
 use App\Models\CustomerPayment;
 use App\Models\SalePayment;
+use App\Office\Rules\CustomerPaymentRules;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -55,31 +55,27 @@ class CustomerPaymentResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('receivables.view') || Erp::canAnywhere('receivables.collect');
+        return CustomerPaymentRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return CustomerPaymentRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return CustomerPaymentRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return CustomerPaymentRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $a = Erp::branchIds('receivables.view');
-        $b = Erp::branchIds('receivables.collect');
-        $ids = $a === null || $b === null ? null : array_values(array_unique([...$a, ...$b]));
-
-        return parent::getEloquentQuery()->with('customer')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return CustomerPaymentRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

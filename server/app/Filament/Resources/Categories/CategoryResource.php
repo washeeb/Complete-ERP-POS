@@ -9,6 +9,7 @@ use App\Filament\Support\IndustryField;
 use App\Filament\Support\SimpleCatalogResource;
 use App\Models\Category;
 use App\Models\Product;
+use App\Office\Rules\CategoryRules;
 use BackedEnum;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -21,6 +22,12 @@ use UnitEnum;
 
 class CategoryResource extends SimpleCatalogResource
 {
+    /** The rules of this page (App\Office\Rules). */
+    protected static function rules(): string
+    {
+        return CategoryRules::class;
+    }
+
     use GlobalSearch;
 
     protected static ?string $recordTitleAttribute = 'name';

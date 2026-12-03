@@ -11,7 +11,6 @@ use App\Filament\Resources\DirectPurchases\Pages\ViewDirectPurchase;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Support\Erp;
 use App\Filament\Support\Fields;
-use App\Filament\Support\IndustryScope;
 use App\Filament\Support\LabelsAction;
 use App\Filament\Support\MiniTable;
 use App\Models\DirectPurchase;
@@ -23,6 +22,7 @@ use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\TaxGroup;
 use App\Models\Uom;
+use App\Office\Rules\DirectPurchaseRules;
 use App\Support\Money;
 use App\Support\Settings;
 use App\Support\Ui\FinanceUi;
@@ -60,7 +60,7 @@ class DirectPurchaseResource extends Resource
     /** Follows the industry in view (owner 2026-11-09: every industry independent). */
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(parent::getEloquentQuery());
+        return DirectPurchaseRules::getEloquentQuery();
     }
 
     protected static ?string $model = DirectPurchase::class;
@@ -77,27 +77,23 @@ class DirectPurchaseResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('purchasing.direct') || Erp::canAnywhere('purchasing.direct.approve');
+        return DirectPurchaseRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('purchasing.direct');
+        return DirectPurchaseRules::canCreate();
     }
 
     /** A draft; or, waiting for approval, by whoever prepared it or an approver (corrections without typing it again). */
     public static function canEdit(Model $record): bool
     {
-        return match ($record->status) {
-            'draft' => Erp::canAnywhere('purchasing.direct'),
-            'submitted' => ($actor = Erp::actor()) !== null && app(DirectPurchases::class)->mayCorrect($actor, $record),
-            default => false,
-        };
+        return DirectPurchaseRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return DirectPurchaseRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

@@ -9,6 +9,7 @@ use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
 use App\Filament\Support\ListFilters;
 use App\Models\SalesOrder;
+use App\Office\Rules\SalesOrderRules;
 use App\Support\Money;
 use App\Support\Qty;
 use BackedEnum;
@@ -59,40 +60,36 @@ class SalesOrderResource extends Resource
 
     protected static ?int $navigationSort = 1;
 
-    public const PAYMENT_STATUSES = ['paid' => 'Paid', 'pay_at_pickup' => 'Pay at pickup', 'unpaid' => 'Unpaid', 'refunded' => 'Refunded'];
+    public const PAYMENT_STATUSES = SalesOrderRules::PAYMENT_STATUSES;
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('orders.view');
+        return SalesOrderRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // orders come from channels
+        return SalesOrderRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return SalesOrderRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SalesOrderRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('orders.view');
-
-        return parent::getEloquentQuery()->with('channel', 'branch')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return SalesOrderRules::getEloquentQuery();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = static::getEloquentQuery()->whereIn('status', ['pending', 'confirmed', 'ready'])->count();
-
-        return $n ? (string) $n : null;
+        return SalesOrderRules::getNavigationBadge();
     }
 
     private static function money(?int $minor, SalesOrder $o): string

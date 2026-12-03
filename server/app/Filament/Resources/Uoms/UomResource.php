@@ -9,6 +9,7 @@ use App\Filament\Support\GlobalSearch;
 use App\Filament\Support\SimpleCatalogResource;
 use App\Models\ProductUom;
 use App\Models\Uom;
+use App\Office\Rules\UomRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -23,6 +24,12 @@ use UnitEnum;
 
 class UomResource extends SimpleCatalogResource
 {
+    /** The rules of this page (App\Office\Rules). */
+    protected static function rules(): string
+    {
+        return UomRules::class;
+    }
+
     use GlobalSearch;
 
     protected static ?string $recordTitleAttribute = 'name';

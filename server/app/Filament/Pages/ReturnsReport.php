@@ -9,7 +9,7 @@ use App\Filament\Support\Erp;
 use App\Filament\Support\ListFilters;
 use App\Models\Sale;
 use App\Models\SalePayment;
-use App\Support\Exports\Exporter;
+use App\Office\Rules\ReturnsReportRules;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -54,7 +54,7 @@ class ReturnsReport extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('sales.view');
+        return ReturnsReportRules::canAccess();
     }
 
     private function base(): Builder
@@ -115,19 +115,6 @@ class ReturnsReport extends Page implements HasTable
     /** The return slip as a PDF download (also for the new back office, App\Http\Controllers\Office\ReturnsController). */
     public static function slipPdf(Actor $actor, Sale $sale)
     {
-        $m = fn (int $v) => Money::display($v, $sale->currency_code);
-        $sale->loadMissing('lines', 'payments', 'branch');
-        $original = $sale->original_sale_id ? Sale::find($sale->original_sale_id) : null;
-
-        return app(Exporter::class)->pdf($actor, "Return {$sale->receipt_no}", [
-            ['title' => 'Goods returned', 'headings' => ['Item', 'Quantity', 'Went to', 'Refund'], 'numeric' => [3],
-                'rows' => $sale->lines->map(fn ($l) => [$l->name, rtrim(rtrim(ltrim((string) $l->qty, '-'), '0'), '.').' '.$l->uom_code, $l->returned_to === 'quarantine' ? 'Quarantine' : 'Shelf', $m(-(int) $l->line_total_minor)])->all(),
-                'foot' => ['Refund', '', '', $m(-(int) $sale->total_minor)]],
-        ], [], 'portrait', [
-            'branch' => $sale->branch?->name,
-            'facts' => array_filter(['Original receipt' => $original?->receipt_no, 'Date' => $sale->occurred_at->format('j M Y, H:i'), 'Reason' => (ReturnService::REASONS[$sale->return_reason_code] ?? null) ?: $sale->return_reason,
-                'Refunded as' => $sale->payments->pluck('method')->unique()->map(fn ($p) => SalePayment::METHODS[$p] ?? $p)->implode(' + '), 'Taken by' => $sale->cashier_name, 'Approved by' => $sale->discount_approved_by_name]),
-            'sign' => ['Customer', "Taken by: {$sale->cashier_name}", 'Approved by'],
-        ]);
+        return ReturnsReportRules::slipPdf($actor, $sale);
     }
 }

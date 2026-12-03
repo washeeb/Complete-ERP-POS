@@ -3,16 +3,15 @@
 namespace App\Filament\Resources\SalesRoutes;
 
 use App\Domain\Distribution\RouteService;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\SalesRoutes\Pages\ListSalesRoutes;
 use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\SalesRoute;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\SalesRouteRules;
 use App\Support\IndustryContext;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -36,7 +35,7 @@ class SalesRouteResource extends Resource
     /** Follows the industry in view (owner 2026-11-09: every industry independent). */
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(parent::getEloquentQuery());
+        return SalesRouteRules::getEloquentQuery();
     }
 
     protected static ?string $model = SalesRoute::class;
@@ -55,22 +54,22 @@ class SalesRouteResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('customers.view') && ModuleService::enabledAnywhere('distribution');
+        return SalesRouteRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('distribution.routes');
+        return SalesRouteRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('distribution.routes');
+        return SalesRouteRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SalesRouteRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

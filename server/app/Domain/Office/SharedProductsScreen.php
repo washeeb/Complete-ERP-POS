@@ -3,10 +3,10 @@
 namespace App\Domain\Office;
 
 use App\Domain\Catalog\SharedProducts;
-use App\Filament\Pages\SharedProductsPage;
 use App\Models\Industry;
 use App\Models\Product;
 use App\Models\User;
+use App\Office\Rules\SharedProductsRules;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -23,7 +23,7 @@ final class SharedProductsScreen
 
     public static function canView(): bool
     {
-        return SharedProductsPage::canAccess();
+        return SharedProductsRules::canAccess();
     }
 
     public static function query(): Builder

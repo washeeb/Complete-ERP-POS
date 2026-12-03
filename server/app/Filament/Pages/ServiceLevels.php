@@ -6,7 +6,7 @@ use App\Domain\Service\ServiceDesk;
 use App\Filament\Support\Erp;
 use App\Models\ServiceLevel;
 use App\Models\Ticket;
-use App\Support\Ui\ServiceUi;
+use App\Office\Rules\ServiceLevelsRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -39,7 +39,7 @@ class ServiceLevels extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return ServiceUi::can('helpdesk.manage');
+        return ServiceLevelsRules::canAccess();
     }
 
     public function getSubheading(): ?string

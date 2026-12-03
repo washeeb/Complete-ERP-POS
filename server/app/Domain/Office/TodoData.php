@@ -3,14 +3,15 @@
 namespace App\Domain\Office;
 
 use App\Domain\Pos\TillApprovals;
-use App\Filament\Pages\TillRequests;
-use App\Filament\Pages\TimeApprovals;
-use App\Filament\Widgets\Panels\MyApprovals;
 use App\Models\AccessRequest;
 use App\Models\ReviewItem;
 use App\Models\Tenant;
 use App\Models\TillApproval;
 use App\Models\User;
+use App\Office\MenuRegistry;
+use App\Office\Rules\MyApprovalsRules;
+use App\Office\Rules\TillRequestsRules;
+use App\Office\Rules\TimeApprovalsRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\OfficeUrl;
@@ -56,7 +57,7 @@ final class TodoData
 
     private function tillRequests(): ?array
     {
-        if (! TillRequests::canAccess()) {
+        if (! TillRequestsRules::canAccess()) {
             return null;
         }
         $svc = app(TillApprovals::class);
@@ -79,7 +80,7 @@ final class TodoData
     private function approvals(): array
     {
         $out = [];
-        foreach (MyApprovals::KINDS as $key => [$label, $permission, $table, $status, $resource, $branchCol, $askedBy]) {
+        foreach (MyApprovalsRules::KINDS as $key => [$label, $permission, $table, $status, $resource, $branchCol, $askedBy]) {
             try {
                 if (! Erp::canAnywhere($permission)) {
                     continue;
@@ -98,15 +99,17 @@ final class TodoData
                 $cols = array_flip(Schema::getColumnListing($table));
                 $pick = fn (object $r, array $names) => collect($names)->first(fn ($n) => isset($cols[$n]) && filled($r->{$n} ?? null)) !== null
                     ? $r->{collect($names)->first(fn ($n) => isset($cols[$n]) && filled($r->{$n} ?? null))} : null;
+                // The list and each record at their addresses in the new back office (its menu and address map).
                 $isPage = ! method_exists($resource, 'canViewAny');
-                $list = $isPage ? ($resource::canAccess() ? $resource::getUrl() : null) : ($resource::canViewAny() ? $resource::getUrl('index') : null);
-                $open = function (object $r) use ($resource, $isPage, $list) {
-                    if ($isPage) {
+                $row = collect(MenuRegistry::items())->firstWhere('class', $resource);
+                $list = $row && ($isPage ? $resource::canAccess() : $resource::canViewAny()) ? $row['path'] : null;
+                $open = function (object $r) use ($isPage, $list, $row) {
+                    if ($isPage || $list === null) {
                         return $list;
                     }
-                    foreach (['view', 'edit'] as $p) {
-                        if ($resource::hasPage($p)) {
-                            return $resource::getUrl($p, ['record' => $r->id]);
+                    foreach (["{$row['admin']}/{$r->id}", "{$row['admin']}/{$r->id}/edit"] as $admin) {
+                        if (($office = (string) OfficeUrl::from($admin)) !== '/office/') {
+                            return $office;
                         }
                     }
 
@@ -136,7 +139,7 @@ final class TodoData
 
     private function accessRequests(): ?array
     {
-        if (! MyApprovals::decidesAccess()) {
+        if (! MyApprovalsRules::decidesAccess()) {
             return null;
         }
         $rows = AccessRequest::query()->waiting()->where('requested_by', '<>', $this->user->id)->latest()->limit(self::PER_KIND)->get();
@@ -163,10 +166,10 @@ final class TodoData
 
     private function timesheets(): ?array
     {
-        if (! TimeApprovals::canAccess()) {
+        if (! TimeApprovalsRules::canAccess()) {
             return null;
         }
-        $count = TimeApprovals::waiting()->count();
+        $count = TimeApprovalsRules::waiting()->count();
 
         return $count === 0 ? null : ['key' => 'time', 'label' => 'Timesheets', 'hint' => 'Hours to approve.', 'count' => $count,
             'url' => '/office/time-approvals', 'inline' => false, 'items' => []];

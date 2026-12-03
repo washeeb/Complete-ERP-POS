@@ -6,8 +6,8 @@ use App\Domain\Finance\AccountingExport;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\AccountingExportPage;
 use App\Http\Controllers\Controller;
+use App\Office\Rules\AccountingExportRules;
 use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -44,6 +44,6 @@ class AccountingExportController extends Controller
     private function allowed(): void
     {
         Filament::setCurrentPanel(Filament::getPanel('admin'));
-        abort_unless(AccountingExportPage::canAccess(), 403, 'You cannot see this.');
+        abort_unless(AccountingExportRules::canAccess(), 403, 'You cannot see this.');
     }
 }

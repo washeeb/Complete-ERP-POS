@@ -18,6 +18,7 @@ use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\StockCostRun;
 use App\Models\Supplier;
+use App\Office\Rules\StockCostRunRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -60,22 +61,22 @@ class StockCostRunResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.cost.manage') || Erp::canAnywhere('stock.cost.approve');
+        return StockCostRunRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('stock.cost.manage') && config('erp.node.role') !== 'branch';
+        return StockCostRunRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false; // change the choices by cancelling and preparing another
+        return StockCostRunRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return StockCostRunRules::canDelete($record);
     }
 
     /** The go-live date when that month is still open, otherwise today. */

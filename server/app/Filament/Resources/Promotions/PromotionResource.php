@@ -3,12 +3,10 @@
 namespace App\Filament\Resources\Promotions;
 
 use App\Domain\Pricing\PromotionEngine;
-use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\Promotions\Pages\CreatePromotion;
 use App\Filament\Resources\Promotions\Pages\EditPromotion;
 use App\Filament\Resources\Promotions\Pages\ListPromotions;
 use App\Filament\Support\ArchiveUi;
-use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
 use App\Filament\Support\IndustryField;
 use App\Models\Branch;
@@ -16,6 +14,7 @@ use App\Models\Category;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Promotion;
+use App\Office\Rules\PromotionRules;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -65,46 +64,33 @@ class PromotionResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('promotions.manage') || Erp::canAnywhere('catalog.view');
+        return PromotionRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('promotions.manage') && config('erp.node.role') !== 'branch';
+        return PromotionRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return self::canCreate();
+        return PromotionRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // switch off instead: sales name the promotions they used
+        return PromotionRules::canDelete($record);
     }
 
     /** Form ⇄ model: percentages and money are entered as people write them. */
     public static function toForm(Promotion $p): array
     {
-        $cur = CustomerResource::currency();
-
-        return ['percent' => $p->value_bp ? rtrim(rtrim(number_format($p->value_bp / 100, 2, '.', ''), '0'), '.') : null,
-            'amount' => $p->value_minor ? Money::format($p->value_minor, $cur) : null,
-            'min_spend' => $p->min_spend_minor ? Money::format($p->min_spend_minor, $cur) : null];
+        return PromotionRules::toForm($p);
     }
 
     public static function toDomain(array $d): array
     {
-        $cur = CustomerResource::currency();
-        $d['value_bp'] = isset($d['percent']) && $d['percent'] !== '' ? (int) round((float) $d['percent'] * 100) : ($d['type'] === 'buy_x_get_y' ? 10000 : 0);
-        $d['value_minor'] = isset($d['amount']) && $d['amount'] !== '' ? Money::toMinor((string) $d['amount'], $cur) : 0;
-        $d['min_spend_minor'] = isset($d['min_spend']) && $d['min_spend'] !== '' ? Money::toMinor((string) $d['min_spend'], $cur) : 0;
-        foreach (['buy_qty', 'get_qty', 'bundle_qty'] as $f) {
-            $d[$f] = (int) ($d[$f] ?? 0);
-        }
-        unset($d['percent'], $d['amount'], $d['min_spend']);
-
-        return $d;
+        return PromotionRules::toDomain($d);
     }
 
     public static function form(Schema $schema): Schema
@@ -167,16 +153,7 @@ class PromotionResource extends Resource
 
     public static function describe(Promotion $p): string
     {
-        $m = fn ($v) => CustomerResource::money($v);
-        $pct = fn () => rtrim(rtrim(number_format($p->value_bp / 100, 2), '0'), '.').' %';
-
-        return match ($p->type) {
-            'percent' => $pct().' off',
-            'amount_off' => $m($p->value_minor).' off each',
-            'buy_x_get_y' => "Buy {$p->buy_qty} get {$p->get_qty} ".($p->value_bp >= 10000 ? 'free' : $pct().' off'),
-            'bundle' => "{$p->bundle_qty} for ".$m($p->value_minor),
-            default => ($p->value_bp ? $pct() : $m($p->value_minor)).' off'.($p->min_spend_minor ? ' over '.$m($p->min_spend_minor) : ''),
-        };
+        return PromotionRules::describe($p);
     }
 
     public static function getPages(): array

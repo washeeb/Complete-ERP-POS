@@ -11,6 +11,7 @@ use App\Filament\Support\GlobalSearch;
 use App\Filament\Support\ListFilters;
 use App\Models\Invoice;
 use App\Models\Warehouse;
+use App\Office\Rules\InvoiceRules;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -65,31 +66,27 @@ class InvoiceResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('sales.orders.view') || Erp::canAnywhere('receivables.view');
+        return InvoiceRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // raised by deliveries
+        return InvoiceRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return InvoiceRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return InvoiceRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $a = Erp::branchIds('sales.orders.view');
-        $b = Erp::branchIds('receivables.view');
-        $ids = $a === null || $b === null ? null : array_values(array_unique([...$a, ...$b]));
-
-        return parent::getEloquentQuery()->with('customer')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return InvoiceRules::getEloquentQuery();
     }
 
     public static function money(?int $minor, Invoice $i): string

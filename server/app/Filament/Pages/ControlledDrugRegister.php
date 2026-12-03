@@ -8,6 +8,7 @@ use App\Filament\Resources\Prescriptions\PrescriptionResource;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
 use App\Models\Warehouse;
+use App\Office\Rules\ControlledDrugRegisterRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -44,7 +45,7 @@ class ControlledDrugRegister extends Page
 
     public static function canAccess(): bool
     {
-        return PrescriptionResource::canViewAny();
+        return ControlledDrugRegisterRules::canAccess();
     }
 
     public function mount(): void

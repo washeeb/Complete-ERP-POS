@@ -15,6 +15,7 @@ use App\Models\Branch;
 use App\Models\Industry;
 use App\Models\LegalEntity;
 use App\Modules\ModuleRegistry;
+use App\Office\Rules\BranchRules;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -58,29 +59,27 @@ class BranchResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('setup.company.manage');
+        return BranchRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::can('setup.company.manage');
+        return BranchRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::can('setup.company.manage', $record);
+        return BranchRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // branches are deactivated, never deleted (history references them)
+        return BranchRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('setup.company.manage');
-
-        return parent::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('id', $ids));
+        return BranchRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

@@ -4,8 +4,6 @@ namespace App\Domain\Office;
 
 use App\Domain\Org\ArchiveService;
 use App\Domain\Remote\DeviceHealth;
-use App\Filament\Resources\Computers\ComputerResource;
-use App\Filament\Resources\Devices\DeviceResource;
 use App\Models\Branch;
 use App\Models\Computer;
 use App\Models\Device;
@@ -13,6 +11,8 @@ use App\Models\DeviceCommand;
 use App\Models\Shift;
 use App\Models\Till;
 use App\Models\User;
+use App\Office\Rules\ComputerRules;
+use App\Office\Rules\DeviceRules;
 use App\Support\ClientInfo;
 use App\Support\Erp;
 use App\Support\Settings;
@@ -33,12 +33,12 @@ final class DevicesScreen
 
     public static function canDevices(): bool
     {
-        return DeviceResource::canViewAny();
+        return DeviceRules::canViewAny();
     }
 
     public static function canComputers(): bool
     {
-        return ComputerResource::canAccess();
+        return ComputerRules::canAccess();
     }
 
     /** @return array<string, string> the branches this person may register devices at */
@@ -51,7 +51,7 @@ final class DevicesScreen
 
     public static function query(): Builder
     {
-        return DeviceResource::getEloquentQuery()->with('branch', 'till');
+        return DeviceRules::getEloquentQuery()->with('branch', 'till');
     }
 
     /** @param  array<string, mixed>  $p  q, show (in use | archived | both), page, per */
@@ -82,7 +82,7 @@ final class DevicesScreen
         $health = app(DeviceHealth::class);
         $archive = app(ArchiveService::class);
         $allowed = $archive->allowed($this->user, $d);
-        $level = DeviceResource::remoteLevel($d);
+        $level = DeviceRules::remoteLevel($d);
 
         return ['id' => $d->id, 'name' => $d->name, 'kind' => Device::KINDS[$d->kind] ?? $d->kind, 'branch' => $d->branch?->code, 'till' => $d->till?->code, 'status' => $d->status,
             'code_expires' => $d->status === 'pending' ? $d->enrollment_expires_at?->toIso8601String() : null, 'last_seen' => $d->last_seen_at?->toIso8601String(),

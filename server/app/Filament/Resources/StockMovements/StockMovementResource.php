@@ -2,16 +2,14 @@
 
 namespace App\Filament\Resources\StockMovements;
 
-use App\Filament\Resources\StockLevels\StockLevelResource;
 use App\Filament\Resources\StockMovements\Pages\ListStockMovements;
-use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Filament\Support\ListFilters;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
+use App\Office\Rules\StockMovementRules;
 use App\Support\Qty;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -36,37 +34,31 @@ class StockMovementResource extends Resource
     protected static ?int $navigationSort = 2;
 
     /** What a movement can be, for the filter. */
-    public const TYPES = ['sale' => 'Sale', 'sale_return' => 'Return from a customer', 'receipt' => 'Goods received', 'receipt_reversal' => 'Goods received, reversed', 'adjustment' => 'Adjustment',
-        'count' => 'Stock count', 'opening' => 'Opening', 'transfer_out' => 'Transfer out', 'transfer_in' => 'Transfer in', 'supplier_return' => 'Return to supplier', 'delivery' => 'Delivery to customer',
-        'customer_return' => 'Customer return', 'oversold_cost' => 'Cost of goods sold below zero', 'batch_assign' => 'Batch tracking started', 'unit_conversion' => 'Unit changed', 'cost_set' => 'Cost set by a cost run', 'cost_change' => 'Cost changed by a cost run',
-        'stock_received' => 'Received with a cost'];
+    public const TYPES = StockMovementRules::TYPES;
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.view');
+        return StockMovementRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return StockMovementRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return StockMovementRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return StockMovementRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = StockLevelResource::warehouseIds();
-
-        return IndustryScope::branches(parent::getEloquentQuery()->with('product', 'warehouse', 'uom')
-            ->when($ids !== null, fn ($q) => $q->whereIn('warehouse_id', $ids)));
+        return StockMovementRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

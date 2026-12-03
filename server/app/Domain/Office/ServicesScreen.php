@@ -6,13 +6,6 @@ use App\Domain\Services\AppointmentService;
 use App\Domain\Services\CommissionService;
 use App\Domain\Services\MembershipService;
 use App\Domain\Services\PassService;
-use App\Filament\Pages\CommissionReport;
-use App\Filament\Pages\StaffCalendar;
-use App\Filament\Resources\Appointments\AppointmentResource;
-use App\Filament\Resources\LicenceKeys\LicenceKeyResource;
-use App\Filament\Resources\MembershipPlans\MembershipPlanResource;
-use App\Filament\Resources\Memberships\MembershipResource;
-use App\Filament\Resources\ServicePasses\ServicePassResource;
 use App\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Commission;
@@ -26,6 +19,13 @@ use App\Models\ServicePass;
 use App\Models\ServicePassUse;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Office\Rules\AppointmentRules;
+use App\Office\Rules\CommissionReportRules;
+use App\Office\Rules\LicenceKeyRules;
+use App\Office\Rules\MembershipPlanRules;
+use App\Office\Rules\MembershipRules;
+use App\Office\Rules\ServicePassRules;
+use App\Office\Rules\StaffCalendarRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Settings;
@@ -71,7 +71,7 @@ final class ServicesScreen
 
     public static function canAppointments(): bool
     {
-        return AppointmentResource::canViewAny();
+        return AppointmentRules::canViewAny();
     }
 
     /** @return array<string, string> branches the person books appointments at */
@@ -100,7 +100,7 @@ final class ServicesScreen
 
     public function appointmentsQuery(): Builder
     {
-        return AppointmentResource::getEloquentQuery();
+        return AppointmentRules::getEloquentQuery();
     }
 
     public const TONE = ['done' => 'success', 'arrived' => 'warning', 'no_show' => 'danger', 'cancelled' => 'subtle'];
@@ -137,13 +137,13 @@ final class ServicesScreen
         $tz = $this->tz();
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'upcoming' => $upcoming, 'statuses' => self::choices(Appointment::STATUSES),
-            'staff' => self::choices(Employee::where('takes_appointments', true)->orderBy('name')->pluck('name', 'id')->all()), 'can_book' => AppointmentResource::canCreate(),
+            'staff' => self::choices(Employee::where('takes_appointments', true)->orderBy('name')->pluck('name', 'id')->all()), 'can_book' => AppointmentRules::canCreate(),
             'rows' => $q->orderBy('starts_at')->forPage($page, $per)->get()->map(fn (Appointment $a) => $this->appointment($a, $tz))->all()];
     }
 
     public static function canCalendar(): bool
     {
-        return StaffCalendar::canAccess();
+        return StaffCalendarRules::canAccess();
     }
 
     /** The day's appointments as a grid: one column per staff member, one row per time slot (as the current page). */
@@ -186,12 +186,12 @@ final class ServicesScreen
 
     public static function canPasses(): bool
     {
-        return ServicePassResource::canViewAny();
+        return ServicePassRules::canViewAny();
     }
 
     public function passesQuery(): Builder
     {
-        return ServicePassResource::getEloquentQuery();
+        return ServicePassRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, status (active by default; all), source, page, per */
@@ -229,12 +229,12 @@ final class ServicesScreen
 
     public static function canMemberships(): bool
     {
-        return MembershipResource::canViewAny();
+        return MembershipRules::canViewAny();
     }
 
     public function membershipsQuery(): Builder
     {
-        return MembershipResource::getEloquentQuery();
+        return MembershipRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, status (active by default; all), page, per */
@@ -253,7 +253,7 @@ final class ServicesScreen
         $ids = Erp::branchIds('services.memberships');
         $hq = config('erp.node.role') !== 'branch';
 
-        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'status' => $status, 'statuses' => self::choices(Membership::STATUSES), 'can_create' => MembershipResource::canCreate(),
+        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'status' => $status, 'statuses' => self::choices(Membership::STATUSES), 'can_create' => MembershipRules::canCreate(),
             'plans' => self::choices(MembershipPlan::where('is_active', true)->orderBy('name')->get()->mapWithKeys(fn ($p) => [$p->id => "{$p->name} · ".Money::display((int) $p->price_minor, $this->m()['currency'])
                 .' '.strtolower(MembershipService::INTERVALS[$p->interval_months] ?? '')])->all()),
             'branches' => self::choices(Branch::when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->orderBy('code')->pluck('name', 'id')->all()), 'today' => now()->toDateString(),
@@ -266,19 +266,19 @@ final class ServicesScreen
 
     public static function canPlans(): bool
     {
-        return MembershipPlanResource::canViewAny();
+        return MembershipPlanRules::canViewAny();
     }
 
     public function plans(array $p): array
     {
-        $q = MembershipPlanResource::getEloquentQuery();
+        $q = MembershipPlanRules::getEloquentQuery();
         match ($p['show'] ?? '') {
             'archived' => $q->whereNotNull('archived_at'), 'both' => null, default => $q->whereNull('archived_at')
         };
         $archive = new CompanyScreen($this->user);
         $e = $this->m()['exponent'];
 
-        return $this->m() + ['can_create' => MembershipPlanResource::canCreate(), 'intervals' => self::choices(MembershipService::INTERVALS),
+        return $this->m() + ['can_create' => MembershipPlanRules::canCreate(), 'intervals' => self::choices(MembershipService::INTERVALS),
             'products' => self::choices(Product::where('is_active', true)->where('track_stock', false)->orderBy('name')->pluck('name', 'id')->all()),
             'services' => self::choices(Product::where('is_active', true)->whereNotNull('service_minutes')->orderBy('name')->pluck('name', 'id')->all()),
             'rows' => $q->orderBy('code')->get()->map(fn (MembershipPlan $r) => ['id' => $r->id, 'code' => $r->code, 'name' => $r->name, 'price' => (int) $r->price_minor,
@@ -294,7 +294,7 @@ final class ServicesScreen
 
     public static function canCommissions(): bool
     {
-        return CommissionReport::canAccess();
+        return CommissionReportRules::canAccess();
     }
 
     /** @param  array<string, mixed>  $p  from, to, employee */
@@ -322,12 +322,12 @@ final class ServicesScreen
 
     public static function canKeys(): bool
     {
-        return LicenceKeyResource::canViewAny();
+        return LicenceKeyRules::canViewAny();
     }
 
     public function keysQuery(): Builder
     {
-        return LicenceKeyResource::getEloquentQuery();
+        return LicenceKeyRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q (last characters), status, product, page, per */

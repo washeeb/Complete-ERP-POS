@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Support;
+namespace App\Support\Ui;
 
 use App\Models\Branch;
 use App\Support\IndustryContext;

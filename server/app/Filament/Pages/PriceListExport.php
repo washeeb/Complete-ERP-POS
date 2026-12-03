@@ -12,6 +12,7 @@ use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\Supplier;
+use App\Office\Rules\PriceListExportRules;
 use App\Support\RequestMemo;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -56,7 +57,7 @@ class PriceListExport extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('catalog.view');
+        return PriceListExportRules::canAccess();
     }
 
     public function mount(): void

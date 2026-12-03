@@ -12,6 +12,7 @@ use App\Models\Branch;
 use App\Models\CrmCampaign;
 use App\Models\Customer;
 use App\Models\Message;
+use App\Office\Rules\CrmCampaignRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -56,22 +57,22 @@ class CrmCampaignResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Crm::enabled() && (Erp::canAnywhere('crm.campaigns') || Erp::canAnywhere('crm.view'));
+        return CrmCampaignRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Crm::enabled() && Erp::canAnywhere('crm.campaigns');
+        return CrmCampaignRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return self::canCreate() && in_array($record->status, ['draft', 'scheduled'], true);
+        return CrmCampaignRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // cancelled, kept with what was sent
+        return CrmCampaignRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

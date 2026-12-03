@@ -14,6 +14,7 @@ use App\Models\Branch;
 use App\Models\IotConnection;
 use App\Models\IotSensor;
 use App\Models\MaintenanceAsset;
+use App\Office\Rules\IotSensorRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Radio;
@@ -55,37 +56,32 @@ class IotSensorResource extends Resource
 
     public static function allowed(string $permission): bool
     {
-        return Sensors::enabled() && Erp::canAnywhere($permission);
+        return IotSensorRules::allowed($permission);
     }
 
     public static function canViewAny(): bool
     {
-        return self::allowed('iot.view');
+        return IotSensorRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return self::allowed('iot.manage');
+        return IotSensorRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return self::allowed('iot.view'); // the page shows readings and checks; saving needs iot.manage
+        return IotSensorRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // switched off, kept with its log
+        return IotSensorRules::canDelete($record);
     }
 
     public static function getNavigationBadge(): ?string
     {
-        if (! self::allowed('iot.view')) {
-            return null;
-        }
-        $n = self::scoped(IotSensor::query())->where('status', 'alarm')->count();
-
-        return $n ? (string) $n : null;
+        return IotSensorRules::getNavigationBadge();
     }
 
     public static function getNavigationBadgeColor(): ?string
@@ -95,14 +91,12 @@ class IotSensorResource extends Resource
 
     public static function scoped(Builder $q): Builder
     {
-        $b = Erp::branchIds('iot.view');
-
-        return $b === null ? $q : $q->whereIn('branch_id', $b);
+        return IotSensorRules::scoped($q);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return self::scoped(parent::getEloquentQuery()->with(['branch']));
+        return IotSensorRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

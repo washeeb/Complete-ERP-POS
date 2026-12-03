@@ -7,6 +7,7 @@ use App\Filament\Resources\AuditEvents\AuditEventResource;
 use App\Filament\Resources\Computers\Pages\ListComputers;
 use App\Filament\Support\Erp;
 use App\Models\Computer;
+use App\Office\Rules\ComputerRules;
 use App\Support\ClientInfo;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -35,12 +36,12 @@ class ComputerResource extends Resource
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('audit.view');
+        return ComputerRules::canAccess();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return ComputerRules::canCreate();
     }
 
     public static function table(Table $table): Table

@@ -11,6 +11,7 @@ use App\Models\Account;
 use App\Models\Employee;
 use App\Models\PayrollRun;
 use App\Models\Payslip;
+use App\Office\Rules\PayrollRunRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -60,22 +61,22 @@ class PayrollRunResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('payroll.prepare') || Erp::canAnywhere('payroll.approve') || Erp::canAnywhere('payroll.pay')) && config('erp.node.role') !== 'branch';
+        return PayrollRunRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return PayrollRunRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return PayrollRunRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return PayrollRunRules::canDelete($record);
     }
 
     public static function prepareAction(?PayrollRun $run = null): Action

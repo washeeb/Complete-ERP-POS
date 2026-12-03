@@ -9,6 +9,7 @@ use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Support\CrmUi;
 use App\Filament\Support\Erp;
 use App\Models\CrmActivity;
+use App\Office\Rules\CrmFollowUpsRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
@@ -48,17 +49,12 @@ class CrmFollowUps extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return CrmUi::canView();
+        return CrmFollowUpsRules::canAccess();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        if (! CrmUi::canView()) {
-            return null;
-        }
-        $n = CrmActivity::whereNull('done_at')->where('assigned_to', Erp::user()?->id)->where('due_at', '<=', now()->endOfDay())->count();
-
-        return $n ? (string) $n : null;
+        return CrmFollowUpsRules::getNavigationBadge();
     }
 
     public static function getNavigationBadgeColor(): ?string

@@ -10,11 +10,11 @@ use App\Filament\Resources\MaintenanceOrders\Pages\ListMaintenanceOrders;
 use App\Filament\Resources\MaintenanceOrders\Pages\ViewMaintenanceOrder;
 use App\Filament\Support\Erp;
 use App\Filament\Support\Fields;
-use App\Filament\Support\IndustryScope;
 use App\Models\MaintenanceAsset;
 use App\Models\MaintenanceOrder;
 use App\Models\Product;
 use App\Models\Warehouse;
+use App\Office\Rules\MaintenanceOrderRules;
 use App\Support\Ui\FinanceUi;
 use App\Support\Ui\ServiceUi;
 use BackedEnum;
@@ -56,37 +56,32 @@ class MaintenanceOrderResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return ServiceUi::can('maintenance.view');
+        return MaintenanceOrderRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return ServiceUi::can('maintenance.work');
+        return MaintenanceOrderRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false; // worked from its page
+        return MaintenanceOrderRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return MaintenanceOrderRules::canDelete($record);
     }
 
     public static function getNavigationBadge(): ?string
     {
-        if (! ServiceUi::can('maintenance.work')) {
-            return null;
-        }
-        $n = MaintenanceOrder::where('assigned_to', Erp::user()?->id)->whereIn('status', ['open', 'working', 'waiting'])->count();
-
-        return $n ? (string) $n : null;
+        return MaintenanceOrderRules::getNavigationBadge();
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(ServiceUi::maintenance(parent::getEloquentQuery()->with(['asset', 'assignee'])));
+        return MaintenanceOrderRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

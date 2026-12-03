@@ -2,13 +2,13 @@
 
 namespace App\Filament\Resources\DiningTables;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Restaurant\RestaurantSetup;
 use App\Filament\Resources\DiningTables\Pages\ListDiningTables;
 use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
 use App\Models\Branch;
 use App\Models\DiningTable;
+use App\Office\Rules\DiningTableRules;
 use App\Support\Codes;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -43,29 +43,27 @@ class DiningTableResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('restaurant.manage') && ModuleService::enabledAnywhere('restaurant');
+        return DiningTableRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('restaurant.manage');
+        return DiningTableRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::can('restaurant.manage', $record->branch_id ? Branch::find($record->branch_id) : null);
+        return DiningTableRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // bills reference tables; switch a table off instead
+        return DiningTableRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('restaurant.manage');
-
-        return parent::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return DiningTableRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

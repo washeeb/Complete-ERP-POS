@@ -4,7 +4,6 @@ namespace App\Filament\Resources\Styles;
 
 use App\Domain\Fashion\FashionReports;
 use App\Domain\Fashion\StyleService;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\Styles\Pages\ListStyles;
 use App\Filament\Resources\Styles\Pages\ViewStyle;
 use App\Filament\Support\ArchiveUi;
@@ -16,6 +15,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Style;
 use App\Models\TaxGroup;
+use App\Office\Rules\StyleRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -54,22 +54,22 @@ class StyleResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('catalog.view') && ModuleService::enabledAnywhere('fashion');
+        return StyleRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('catalog.manage') && config('erp.node.role') !== 'branch';
+        return StyleRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return self::canCreate();
+        return StyleRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return StyleRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

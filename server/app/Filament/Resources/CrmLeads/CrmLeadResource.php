@@ -11,8 +11,8 @@ use App\Filament\Resources\CrmLeads\RelationManagers\ActivitiesRelationManager;
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Support\CrmUi;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Models\CrmLead;
+use App\Office\Rules\CrmLeadRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -53,27 +53,27 @@ class CrmLeadResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return CrmUi::canView();
+        return CrmLeadRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return CrmUi::canManage();
+        return CrmLeadRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return CrmUi::canManage();
+        return CrmLeadRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // closed as converted or lost, with the reason
+        return CrmLeadRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(CrmUi::scope(parent::getEloquentQuery()->with(['owner', 'branch', 'customer'])));
+        return CrmLeadRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

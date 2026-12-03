@@ -8,8 +8,8 @@ use App\Domain\Sync\SyncEngine;
 use App\Domain\Sync\SyncFile;
 use App\Filament\Resources\SyncPeers\Pages\ListSyncPeers;
 use App\Filament\Support\Erp;
-use App\Models\OutboxEvent;
 use App\Models\SyncPeer;
+use App\Office\Rules\SyncPeerRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -41,30 +41,27 @@ class SyncPeerResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::can('sync.manage');
+        return SyncPeerRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // pairing is done with the "Add branch server" action
+        return SyncPeerRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return SyncPeerRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SyncPeerRules::canDelete($record);
     }
 
     public static function unsent(SyncPeer $p): int
     {
-        return OutboxEvent::withoutGlobalScopes()->where('tenant_id', $p->tenant_id)->where('origin_node', (string) config('erp.node.id'))
-            ->where('seq', '>', $p->role === 'hq' ? $p->last_pushed_seq : 0)->whereIn('sync_group', $p->groupsWeSend())
-            ->when($p->role !== 'hq', fn ($q) => $q->whereRaw('1 = 0')) // HQ does not track what branches pulled; branches report it
-            ->count();
+        return SyncPeerRules::unsent($p);
     }
 
     public static function table(Table $table): Table

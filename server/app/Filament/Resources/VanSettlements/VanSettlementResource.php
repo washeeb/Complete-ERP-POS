@@ -3,12 +3,12 @@
 namespace App\Filament\Resources\VanSettlements;
 
 use App\Domain\Distribution\VanSettlementService;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\VanSettlements\Pages\ListVanSettlements;
 use App\Filament\Resources\VanSettlements\Pages\ViewVanSettlement;
 use App\Filament\Support\Erp;
 use App\Models\User;
 use App\Models\VanSettlement;
+use App\Office\Rules\VanSettlementRules;
 use App\Support\Exports\Exporter;
 use App\Support\Qty;
 use App\Support\Ui\FinanceUi;
@@ -48,29 +48,27 @@ class VanSettlementResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.view') && ModuleService::enabledAnywhere('distribution');
+        return VanSettlementRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // started from the van (Distribution → Vans → Start end-of-day settlement)
+        return VanSettlementRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return VanSettlementRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return VanSettlementRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('stock.view');
-
-        return parent::getEloquentQuery()->with('van')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return VanSettlementRules::getEloquentQuery();
     }
 
     public static function infolist(Schema $schema): Schema
@@ -103,12 +101,7 @@ class VanSettlementResource extends Resource
     /** @return array{headings: list<string>, rows: list<list<string>>} */
     public static function lineRows(VanSettlement $r): array
     {
-        $q = fn ($v) => $v === null ? '' : Qty::format(Qty::toMilli((string) $v));
-        $rows = $r->lines()->with('product')->get()->sortBy(fn ($l) => $l->product->name)->map(fn ($l) => [$l->product->sku, $l->product->name, $q($l->expected_qty),
-            $q($l->counted_qty), $l->counted_qty === null ? '' : Qty::format(Qty::toMilli((string) $l->counted_qty) - Qty::toMilli((string) $l->expected_qty)), $q($l->unload_qty),
-            $l->counted_qty === null ? '' : Qty::format(Qty::toMilli((string) $l->counted_qty) - Qty::toMilli((string) $l->unload_qty))])->values()->all();
-
-        return ['headings' => ['SKU', 'Product', 'Should be on van', 'Counted', 'Difference', 'Unload to warehouse', 'Stays on van'], 'rows' => $rows];
+        return VanSettlementRules::lineRows($r);
     }
 
     private static function linesHtml(VanSettlement $r): string

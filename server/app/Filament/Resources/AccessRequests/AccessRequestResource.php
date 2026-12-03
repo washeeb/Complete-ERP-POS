@@ -6,6 +6,7 @@ use App\Domain\Access\AccessRequests;
 use App\Filament\Resources\AccessRequests\Pages\ListAccessRequests;
 use App\Filament\Support\Erp;
 use App\Models\AccessRequest;
+use App\Office\Rules\AccessRequestRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -36,29 +37,27 @@ class AccessRequestResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::can('admin.users.view') || Erp::can('admin.users.manage') || Erp::can('admin.roles.manage');
+        return AccessRequestRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // asked for from the user and role screens
+        return AccessRequestRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return AccessRequestRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return AccessRequestRules::canDelete($record);
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = AccessRequest::query()->waiting()->count();
-
-        return $n ? (string) $n : null;
+        return AccessRequestRules::getNavigationBadge();
     }
 
     public static function table(Table $table): Table

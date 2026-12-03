@@ -10,12 +10,12 @@ use App\Filament\Resources\PurchaseAgreements\Pages\ViewPurchaseAgreement;
 use App\Filament\Resources\PurchaseOrders\PurchaseOrderResource;
 use App\Filament\Support\Erp;
 use App\Filament\Support\Fields;
-use App\Filament\Support\IndustryScope;
 use App\Filament\Support\MiniTable;
 use App\Models\PurchaseAgreement;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\Warehouse;
+use App\Office\Rules\PurchaseAgreementRules;
 use App\Support\Money;
 use App\Support\Qty;
 use BackedEnum;
@@ -50,7 +50,7 @@ class PurchaseAgreementResource extends Resource
     /** Follows the industry in view (owner 2026-11-09: every industry independent). */
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::owner(parent::getEloquentQuery(), 'supplier');
+        return PurchaseAgreementRules::getEloquentQuery();
     }
 
     protected static ?string $model = PurchaseAgreement::class;
@@ -69,22 +69,22 @@ class PurchaseAgreementResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('purchasing.manage') || Erp::canAnywhere('purchasing.approve') || Erp::canAnywhere('purchasing.view');
+        return PurchaseAgreementRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('purchasing.manage');
+        return PurchaseAgreementRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return $record->status === 'draft' && Erp::canAnywhere('purchasing.manage');
+        return PurchaseAgreementRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return PurchaseAgreementRules::canDelete($record);
     }
 
     /** @return array<string, mixed> the agreement as the form edits it */

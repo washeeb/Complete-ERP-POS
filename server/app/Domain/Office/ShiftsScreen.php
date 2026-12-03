@@ -4,11 +4,11 @@ namespace App\Domain\Office;
 
 use App\Domain\Pos\CashControl;
 use App\Domain\Pos\ShiftService;
-use App\Filament\Resources\Shifts\ShiftResource;
 use App\Models\Branch;
 use App\Models\Shift;
 use App\Models\TillDrawerEvent;
 use App\Models\User;
+use App\Office\Rules\ShiftRules;
 use App\Support\Erp;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -110,15 +110,15 @@ final class ShiftsScreen
 
         return [
             'id' => $s->id, 'where' => "{$s->branch?->code} · {$s->till?->code}", 'status' => $s->status, 'shift_name' => $s->shift_name,
-            'opened_by' => $s->opened_by_name, 'sellers' => ShiftResource::sellers($s), 'opened_at' => $s->opened_at?->toIso8601String(),
-            'closed_at' => $s->closed_at?->toIso8601String(), 'left_open' => ShiftResource::leftOpen($s),
+            'opened_by' => $s->opened_by_name, 'sellers' => ShiftRules::sellers($s), 'opened_at' => $s->opened_at?->toIso8601String(),
+            'closed_at' => $s->closed_at?->toIso8601String(), 'left_open' => ShiftRules::leftOpen($s),
             'vault' => $s->vault?->name, 'vault_waiting' => $s->vault_id && ! $s->isOpen() && ! $s->checked_at,
             'sales' => (int) $s->sales_count, 'takings' => (int) $t['total_minor'],
             'float' => (int) $s->opening_float_minor, 'expected' => $s->expected_cash_minor === null ? null : (int) $s->expected_cash_minor,
             'counted' => ($c = $s->latestCorrection?->counted_after_minor ?? $s->checked_count_minor ?? $s->counted_cash_minor) === null ? null : (int) $c,
             'corrected' => (bool) $s->latestCorrection,
             'over_short' => ($o = $s->latestCorrection?->over_short_after_minor ?? $s->over_short_minor) === null ? null : (int) $o,
-            'drawer' => ShiftResource::drawerSummary($s), 'checks' => ShiftResource::otherSummary($s), 'note' => $s->close_note,
+            'drawer' => ShiftRules::drawerSummary($s), 'checks' => ShiftRules::otherSummary($s), 'note' => $s->close_note,
         ];
     }
 
@@ -128,7 +128,7 @@ final class ShiftsScreen
         $s->loadMissing('branch', 'till', 'vault', 'latestCorrection', 'drawerEvents');
         $branch = Branch::find($s->branch_id);
         $canSetup = Erp::can('cash.setup', $branch);
-        ['intro' => $intro, 'sheets' => $sheets] = ShiftResource::reportContent($s);
+        ['intro' => $intro, 'sheets' => $sheets] = ShiftRules::reportContent($s);
 
         return $this->row($s->loadCount('sales')) + [
             'currency' => $s->currency_code, 'exponent' => Money::exponent($s->currency_code),

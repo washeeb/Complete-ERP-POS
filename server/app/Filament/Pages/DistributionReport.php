@@ -3,10 +3,10 @@
 namespace App\Filament\Pages;
 
 use App\Domain\Distribution\DistributionReports;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
 use App\Models\Tenant;
+use App\Office\Rules\DistributionReportRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -43,7 +43,7 @@ class DistributionReport extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('sales.view') && ModuleService::enabledAnywhere('distribution');
+        return DistributionReportRules::canAccess();
     }
 
     public function mount(): void

@@ -7,6 +7,7 @@ use App\Domain\Modules\ModuleService;
 use App\Domain\Org\OrgService;
 use App\Filament\Support\Erp;
 use App\Models\Tenant;
+use App\Office\Rules\SetupWizardRules;
 use BackedEnum;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\ColorPicker;
@@ -50,14 +51,12 @@ class SetupWizard extends Page
 
     public static function shouldRegisterNavigation(): bool
     {
-        $user = Erp::user();
-
-        return $user && ! Tenant::find($user->tenant_id)?->isSetUp() && Erp::can('setup.company.manage');
+        return SetupWizardRules::shouldRegisterNavigation();
     }
 
     public static function canAccess(): bool
     {
-        return Erp::can('setup.company.manage');
+        return SetupWizardRules::canAccess();
     }
 
     public function mount(): void

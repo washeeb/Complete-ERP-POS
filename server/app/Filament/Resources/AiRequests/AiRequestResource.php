@@ -4,8 +4,8 @@ namespace App\Filament\Resources\AiRequests;
 
 use App\Domain\Ai\AiGateway;
 use App\Filament\Resources\AiRequests\Pages\ListAiRequests;
-use App\Filament\Support\Erp;
 use App\Models\AiRequest;
+use App\Office\Rules\AiRequestRules;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Infolists\Components\TextEntry;
@@ -37,27 +37,27 @@ class AiRequestResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('ai.usage.view');
+        return AiRequestRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return AiRequestRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return AiRequestRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return AiRequestRules::canDelete($record);
     }
 
     public static function usd(int $micro): string
     {
-        return 'US$ '.number_format($micro / 1_000_000, 4);
+        return AiRequestRules::usd($micro);
     }
 
     public static function infolist(Schema $schema): Schema

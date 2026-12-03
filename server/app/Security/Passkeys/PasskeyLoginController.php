@@ -4,8 +4,8 @@ namespace App\Security\Passkeys;
 
 use App\Domain\Support\Actor;
 use App\Domain\Support\Recorder;
-use App\Filament\Pages\ConfirmItsYou;
 use App\Models\User;
+use App\Office\Rules\ConfirmItsYouRules;
 use App\Support\UserPrefs;
 use Filament\Facades\Filament;
 use Illuminate\Contracts\Auth\Authenticatable;
@@ -37,7 +37,7 @@ class PasskeyLoginController extends AuthenticateUsingPasskeyController
         Session::regenerate();
         Session::put(self::SESSION_KEY, $authenticatable->id);
         if ($already) {
-            ConfirmItsYou::confirmed($authenticatable, 'passkey');
+            ConfirmItsYouRules::confirmed($authenticatable, 'passkey');
         }
 
         app(Recorder::class)->transaction(fn () => app(Recorder::class)->audit

@@ -3,12 +3,12 @@
 namespace App\Filament\Resources\MessageTemplates;
 
 use App\Domain\Messaging\Templates;
-use App\Domain\Modules\ModuleService;
 use App\Filament\Resources\MessageTemplates\Pages\ListMessageTemplates;
 use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
 use App\Models\Message;
 use App\Models\MessageTemplate;
+use App\Office\Rules\MessageTemplateRules;
 use BackedEnum;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Textarea;
@@ -43,30 +43,28 @@ class MessageTemplateResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('messaging.templates');
+        return MessageTemplateRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return MessageTemplateRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('messaging.templates');
+        return MessageTemplateRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return MessageTemplateRules::canDelete($record);
     }
 
     /** Table-booking messages only with Restaurant, appointment messages only with Services. */
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()
-            ->when(! ModuleService::enabledAnywhere('restaurant'), fn ($q) => $q->where('key', 'not like', 'reservation%'))
-            ->when(! ModuleService::enabledAnywhere('services'), fn ($q) => $q->where('key', 'not like', 'appointment%'));
+        return MessageTemplateRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

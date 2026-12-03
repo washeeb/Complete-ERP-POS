@@ -2,9 +2,9 @@
 
 namespace App\Filament\Pages;
 
-use App\Domain\Modules\ModuleService;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
+use App\Office\Rules\RestaurantReportRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -39,7 +39,7 @@ class RestaurantReport extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('restaurant.manage') && ModuleService::enabledAnywhere('restaurant');
+        return RestaurantReportRules::canAccess();
     }
 
     public function mount(): void

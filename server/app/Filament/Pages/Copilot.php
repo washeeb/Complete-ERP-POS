@@ -7,6 +7,7 @@ use App\Domain\Ai\AiUnavailable;
 use App\Domain\Ai\Copilot as CopilotService;
 use App\Domain\Support\DomainException;
 use App\Filament\Support\Erp;
+use App\Office\Rules\CopilotRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -34,7 +35,7 @@ class Copilot extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('ai.copilot');
+        return CopilotRules::canAccess();
     }
 
     public function aiStatus(): ?string

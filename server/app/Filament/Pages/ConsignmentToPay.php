@@ -7,6 +7,7 @@ use App\Filament\Support\Erp;
 use App\Filament\Support\MiniTable;
 use App\Models\Branch;
 use App\Models\Supplier;
+use App\Office\Rules\ConsignmentToPayRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -40,7 +41,7 @@ class ConsignmentToPay extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('payables.manage');
+        return ConsignmentToPayRules::canAccess();
     }
 
     public function getSubheading(): string|Htmlable|null

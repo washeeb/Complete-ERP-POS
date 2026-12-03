@@ -2,12 +2,13 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Pages\HealthReadingsPage;
 use App\Filament\Pages\ScaleItems;
 use App\Models\Customer;
 use App\Models\HealthReading;
 use App\Models\TaxGroup;
 use App\Models\User;
+use App\Office\Rules\HealthReadingsRules;
+use App\Office\Rules\ScaleItemsRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
@@ -39,7 +40,7 @@ final class CounterScreen
 
     public static function canHealth(): bool
     {
-        return HealthReadingsPage::canAccess();
+        return HealthReadingsRules::canAccess();
     }
 
     public static function canAddService(): bool
@@ -102,7 +103,7 @@ final class CounterScreen
 
     public static function canScale(): bool
     {
-        return ScaleItems::canAccess();
+        return ScaleItemsRules::canAccess();
     }
 
     public function scaleItems(): array

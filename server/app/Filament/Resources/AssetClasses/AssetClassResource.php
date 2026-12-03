@@ -6,6 +6,7 @@ use App\Domain\Assets\AssetService;
 use App\Filament\Resources\AssetClasses\Pages\ListAssetClasses;
 use App\Filament\Support\Erp;
 use App\Models\AssetClass;
+use App\Office\Rules\AssetClassRules;
 use App\Support\Ui\FinanceUi;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -27,22 +28,22 @@ class AssetClassResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('assets.manage') || Erp::canAnywhere('finance.view')) && config('erp.node.role') !== 'branch';
+        return AssetClassRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('assets.manage');
+        return AssetClassRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('assets.manage');
+        return AssetClassRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return AssetClassRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

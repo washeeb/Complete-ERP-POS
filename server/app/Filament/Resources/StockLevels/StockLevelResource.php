@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\StockLevels;
 
 use App\Filament\Resources\StockLevels\Pages\ListStockLevels;
-use App\Filament\Support\Erp;
 use App\Models\StockLevel;
 use App\Models\Warehouse;
+use App\Office\Rules\StockLevelRules;
 use App\Support\Qty;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -33,38 +33,33 @@ class StockLevelResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.view');
+        return StockLevelRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return StockLevelRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return StockLevelRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return StockLevelRules::canDelete($record);
     }
 
     /** @return list<string>|null warehouse ids the viewer may see (null = all) */
     public static function warehouseIds(string $permission = 'stock.view'): ?array
     {
-        $branches = Erp::branchIds($permission);
-
-        return $branches === null ? null : Warehouse::whereIn('branch_id', $branches)->pluck('id')->all();
+        return StockLevelRules::warehouseIds($permission);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = self::warehouseIds();
-
-        return parent::getEloquentQuery()->with('product.baseUom', 'warehouse')
-            ->when($ids !== null, fn ($q) => $q->whereIn('warehouse_id', $ids));
+        return StockLevelRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

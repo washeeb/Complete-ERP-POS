@@ -3,6 +3,7 @@
 use App\Domain\Inventory\InventoryService;
 use App\Filament\Pages\Insights;
 use App\Models\Warehouse;
+use App\Office\Rules\InsightsRules;
 use App\Security\ScopeType;
 
 // Insights in the new back office (release 7, part 2): the current page's tabs as report tables, the same access
@@ -20,7 +21,7 @@ beforeEach(function () {
 it('shows every tab as tables to a company-wide manager, and exports the tab shown', function () {
     $this->actingAs($this->fm, 'web');
     $d = $this->getJson('/office-api/insights')->assertOk()->json();
-    expect($d['tab'])->toBe('forecast')->and(array_column($d['tabs'], 'id'))->toBe(array_keys(Insights::TABS))
+    expect($d['tab'])->toBe('forecast')->and(array_column($d['tabs'], 'id'))->toBe(array_keys(InsightsRules::TABS))
         ->and($d['by_warehouse'])->toBeTrue()->and($d['warehouse'])->not->toBe('')
         ->and($d['tables'][0]['title'])->toBe('Demand forecast and reorder')->and($d['tables'][0]['empty'])->toContain('No sales');
 

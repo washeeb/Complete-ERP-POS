@@ -8,6 +8,7 @@ use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
 use App\Models\Account;
+use App\Office\Rules\AccountRules;
 use App\Support\Codes;
 use App\Support\RequestMemo;
 use App\Support\Ui\FinanceUi;
@@ -60,22 +61,22 @@ class AccountResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('finance.view') && config('erp.node.role') !== 'branch';
+        return AccountRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('finance.accounts.manage');
+        return AccountRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('finance.accounts.manage');
+        return AccountRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // deactivate instead
+        return AccountRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

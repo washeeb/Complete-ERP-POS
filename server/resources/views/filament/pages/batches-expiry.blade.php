@@ -43,7 +43,7 @@
     @endif
 
     <x-filament::section heading="Expired — take off the shelf" description="Dispose of them or return them to the supplier from Stock → Expiry & returns (approved by a second person).">
-        @if (\App\Filament\Pages\ExpiryReturns::canAccess())<p><x-filament::link :href="\App\Filament\Pages\ExpiryReturns::getUrl()">Open Expiry & returns</x-filament::link></p>@endif
+        @if (\App\Office\Rules\ExpiryReturnsRules::canAccess())<p><x-filament::link :href="\App\Filament\Pages\ExpiryReturns::getUrl()">Open Expiry & returns</x-filament::link></p>@endif
         <table class="be">
             @forelse ($this->expired() as $e)
                 <tr><td>{{ $e->name }}</td><td>{{ $e->batch_no }}</td><td>expired {{ \Illuminate\Support\Carbon::parse($e->expires_on)->format('j M Y') }}</td>

@@ -4,8 +4,8 @@ namespace App\Filament\Pages;
 
 use App\Domain\Customers\CustomerLedger;
 use App\Filament\Resources\Customers\CustomerResource;
-use App\Filament\Support\Erp;
 use App\Models\Customer;
+use App\Office\Rules\AgedReceivablesRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -34,7 +34,7 @@ class AgedReceivables extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('receivables.view');
+        return AgedReceivablesRules::canAccess();
     }
 
     public function table(Table $table): Table

@@ -10,6 +10,7 @@ use App\Filament\Support\Erp;
 use App\Models\Industry;
 use App\Models\LegalEntity;
 use App\Modules\ModuleRegistry;
+use App\Office\Rules\IndustryRules;
 use BackedEnum;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
@@ -36,22 +37,22 @@ class IndustryResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::can('setup.company.manage');
+        return IndustryRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::can('setup.company.manage');
+        return IndustryRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::can('setup.company.manage');
+        return IndustryRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // branches, products and history point at it; switch it off instead
+        return IndustryRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

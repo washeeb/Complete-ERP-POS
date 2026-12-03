@@ -5,8 +5,6 @@ namespace App\Domain\Office;
 use App\Domain\Fashion\AlterationService;
 use App\Domain\Fashion\FashionReports;
 use App\Filament\Pages\StyleReport;
-use App\Filament\Resources\Alterations\AlterationResource;
-use App\Filament\Resources\Styles\StyleResource;
 use App\Models\Alteration;
 use App\Models\Branch;
 use App\Models\Brand;
@@ -14,6 +12,9 @@ use App\Models\Category;
 use App\Models\Style;
 use App\Models\TaxGroup;
 use App\Models\User;
+use App\Office\Rules\AlterationRules;
+use App\Office\Rules\StyleReportRules;
+use App\Office\Rules\StyleRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
@@ -64,7 +65,7 @@ final class FashionScreen
 
     public function stylesQuery(): Builder
     {
-        return StyleResource::getEloquentQuery();
+        return StyleRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, season, show, page, per */
@@ -84,7 +85,7 @@ final class FashionScreen
         $total = (clone $q)->count();
         $archive = new CompanyScreen($this->user);
 
-        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'can_create' => StyleResource::canCreate(),
+        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'can_create' => StyleRules::canCreate(),
             'seasons' => self::pairs(Style::whereNotNull('season')->distinct()->orderBy('season')->pluck('season', 'season')->all()),
             'rows' => $q->orderBy('code')->forPage($page, $per)->get()->map(fn (Style $s) => ['id' => $s->id, 'code' => $s->code, 'name' => $s->name, 'season' => $s->season,
                 'collection' => $s->collection, 'products' => (int) $s->variants_count, 'price' => $s->price_minor === null ? null : (int) $s->price_minor,
@@ -102,8 +103,8 @@ final class FashionScreen
             'tax' => TaxGroup::whereKey($s->tax_group_id)->value('name'), 'sizes' => $m['sizes'], 'colours' => $m['colours'],
             'cells' => collect($m['cells'])->map(fn ($row) => collect($row)->map(fn ($c) => ['id' => $c['product_id'], 'sku' => $c['sku'], 'on_hand' => $c['on_hand'], 'sold' => $c['sold']])->all())->all(),
             'missing' => collect($m['colours'])->sum(fn ($c) => collect($m['sizes'])->filter(fn ($z) => ! isset($m['cells'][$c][$z]))->count()),
-            'actions' => ['edit' => StyleResource::canCreate() && ! $s->archived_at, 'generate' => StyleResource::canCreate() && ! $s->archived_at,
-                'price' => StyleResource::canCreate() && Erp::can('pricing.manage') && ! $s->archived_at]] + (new CompanyScreen($this->user))->archiveOf($s);
+            'actions' => ['edit' => StyleRules::canCreate() && ! $s->archived_at, 'generate' => StyleRules::canCreate() && ! $s->archived_at,
+                'price' => StyleRules::canCreate() && Erp::can('pricing.manage') && ! $s->archived_at]] + (new CompanyScreen($this->user))->archiveOf($s);
     }
 
     /** The style form: a new one, or a style's values to change (its code never changes). */
@@ -125,7 +126,7 @@ final class FashionScreen
 
     public function alterationsQuery(): Builder
     {
-        return AlterationResource::getEloquentQuery();
+        return AlterationRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, status, page, per */
@@ -142,7 +143,7 @@ final class FashionScreen
         $total = (clone $q)->count();
         $ids = Erp::branchIds('fashion.alterations');
 
-        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::pairs(Alteration::STATUSES), 'can_create' => AlterationResource::canCreate(),
+        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::pairs(Alteration::STATUSES), 'can_create' => AlterationRules::canCreate(),
             'branches' => self::pairs(Branch::when($ids !== null, fn ($b) => $b->whereIn('id', $ids))->whereNull('archived_at')->orderBy('code')->pluck('name', 'id')->all()),
             'rows' => $q->orderByDesc('received_at')->forPage($page, $per)->get()->map(fn (Alteration $a) => ['id' => $a->id, 'number' => $a->number,
                 'customer' => $a->customer_name, 'phone' => $a->phone, 'garment' => $a->garment, 'work' => $a->work, 'charge' => (int) $a->charge_minor,
@@ -174,6 +175,6 @@ final class FashionScreen
 
     public static function canReport(): bool
     {
-        return StyleReport::canAccess();
+        return StyleReportRules::canAccess();
     }
 }

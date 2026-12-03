@@ -9,6 +9,7 @@ use App\Models\ApiClient;
 use App\Models\Branch;
 use App\Models\User;
 use App\Models\WebhookEndpoint;
+use App\Office\Rules\ApiClientRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -39,22 +40,22 @@ class ApiClientResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::can('api.manage');
+        return ApiClientRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return ApiClientRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return ApiClientRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return ApiClientRules::canDelete($record);
     }
 
     /** Show a new key once, with a copy button and a warning that it will not be shown again. */

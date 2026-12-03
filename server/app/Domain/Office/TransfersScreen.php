@@ -4,11 +4,11 @@ namespace App\Domain\Office;
 
 use App\Domain\Inventory\TransferService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\StockTransfers\StockTransferResource;
 use App\Models\StockTransfer;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\Waybill;
+use App\Office\Rules\StockTransferRules;
 use App\Support\Erp;
 use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
@@ -28,7 +28,7 @@ final class TransfersScreen
 
     public static function canView(): bool
     {
-        return StockTransferResource::canViewAny();
+        return StockTransferRules::canViewAny();
     }
 
     private static function opt(array $rows): array
@@ -44,7 +44,7 @@ final class TransfersScreen
     /** The transfers the search and filters pick (also for the export). */
     public function filtered(array $p): Builder
     {
-        $q = StockTransferResource::getEloquentQuery()->withCount('lines');
+        $q = StockTransferRules::getEloquentQuery()->withCount('lines');
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where('number', 'ilike', "%{$s}%");
         }
@@ -108,7 +108,7 @@ final class TransfersScreen
     {
         $all = Warehouse::where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
 
-        return ['statuses' => self::opt(StockTransfer::STATUSES), 'warehouses' => self::opt($all), 'per' => self::PER_PAGE, 'can_create' => StockTransferResource::canCreate()];
+        return ['statuses' => self::opt(StockTransfer::STATUSES), 'warehouses' => self::opt($all), 'per' => self::PER_PAGE, 'can_create' => StockTransferRules::canCreate()];
     }
 
     /** One transfer: who made, dispatched and received it, the lines sent and received, and what may be done next. */
@@ -136,7 +136,7 @@ final class TransfersScreen
             ])->all(),
             'bins' => $receiving && $t->toWarehouse?->use_bins ? self::opt(Fields::bins($t->to_warehouse_id)) : [],
             'actions' => [
-                'edit' => StockTransferResource::canEdit($t), 'dispatch' => $t->status === 'draft' && $sending, 'receive' => $receiving,
+                'edit' => StockTransferRules::canEdit($t), 'dispatch' => $t->status === 'draft' && $sending, 'receive' => $receiving,
                 'cancel' => $t->status === 'draft' && $sending, 'print' => route('print.transfer', $t),
                 'waybill' => ($waybill ? '/office/waybills/'.($waybill instanceof Model ? $waybill->getKey() : $waybill) : '/office/waybills/new?'.http_build_query(['kind' => 'transfer', 'source' => $t->id])),
                 'waybill_label' => $waybill ? 'Waybill' : 'Make a waybill',

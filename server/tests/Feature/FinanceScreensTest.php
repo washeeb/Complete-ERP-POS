@@ -21,6 +21,7 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Models\Warehouse;
+use App\Office\Rules\FinancialReportsRules;
 use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
@@ -40,7 +41,7 @@ it('shows the chart, journals, months and reports to finance, and posts a journa
     app(AutoPoster::class)->run($this->tenant->id);
     $this->get(AccountResource::getUrl())->assertOk()->assertSee('Cash on hand – tills')->assertSee('800.00'); // 20 × 40.00 opening stock
     $this->get(FiscalPeriodResource::getUrl())->assertOk();
-    foreach (array_keys(FinancialReports::REPORTS) as $r) {
+    foreach (array_keys(FinancialReportsRules::REPORTS) as $r) {
         $this->get(FinancialReports::getUrl(['report' => $r]))->assertOk();
     }
     $this->get(FinancialReports::getUrl(['report' => 'check']))->assertSee('ties to its sub-ledgers');

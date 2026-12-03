@@ -2,17 +2,16 @@
 
 namespace App\Filament\Resources\Waybills;
 
-use App\Domain\Logistics\WaybillService;
 use App\Filament\Resources\Waybills\Pages\CreateWaybill;
 use App\Filament\Resources\Waybills\Pages\ListWaybills;
 use App\Filament\Resources\Waybills\Pages\ViewWaybill;
-use App\Filament\Support\Erp;
 use App\Filament\Support\GlobalSearch;
 use App\Models\Delivery;
 use App\Models\GoodsReceipt;
 use App\Models\StockTransfer;
 use App\Models\SupplierReturn;
 use App\Models\Waybill;
+use App\Office\Rules\WaybillRules;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
@@ -61,29 +60,27 @@ class WaybillResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return collect(WaybillService::PERMISSIONS)->contains(fn ($p) => Erp::canAnywhere($p)) || Erp::canAnywhere('stock.view');
+        return WaybillRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return collect(WaybillService::PERMISSIONS)->contains(fn ($p) => Erp::canAnywhere($p));
+        return WaybillRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return WaybillRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return WaybillRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('stock.view');
-
-        return parent::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return WaybillRules::getEloquentQuery();
     }
 
     /** Recent documents of a kind that can travel with a waybill. */

@@ -37,6 +37,7 @@ use App\Models\Till;
 use App\Models\Uom;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\ShiftRules;
 use App\Security\Authorizer;
 use App\Security\ScopeType;
 use App\Support\Qty;
@@ -318,15 +319,15 @@ it('checks mobile money per network and the card terminal at the close, and show
         ['label' => 'Telecel Cash', 'amount_minor' => 3700], ['label' => 'Card (standalone terminal)', 'amount_minor' => 2000]], 'refunds' => [], 'total_minor' => 14800]);
 
     $shift = Shift::find($this->shiftId);
-    expect(ShiftResource::otherSummary($shift))->toBe('MTN MoMo short GH₵ 37.00');
+    expect(ShiftRules::otherSummary($shift))->toBe('MTN MoMo short GH₵ 37.00');
     Filament\Facades\Filament::setCurrentPanel(Filament\Facades\Filament::getPanel('admin'));
     app('auth')->forgetGuards(); // the till's token, not the back-office user
     $this->actingAs(withMfa($this->owner), 'web');
-    expect(ShiftResource::takings($shift)['total'])->toBe('GH₵ 148.00');
+    expect(ShiftRules::takings($shift)['total'])->toBe('GH₵ 148.00');
     Livewire\Livewire::test(ListShifts::class)->assertSee('MTN MoMo short')->assertSee('GH₵ 148.00')
         ->callTableAction('report', $shift->id)->assertFileDownloaded();
     // The shift report leads with the grand total sold (every payment method), with the total row under the methods.
-    $report = ShiftResource::reportContent($shift->fresh());
+    $report = ShiftRules::reportContent($shift->fresh());
     expect($report['intro']['tiles'][0])->toBe(['label' => 'Grand total sold', 'value' => 'GH₵ 148.00'])
         ->and($report['intro']['tiles'][1]['value'])->toBe('4')
         ->and($report['sheets'][0]['foot'])->toBe(['Grand total', '5', 'GH₵ 148.00', '—', 'GH₵ 148.00'])
@@ -410,7 +411,7 @@ it('keeps one shift per person: another person closes the open shift and opens t
     app(Settings::class)->set(actorFor($this->owner), 'pos.shift_per_person', false);
     app('auth')->forgetGuards();
     $this->withToken($this->token)->postJson('/api/v1/pos/sales', $sale())->assertCreated();
-    expect(ShiftResource::sellers(Shift::find($mine)))->toBe('Sold by Esi (1), Kofi (1)');
+    expect(ShiftRules::sellers(Shift::find($mine)))->toBe('Sold by Esi (1), Kofi (1)');
 });
 
 it('filters and sorts till sales by teller, total and how they were paid', function () {

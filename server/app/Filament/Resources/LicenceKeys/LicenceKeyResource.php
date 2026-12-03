@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\LicenceKeys;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Services\LicenceKeyService;
 use App\Filament\Resources\LicenceKeys\Pages\ListLicenceKeys;
 use App\Filament\Support\Erp;
@@ -10,6 +9,7 @@ use App\Models\Branch;
 use App\Models\LicenceKey;
 use App\Models\Product;
 use App\Models\Sale;
+use App\Office\Rules\LicenceKeyRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -37,29 +37,27 @@ class LicenceKeyResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('services.licence_keys') && (ModuleService::enabledAnywhere('services') || ModuleService::enabledAnywhere('electronics'));
+        return LicenceKeyRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return LicenceKeyRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return LicenceKeyRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return LicenceKeyRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('services.licence_keys');
-
-        return parent::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return LicenceKeyRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

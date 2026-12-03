@@ -11,11 +11,11 @@ use App\Domain\Pos\TillApprovals;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\SetupWizard;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TillApproval;
 use App\Models\User;
+use App\Office\Rules\SetupWizardRules;
 use App\Security\ReconfirmNeeded;
 use App\Support\BranchContext;
 use App\Support\IndustryContext;
@@ -100,7 +100,7 @@ class OfficeController extends Controller
             'prefs' => UserPrefs::for($user),
             'favourites' => Look::favourites(),
             // Not set up yet, and this person may set it up: the setup wizard first, as the current back office does.
-            'setup' => $tenant && ! $tenant->isSetUp() && SetupWizard::canAccess() ? '/office/setup-wizard' : null,
+            'setup' => $tenant && ! $tenant->isSetUp() && SetupWizardRules::canAccess() ? '/office/setup-wizard' : null,
             // Not licensed yet: the licence page first, as the current back office does (part 43).
             'licence' => app(LicenseManager::class)->status()['state'] === 'unlicensed' ? '/office/licence' : null,
             // Which industry and branch the back office shows, and what the person may choose (null: nothing to choose).

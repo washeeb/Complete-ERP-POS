@@ -6,9 +6,6 @@ use App\Domain\Crm\Crm;
 use App\Domain\Office\CrmScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\CrmCampaigns\CrmCampaignResource;
-use App\Filament\Resources\CrmDeals\CrmDealResource;
-use App\Filament\Resources\CrmLeads\CrmLeadResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\CrmActivity;
@@ -16,6 +13,9 @@ use App\Models\CrmCampaign;
 use App\Models\CrmDeal;
 use App\Models\CrmLead;
 use App\Models\CrmStage;
+use App\Office\Rules\CrmCampaignRules;
+use App\Office\Rules\CrmDealRules;
+use App\Office\Rules\CrmLeadRules;
 use App\Support\Erp;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
@@ -52,7 +52,7 @@ class CrmController extends Controller
 
     public function lead(Request $request, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, $id ? CrmScreen::canView() : CrmLeadResource::canCreate());
+        $screen = $this->screen($request, $id ? CrmScreen::canView() : CrmLeadRules::canCreate());
 
         return response()->json($screen->lead($id ? $screen->leadsQuery()->findOrFail($id) : null));
     }
@@ -107,7 +107,7 @@ class CrmController extends Controller
 
     public function deal(Request $request, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, $id ? CrmScreen::canView() : CrmDealResource::canCreate());
+        $screen = $this->screen($request, $id ? CrmScreen::canView() : CrmDealRules::canCreate());
 
         return response()->json($screen->deal($id ? $screen->dealsQuery()->findOrFail($id) : null, $request->query()));
     }
@@ -210,9 +210,9 @@ class CrmController extends Controller
 
     public function campaign(Request $request, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, CrmCampaignResource::canCreate());
+        $screen = $this->screen($request, CrmCampaignRules::canCreate());
         $c = $id ? CrmCampaign::findOrFail($id) : null;
-        $this->allowed(! $c || CrmCampaignResource::canEdit($c));
+        $this->allowed(! $c || CrmCampaignRules::canEdit($c));
 
         return response()->json($screen->campaign($c));
     }
@@ -231,7 +231,7 @@ class CrmController extends Controller
 
     public function reach(Request $request): JsonResponse
     {
-        $screen = $this->screen($request, CrmCampaignResource::canCreate());
+        $screen = $this->screen($request, CrmCampaignRules::canCreate());
         $d = $request->validate(['channel' => ['required', Rule::in(array_keys(CrmCampaign::CHANNELS))]] + self::AUDIENCE);
 
         return response()->json(['reach' => $screen->reach($d['channel'], self::audience((array) ($d['audience'] ?? [])))]);
@@ -239,9 +239,9 @@ class CrmController extends Controller
 
     public function campaignSave(Request $request, Crm $crm, ?string $id = null): JsonResponse
     {
-        $this->screen($request, CrmCampaignResource::canCreate());
+        $this->screen($request, CrmCampaignRules::canCreate());
         $c = $id ? CrmCampaign::findOrFail($id) : new CrmCampaign;
-        $this->allowed(! $c->exists || CrmCampaignResource::canEdit($c));
+        $this->allowed(! $c->exists || CrmCampaignRules::canEdit($c));
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'industry_id' => ['nullable', 'string', 'max:40'], 'channel' => ['required', Rule::in(array_keys(CrmCampaign::CHANNELS))],
             'subject' => ['nullable', 'string', 'max:255'], 'whatsapp_template' => ['nullable', 'string', 'max:80'], 'body' => ['required', 'string', 'max:10000'],
             'send_at' => ['nullable', 'date', 'after:now']] + self::AUDIENCE, ['name.*' => 'Name the campaign.', 'body.*' => 'Write the message.', 'send_at.*' => 'Choose a time from now on.']);
@@ -256,7 +256,7 @@ class CrmController extends Controller
     /** send (now, or schedule at its time) · cancel · copy. */
     public function campaignAction(Request $request, string $id, Crm $crm): JsonResponse
     {
-        $screen = $this->screen($request, CrmCampaignResource::canCreate());
+        $screen = $this->screen($request, CrmCampaignRules::canCreate());
         $c = CrmCampaign::findOrFail($id);
         $a = $request->validate(['action' => ['required', 'in:send,cancel,copy']])['action'];
 

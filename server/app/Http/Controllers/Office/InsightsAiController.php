@@ -8,9 +8,9 @@ use App\Domain\Analytics\InsightAlerts;
 use App\Domain\Office\InsightsAiScreen;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\AiRequests\AiRequestResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
+use App\Office\Rules\AiRequestRules;
 use App\Support\Erp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -109,6 +109,6 @@ class InsightsAiController extends Controller
     {
         $screen = $this->screen($request, InsightsAiScreen::canUsage());
 
-        return response()->json($screen->request(AiRequestResource::getEloquentQuery()->findOrFail($id)));
+        return response()->json($screen->request(AiRequestRules::getEloquentQuery()->findOrFail($id)));
     }
 }

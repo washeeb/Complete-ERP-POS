@@ -3,12 +3,12 @@
 namespace App\Domain\Office;
 
 use App\Domain\Assets\AssetService;
-use App\Filament\Resources\AssetClasses\AssetClassResource;
-use App\Filament\Resources\FixedAssets\FixedAssetResource;
 use App\Models\Account;
 use App\Models\AssetClass;
 use App\Models\FixedAsset;
 use App\Models\User;
+use App\Office\Rules\AssetClassRules;
+use App\Office\Rules\FixedAssetRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
@@ -32,7 +32,7 @@ final class AssetsScreen
 
     public static function canView(): bool
     {
-        return FixedAssetResource::canViewAny();
+        return FixedAssetRules::canViewAny();
     }
 
     public static function canManage(): bool
@@ -42,7 +42,7 @@ final class AssetsScreen
 
     public static function canClasses(): bool
     {
-        return AssetClassResource::canViewAny();
+        return AssetClassRules::canViewAny();
     }
 
     private function currency(): string
@@ -52,7 +52,7 @@ final class AssetsScreen
 
     public function filtered(array $p): Builder
     {
-        $q = FixedAssetResource::getEloquentQuery();
+        $q = FixedAssetRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('fixed_assets.number', 'ilike', "%{$search}%")->orWhere('fixed_assets.name', 'ilike', "%{$search}%")
@@ -104,7 +104,7 @@ final class AssetsScreen
 
     public function find(string $id): ?FixedAsset
     {
-        return FixedAssetResource::getEloquentQuery()->find($id);
+        return FixedAssetRules::getEloquentQuery()->find($id);
     }
 
     /** One asset: its facts, its book value now, how it was disposed of, and the depreciation charged month by month. */

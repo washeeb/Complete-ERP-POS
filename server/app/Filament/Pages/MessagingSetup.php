@@ -7,6 +7,7 @@ use App\Domain\Messaging\Messenger;
 use App\Domain\Messaging\ProviderSetup;
 use App\Filament\Support\Erp;
 use App\Models\MessageProvider;
+use App\Office\Rules\MessagingSetupRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -48,7 +49,7 @@ class MessagingSetup extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::can('messaging.manage');
+        return MessagingSetupRules::canAccess();
     }
 
     public function mount(): void

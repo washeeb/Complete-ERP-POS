@@ -2,11 +2,11 @@
 
 namespace App\Filament\Pages;
 
-use App\Domain\Access\OwnerSeparation;
 use App\Filament\Resources\AuditEvents\AuditEventResource;
 use App\Filament\Support\Erp;
 use App\Models\AuditEvent;
 use App\Models\User;
+use App\Office\Rules\ItActivityRules;
 use App\Security\SecurityLevel;
 use App\Support\ClientInfo;
 use App\Support\Plain;
@@ -21,7 +21,6 @@ use Filament\Tables\Contracts\HasTable;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Facades\DB;
 use UnitEnum;
 
 /**
@@ -49,24 +48,19 @@ class ItActivity extends Page implements HasTable
     protected string $view = 'filament.pages.table-page';
 
     /** Technical changes, whoever made them (audit actions). */
-    public const TECHNICAL = ['access.%', 'access_request.%', 'api_client.%', 'backup.%', 'computer.%', 'device.%', 'license.%', 'module.%', 'remote.%',
-        'role.%', 'setting.changed', 'support.%', 'sync.%', 'user.%', 'auth.mfa_%', 'auth.passkey_added', 'auth.passkey_removed', 'auth.not_me', 'auth.new_computer'];
+    public const TECHNICAL = ItActivityRules::TECHNICAL;
 
     /** A person's own screen preferences: not a technical change. */
     private const PERSONAL = ['user.dashboard_changed', 'user.favourites_changed'];
 
     public static function canAccess(): bool
     {
-        $u = Erp::user();
-
-        return $u !== null && ($u->isSupport() || OwnerSeparation::isOwnerAccount($u) || Erp::can('audit.view'));
+        return ItActivityRules::canAccess();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = self::query()->where('occurred_at', '>=', now()->subDays(7))->count();
-
-        return $n ? (string) $n : null;
+        return ItActivityRules::getNavigationBadge();
     }
 
     public static function getNavigationBadgeTooltip(): ?string
@@ -77,20 +71,12 @@ class ItActivity extends Page implements HasTable
     /** IT and support accounts: the support account, and anyone who holds or held a technical role. */
     public static function technicalPeople(): array
     {
-        $tenant = Erp::user()?->tenant_id;
-
-        return User::where('tenant_id', $tenant)->where(fn ($q) => $q->where('security_level', '>=', SecurityLevel::Platform->value)
-            ->orWhereIn('id', DB::table('role_assignments as g')->join('roles as r', 'r.id', '=', 'g.role_id')->where('r.is_technical', true)->select('g.user_id')))
-            ->pluck('id')->all();
+        return ItActivityRules::technicalPeople();
     }
 
     public static function query(): Builder
     {
-        $people = self::technicalPeople();
-
-        return AuditEvent::query()->whereNotIn('action', self::PERSONAL)
-            ->where(fn ($q) => $q->whereIn('actor_id', $people ?: ['00000000-0000-0000-0000-000000000000'])
-                ->orWhere(fn ($t) => collect(self::TECHNICAL)->each(fn ($a) => $t->orWhere('action', 'like', $a))));
+        return ItActivityRules::query();
     }
 
     public function table(Table $table): Table

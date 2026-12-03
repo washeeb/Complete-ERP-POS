@@ -4,13 +4,13 @@ namespace App\Domain\Office;
 
 use App\Domain\Access\AccessRequests;
 use App\Domain\Org\ArchiveService;
-use App\Filament\Resources\AccessRequests\AccessRequestResource;
-use App\Filament\Resources\Roles\RoleResource;
 use App\Models\AccessRequest;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Office\Rules\AccessRequestRules;
+use App\Office\Rules\RoleRules;
 use App\Security\SecurityLevel;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -30,22 +30,22 @@ final class RolesScreen
 
     public static function canView(): bool
     {
-        return RoleResource::canViewAny();
+        return RoleRules::canViewAny();
     }
 
     public static function canManage(): bool
     {
-        return RoleResource::canCreate();
+        return RoleRules::canCreate();
     }
 
     public static function canRequests(): bool
     {
-        return AccessRequestResource::canViewAny();
+        return AccessRequestRules::canViewAny();
     }
 
     public function filtered(array $p): Builder
     {
-        $q = RoleResource::getEloquentQuery()->withCount('permissions');
+        $q = RoleRules::getEloquentQuery()->withCount('permissions');
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where('roles.name', 'ilike', "%{$search}%");
@@ -95,7 +95,7 @@ final class RolesScreen
 
     public function find(string $id): ?Role
     {
-        return RoleResource::getEloquentQuery()->find($id);
+        return RoleRules::getEloquentQuery()->find($id);
     }
 
     public function show(Role $r): array
@@ -105,7 +105,7 @@ final class RolesScreen
 
         return $this->rowOf($r) + [
             'key' => $r->key, 'keys' => $r->permissionKeys(), 'holders' => RoleAssignment::where('role_id', $r->id)->active()->count(),
-            'can_edit' => RoleResource::canEdit($r), 'can_archive' => ! $r->archived_at && $allowed, 'archive_blockers' => ! $r->archived_at && $allowed ? $archive->blockers($r) : [],
+            'can_edit' => RoleRules::canEdit($r), 'can_archive' => ! $r->archived_at && $allowed, 'archive_blockers' => ! $r->archived_at && $allowed ? $archive->blockers($r) : [],
             'can_restore' => (bool) $r->archived_at && $allowed,
         ];
     }

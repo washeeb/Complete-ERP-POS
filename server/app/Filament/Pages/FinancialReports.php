@@ -11,6 +11,7 @@ use App\Filament\Support\ExportsPage;
 use App\Models\Account;
 use App\Models\Industry;
 use App\Models\LegalEntity;
+use App\Office\Rules\FinancialReportsRules;
 use App\Support\IndustryContext;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -39,7 +40,7 @@ class FinancialReports extends Page
 
     protected string $view = 'filament.pages.financial-reports';
 
-    public const REPORTS = ['tb' => 'Trial balance', 'pl' => 'Profit and loss', 'industries' => 'Profit by industry', 'bs' => 'Balance sheet', 'ledger' => 'Account ledger', 'budget' => 'Budget vs actual', 'vat' => 'VAT return', 'check' => 'Ledger check'];
+    public const REPORTS = FinancialReportsRules::REPORTS;
 
     #[Url]
     public string $report = 'tb';
@@ -66,7 +67,7 @@ class FinancialReports extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('finance.view') && config('erp.node.role') !== 'branch';
+        return FinancialReportsRules::canAccess();
     }
 
     public function mount(): void

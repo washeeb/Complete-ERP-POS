@@ -2,9 +2,9 @@
 
 namespace App\Filament\Pages;
 
-use App\Domain\Modules\ModuleService;
 use App\Filament\Support\Erp;
 use App\Models\Warehouse;
+use App\Office\Rules\GroceryMarkdownsRules;
 use BackedEnum;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +16,12 @@ use UnitEnum;
  */
 class GroceryMarkdowns extends BatchesExpiry
 {
+    /** The rules of this page (App\Office\Rules). */
+    protected static function rules(): string
+    {
+        return GroceryMarkdownsRules::class;
+    }
+
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedReceiptPercent;
 
     protected static string|UnitEnum|null $navigationGroup = 'Grocery';
@@ -36,13 +42,7 @@ class GroceryMarkdowns extends BatchesExpiry
     /** Only for people who can see a branch that runs the module (a pharmacist at a pharmacy branch does not get the Grocery link). */
     public static function canAccess(): bool
     {
-        if (! (Erp::canAnywhere('grocery.markdowns') || Erp::canAnywhere('stock.view')) || ! ModuleService::enabledAnywhere(static::$module)) {
-            return false;
-        }
-        $ids = Erp::branchIds('stock.view');
-
-        return DB::table('branch_modules')->where('module_key', static::$module)->where('status', 'enabled')
-            ->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->exists();
+        return static::rules()::canAccess();
     }
 
     /** Warehouses of the branches that run the module (and the person may see). */

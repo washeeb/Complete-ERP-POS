@@ -3,10 +3,10 @@
 namespace App\Filament\Resources\MomoCharges;
 
 use App\Filament\Resources\MomoCharges\Pages\ListMomoCharges;
-use App\Filament\Support\Erp;
 use App\Filament\Support\ListFilters;
 use App\Models\MomoCharge;
 use App\Models\SalePayment;
+use App\Office\Rules\MomoChargeRules;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -36,29 +36,27 @@ class MomoChargeResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('payments.momo.manage') || Erp::canAnywhere('cash.view');
+        return MomoChargeRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // sent from the till
+        return MomoChargeRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return MomoChargeRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return MomoChargeRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::canAnywhere('payments.momo.manage') ? Erp::branchIds('payments.momo.manage') : Erp::branchIds('cash.view');
-
-        return parent::getEloquentQuery()->with(['branch', 'device', 'sale'])->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return MomoChargeRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

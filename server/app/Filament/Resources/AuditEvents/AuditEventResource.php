@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\AuditEvents;
 
 use App\Filament\Resources\AuditEvents\Pages\ListAuditEvents;
-use App\Filament\Support\Erp;
 use App\Models\AuditEvent;
 use App\Models\Computer;
+use App\Office\Rules\AuditEventRules;
 use App\Support\ClientInfo;
 use App\Support\Plain;
 use BackedEnum;
@@ -37,35 +37,32 @@ class AuditEventResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('audit.view');
+        return AuditEventRules::canViewAny();
     }
 
     public static function canView(Model $record): bool
     {
-        return Erp::can('audit.view') || ($record->branch_id && in_array($record->branch_id, Erp::branchIds('audit.view') ?? [], true));
+        return AuditEventRules::canView($record);
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return AuditEventRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return AuditEventRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return AuditEventRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        // Branch-scoped viewers see their branches' rows only; company-wide rows need a company-wide grant.
-        $ids = Erp::branchIds('audit.view');
-
-        return parent::getEloquentQuery()->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return AuditEventRules::getEloquentQuery();
     }
 
     public static function infolist(Schema $schema): Schema

@@ -2,13 +2,13 @@
 
 use App\Domain\Catalog\CatalogService;
 use App\Domain\Support\AccessDenied;
-use App\Filament\Resources\PriceLists\PriceListResource;
-use App\Filament\Resources\TaxRates\TaxRateResource;
 use App\Models\Industry;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\TaxGroup;
 use App\Models\Uom;
+use App\Office\Rules\PriceListRules;
+use App\Office\Rules\TaxRateRules;
 use App\Security\Authorizer;
 use App\Security\ScopeType;
 use App\Support\Plain;
@@ -51,9 +51,9 @@ it('lets them keep their industry\'s price lists, while company lists and tax st
 
     Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->gm), 'web');
-    expect(PriceListResource::canViewAny())->toBeTrue()->and(PriceListResource::canEdit($mine))->toBeTrue()
-        ->and(PriceListResource::canEdit(PriceList::where('code', 'RETAIL')->first()))->toBeFalse()
-        ->and(TaxRateResource::canCreate())->toBeFalse();
+    expect(PriceListRules::canViewAny())->toBeTrue()->and(PriceListRules::canEdit($mine))->toBeTrue()
+        ->and(PriceListRules::canEdit(PriceList::where('code', 'RETAIL')->first()))->toBeFalse()
+        ->and(TaxRateRules::canCreate())->toBeFalse();
 });
 
 it('shows role limits in plain words', function () {

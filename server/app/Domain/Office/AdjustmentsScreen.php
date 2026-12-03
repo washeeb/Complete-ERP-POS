@@ -6,11 +6,11 @@ use App\Domain\Inventory\ExpiryService;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockAdjustmentService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\DirectPurchases\DirectPurchaseResource;
-use App\Filament\Resources\StockAdjustments\StockAdjustmentResource;
 use App\Models\StockAdjustment;
 use App\Models\StockAdjustmentLine;
 use App\Models\User;
+use App\Office\Rules\DirectPurchaseRules;
+use App\Office\Rules\StockAdjustmentRules;
 use App\Support\Money;
 use App\Support\Settings;
 use App\Support\Ui\Fields;
@@ -31,7 +31,7 @@ final class AdjustmentsScreen
 
     public static function canView(): bool
     {
-        return StockAdjustmentResource::canViewAny();
+        return StockAdjustmentRules::canViewAny();
     }
 
     private static function opt(array $rows): array
@@ -47,7 +47,7 @@ final class AdjustmentsScreen
     /** The adjustments the search and filters pick (also for the export). */
     public function filtered(array $p): Builder
     {
-        $q = StockAdjustmentResource::getEloquentQuery();
+        $q = StockAdjustmentRules::getEloquentQuery();
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where(fn ($w) => $w->where('number', 'ilike', "%{$s}%")->orWhere('reference', 'ilike', "%{$s}%"));
         }
@@ -110,11 +110,11 @@ final class AdjustmentsScreen
         return [
             'statuses' => self::opt(StockAdjustment::STATUSES), 'kinds' => self::opt(StockAdjustment::KINDS),
             'reasons' => self::opt(InventoryService::ADJUSTMENT_REASONS), 'warehouses' => self::opt(Fields::warehouses('stock.view')),
-            'per' => self::PER_PAGE, 'can_create' => StockAdjustmentResource::canCreate(),
+            'per' => self::PER_PAGE, 'can_create' => StockAdjustmentRules::canCreate(),
             'links' => array_filter([
-                'import' => StockAdjustmentResource::canCreate() ? '/office/import?type=stock_adjustment' : null,
+                'import' => StockAdjustmentRules::canCreate() ? '/office/import?type=stock_adjustment' : null,
                 // Goods with a supplier invoice and no purchase order (paid, on credit or on consignment) are not an adjustment.
-                'invoice' => DirectPurchaseResource::canCreate() ? '/office/direct-purchases/new' : null,
+                'invoice' => DirectPurchaseRules::canCreate() ? '/office/direct-purchases/new' : null,
             ]),
         ];
     }
@@ -123,7 +123,7 @@ final class AdjustmentsScreen
     public function show(StockAdjustment $a): array
     {
         $a->loadMissing('warehouse');
-        $t = StockAdjustmentResource::lineRows($a);
+        $t = StockAdjustmentRules::lineRows($a);
         $draft = $a->status === 'draft';
         $open = in_array($a->status, ['draft', 'submitted'], true);
         $limit = (int) app(Settings::class)->get('stock.adjustment_approval_minor', $a->tenant_id);
@@ -150,7 +150,7 @@ final class AdjustmentsScreen
             'photos' => StockAdjustmentLine::where('stock_adjustment_id', $a->id)->whereNotNull('photo_path')->orderBy('line_no')->get(['id', 'line_no'])
                 ->map(fn ($l) => ['line' => $l->line_no, 'url' => route('stock-photo', $l->id)])->all(),
             'actions' => [
-                'edit' => StockAdjustmentResource::canEdit($a), 'submit' => $draft, 'post' => $open ? ($a->status === 'submitted' ? 'Approve and post' : 'Post') : null,
+                'edit' => StockAdjustmentRules::canEdit($a), 'submit' => $draft, 'post' => $open ? ($a->status === 'submitted' ? 'Approve and post' : 'Post') : null,
                 'reopen' => $a->status === 'submitted' && $a->kind !== 'disposal', 'cancel' => $open,
                 'import' => $draft ? '/office/import?'.http_build_query(['type' => 'stock_adjustment', 'context' => $a->id]) : null,
                 'disposal_record' => $a->kind === 'disposal' ? route('print.disposal', $a) : null,

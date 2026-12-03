@@ -9,6 +9,7 @@ use App\Filament\Support\Erp;
 use App\Filament\Support\Fields;
 use App\Filament\Support\GlobalSearch;
 use App\Models\GoodsReceipt;
+use App\Office\Rules\GoodsReceiptRules;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -63,38 +64,32 @@ class GoodsReceiptResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('purchasing.view') || Erp::canAnywhere('stock.receive');
+        return GoodsReceiptRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // received from a purchase order (or the handheld)
+        return GoodsReceiptRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return GoodsReceiptRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return GoodsReceiptRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('purchasing.view');
-        $ids2 = Erp::branchIds('stock.receive');
-        $all = $ids === null || $ids2 === null ? null : array_values(array_unique([...$ids, ...$ids2]));
-
-        return parent::getEloquentQuery()->with('supplier', 'warehouse', 'purchaseOrder')->when($all !== null, fn ($q) => $q->whereIn('branch_id', $all));
+        return GoodsReceiptRules::getEloquentQuery();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = static::getEloquentQuery()->where('status', 'held')->count();
-
-        return $n ? (string) $n : null;
+        return GoodsReceiptRules::getNavigationBadge();
     }
 
     public static function getNavigationBadgeColor(): ?string

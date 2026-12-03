@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Domain\Access\AccessReview;
 use App\Filament\Resources\Users\UserResource;
 use App\Filament\Support\Erp;
+use App\Office\Rules\AccessReviewRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -34,7 +35,7 @@ class AccessReviewPage extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('audit.view');
+        return AccessReviewRules::canAccess();
     }
 
     public function getSubheading(): ?string

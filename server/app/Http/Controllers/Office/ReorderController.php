@@ -8,11 +8,11 @@ use App\Domain\Purchasing\SmartReorderLevels;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\ReorderRules\ReorderRuleResource;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\Warehouse;
+use App\Office\Rules\ReorderRuleRules;
 use App\Support\Erp;
 use App\Support\Qty;
 use App\Support\Ui\Fields;
@@ -66,8 +66,8 @@ class ReorderController extends Controller
     public function ruleForm(Request $request, string $id): JsonResponse
     {
         $this->panel();
-        $rule = ReorderRuleResource::getEloquentQuery()->findOrFail($id);
-        abort_unless(ReorderRuleResource::canEdit($rule), 403, 'You cannot change levels in this store.');
+        $rule = ReorderRuleRules::getEloquentQuery()->findOrFail($id);
+        abort_unless(ReorderRuleRules::canEdit($rule), 403, 'You cannot change levels in this store.');
 
         return response()->json((new ReorderScreen($request->user()))->ruleForm($rule));
     }
@@ -98,8 +98,8 @@ class ReorderController extends Controller
     public function useDefault(Request $request, string $id, ReorderService $reorder): JsonResponse
     {
         $this->panel();
-        $rule = ReorderRuleResource::getEloquentQuery()->findOrFail($id);
-        abort_unless(ReorderRuleResource::canEdit($rule), 403, 'You cannot change levels in this store.');
+        $rule = ReorderRuleRules::getEloquentQuery()->findOrFail($id);
+        abort_unless(ReorderRuleRules::canEdit($rule), 403, 'You cannot change levels in this store.');
 
         return $this->act($request, fn (Actor $actor) => ['done' => (bool) $reorder->useDefault($actor, $rule)]);
     }

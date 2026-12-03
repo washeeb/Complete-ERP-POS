@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Domain\Pricing\PricingRules;
 use App\Filament\Support\Erp;
 use App\Models\PriceSuggestion;
+use App\Office\Rules\PricesToReviewRules;
 use App\Security\Authorizer;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -44,7 +45,7 @@ class PricesToReview extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('pricing.manage');
+        return PricesToReviewRules::canAccess();
     }
 
     /** Suggestions for products of the industries this person prices (all for company-wide ones). */
@@ -57,9 +58,7 @@ class PricesToReview extends Page implements HasTable
 
     public static function getNavigationBadge(): ?string
     {
-        $n = self::mine()->count();
-
-        return $n ? (string) $n : null;
+        return PricesToReviewRules::getNavigationBadge();
     }
 
     public function getSubheading(): ?string

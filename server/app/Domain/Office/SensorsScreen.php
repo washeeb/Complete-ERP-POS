@@ -2,10 +2,7 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Pages\IotClouds;
 use App\Filament\Pages\TemperatureLog;
-use App\Filament\Resources\IotSensors\IotSensorResource;
-use App\Filament\Resources\MaintenanceOrders\MaintenanceOrderResource;
 use App\Models\Branch;
 use App\Models\IotAlarm;
 use App\Models\IotConnection;
@@ -13,6 +10,10 @@ use App\Models\IotReading;
 use App\Models\IotSensor;
 use App\Models\MaintenanceAsset;
 use App\Models\User;
+use App\Office\Rules\IotCloudsRules;
+use App\Office\Rules\IotSensorRules;
+use App\Office\Rules\MaintenanceOrderRules;
+use App\Office\Rules\TemperatureLogRules;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -56,27 +57,27 @@ final class SensorsScreen
 
     public static function canView(): bool
     {
-        return IotSensorResource::allowed('iot.view');
+        return IotSensorRules::allowed('iot.view');
     }
 
     public static function canManage(): bool
     {
-        return IotSensorResource::allowed('iot.manage');
+        return IotSensorRules::allowed('iot.manage');
     }
 
     public static function canRespond(): bool
     {
-        return IotSensorResource::allowed('iot.respond');
+        return IotSensorRules::allowed('iot.respond');
     }
 
     public static function canLog(): bool
     {
-        return TemperatureLog::canAccess();
+        return TemperatureLogRules::canAccess();
     }
 
     public static function canClouds(): bool
     {
-        return IotClouds::canAccess();
+        return IotCloudsRules::canAccess();
     }
 
     public static function reading(IotSensor $s): string
@@ -92,7 +93,7 @@ final class SensorsScreen
 
     public function query(): Builder
     {
-        return IotSensorResource::getEloquentQuery();
+        return IotSensorRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, status, kind, branch, show, page, per */
@@ -120,7 +121,7 @@ final class SensorsScreen
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(IotSensor::STATUSES),
             'kinds' => self::choices(collect(IotSensor::KINDS)->map(fn ($k) => $k[0])->all()),
-            'branches' => self::choices(Branch::orderBy('code')->pluck('name', 'id')->all()), 'can_create' => IotSensorResource::canCreate(),
+            'branches' => self::choices(Branch::orderBy('code')->pluck('name', 'id')->all()), 'can_create' => IotSensorRules::canCreate(),
             'rows' => $q->orderBy('iot_sensors.name')->forPage($page, $per)->get()->map(fn (IotSensor $s) => ['id' => $s->id, 'name' => $s->name,
                 'where' => $s->branch?->name.' · '.(IotSensor::KINDS[$s->kind][0] ?? $s->kind), 'reading' => self::reading($s), 'range' => $s->range(),
                 'status' => $s->status, 'status_label' => IotSensor::STATUSES[$s->status] ?? $s->status, 'tone' => self::STATUS_TONE[$s->status] ?? 'subtle',
@@ -150,7 +151,7 @@ final class SensorsScreen
                 'min_humidity' => self::num($s?->min_humidity), 'max_humidity' => self::num($s?->max_humidity), 'delay_minutes' => (string) ($s?->delay_minutes ?? 10),
                 'silent_minutes' => (string) ($s?->silent_minutes ?? 30), 'connection' => $s?->connection ?? 'direct', 'connection_id' => (string) $s?->connection_id,
                 'external_id' => (string) $s?->external_id],
-            'actions' => ['edit' => $s ? $manage : IotSensorResource::canCreate()]];
+            'actions' => ['edit' => $s ? $manage : IotSensorRules::canCreate()]];
         if (! $s) {
             return $base;
         }
@@ -182,7 +183,7 @@ final class SensorsScreen
     private function alarmRows(iterable $alarms): array
     {
         $tz = $this->tz();
-        $orders = MaintenanceOrderResource::canViewAny();
+        $orders = MaintenanceOrderRules::canViewAny();
         $respond = self::canRespond();
 
         return collect($alarms)->map(fn (IotAlarm $a) => ['id' => $a->id, 'number' => $a->number, 'sensor' => $a->sensor?->name, 'sensor_id' => $a->sensor_id,
@@ -199,7 +200,7 @@ final class SensorsScreen
     /** @param  array<string, mixed>  $p  open (1 by default: not closed; 0 closed; all), page, per */
     public function alarms(array $p): array
     {
-        $q = IotSensorResource::scoped(IotAlarm::query())->with(['sensor', 'order']);
+        $q = IotSensorRules::scoped(IotAlarm::query())->with(['sensor', 'order']);
         $open = (string) ($p['open'] ?? '1');
         match ($open) {
             '1' => $q->where('status', '<>', 'closed'), '0' => $q->where('status', 'closed'), default => $open = 'all',

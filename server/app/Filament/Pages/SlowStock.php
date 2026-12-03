@@ -8,6 +8,7 @@ use App\Filament\Support\Erp;
 use App\Models\ProductUom;
 use App\Models\StockTransfer;
 use App\Models\Warehouse;
+use App\Office\Rules\SlowStockRules;
 use App\Support\Qty;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -40,7 +41,7 @@ class SlowStock extends Page
 
     protected string $view = 'filament.pages.slow-stock';
 
-    public const PERIODS = [60 => '60 days', 90 => '90 days', 180 => '180 days'];
+    public const PERIODS = SlowStockRules::PERIODS;
 
     #[Url]
     public string $warehouse = '';
@@ -50,7 +51,7 @@ class SlowStock extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('stock.view');
+        return SlowStockRules::canAccess();
     }
 
     /** @return array<string, string> */

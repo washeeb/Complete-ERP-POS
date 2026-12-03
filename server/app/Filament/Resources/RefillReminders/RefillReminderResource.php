@@ -2,11 +2,11 @@
 
 namespace App\Filament\Resources\RefillReminders;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Pharmacy\RefillReminders;
 use App\Filament\Resources\RefillReminders\Pages\ListRefillReminders;
 use App\Filament\Support\Erp;
 use App\Models\RefillReminder;
+use App\Office\Rules\RefillReminderRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Resources\Resource;
@@ -35,29 +35,27 @@ class RefillReminderResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('customers.view') && ModuleService::enabledAnywhere('pharmacy');
+        return RefillReminderRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // made from sales of medicines with "Used a day"
+        return RefillReminderRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return RefillReminderRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return RefillReminderRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('customers.view');
-
-        return parent::getEloquentQuery()->with(['customer', 'branch'])->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return RefillReminderRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

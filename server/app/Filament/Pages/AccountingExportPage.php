@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Domain\Finance\AccountingExport;
 use App\Filament\Support\Erp;
+use App\Office\Rules\AccountingExportRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
@@ -37,7 +38,7 @@ class AccountingExportPage extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('finance.view') && Erp::companyWide('finance.view');
+        return AccountingExportRules::canAccess();
     }
 
     public function mount(): void

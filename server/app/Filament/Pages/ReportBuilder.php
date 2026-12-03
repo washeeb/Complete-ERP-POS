@@ -10,6 +10,7 @@ use App\Filament\Support\ExportsPage;
 use App\Models\Branch;
 use App\Models\SavedReport;
 use App\Models\User;
+use App\Office\Rules\ReportBuilderRules;
 use App\Support\IndustryContext;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -77,7 +78,7 @@ class ReportBuilder extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('reports.build');
+        return ReportBuilderRules::canAccess();
     }
 
     public function mount(): void

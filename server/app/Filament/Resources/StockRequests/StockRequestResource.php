@@ -13,6 +13,7 @@ use App\Filament\Support\GlobalSearch;
 use App\Models\Product;
 use App\Models\StockRequest;
 use App\Models\Warehouse;
+use App\Office\Rules\StockRequestRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -64,45 +65,33 @@ class StockRequestResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.request') || Erp::canAnywhere('stock.request.approve') || Erp::canAnywhere('stock.transfer');
+        return StockRequestRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('stock.request');
+        return StockRequestRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false; // cancel and ask again instead
+        return StockRequestRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return StockRequestRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('stock.view');
-
-        return parent::getEloquentQuery()->with('fromWarehouse', 'toWarehouse')
-            ->when($ids !== null, fn ($q) => $q->where(fn ($q) => $q->whereIn('from_branch_id', $ids)->orWhereIn('to_branch_id', $ids)));
+        return StockRequestRules::getEloquentQuery();
     }
 
     /** Requests waiting on the signed-in person's branches: to send, or to approve. */
     public static function getNavigationBadge(): ?string
     {
-        $send = Erp::branchIds('stock.transfer');
-        $approve = Erp::branchIds('stock.request.approve');
-        $n = StockRequest::whereIn('status', ['requested', 'approved'])->get()->filter(fn (StockRequest $r) => match ($r->waitingFor()) {
-            'supply' => $send === null || in_array($r->from_branch_id, $send, true),
-            'supplier' => $approve === null || in_array($r->from_branch_id, $approve, true),
-            'requester' => $approve === null || in_array($r->to_branch_id, $approve, true),
-            default => false,
-        })->count();
-
-        return $n ? (string) $n : null;
+        return StockRequestRules::getNavigationBadge();
     }
 
     public static function form(Schema $schema): Schema

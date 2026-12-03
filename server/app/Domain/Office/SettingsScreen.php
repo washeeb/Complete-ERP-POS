@@ -4,10 +4,10 @@ namespace App\Domain\Office;
 
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Modules\ModuleService;
-use App\Filament\Pages\ManageModules;
-use App\Filament\Pages\ManageSettings;
 use App\Models\Branch;
 use App\Models\User;
+use App\Office\Rules\ManageModulesRules;
+use App\Office\Rules\ManageSettingsRules;
 use App\Support\Erp;
 use App\Support\Settings;
 
@@ -29,12 +29,12 @@ final class SettingsScreen
 
     public static function canSettings(): bool
     {
-        return ManageSettings::canAccess();
+        return ManageSettingsRules::canAccess();
     }
 
     public static function canModules(): bool
     {
-        return ManageModules::canAccess();
+        return ManageModulesRules::canAccess();
     }
 
     /** Is this group shown here (industry running, add-on licensed)? */

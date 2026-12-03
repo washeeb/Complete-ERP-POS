@@ -9,6 +9,7 @@ use App\Filament\Support\Erp;
 use App\Filament\Support\Fields;
 use App\Filament\Support\PagedRecords;
 use App\Models\Warehouse;
+use App\Office\Rules\SuggestedLevelsRules;
 use App\Support\Qty;
 use App\Support\Settings;
 use BackedEnum;
@@ -46,7 +47,7 @@ class SuggestedLevels extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return (Erp::canAnywhere('warehouse.manage') || Erp::canAnywhere('stock.levels')) && app(Settings::class)->get('stock.smart_levels', Erp::user()?->tenant_id) !== 'off';
+        return SuggestedLevelsRules::canAccess();
     }
 
     public function getSubheading(): ?string

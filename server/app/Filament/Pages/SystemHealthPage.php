@@ -3,8 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Domain\Support\SystemHealth;
-use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
+use App\Office\Rules\SystemHealthRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -32,7 +32,7 @@ class SystemHealthPage extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::can('admin.settings.manage');
+        return SystemHealthRules::canAccess();
     }
 
     public function checks(): array

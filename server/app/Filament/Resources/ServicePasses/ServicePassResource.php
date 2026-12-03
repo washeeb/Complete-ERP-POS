@@ -2,13 +2,12 @@
 
 namespace App\Filament\Resources\ServicePasses;
 
-use App\Domain\Modules\ModuleService;
 use App\Domain\Services\PassService;
 use App\Filament\Resources\ServicePasses\Pages\ListServicePasses;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Models\ServicePass;
 use App\Models\ServicePassUse;
+use App\Office\Rules\ServicePassRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
@@ -37,27 +36,27 @@ class ServicePassResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('services.passes') && ModuleService::enabledAnywhere('services');
+        return ServicePassRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // passes come from packs sold at the till and from memberships
+        return ServicePassRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return ServicePassRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return ServicePassRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(parent::getEloquentQuery()->with('customer:id,name,phone'));
+        return ServicePassRules::getEloquentQuery();
     }
 
     public static function table(Table $table): Table

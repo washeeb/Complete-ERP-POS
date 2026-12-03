@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\Industry;
 use App\Models\Role;
 use App\Models\RoleAssignment;
+use App\Office\Rules\CompanyWideAccessRules;
 use App\Security\ScopeType;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -44,12 +45,12 @@ class CompanyWideAccess extends Page implements HasTable
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('admin.roles.manage');
+        return CompanyWideAccessRules::canAccess();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        return ($n = self::query()->whereNotIn('role_id', self::allowedRoles())->count()) > 0 ? (string) $n : null;
+        return CompanyWideAccessRules::getNavigationBadge();
     }
 
     public static function getNavigationBadgeColor(): ?string

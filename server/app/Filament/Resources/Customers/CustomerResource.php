@@ -21,7 +21,7 @@ use App\Models\Customer;
 use App\Models\PatientProfile;
 use App\Models\PriceList;
 use App\Models\SalePayment;
-use App\Models\Tenant;
+use App\Office\Rules\CustomerRules;
 use App\Support\Money;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -81,37 +81,37 @@ class CustomerResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('customers.view');
+        return CustomerRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('customers.manage');
+        return CustomerRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('customers.manage');
+        return CustomerRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // set inactive: invoices and sales refer to customers
+        return CustomerRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->with('balance', 'priceList');
+        return CustomerRules::getEloquentQuery();
     }
 
     public static function currency(): string
     {
-        return Tenant::find(Erp::user()->tenant_id)->currency_code;
+        return CustomerRules::currency();
     }
 
     public static function money(?int $minor): string
     {
-        return $minor === null ? '—' : Money::display($minor, self::currency());
+        return CustomerRules::money($minor);
     }
 
     public static function form(Schema $schema): Schema
@@ -151,13 +151,7 @@ class CustomerResource extends Resource
     /** Form data → domain data (consents as booleans, money to minor units). */
     public static function toDomain(array $data): array
     {
-        $data['consents'] = array_map(fn ($v) => (bool) $v, $data['consents'] ?? []);
-        if (array_key_exists('credit_limit', $data)) {
-            $data['credit_limit_minor'] = $data['credit_limit'] === null || $data['credit_limit'] === '' ? null : Money::toMinor((string) $data['credit_limit'], self::currency());
-        }
-        unset($data['credit_limit'], $data['consent_source']);
-
-        return $data;
+        return CustomerRules::toDomain($data);
     }
 
     public static function infolist(Schema $schema): Schema

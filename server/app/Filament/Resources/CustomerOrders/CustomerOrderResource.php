@@ -19,6 +19,7 @@ use App\Models\Customer;
 use App\Models\CustomerOrder;
 use App\Models\Delivery;
 use App\Models\Waybill;
+use App\Office\Rules\CustomerOrderRules;
 use App\Support\Money;
 use App\Support\Qty;
 use BackedEnum;
@@ -81,36 +82,32 @@ class CustomerOrderResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('sales.orders.view');
+        return CustomerOrderRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('sales.orders.manage');
+        return CustomerOrderRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return $record->status === 'quotation' && Erp::can('sales.orders.manage', $record->warehouseModel());
+        return CustomerOrderRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return CustomerOrderRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('sales.orders.view');
-
-        return parent::getEloquentQuery()->with('customer')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return CustomerOrderRules::getEloquentQuery();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = static::getEloquentQuery()->where('status', 'on_hold')->count();
-
-        return $n ? (string) $n : null;
+        return CustomerOrderRules::getNavigationBadge();
     }
 
     public static function getNavigationBadgeColor(): ?string
@@ -125,7 +122,7 @@ class CustomerOrderResource extends Resource
 
     public static function label(CustomerOrder $o): string
     {
-        return $o->number ? "{$o->number} (from {$o->quote_number})" : $o->quote_number;
+        return CustomerOrderRules::label($o);
     }
 
     public static function toFormData(CustomerOrder $o): array

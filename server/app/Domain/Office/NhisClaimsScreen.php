@@ -4,13 +4,13 @@ namespace App\Domain\Office;
 
 use App\Domain\Pharmacy\NhisClaims;
 use App\Domain\Pharmacy\PharmacyRules;
-use App\Filament\Pages\MedicineSignoffs;
-use App\Filament\Resources\NhisClaims\NhisClaimResource;
-use App\Filament\Resources\Prescriptions\PrescriptionResource;
-use App\Filament\Resources\Sales\SaleResource;
 use App\Models\Branch;
 use App\Models\NhisClaim;
 use App\Models\User;
+use App\Office\Rules\MedicineSignoffsRules;
+use App\Office\Rules\NhisClaimRules;
+use App\Office\Rules\PrescriptionRules;
+use App\Office\Rules\SaleRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
@@ -53,7 +53,7 @@ final class NhisClaimsScreen
     public function claims(array $p): array
     {
         [$per, $page] = self::paging($p);
-        $q = NhisClaimResource::getEloquentQuery()->with('branch');
+        $q = NhisClaimRules::getEloquentQuery()->with('branch');
         if (($search = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where(fn ($w) => $w->where('number', 'ilike', "%{$search}%")->orWhere('reference', 'ilike', "%{$search}%"));
         }
@@ -61,7 +61,7 @@ final class NhisClaimsScreen
             $q->where('status', $p['status']);
         }
         $dir = ($p['dir'] ?? '') === 'asc' ? 'asc' : 'desc';
-        $branches = NhisClaimResource::branches();
+        $branches = NhisClaimRules::branches();
 
         return $this->money() + ['total' => (clone $q)->count(), 'page' => $page, 'per' => $per, 'dir' => $dir, 'statuses' => self::pairs(NhisClaim::STATUSES),
             'branches' => self::pairs($branches), 'default_branch' => count($branches) === 1 ? (string) array_key_first($branches) : null,
@@ -86,7 +86,7 @@ final class NhisClaimsScreen
     {
         [$per, $page] = self::paging($p);
         $lines = $c->lines()->with('sale.customer', 'payment')->orderBy('created_at')->orderBy('id');
-        $sales = SaleResource::canViewAny();
+        $sales = SaleRules::canViewAny();
 
         return $this->money() + ['id' => $c->id, 'number' => $c->number, 'status' => $c->status, 'status_label' => NhisClaim::STATUSES[$c->status] ?? $c->status,
             'branch' => $c->branch?->name, 'period_from' => $c->period_from?->toDateString(), 'period_to' => $c->period_to?->toDateString(),
@@ -119,7 +119,7 @@ final class NhisClaimsScreen
         $status = in_array($p['status'] ?? '', ['signed', 'all'], true) ? $p['status'] : 'waiting';
         $branch = (string) ($p['branch'] ?? '');
 
-        return PharmacyRules::unapproved($this->user->tenant_id, PrescriptionResource::branchIds(), $from, $to)
+        return PharmacyRules::unapproved($this->user->tenant_id, PrescriptionRules::branchIds(), $from, $to)
             ->when($branch !== '', fn ($q) => $q->where('s.branch_id', $branch))
             ->when($status === 'waiting', fn ($q) => $q->whereNull('so.id'))->when($status === 'signed', fn ($q) => $q->whereNotNull('so.id'))
             ->orderByDesc('s.occurred_at')->limit(2000)->get();
@@ -131,11 +131,11 @@ final class NhisClaimsScreen
         [$per, $page] = self::paging($p);
         [$from, $to] = $this->period($p);
         $rows = $this->signoffRows($p);
-        $ids = PrescriptionResource::branchIds();
+        $ids = PrescriptionRules::branchIds();
         $branches = Branch::when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->orderBy('code')->pluck('name', 'id');
 
         return ['total' => $rows->count(), 'page' => $page, 'per' => $per, 'from' => $from, 'to' => $to, 'branches' => self::pairs($branches->all()),
-            'can_sign' => MedicineSignoffs::canAccess() && Erp::canAnywhere('pharmacy.dispense'), 'capped' => $rows->count() >= 2000,
+            'can_sign' => MedicineSignoffsRules::canAccess() && Erp::canAnywhere('pharmacy.dispense'), 'capped' => $rows->count() >= 2000,
             'rows' => $rows->forPage($page, $per)->map(fn ($r) => ['id' => $r->id, 'at' => Carbon::parse($r->occurred_at)->toIso8601String(), 'receipt' => $r->receipt_no,
                 'branch' => $branches[$r->branch_id] ?? null, 'sold_by' => $r->cashier_name, 'medicines' => $r->medicines, 'controlled' => (bool) $r->controlled,
                 'signed_by' => $r->signed_by_name, 'signed_at' => $r->signed_at ? Carbon::parse($r->signed_at)->toIso8601String() : null, 'note' => $r->note])->values()->all()];

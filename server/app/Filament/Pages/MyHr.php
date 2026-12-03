@@ -10,6 +10,7 @@ use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\Payslip;
+use App\Office\Rules\MyHrRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Page;
@@ -37,9 +38,7 @@ class MyHr extends Page
 
     public static function canAccess(): bool
     {
-        $user = Erp::user();
-
-        return $user && Erp::canAnywhere('leave.request') && Employee::where('user_id', $user->id)->exists() && config('erp.node.role') !== 'branch';
+        return MyHrRules::canAccess();
     }
 
     public function employee(): Employee

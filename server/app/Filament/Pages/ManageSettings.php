@@ -6,6 +6,7 @@ use App\Domain\Licensing\LicenseManager;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Support\Recorder;
 use App\Filament\Support\Erp;
+use App\Office\Rules\ManageSettingsRules;
 use App\Security\Reconfirm;
 use App\Support\Settings;
 use BackedEnum;
@@ -51,7 +52,7 @@ class ManageSettings extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::can('settings.business') || Erp::can('admin.settings.manage');
+        return ManageSettingsRules::canAccess();
     }
 
     public function mount(): void

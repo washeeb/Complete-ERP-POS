@@ -5,6 +5,7 @@ namespace App\Filament\Widgets\Panels;
 use App\Filament\Pages\ExpiryReturns;
 use App\Filament\Resources\Prescriptions\PrescriptionResource;
 use App\Filament\Support\Erp;
+use App\Office\Rules\PharmacyPanelRules;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\DB;
@@ -50,6 +51,6 @@ class PharmacyPanel extends StatsOverviewWidget
 
     public static function canView(): bool
     {
-        return Erp::canAnywhere('pharmacy.dispense') || Erp::canAnywhere('pharmacy.manage');
+        return PharmacyPanelRules::canView();
     }
 }

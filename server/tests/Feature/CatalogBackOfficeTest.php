@@ -23,6 +23,7 @@ use App\Models\StockLevel;
 use App\Models\TaxGroup;
 use App\Models\Uom;
 use App\Models\Warehouse;
+use App\Office\Rules\PriceListRules;
 use App\Security\ScopeType;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
@@ -117,5 +118,5 @@ it('lets a warehouse manager edit products but not prices', function () {
     $this->actingAs($wm);
     $this->get(ProductResource::getUrl('create'))->assertOk()->assertDontSee('One row per price list');
     $this->get(PriceListResource::getUrl())->assertOk(); // can see lists…
-    expect(PriceListResource::canCreate())->toBeFalse(); // …but not change them
+    expect(PriceListRules::canCreate())->toBeFalse(); // …but not change them
 });

@@ -3,14 +3,6 @@
 namespace App\Domain\Office;
 
 use App\Domain\Crm\Crm;
-use App\Filament\Pages\CrmFollowUps;
-use App\Filament\Pages\CrmPipeline;
-use App\Filament\Resources\CrmCampaigns\CrmCampaignResource;
-use App\Filament\Resources\CrmDeals\CrmDealResource;
-use App\Filament\Resources\CrmLeads\CrmLeadResource;
-use App\Filament\Resources\CrmStages\CrmStageResource;
-use App\Filament\Resources\CustomerOrders\CustomerOrderResource;
-use App\Filament\Resources\Customers\CustomerResource;
 use App\Models\Branch;
 use App\Models\CrmActivity;
 use App\Models\CrmCampaign;
@@ -20,6 +12,14 @@ use App\Models\CrmStage;
 use App\Models\Customer;
 use App\Models\Message;
 use App\Models\User;
+use App\Office\Rules\CrmCampaignRules;
+use App\Office\Rules\CrmDealRules;
+use App\Office\Rules\CrmFollowUpsRules;
+use App\Office\Rules\CrmLeadRules;
+use App\Office\Rules\CrmPipelineRules;
+use App\Office\Rules\CrmStageRules;
+use App\Office\Rules\CustomerOrderRules;
+use App\Office\Rules\CustomerRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
@@ -89,7 +89,7 @@ final class CrmScreen
 
     public function leadsQuery(): Builder
     {
-        return CrmLeadResource::getEloquentQuery();
+        return CrmLeadRules::getEloquentQuery();
     }
 
     public const LEAD_TONE = ['converted' => 'success', 'lost' => 'subtle', 'qualified' => 'informative'];
@@ -121,7 +121,7 @@ final class CrmScreen
         $manage = self::canManage();
 
         return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'open' => $open, 'statuses' => self::choices(CrmLead::STATUSES), 'sources' => self::choices(CrmLead::SOURCES),
-            'people' => self::choices(CrmUi::people()), 'can_create' => CrmLeadResource::canCreate(), 'can_convert' => $manage && Erp::canAnywhere('customers.manage'),
+            'people' => self::choices(CrmUi::people()), 'can_create' => CrmLeadRules::canCreate(), 'can_convert' => $manage && Erp::canAnywhere('customers.manage'),
             'rows' => $q->orderByDesc('crm_leads.created_at')->forPage($page, $per)->get()->map(fn (CrmLead $l) => ['id' => $l->id, 'number' => $l->number, 'name' => $l->name,
                 'company' => $l->company_name, 'phone' => $l->phone, 'email' => $l->email, 'interest' => $l->interest, 'source' => CrmLead::SOURCES[$l->source] ?? $l->source,
                 'status' => $l->status, 'status_label' => CrmLead::STATUSES[$l->status] ?? $l->status, 'tone' => self::LEAD_TONE[$l->status] ?? 'warning',
@@ -149,7 +149,7 @@ final class CrmScreen
 
     public function dealsQuery(): Builder
     {
-        return CrmDealResource::getEloquentQuery();
+        return CrmDealRules::getEloquentQuery();
     }
 
     private static function dealTone(CrmDeal $d): string
@@ -178,7 +178,7 @@ final class CrmScreen
         $total = (clone $q)->count();
 
         return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'status' => $status, 'statuses' => self::choices(CrmDeal::STATUSES),
-            'stages' => self::choices(CrmStage::orderBy('sort')->pluck('name', 'id')->all()), 'people' => self::choices(CrmUi::people()), 'can_create' => CrmDealResource::canCreate(),
+            'stages' => self::choices(CrmStage::orderBy('sort')->pluck('name', 'id')->all()), 'people' => self::choices(CrmUi::people()), 'can_create' => CrmDealRules::canCreate(),
             'rows' => $q->orderByDesc('crm_deals.created_at')->forPage($page, $per)->get()->map(fn (CrmDeal $d) => ['id' => $d->id, 'number' => $d->number, 'title' => $d->title,
                 'contact' => $d->contactName(), 'stage' => $d->stage?->name, 'status' => $d->status, 'tone' => self::dealTone($d), 'value' => (int) $d->value_minor,
                 'weighted' => $d->status === 'open' ? intdiv((int) $d->value_minor * (int) $d->stage?->probability, 100) : null,
@@ -220,7 +220,7 @@ final class CrmScreen
 
     public static function canPipeline(): bool
     {
-        return CrmPipeline::canAccess();
+        return CrmPipelineRules::canAccess();
     }
 
     public function pipeline(bool $mine): array
@@ -238,7 +238,7 @@ final class CrmScreen
         }
         $q = fn () => CrmUi::scope(CrmDeal::query())->where('closed_at', '>=', now()->startOfMonth())->when($mine, fn ($q) => $q->where('owner_id', $this->user->id));
 
-        return $this->m() + ['mine' => $mine, 'can_move' => self::canManage(), 'can_create' => CrmDealResource::canCreate(), 'columns' => $cols,
+        return $this->m() + ['mine' => $mine, 'can_move' => self::canManage(), 'can_create' => CrmDealRules::canCreate(), 'columns' => $cols,
             'open' => array_sum(array_column($cols, 'total')), 'weighted' => array_sum(array_column($cols, 'weighted')),
             'won' => $q()->where('status', 'won')->count(), 'won_value' => (int) $q()->where('status', 'won')->sum('value_minor'), 'lost' => $q()->where('status', 'lost')->count()];
     }
@@ -247,7 +247,7 @@ final class CrmScreen
 
     public static function canFollowUps(): bool
     {
-        return CrmFollowUps::canAccess();
+        return CrmFollowUpsRules::canAccess();
     }
 
     /** Follow-ups on records of the branches the person sees (or on customers). */
@@ -286,7 +286,7 @@ final class CrmScreen
                 'with' => $a->about(), 'open' => match (true) {
                     $a->deal_id !== null && $a->deal?->status === 'open' => "/office/crm/deals/{$a->deal_id}",
                     $a->lead_id !== null && (bool) $a->lead?->isOpen() => "/office/crm/leads/{$a->lead_id}",
-                    $a->customer_id !== null && CustomerResource::canViewAny() => "/office/customers/{$a->customer_id}",
+                    $a->customer_id !== null && CustomerRules::canViewAny() => "/office/customers/{$a->customer_id}",
                     default => null,
                 }, 'who' => $a->assignee?->name, 'done' => $a->done_at?->diffForHumans(), 'outcome' => $a->outcome, 'can_do' => ! $a->done_at && self::canManage()])->all()];
     }
@@ -295,14 +295,14 @@ final class CrmScreen
 
     public static function canCampaigns(): bool
     {
-        return CrmCampaignResource::canViewAny();
+        return CrmCampaignRules::canViewAny();
     }
 
     public const CAMPAIGN_TONE = ['sent' => 'success', 'scheduled' => 'informative', 'cancelled' => 'subtle'];
 
     public function campaigns(): array
     {
-        $create = CrmCampaignResource::canCreate();
+        $create = CrmCampaignRules::canCreate();
         $crm = app(Crm::class);
 
         return ['can_create' => $create, 'rows' => CrmCampaign::orderByDesc('created_at')->limit(200)->get()->map(fn (CrmCampaign $c) => ['id' => $c->id, 'number' => $c->number,
@@ -311,7 +311,7 @@ final class CrmScreen
             'sent' => (int) $c->sent, 'skipped' => (int) $c->skipped,
             'delivered' => $c->status === 'sent' ? Message::where('reference', $c->number)->where('status', 'sent')->count() : null,
             'failed' => $c->status === 'sent' ? Message::where('reference', $c->number)->whereIn('status', ['failed', 'not_configured'])->count() : null,
-            'sent_at' => $c->sent_at?->format('j M Y H:i'), 'can_edit' => CrmCampaignResource::canEdit($c), 'can_send' => $c->status === 'draft' && $create,
+            'sent_at' => $c->sent_at?->format('j M Y H:i'), 'can_edit' => CrmCampaignRules::canEdit($c), 'can_send' => $c->status === 'draft' && $create,
             'later' => (bool) $c->send_at?->isFuture(), 'reach' => $c->status === 'draft' && $create ? $crm->preview($c)['reachable'] : null,
             'can_cancel' => in_array($c->status, ['draft', 'scheduled'], true) && $create])->all()];
     }
@@ -351,7 +351,7 @@ final class CrmScreen
 
     public static function canStages(): bool
     {
-        return CrmStageResource::canViewAny();
+        return CrmStageRules::canViewAny();
     }
 
     public function stages(array $p): array
@@ -374,6 +374,6 @@ final class CrmScreen
 
     public static function canOrders(): bool
     {
-        return CustomerOrderResource::canViewAny();
+        return CustomerOrderRules::canViewAny();
     }
 }

@@ -44,6 +44,7 @@ use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Models\Till;
 use App\Models\Warehouse;
+use App\Office\Rules\InsightsRules;
 use App\Security\ScopeType;
 use App\Support\Qty;
 use App\Support\Settings;
@@ -339,7 +340,7 @@ it('reads a supplier invoice into a bill form for a person to check, and drafts 
 it('shows the insight and AI screens to managers only', function () {
     app(InsightAlerts::class)->run($this->tenant->id);
     $this->actingAs(withMfa($this->owner));
-    foreach (array_keys(Insights::TABS) as $tab) {
+    foreach (array_keys(InsightsRules::TABS) as $tab) {
         $this->get(Insights::getUrl(['tab' => $tab]))->assertOk();
     }
     foreach ([AiAlertResource::getUrl(), CopilotPage::getUrl(), AiRequestResource::getUrl(), SupplierBillResource::getUrl(), ProductResource::getUrl('edit', ['record' => $this->milo])] as $url) {

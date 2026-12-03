@@ -2,8 +2,6 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Resources\MaintenanceAssets\MaintenanceAssetResource;
-use App\Filament\Resources\MaintenanceOrders\MaintenanceOrderResource;
 use App\Models\Branch;
 use App\Models\FixedAsset;
 use App\Models\MaintenanceAsset;
@@ -11,6 +9,8 @@ use App\Models\MaintenanceOrder;
 use App\Models\MaintenancePlan;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Office\Rules\MaintenanceAssetRules;
+use App\Office\Rules\MaintenanceOrderRules;
 use App\Support\Money;
 use App\Support\Ui\Fields;
 use App\Support\Ui\ServiceUi;
@@ -64,7 +64,7 @@ final class MaintenanceScreen
 
     public static function canView(): bool
     {
-        return MaintenanceAssetResource::canViewAny();
+        return MaintenanceAssetRules::canViewAny();
     }
 
     public static function canManage(): bool
@@ -81,7 +81,7 @@ final class MaintenanceScreen
 
     public function assetsQuery(): Builder
     {
-        return MaintenanceAssetResource::getEloquentQuery();
+        return MaintenanceAssetRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, owner, status, category, show, page, per */
@@ -108,7 +108,7 @@ final class MaintenanceScreen
         $archive = new CompanyScreen($this->user);
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(MaintenanceAsset::STATUSES), 'categories' => self::choices(MaintenanceAsset::CATEGORIES),
-            'can_create' => MaintenanceAssetResource::canCreate(),
+            'can_create' => MaintenanceAssetRules::canCreate(),
             'rows' => $q->orderBy('maintenance_assets.number')->forPage($page, $per)->get()->map(fn (MaintenanceAsset $a) => ['id' => $a->id, 'number' => $a->number, 'name' => $a->name,
                 'where' => $a->owner === 'customer' ? 'Customer: '.$a->customer?->name : trim(($a->branch?->name ?? '').' · '.($a->location ?? ''), ' ·'),
                 'category' => MaintenanceAsset::CATEGORIES[$a->category] ?? $a->category, 'status' => $a->status, 'status_label' => MaintenanceAsset::STATUSES[$a->status] ?? $a->status,
@@ -132,7 +132,7 @@ final class MaintenanceScreen
                 'acquired_on' => (string) $a?->acquired_on?->toDateString(), 'warranty_until' => (string) $a?->warranty_until?->toDateString(),
                 'contract_until' => (string) $a?->contract_until?->toDateString(), 'fixed_asset_id' => (string) $a?->fixed_asset_id, 'meter_unit' => (string) $a?->meter_unit,
                 'notes' => (string) $a?->notes],
-            'actions' => ['edit' => $a ? $manage : MaintenanceAssetResource::canCreate()]];
+            'actions' => ['edit' => $a ? $manage : MaintenanceAssetRules::canCreate()]];
         if (! $a) {
             return $base;
         }
@@ -154,7 +154,7 @@ final class MaintenanceScreen
 
     public function ordersQuery(): Builder
     {
-        return MaintenanceOrderResource::getEloquentQuery();
+        return MaintenanceOrderRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, open (1 by default, 0 closed, all), mine, kind, page, per */
@@ -180,7 +180,7 @@ final class MaintenanceScreen
         $total = (clone $q)->count();
 
         return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'open' => $open, 'kinds' => self::choices(MaintenanceOrder::KINDS),
-            'can_create' => MaintenanceOrderResource::canCreate(), 'work' => self::canWork(),
+            'can_create' => MaintenanceOrderRules::canCreate(), 'work' => self::canWork(),
             'rows' => $q->orderByDesc('maintenance_orders.created_at')->forPage($page, $per)->get()->map(fn (MaintenanceOrder $o) => ['id' => $o->id, 'number' => $o->number,
                 'title' => $o->title, 'asset' => $o->asset?->name, 'kind' => MaintenanceOrder::KINDS[$o->kind] ?? $o->kind, 'priority' => self::PRIORITIES[$o->priority] ?? ucfirst((string) $o->priority),
                 'priority_tone' => ['urgent' => 'danger', 'high' => 'warning'][$o->priority] ?? 'subtle', 'status_label' => MaintenanceOrder::STATUSES[$o->status] ?? $o->status,

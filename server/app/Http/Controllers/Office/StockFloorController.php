@@ -9,8 +9,6 @@ use App\Domain\Logistics\WaybillService;
 use App\Domain\Office\StockFloorScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\Bins\BinResource;
-use App\Filament\Resources\Waybills\WaybillResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Bin;
@@ -19,6 +17,8 @@ use App\Models\ProductUom;
 use App\Models\SupplierReturn;
 use App\Models\Warehouse;
 use App\Models\Waybill;
+use App\Office\Rules\BinRules;
+use App\Office\Rules\WaybillRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
@@ -100,7 +100,7 @@ class StockFloorController extends Controller
     /** The new-waybill form: the kinds this person may make, and for a kind its recent documents. */
     public function waybillForm(Request $request): JsonResponse
     {
-        $screen = $this->screen($request, WaybillResource::canCreate());
+        $screen = $this->screen($request, WaybillRules::canCreate());
         $kind = (string) $request->query('kind', '');
 
         return response()->json(['kinds' => $screen->waybillKinds(), 'sources' => $kind !== '' ? $screen->sources($kind) : []]);
@@ -108,7 +108,7 @@ class StockFloorController extends Controller
 
     public function waybillPrepare(Request $request, WaybillService $waybills): JsonResponse
     {
-        $this->screen($request, WaybillResource::canCreate());
+        $this->screen($request, WaybillRules::canCreate());
         $d = $request->validate(['kind' => ['required', Rule::in(array_keys(Waybill::KINDS))], 'source_id' => ['required', 'uuid'],
             'reference' => ['required_if:kind,inbound', 'nullable', 'string', 'max:80'], 'transporter' => ['nullable', 'string', 'max:120'],
             'driver_name' => ['nullable', 'string', 'max:120'], 'driver_phone' => ['nullable', 'string', 'max:30'], 'vehicle_no' => ['nullable', 'string', 'max:30'],
@@ -153,7 +153,7 @@ class StockFloorController extends Controller
 
     private function bin(string $id): Bin
     {
-        return BinResource::getEloquentQuery()->findOrFail($id);
+        return BinRules::getEloquentQuery()->findOrFail($id);
     }
 
     /** For the bin form: the next free code in the store; for moving stock: the store's other bins and the product's units. */
@@ -174,7 +174,7 @@ class StockFloorController extends Controller
             'name' => ['nullable', 'string', 'max:255'], 'pick_order' => ['nullable', 'integer', 'min:0']],
             ['warehouse_id.*' => 'Choose the warehouse.', 'code.*' => 'Give the bin a code, e.g. A-01-02.']);
         $bin = filled($d['id'] ?? null) ? $this->bin($d['id']) : new Bin;
-        abort_if($bin->exists && ! BinResource::canEdit($bin), 403, 'You cannot change this bin.');
+        abort_if($bin->exists && ! BinRules::canEdit($bin), 403, 'You cannot change this bin.');
 
         return $this->act(function (Actor $actor) use ($bins, $bin, $d) {
             $saved = $bins->saveBin($actor, $bin, array_filter(['warehouse_id' => $bin->exists ? null : ($d['warehouse_id'] ?? null), 'code' => $d['code'],

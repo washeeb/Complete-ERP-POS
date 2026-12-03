@@ -2,11 +2,11 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Resources\StockCounts\StockCountResource;
 use App\Models\StockCount;
 use App\Models\StockCountLine;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\StockCountRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Qty;
@@ -27,7 +27,7 @@ final class CountsScreen
 
     public static function canView(): bool
     {
-        return StockCountResource::canViewAny();
+        return StockCountRules::canViewAny();
     }
 
     private static function opt(array $rows): array
@@ -43,7 +43,7 @@ final class CountsScreen
     /** The counts the search and filters pick (also for the export). */
     public function filtered(array $p): Builder
     {
-        $q = StockCountResource::getEloquentQuery()->withCount('lines');
+        $q = StockCountRules::getEloquentQuery()->withCount('lines');
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where('number', 'ilike', "%{$s}%");
         }
@@ -115,7 +115,7 @@ final class CountsScreen
     public function show(StockCount $c): array
     {
         $c->loadMissing('warehouse', 'bin');
-        $expected = StockCountResource::showsExpected($c);
+        $expected = StockCountRules::showsExpected($c);
         $currency = $this->user->tenant?->currency_code ?? 'GHS';
         $count = $c->status === 'counting' && Erp::can('stock.count', $c->warehouse);
         $q = fn ($v) => $v === null ? null : ProductsScreen::qty((string) $v);

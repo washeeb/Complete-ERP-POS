@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
 use App\Models\Warehouse;
+use App\Office\Rules\ShrinkReportRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -41,7 +42,7 @@ class ShrinkReport extends Page
 
     public static function canAccess(): bool
     {
-        return Erp::canAnywhere('stock.view');
+        return ShrinkReportRules::canAccess();
     }
 
     public function mount(): void

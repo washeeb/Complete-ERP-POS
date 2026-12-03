@@ -14,6 +14,7 @@ use App\Filament\Support\Fields;
 use App\Filament\Support\MiniTable;
 use App\Models\PurchaseRequest;
 use App\Models\Supplier;
+use App\Office\Rules\PurchaseRequestRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -53,37 +54,27 @@ class PurchaseRequestResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('purchasing.request') || Erp::canAnywhere('purchasing.manage');
+        return PurchaseRequestRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('purchasing.request');
+        return PurchaseRequestRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return PurchaseRequestRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return PurchaseRequestRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = [];
-        foreach (['purchasing.request', 'purchasing.manage'] as $p) {
-            $b = Erp::branchIds($p);
-            if ($b === null) {
-                $ids = null;
-                break;
-            }
-            $ids = array_merge($ids, $b);
-        }
-
-        return parent::getEloquentQuery()->with('warehouse')->withCount('lines')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return PurchaseRequestRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

@@ -11,6 +11,7 @@ use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\Role;
 use App\Models\RoleAssignment;
+use App\Office\Rules\UserRules;
 use App\Security\AccessCatalogSync;
 use App\Security\Authorizer;
 use App\Security\ScopeType;
@@ -47,7 +48,7 @@ it('keeps the owner technical until someone else can do that work, then moves it
 
     // The owner sees users and their access, but cannot add or change them.
     $this->actingAs(withMfa($owner), 'web');
-    expect(UserResource::canViewAny())->toBeTrue()->and(UserResource::canCreate())->toBeFalse();
+    expect(UserRules::canViewAny())->toBeTrue()->and(UserRules::canCreate())->toBeFalse();
     $this->get(UserResource::getUrl())->assertOk()->assertDontSee('no IT administrator is set up');
 });
 

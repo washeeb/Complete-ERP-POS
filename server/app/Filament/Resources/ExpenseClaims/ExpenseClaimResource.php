@@ -12,6 +12,7 @@ use App\Filament\Support\GlobalSearch;
 use App\Models\Account;
 use App\Models\Branch;
 use App\Models\ExpenseClaim;
+use App\Office\Rules\ExpenseClaimRules;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -63,42 +64,33 @@ class ExpenseClaimResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return (Erp::canAnywhere('expenses.claim') || Erp::canAnywhere('expenses.approve') || Erp::canAnywhere('expenses.pay') || Erp::canAnywhere('finance.view'))
-            && config('erp.node.role') !== 'branch';
+        return ExpenseClaimRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('expenses.claim') && config('erp.node.role') !== 'branch';
+        return ExpenseClaimRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return ExpenseClaimRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return ExpenseClaimRules::canDelete($record);
     }
 
     /** Your own claims, plus every claim in branches where you approve or pay (finance sees all). */
     public static function getEloquentQuery(): Builder
     {
-        $me = Erp::user()?->id;
-        $scopes = array_map(fn ($p) => Erp::branchIds($p), ['expenses.approve', 'expenses.pay', 'finance.view']);
-        $all = in_array(null, $scopes, true);
-        $ids = $all ? null : array_values(array_unique(array_merge(...$scopes)));
-
-        return parent::getEloquentQuery()->with('account', 'branch')
-            ->when(! $all, fn ($q) => $q->where(fn ($w) => $w->where('claimant_id', $me)->orWhereIn('branch_id', $ids ?: ['00000000-0000-0000-0000-000000000000'])));
+        return ExpenseClaimRules::getEloquentQuery();
     }
 
     public static function getNavigationBadge(): ?string
     {
-        $n = static::getEloquentQuery()->where('status', 'submitted')->where('claimant_id', '<>', Erp::user()?->id)->count();
-
-        return $n && Erp::canAnywhere('expenses.approve') ? (string) $n : null;
+        return ExpenseClaimRules::getNavigationBadge();
     }
 
     public static function form(Schema $schema): Schema

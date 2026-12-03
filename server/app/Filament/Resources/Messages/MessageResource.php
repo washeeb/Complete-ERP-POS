@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\Messages;
 
 use App\Filament\Resources\Messages\Pages\ListMessages;
-use App\Filament\Support\Erp;
 use App\Models\Message;
+use App\Office\Rules\MessageRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -35,22 +35,22 @@ class MessageResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('messaging.view');
+        return MessageRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false;
+        return MessageRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return MessageRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return MessageRules::canDelete($record);
     }
 
     public static function colour(string $status): string

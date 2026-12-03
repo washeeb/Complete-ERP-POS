@@ -11,6 +11,7 @@ use App\Models\Account;
 use App\Models\Industry;
 use App\Models\LegalEntity;
 use App\Models\User;
+use App\Office\Rules\FinancialReportsRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Ui\FinanceUi;
@@ -29,13 +30,13 @@ final class FinancialReportsScreen
 
     public static function canView(): bool
     {
-        return Page::canAccess();
+        return FinancialReportsRules::canAccess();
     }
 
     /** @param  array<string, mixed>  $p  report, account, from, to, branch, industry, books */
     public function params(array $p): array
     {
-        $report = isset(Page::REPORTS[$p['report'] ?? '']) ? $p['report'] : 'tb';
+        $report = isset(FinancialReportsRules::REPORTS[$p['report'] ?? '']) ? $p['report'] : 'tb';
         $date = fn ($v) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) ? $v : null;
         $industry = array_key_exists('industry', $p) ? (in_array($p['industry'], ['', 'all'], true) ? null : (string) $p['industry']) : IndustryContext::selected(); // "all" = every industry
 
@@ -52,7 +53,7 @@ final class FinancialReportsScreen
         $separate = $this->separateBooks();
 
         return [
-            'reports' => PurchaseOrdersScreen::choices(Page::REPORTS), 'accounts' => PurchaseOrdersScreen::choices(FinanceUi::accounts()),
+            'reports' => PurchaseOrdersScreen::choices(FinancialReportsRules::REPORTS), 'accounts' => PurchaseOrdersScreen::choices(FinanceUi::accounts()),
             'branches' => PurchaseOrdersScreen::choices(FinanceUi::branches()),
             'books' => $separate ? PurchaseOrdersScreen::choices(LegalEntity::where('is_active', true)->orderByDesc('is_primary')->orderBy('name')->get()
                 ->mapWithKeys(fn ($e) => [$e->id => $e->name.($e->tin ? " (TIN {$e->tin})" : '')])->all()) : [],
@@ -95,7 +96,7 @@ final class FinancialReportsScreen
         $p = $this->params($p);
         $tenant = $this->user->tenant_id;
         $r = app(Reports::class);
-        $title = Page::REPORTS[$p['report']];
+        $title = FinancialReportsRules::REPORTS[$p['report']];
         $out = match ($p['report']) {
             'pl' => $this->pl($r->profitAndLoss($tenant, $p['from'], $p['to'], $p['branch'], $p['industry'], $p['books'])),
             'industries' => $this->industriesReport($r->profitByIndustry($tenant, $p['from'], $p['to'], $p['books'])),

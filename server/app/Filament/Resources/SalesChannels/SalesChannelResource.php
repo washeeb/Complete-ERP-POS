@@ -10,13 +10,13 @@ use App\Filament\Resources\SalesChannels\Pages\EditSalesChannel;
 use App\Filament\Resources\SalesChannels\Pages\ListSalesChannels;
 use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Http\Controllers\StorefrontController;
 use App\Models\Branch;
 use App\Models\ChannelJob;
 use App\Models\PriceList;
 use App\Models\SalesChannel;
 use App\Models\Warehouse;
+use App\Office\Rules\SalesChannelRules;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -42,7 +42,7 @@ class SalesChannelResource extends Resource
     /** Follows the industry in view (owner 2026-11-09: every industry independent). */
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(parent::getEloquentQuery());
+        return SalesChannelRules::getEloquentQuery();
     }
 
     protected static ?string $model = SalesChannel::class;
@@ -59,22 +59,22 @@ class SalesChannelResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::can('channels.manage');
+        return SalesChannelRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::can('channels.manage');
+        return SalesChannelRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::can('channels.manage');
+        return SalesChannelRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // pause instead: orders and mappings refer to the channel
+        return SalesChannelRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema

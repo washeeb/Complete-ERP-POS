@@ -3,9 +3,7 @@
 namespace App\Filament\Resources\Products;
 
 use App\Domain\Catalog\CatalogService;
-use App\Domain\Catalog\UnitChangeService;
 use App\Domain\Modules\ModuleService;
-use App\Domain\Pricing\PricingRules;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Filament\Pages\PriceListExport;
@@ -26,10 +24,10 @@ use App\Models\KitchenStation;
 use App\Models\ModifierGroup;
 use App\Models\PriceList;
 use App\Models\Product;
-use App\Models\ProductUom;
 use App\Models\Supplier;
 use App\Models\TaxGroup;
 use App\Models\Uom;
+use App\Office\Rules\ProductRules;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Progress;
@@ -67,7 +65,7 @@ class ProductResource extends Resource
 {
     use GlobalSearch;
 
-    public const BATCHES_NOTE = 'Products already switched on are left as they are. Stock on hand goes into a batch called OPENING with no expiry date, so it gets no expiry warnings; new deliveries need a batch and expiry. This cannot be switched off once batches exist.';
+    public const BATCHES_NOTE = ProductRules::BATCHES_NOTE;
 
     public static function switchOnBatches(iterable $products): void
     {
@@ -109,22 +107,22 @@ class ProductResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('catalog.view');
+        return ProductRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return Erp::canAnywhere('catalog.manage');
+        return ProductRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Erp::canAnywhere('catalog.manage');
+        return ProductRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // sales and stock history reference products; deactivate instead
+        return ProductRules::canDelete($record);
     }
 
     public static function form(Schema $schema): Schema
@@ -279,53 +277,24 @@ class ProductResource extends Resource
     /** "Price set by the rule: Cost × 1.40 (whole company); latest cost 10.00 per PC (GRN-HQ-000012 with freight)." */
     public static function pricingNote(Product $product): string
     {
-        $rules = app(PricingRules::class);
-        $list = PriceList::where('is_default', true)->first();
-        $rule = $list ? $rules->ruleFor($product, $list) : null;
-        $cost = $rules->latestCost($product);
-        $text = match (true) {
-            ! $rule => 'No pricing rule: these prices are kept as typed.',
-            $rule->method === 'manual' => 'Manual pricing: these prices are kept as typed (a rule says so).',
-            default => 'Prices on '.$list->name.' follow the rule '.$rule->describe().' ('.($rule->scope === 'product' ? 'this product' : ($rule->scope === 'category' ? 'its category' : 'whole company')).'): a new delivery\'s cost updates them.',
-        };
-        if ($cost) {
-            $text .= ' Latest cost: '.FinanceUi::money((int) round($cost['cost'])).' per base unit ('.$cost['source'].').';
-        }
-        if (self::belowCost($product)) {
-            $text .= ' Warning: a price is below the cost — each sale loses money.';
-        }
-
-        return $text;
+        return ProductRules::pricingNote($product);
     }
 
     /** Any standard price below the latest cost of its unit (before tax). */
     public static function belowCost(Product $product): bool
     {
-        $cost = app(PricingRules::class)->latestCost($product);
-        if (! $cost) {
-            return false;
-        }
-        $taxBp = (int) ($product->taxGroup?->rates->where('is_active', true)->sum('rate_bp') ?? 0);
-
-        return $product->prices()->with(['productUom', 'priceList'])->where('min_qty', 1)->get()->contains(function ($p) use ($cost, $taxBp) {
-            $net = $p->priceList?->prices_include_tax ? $p->amount_minor * 10000 / (10000 + $taxBp) : $p->amount_minor;
-
-            return $net < $cost['cost'] * (float) ($p->productUom?->factor ?? 1);
-        });
+        return ProductRules::belowCost($product);
     }
 
     /** Ingredients for recipes: stocked products, by unit. */
     public static function ingredientOptions(string $search): array
     {
-        return ProductUom::with(['uom', 'product'])->whereHas('product', fn ($q) => $q->where('track_stock', true)->where(fn ($q) => $q->where('name', 'ilike', "%{$search}%")->orWhere('sku', 'ilike', "%{$search}%")))
-            ->limit(30)->get()->mapWithKeys(fn ($u) => [$u->id => "{$u->product->name} ({$u->uom->code})"])->all();
+        return ProductRules::ingredientOptions($search);
     }
 
     public static function ingredientLabel(?string $id): ?string
     {
-        $u = $id ? ProductUom::with(['uom', 'product'])->find($id) : null;
-
-        return $u ? "{$u->product->name} ({$u->uom->code})" : null;
+        return ProductRules::ingredientLabel($id);
     }
 
     /** Model → form arrays (units/barcodes/prices) for editing. */
@@ -478,7 +447,7 @@ class ProductResource extends Resource
     /** Screens, links and search stay inside the person's own industries. */
     public static function getEloquentQuery(): Builder
     {
-        return IndustryContext::productScope(parent::getEloquentQuery());
+        return ProductRules::getEloquentQuery();
     }
 
     public static function industryField(): Select
@@ -516,11 +485,7 @@ class ProductResource extends Resource
 
     public static function changeUnit(Actor $actor, Product $product, array $data): Product
     {
-        $svc = app(UnitChangeService::class);
-
-        return ($data['mode'] ?? 'convert') === 'relabel'
-            ? $svc->relabel($actor, $product, $data['uom_id'], $data['reason'])
-            : $svc->convert($actor, $product, $data['uom_id'], (string) $data['per'], $data['reason']);
+        return ProductRules::changeUnit($actor, $product, $data);
     }
 
     public static function getPages(): array

@@ -10,6 +10,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Vault;
 use App\Models\VaultSession;
+use App\Office\Rules\CashDeskRules;
 use App\Security\Authorizer;
 use App\Support\Money;
 use BackedEnum;
@@ -47,10 +48,7 @@ class CashDesk extends Page
 
     public static function canAccess(): bool
     {
-        $u = Erp::user();
-
-        return $u && app(CashControl::class)->enabled($u->tenant_id)
-            && (Erp::canAnywhere('cash.vault.issue') || Erp::canAnywhere('cash.vault.receive') || Erp::canAnywhere('cash.view'));
+        return CashDeskRules::canAccess();
     }
 
     public function mount(): void

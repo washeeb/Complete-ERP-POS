@@ -2,7 +2,7 @@
 
 namespace App\Filament\Pages;
 
-use App\Http\Controllers\Office\TillFavouritesController;
+use App\Office\Rules\TillFavouritesRules;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
@@ -30,6 +30,6 @@ class TillFavourites extends Page
 
     public static function canAccess(): bool
     {
-        return TillFavouritesController::can();
+        return TillFavouritesRules::canAccess();
     }
 }

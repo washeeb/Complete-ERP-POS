@@ -7,12 +7,12 @@ use App\Domain\Finance\AccountService;
 use App\Domain\Finance\GeneralLedger;
 use App\Domain\Finance\PeriodService;
 use App\Domain\Org\ArchiveService;
-use App\Filament\Pages\Budgets;
-use App\Filament\Resources\Accounts\AccountResource;
-use App\Filament\Resources\FiscalPeriods\FiscalPeriodResource;
 use App\Models\Account;
 use App\Models\FiscalPeriod;
 use App\Models\User;
+use App\Office\Rules\AccountRules;
+use App\Office\Rules\BudgetsRules;
+use App\Office\Rules\FiscalPeriodRules;
 use App\Support\Codes;
 use App\Support\Erp;
 use App\Support\Money;
@@ -32,7 +32,7 @@ final class BooksScreen
 
     public static function canAccounts(): bool
     {
-        return AccountResource::canViewAny();
+        return AccountRules::canViewAny();
     }
 
     public static function canManageAccounts(): bool
@@ -42,12 +42,12 @@ final class BooksScreen
 
     public static function canPeriods(): bool
     {
-        return FiscalPeriodResource::canViewAny();
+        return FiscalPeriodRules::canViewAny();
     }
 
     public static function canBudgets(): bool
     {
-        return Budgets::canAccess();
+        return BudgetsRules::canAccess();
     }
 
     private function currency(): string

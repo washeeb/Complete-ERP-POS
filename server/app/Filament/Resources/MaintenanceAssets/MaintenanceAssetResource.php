@@ -10,12 +10,12 @@ use App\Filament\Resources\MaintenanceAssets\RelationManagers\OrdersRelationMana
 use App\Filament\Resources\MaintenanceAssets\RelationManagers\PlansRelationManager;
 use App\Filament\Support\ArchiveUi;
 use App\Filament\Support\Erp;
-use App\Filament\Support\IndustryScope;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\FixedAsset;
 use App\Models\MaintenanceAsset;
 use App\Models\Supplier;
+use App\Office\Rules\MaintenanceAssetRules;
 use App\Support\Ui\ServiceUi;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -59,27 +59,27 @@ class MaintenanceAssetResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return ServiceUi::can('maintenance.view');
+        return MaintenanceAssetRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return ServiceUi::can('maintenance.manage');
+        return MaintenanceAssetRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return ServiceUi::can('maintenance.view'); // saving needs maintenance.manage (checked on save)
+        return MaintenanceAssetRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false; // retired, kept with its history
+        return MaintenanceAssetRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        return IndustryScope::branches(ServiceUi::maintenance(parent::getEloquentQuery()->with(['branch', 'customer'])));
+        return MaintenanceAssetRules::getEloquentQuery();
     }
 
     public static function form(Schema $schema): Schema

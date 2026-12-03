@@ -11,6 +11,7 @@ use App\Filament\Support\Fields;
 use App\Filament\Support\GlobalSearch;
 use App\Models\SupplierReturn;
 use App\Models\Waybill;
+use App\Office\Rules\SupplierReturnRules;
 use App\Support\Qty;
 use App\Support\Ui\FinanceUi;
 use BackedEnum;
@@ -64,29 +65,27 @@ class SupplierReturnResource extends Resource
 
     public static function canViewAny(): bool
     {
-        return Erp::canAnywhere('stock.expiry') || Erp::canAnywhere('stock.adjust.approve') || Erp::canAnywhere('payables.view');
+        return SupplierReturnRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return false; // prepared from Stock → Expiry & returns
+        return SupplierReturnRules::canCreate();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return false;
+        return SupplierReturnRules::canEdit($record);
     }
 
     public static function canDelete(Model $record): bool
     {
-        return false;
+        return SupplierReturnRules::canDelete($record);
     }
 
     public static function getEloquentQuery(): Builder
     {
-        $ids = Erp::branchIds('stock.view');
-
-        return parent::getEloquentQuery()->with('warehouse', 'supplier')->withCount('lines')->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids));
+        return SupplierReturnRules::getEloquentQuery();
     }
 
     public static function infolist(Schema $schema): Schema
