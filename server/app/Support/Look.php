@@ -4,6 +4,8 @@ namespace App\Support;
 
 use App\Models\Tenant;
 use App\Models\User;
+use App\Office\MenuRegistry;
+use Closure;
 use Filament\Facades\Filament;
 use Filament\Navigation\NavigationGroup;
 use Filament\Navigation\NavigationItem;
@@ -200,7 +202,7 @@ final class Look
     /** The icon of the page being shown (from the menu), for the page's banner; null when the page is not in the menu. */
     public static function pageIcon(): mixed
     {
-        foreach (self::tabs() as $tab) {
+        foreach (self::classicTabs() as $tab) {
             foreach ($tab['sections'] as $section) {
                 foreach ($section['items'] as $item) {
                     if ($item['active'] && $item['icon']) {
@@ -228,7 +230,7 @@ final class Look
     /** The home page (the house icon on the band). */
     public static function homeUrl(): string
     {
-        return (string) Filament::getCurrentPanel()?->getUrl();
+        return '/office/';
     }
 
     /** The person's favourite pages (the star on the band). @return list<array{url: string, label: string}> */
@@ -251,7 +253,71 @@ final class Look
         return $roles->isEmpty() ? '' : $roles[0].($roles->count() > 1 ? ' +'.($roles->count() - 1) : '');
     }
 
+    /**
+     * The menu sections the person may see, from the new back office's own list of pages (App\Office\MenuRegistry,
+     * classic removal part 1): in each section by the page's order number, then as listed; sections in the order of
+     * Setup's menu. A page whose rule cannot answer for this person is left out, never the whole menu.
+     *
+     * @return array{0: list<array<string, mixed>>, 1: array<string, list<array<string, mixed>>>} [pages without a section, pages by section]
+     */
+    private static function menuItems(): array
+    {
+        $rows = [];
+        foreach (MenuRegistry::items() as $row) {
+            $class = $row['class'];
+            try {
+                if (! $class::shouldRegisterNavigation() || ! $class::canAccess()) {
+                    continue;
+                }
+                $label = $row['label'] instanceof Closure ? ($row['label'])() : $row['label'];
+                $rows[] = $row + ['shown' => ['label' => (string) $label, 'url' => $row['path'], 'active' => false, 'icon' => $row['icon'],
+                    'badge' => $row['badge'] ? $class::getNavigationBadge() : null]];
+            } catch (Throwable) {
+                continue;
+            }
+        }
+        usort($rows, fn ($a, $b) => ($a['sort'] ?? -1) <=> ($b['sort'] ?? -1) ?: $a['order'] <=> $b['order']);
+        $home = [];
+        $groups = array_fill_keys(self::SECTION_ORDER, []);
+        foreach ($rows as $row) {
+            if ($row['group'] === '') {
+                $home[] = $row['shown'] + ['admin' => $row['admin']];
+            } else {
+                $groups[$row['group']][] = $row['shown'];
+            }
+        }
+
+        return [$home, array_filter($groups)];
+    }
+
+    /** The order of the menu sections (as the classic panel registered them; sections not listed follow). */
+    private const SECTION_ORDER = ['Insights', 'Reports', 'Sales', 'Cash', 'Online', 'Purchasing', 'Finance', 'HR & payroll', 'Stock', 'Grocery',
+        'Restaurant', 'Pharmacy', 'Electronics', 'Fashion', 'Catalog', 'Pricing & tax', 'Company', 'People & access', 'Messages', 'System'];
+
     private static function buildTabs(): array
+    {
+        [$homeItems, $byGroup] = self::menuItems();
+        $sectionsByGroup = [];
+        foreach ($byGroup as $label => $items) {
+            $groups = self::subgroups($label, $items);
+            $sectionsByGroup[$label] = ['label' => $label, 'items' => array_merge(...array_column($groups, 'items')), 'groups' => $groups];
+        }
+        // The home page itself is the house icon on the band.
+        $home = array_values(array_map(fn ($i) => array_diff_key($i, ['admin' => true]), array_filter($homeItems, fn ($i) => $i['admin'] !== '/admin')));
+
+        return self::arrange($sectionsByGroup, $home);
+    }
+
+    /**
+     * The classic panel's own menu, arranged the same way: kept only so a test can prove the new back office's menu
+     * shows exactly what it did, until the classic panel is removed (part 6).
+     */
+    public static function classicTabs(): array
+    {
+        return app(RequestMemo::class)->remember('look.classic-tabs.'.auth()->id(), fn () => self::buildClassicTabs());
+    }
+
+    private static function buildClassicTabs(): array
     {
         $sectionsByGroup = [];
         $home = [];
@@ -273,7 +339,14 @@ final class Look
 
         // The home page has its own house icon on the band; other pages without a section (e.g. Today) go first in the
         // first tab as "Overview", or in a Home tab of their own when the person has no other tab to hold them.
-        $home = array_values(array_filter($home, fn ($i) => $i['url'] !== self::homeUrl()));
+        $home = array_values(array_filter($home, fn ($i) => $i['url'] !== (string) Filament::getCurrentPanel()?->getUrl()));
+
+        return self::arrange($sectionsByGroup, $home);
+    }
+
+    /** Sections into tabs (Look::TABS); pages without a section go first in the first tab, as "Overview". */
+    private static function arrange(array $sectionsByGroup, array $home): array
+    {
         $overview = $home === [] ? [] : ['label' => 'Overview', 'items' => $home, 'groups' => [['label' => null, 'items' => $home]]];
 
         $tabs = [];
@@ -317,6 +390,28 @@ final class Look
     public static function quickCreate(): array
     {
         $out = [];
+        foreach (MenuRegistry::items() as $row) {
+            if (! $row['create']) {
+                continue;
+            }
+            $class = $row['class'];
+            try {
+                if (! $class::shouldRegisterNavigation() || ! $class::canAccess() || ! $class::canCreate()) {
+                    continue;
+                }
+                $out[$row['group'] === '' ? 'Home' : $row['group']][] = ['label' => ucfirst((string) $row['model']), 'url' => (string) OfficeUrl::from($row['admin'].'/create')];
+            } catch (Throwable) {
+                continue; // a page that cannot answer for this person is simply not offered
+            }
+        }
+
+        return self::sortCreate($out);
+    }
+
+    /** The classic panel's "+ New" list, for the same test as classicTabs() (removed in part 6). */
+    public static function classicQuickCreate(): array
+    {
+        $out = [];
         foreach (Filament::getCurrentPanel()?->getResources() ?? [] as $resource) {
             try {
                 if (! $resource::hasPage('create') || ! $resource::shouldRegisterNavigation() || ! $resource::canAccess() || ! $resource::canCreate()) {
@@ -328,6 +423,12 @@ final class Look
                 continue; // a resource that cannot answer for this person is simply not offered
             }
         }
+
+        return self::sortCreate($out);
+    }
+
+    private static function sortCreate(array $out): array
+    {
         $order = array_flip(array_merge(...array_values(self::TABS)));
         uksort($out, fn ($a, $b) => ($order[$a] ?? 99) <=> ($order[$b] ?? 99) ?: strcmp($a, $b));
 

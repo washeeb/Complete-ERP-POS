@@ -1,0 +1,5 @@
+## Classic removal, part 1: the office's own menu (branch `office-own-menu`)
+- `server/app/Office/MenuRegistry.php`: every menu page (181 rows): label (a closure where it depends on the person: Tickets / My requests), section, sort, registration order, icon, office path, classic path, class, badge, create, model label. Generated once from the classic registrations; edit by hand from now on.
+- `Look::tabs()` / `quickCreate()` read the registry: a page shows when its class's `shouldRegisterNavigation()` and `canAccess()` allow (still the classic classes' rules, until part 3), sorted by sort (none = -1), then order; sections in the classic panel's order. `Look::homeUrl()` is `/office/`.
+- The classic panel's own band, side menu, page icon and Shortcuts widget use `Look::classicTabs()` / `classicQuickCreate()` (the old builders), kept until part 6; `OfficeMenuRegistryTest` proves both menus match (owner, owner before setup, ten roles) and that every classic page is listed.
+- Next: part 2, shared helpers out of `app/Filament/Support` (plan in memory/decisions).

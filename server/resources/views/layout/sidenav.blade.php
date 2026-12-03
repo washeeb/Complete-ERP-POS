@@ -2,8 +2,8 @@
      Purchasing… — each opening to its pages. The area holding the current page starts open. Built from the same menu as
      every other look, so access rules are the same. Folded to icons, clicking an area unfolds the menu first. --}}
 @php
-    $tabs = \App\Support\Look::tabs();
-    $homeUrl = \App\Support\Look::homeUrl();
+    $tabs = \App\Support\Look::classicTabs();
+    $homeUrl = \Filament\Facades\Filament::getCurrentPanel()?->getUrl();
     $onHome = rtrim(url()->current(), '/') === rtrim($homeUrl, '/');
     $openTab = collect($tabs)->search(fn ($t) => $t['active']);
 @endphp

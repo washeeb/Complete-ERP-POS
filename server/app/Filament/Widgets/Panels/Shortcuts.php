@@ -24,7 +24,7 @@ class Shortcuts extends Widget
     public function creates(): array
     {
         $preferred = ['Sale', 'Customer', 'Product', 'Purchase order', 'Purchase request', 'Stock adjustment', 'Expense claim', 'Supplier'];
-        $all = collect(Look::quickCreate())->flatten(1);
+        $all = collect(Look::classicQuickCreate())->flatten(1);
 
         return $all->sortBy(fn ($i) => ($p = array_search($i['label'], $preferred, true)) === false ? 99 : $p)->take(6)->values()->all();
     }

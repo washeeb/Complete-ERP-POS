@@ -1,0 +1,4 @@
+## The new back office's own menu (classic removal, part 1)
+- **Found:** the new back office's menu was built from the classic panel's navigation (Filament), so the classic panel could not be removed. 179 pages came from one dump; two (Licence, Set up your company) were missing because they show only to some people, so the test also checks every classic page is listed.
+- **Decided:** a plain list of pages in the new back office (`App\Office\MenuRegistry`), generated once and edited by hand afterwards. Who may see a page is still asked of its classic class for now: moving those rules is part 3, and doing it here would mix two risky changes.
+- **Why a side-by-side test:** the menu decides what each person can reach; the classic builder is kept only to prove, for many roles, that nothing appears or disappears. Both go in part 6.
