@@ -67,8 +67,8 @@ class ReleaseBuildCommand extends Command
         unlink($tar);
         $commit = trim(Process::path($repo)->run(['git', 'rev-parse', 'HEAD'])->output());
 
-        // The licence generator (vendor panel, its screens, prints and routes) never goes to customers.
-        foreach (['app/Filament/Vendor', 'app/Providers/Filament/VendorPanelProvider.php', 'app/Http/Controllers/VendorPrintController.php',
+        // The licence server's parts (its prints, routes and the SES Licensing app's sync) never go to customers.
+        foreach (['app/Http/Controllers/VendorPrintController.php',
             'resources/views/licensing-vendor', 'routes/vendor.php', 'routes/license-sync.php', 'app/Http/Controllers/LicenseSyncController.php',
             'app/Http/Middleware/VerifySyncSignature.php', 'app/Domain/Licensing/Vendor/LicenseSync.php', 'app/Domain/Licensing/Vendor/SyncDevices.php',
             'app/Console/Commands/LicenseSyncDeviceCommand.php'] as $vendorOnly) {

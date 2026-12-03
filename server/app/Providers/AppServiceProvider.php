@@ -13,7 +13,6 @@ use App\Http\Middleware\RecordSlowRequests;
 use App\Http\Responses\HomeLoginResponse;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
-use App\Providers\Filament\VendorPanelProvider;
 use App\Security\Authorizer;
 use App\Support\RequestMemo;
 use App\Support\Settings;
@@ -30,6 +29,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -37,10 +37,6 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(LoginResponse::class, HomeLoginResponse::class); // after signing in: the person's own home page
-        // SyncLytics' licence generator (/vendor): only on the licence server, and its files are left out of client builds.
-        if (config('license.server.enabled') && class_exists(VendorPanelProvider::class)) {
-            $this->app->register(VendorPanelProvider::class);
-        }
         $this->app->singleton(RecordSlowRequests::class); // terminate() reads what handle() measured
         $this->app->singleton(ModuleRegistry::class, fn () => new ModuleRegistry(config('erp.modules_path')));
         // Request-scoped: memoised grants and settings never leak between requests or queue jobs.
@@ -99,6 +95,13 @@ class AppServiceProvider extends ServiceProvider
 
             return app(Authorizer::class)->allows($user, $ability, $args[0] ?? null);
         });
+
+        // SyncLytics' licence server only: the licence and invoice printouts, and the SES Licensing app's sync. Their files
+        // are left out of client builds (release:build); the /vendor screens are gone (owner 2026-12-03: the app does that).
+        if (config('license.server.enabled') && is_file(base_path('routes/vendor.php'))) {
+            $this->loadRoutesFrom(base_path('routes/vendor.php'));
+            Route::prefix('api/license/sync')->middleware('api')->group(base_path('routes/license-sync.php'));
+        }
 
         RateLimiter::for('public-api', fn (Request $r) => Limit::perMinute(120)->by('api:'.(string) $r->user()?->getKey()));
         RateLimiter::for('device-enroll', fn (Request $r) => Limit::perMinute(5)->by($r->ip()));

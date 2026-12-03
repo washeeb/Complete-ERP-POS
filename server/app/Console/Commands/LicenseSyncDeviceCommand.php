@@ -8,7 +8,7 @@ use App\Models\Tenant;
 use App\Models\Vendor\VendorSyncDevice;
 use Illuminate\Console\Command;
 
-/** Vendor only: allow a copy of the SES Licensing app to sync, or stop one (the same as /vendor → Sync devices). */
+/** Vendor only: allow a copy of the SES Licensing app to sync, or stop one (the SES Licensing app's devices). */
 class LicenseSyncDeviceCommand extends Command
 {
     protected $signature = 'license:sync-device {name? : name for a new device} {--revoke= : id of a device to stop} {--list : show the devices}';
