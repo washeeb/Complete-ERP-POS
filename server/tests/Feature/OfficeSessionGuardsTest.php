@@ -15,11 +15,13 @@ beforeEach(function () {
 });
 
 it('gives each computer its lasting ID from the new back office and its sign-in page', function () {
-    $signIn = $this->get('/office/sign-in')->assertOk();
+    $page = is_file(public_path('office/index.html')) ? 200 : 404; // 404 without a built back office (CI); the ID is given either way
+    $signIn = $this->get('/office/sign-in')->assertStatus($page);
     expect(collect($signIn->headers->getCookies())->firstWhere(fn ($c) => $c->getName() === TrackComputer::COOKIE))->not->toBeNull();
 
     $this->actingAs($this->owner, 'web');
-    $first = $this->withHeaders(['X-Forwarded-For' => '41.66.1.2', 'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0) Chrome/141.0 Safari/537.36'])->get('/office/sales')->assertOk();
+    $first = $this->withHeaders(['X-Forwarded-For' => '41.66.1.2', 'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0) Chrome/141.0 Safari/537.36'])->get('/office/sales')
+        ->assertStatus($page);
     expect(collect($first->headers->getCookies())->firstWhere(fn ($c) => $c->getName() === TrackComputer::COOKIE))->not->toBeNull();
     $pc = Computer::sole();
     expect($pc->last_ip)->toBe('41.66.1.2')->and($pc->last_user_name)->toBe($this->owner->name)->and($pc->last_client['browser'])->toBe('Chrome 141 on Windows');
