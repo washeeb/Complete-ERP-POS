@@ -39,7 +39,7 @@ it('always asks the owner and IT for a second step, whatever the company rule', 
 it('lets IT in only with the authenticator app or a passkey, never a code by message alone', function () {
     $this->actingAs($this->it, 'web')->get('/office/users')->assertRedirect(); // to set up the authenticator
     $this->getJson('/office-api/users')->assertForbidden();
-    $this->actingAs(withMfa($this->it), 'web')->get('/office/users')->assertOk();
+    $this->actingAs(withMfa($this->it), 'web')->get('/office/users')->assertStatus(is_file(public_path('office/index.html')) ? 200 : 404); // the page, not sent away
     $this->getJson('/office-api/users')->assertOk();
 
     $yaw = staff(supportAccount($this->owner), 'yaw', 4);
