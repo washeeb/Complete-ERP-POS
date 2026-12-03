@@ -4,6 +4,7 @@ import {
 import { ArrowDownloadRegular, CopyRegular, FingerprintRegular, ShieldCheckmarkRegular, SignOutRegular } from '@fluentui/react-icons'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, xsrf, type AuthChallenge, type AuthState } from '../api'
+import { trackInput } from '../idle'
 import { PoweredByLine } from '../shell/Frame'
 import { themes } from '../theme'
 
@@ -83,6 +84,8 @@ export function SignInApp() {
     }).catch((e: unknown) => setError(message(e)))
   }, [])
   useEffect(load, [load])
+  // Typing here is use: the first request after signing in must not carry the last click of an earlier visit (2026-12-03).
+  useEffect(() => { trackInput() }, [])
   useEffect(() => { document.title = st ? `Sign in · ${st.company}` : 'Sign in' }, [st])
 
   const go = (open: string) => location.assign(open)

@@ -1,0 +1,2 @@
+### Fixed
+- **SyncLytics support (and IT) could be sent straight back to the sign-in page after entering the authenticator code** (found on a client server). The browser still remembered the last click of an earlier visit, and the server took that as the last use and signed the account out at once for being idle. A private window worked. Signing in now counts as use, on the server and in the sign-in page.
