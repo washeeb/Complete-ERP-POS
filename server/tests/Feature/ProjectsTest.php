@@ -11,14 +11,8 @@ use App\Domain\Projects\Timesheets;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\MyTime;
-use App\Filament\Pages\ProjectRates;
-use App\Filament\Pages\TimeApprovals;
-use App\Filament\Resources\Projects\ProjectResource;
-use App\Filament\Widgets\Panels\ProjectsPanel;
 use App\Models\Account;
 use App\Models\Customer;
-use App\Models\Invoice;
 use App\Models\Project;
 use App\Models\ProjectBilling;
 use App\Models\ProjectCost;
@@ -29,7 +23,6 @@ use App\Models\TimeEntry;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -72,7 +65,7 @@ it('is a paid add-on', function () {
     activateTestLicense(['features' => ['finance', 'hr']]);
 
     expect(fn () => project($this))->toThrow(DomainException::class, 'paid add-on');
-    $this->actingAs(withMfa($this->owner), 'web')->get(ProjectResource::getUrl())->assertForbidden();
+    $this->actingAs(withMfa($this->owner), 'web')->getJson('/office-api/projects')->assertForbidden();
 });
 
 it('checks a project before it starts', function () {
@@ -197,31 +190,9 @@ it('keeps timesheets honest: no future days, no more than 24 hours, approved by 
         ->and(ProjectCost::count())->toBe(0);
 });
 
-it('shows the project pages to the people with the rights', function () {
-    $p = project($this);
-    $this->projects->saveTask(actorFor($this->owner), $p, new ProjectTask, ['name' => 'Pull cables']);
-    $owner = withMfa($this->owner);
-
-    $this->actingAs($owner, 'web')->get(ProjectResource::getUrl())->assertOk()->assertSee('Clinic network');
-    $this->actingAs($owner, 'web')->get(ProjectResource::getUrl('create'))->assertOk()->assertSee('How it is billed');
-    $this->actingAs($owner, 'web')->get(ProjectResource::getUrl('edit', ['record' => $p]))->assertOk()->assertSee('How it is doing')->assertSee('Issue stock');
-    $this->actingAs($owner, 'web')->get(TimeApprovals::getUrl())->assertOk();
-    $this->actingAs($owner, 'web')->get(ProjectRates::getUrl())->assertOk()->assertSee($this->tech->name);
-    Livewire::actingAs($owner)->test(ProjectsPanel::class)->assertSee('Projects in progress');
-});
-
-it('lets a technician log time but not run projects', function () {
-    $p = project($this);
-    $tech = withMfa($this->tech);
-
-    $this->actingAs($tech, 'web')->get(MyTime::getUrl())->assertOk()->assertSee('Send this week', false);
-    Livewire::actingAs($tech)->test(MyTime::class)
-        ->callAction('start', ['project_id' => $p->id])->assertHasNoActionErrors();
-    expect(TimeEntry::whereNotNull('timer_started_at')->where('user_id', $this->tech->id)->exists())->toBeTrue();
-});
-
 it('keeps projects from people without the rights', function () {
     $keeper = staff($this->owner, 'yaw', 2, 'storekeeper', ScopeType::Branch, $this->hq->id);
 
-    $this->actingAs(withMfa($keeper), 'web')->get(ProjectResource::getUrl())->assertForbidden();
+    $this->actingAs(withMfa($keeper), 'web')->getJson('/office-api/projects')->assertForbidden();
+    $this->getJson('/office-api/my-time')->assertForbidden();
 });
