@@ -5,11 +5,8 @@ use App\Domain\Access\AccessService;
 use App\Domain\Access\SentForApproval;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Users\Pages\EditUser;
 use App\Models\AccessRequest;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -29,7 +26,6 @@ it('lets someone who manages users reset someone below them, never themselves or
     $cashier = withMfa(staff($this->owner, 'cash', 2)); // before IT Admin: after that the owner no longer adds users
     $manager = withMfa(staff($this->owner, 'mgr', 4, 'it_admin')); // manages users
     $access = app(AccessService::class);
-
     // IT asks; the owner approves (owner decision 2026-11-13). Never itself, never someone above: refused at once.
     try {
         $access->resetMfa(actorFor($manager), $cashier, 'New phone');
@@ -40,13 +36,10 @@ it('lets someone who manages users reset someone below them, never themselves or
         ->and(fn () => $access->resetMfa(actorFor($manager), $manager, 'Mine'))->toThrow(DomainException::class)
         ->and(fn () => $access->resetMfa(actorFor($manager), $this->owner, 'Above me'))->toThrow(AccessDenied::class)
         ->and($this->owner->fresh()->app_authentication_secret)->not->toBeNull();
-
     // On the user's page too (IT looks after users; the owner sees them but no longer resets sign-ins).
     $cashier = withMfa($cashier->fresh());
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs($manager, 'web');
-    Livewire::test(EditUser::class, ['record' => $cashier->id])
-        ->callAction('resetMfa', ['reason' => 'Lost phone'])->assertHasNoActionErrors()->assertNotified('Sent for approval');
+    $this->postJson("/office-api/users/{$cashier->id}/reset-two-step", ['reason' => 'Lost phone'])->assertOk();
     expect($cashier->fresh()->app_authentication_secret)->not->toBeNull()
         ->and(AccessRequest::where('kind', 'user.reset_mfa')->where('status', 'pending')->count())->toBe(1);
 });
