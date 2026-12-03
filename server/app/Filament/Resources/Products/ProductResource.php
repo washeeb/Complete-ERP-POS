@@ -317,7 +317,7 @@ class ProductResource extends Resource
     /** Ingredients for recipes: stocked products, by unit. */
     public static function ingredientOptions(string $search): array
     {
-        return ProductUom::with(['uom', 'product'])->whereHas('product', fn ($q) => $q->where('track_stock', true)->where(fn ($q) => $q->where('name', 'ilike', "%{$search}%")->orWhere('sku', 'ilike', "%{$search}%")))
+        return ProductUom::with(['uom', 'product'])->whereHas('product', fn ($q) => IndustryContext::productScope($q)->where('track_stock', true)->where(fn ($q) => $q->where('name', 'ilike', "%{$search}%")->orWhere('sku', 'ilike', "%{$search}%")))
             ->limit(30)->get()->mapWithKeys(fn ($u) => [$u->id => "{$u->product->name} ({$u->uom->code})"])->all();
     }
 

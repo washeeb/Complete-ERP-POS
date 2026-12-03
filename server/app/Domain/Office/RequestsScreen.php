@@ -12,6 +12,7 @@ use App\Models\StockRequest;
 use App\Models\StockTransfer;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Support\IndustryContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -216,7 +217,7 @@ final class RequestsScreen
         }
         $industry = $r->fromWarehouse?->branch?->industry_id;
 
-        return Product::where('is_active', true)->where('track_stock', true)
+        return IndustryContext::productScope(Product::query())->where('is_active', true)->where('track_stock', true)
             ->where(fn ($w) => $w->whereNull('industry_id')->when($industry, fn ($x) => $x->orWhere('industry_id', $industry)))
             ->where(fn ($w) => $w->where('name', 'ilike', '%'.trim($q).'%')->orWhere('sku', 'ilike', '%'.trim($q).'%'))
             ->orderBy('name')->limit(30)->get()->map(fn ($p) => ['id' => $p->id, 'label' => "{$p->sku} · {$p->name}"])->all();

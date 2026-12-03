@@ -19,6 +19,7 @@ use App\Models\StockAdjustment;
 use App\Models\StockBatch;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Support\IndustryContext;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -90,7 +91,7 @@ final class BatchesScreen
     {
         $q = trim($q);
 
-        return Product::where('track_batches', true)->where('is_active', true)
+        return IndustryContext::productScope(Product::query())->where('track_batches', true)->where('is_active', true)
             ->when($q !== '', fn ($w) => $w->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%")))
             ->orderBy('name')->limit(30)->get()->map(fn ($p) => ['id' => $p->id, 'label' => "{$p->sku} · {$p->name}"])->all();
     }

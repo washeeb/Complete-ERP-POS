@@ -1,0 +1,2 @@
+### Fixed
+- **Product pickers follow the industry you are looking at** in the new back office: batches, cost runs, price-list export, pricing rules, promotions, reorder levels, recipe ingredients, production planning, serial-number products, restaurant extras, stock requests and the service pickers of maintenance and projects. Someone looking at one industry no longer finds another industry's products there (shared products still show everywhere), as in the old back office.
