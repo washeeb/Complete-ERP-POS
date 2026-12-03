@@ -1226,11 +1226,17 @@ export type CountList = { currency: string; exponent: number; total: number; cou
 export type CountOptions = {
   statuses: Option[]; warehouses: Option[]; per: number[]; can_start: boolean; start_warehouses: Option[]; bins: Record<string, Option[]>
 }
+export type CountLine = {
+  id: string; sku: string | null; product: string | null; unit: string | null; bin: string | null; counted: string | null; by: string | null; expected: string | null
+  difference: string | null; reason: string | null; reason_label: string | null; note: string | null; reason_by: string | null; needs_reason: boolean
+}
 export type CountDetail = {
   currency: string; exponent: number; id: string; number: string; status: string; status_label: string; blind: boolean
   facts: Record<string, string>; note: string | null; shows_expected: boolean; counted: number; bins: Option[]
-  lines: { sku: string | null; product: string | null; unit: string | null; bin: string | null; counted: string | null; by: string | null; expected: string | null; difference: string | null }[]
-  actions: { count: boolean; submit: boolean; post: boolean; cancel: boolean; import: string | null }
+  lines: CountLine[]
+  /** Why short or over (2026-12-03): the list, lines still needing one, and whether they are needed before submitting (not blind). */
+  reasons: Option[]; unexplained: number; reasons_at_submit: boolean
+  actions: { count: boolean; submit: boolean; post: boolean; cancel: boolean; explain: boolean; import: string | null }
   posted_lines?: number | null
 }
 export type UnitStock = { qty: number; unit: string; factor: number; cost: number | null; batch: number | null }
@@ -2344,6 +2350,9 @@ export const api = {
   /** submit · post · cancel (with a reason). */
   countAction: (id: string, action: string, reason?: string) =>
     call<CountDetail>(`/office-api/counts/${id}/action`, { method: 'POST', body: JSON.stringify({ action, reason: reason ?? null }) }),
+  /** Why a line is short or over: a reason from the list and an optional note; no reason clears it. */
+  explainCount: (id: string, lineId: string, reason: string | null, note: string) =>
+    call<CountDetail>(`/office-api/counts/${id}/explain`, { method: 'POST', body: JSON.stringify({ line_id: lineId, reason, note: note || null }) }),
   countSheetUrl: (id: string, format: 'pdf' | 'csv') => `/office-api/counts/${id}/sheet?format=${format}`,
   batchesAll: () => call<{ done: number; untouched: number; skipped: string[] }>('/office-api/products/batches-all', { method: 'POST', body: '{}' }),
   todo: () => call<Todo>('/office-api/todo'),
