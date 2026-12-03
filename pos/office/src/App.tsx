@@ -3,6 +3,7 @@ import {
   useId, useToastController,
 } from '@fluentui/react-components'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { watchIdle } from './idle'
 import { api, type Me, type Menu, type Prefs } from './api'
 import { navigate, useRoute } from './nav'
 import { rememberPage } from './recent'
@@ -361,6 +362,9 @@ function Shell({ me, menu, setMe }: { me: Me; menu: Menu; setMe: (m: Me) => void
       dispatchToast(<Toast><ToastTitle>{e instanceof Error ? e.message : 'Not saved'}</ToastTitle></Toast>, { intent: 'error' })
     })
   }, [me, setMe, dispatchToast])
+
+  // IT and support: signed out after a while without a click or key (the server checks too: SignOutWhenIdle).
+  useEffect(() => (me.idle_minutes ? watchIdle(me.idle_minutes, () => { void api.signOut() }) : undefined), [me.idle_minutes])
 
   // How many wait for this person's decision: the number on the To-do icon, fresh every half minute.
   const [todo, setTodo] = useState(0)

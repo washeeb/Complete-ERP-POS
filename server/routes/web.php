@@ -101,6 +101,8 @@ use App\Http\Controllers\SupportScreenshotController;
 use App\Http\Controllers\WaybillConfirmController;
 use App\Http\Controllers\WhatsappMediaController;
 use App\Http\Middleware\OfficeMfa;
+use App\Http\Middleware\SignOutWhenIdle;
+use App\Http\Middleware\TrackComputer;
 use App\Models\PurchaseAgreement;
 use App\Models\PurchaseOrder;
 use App\Models\User;
@@ -123,22 +125,24 @@ Route::get('/office', fn () => redirect()->away(rtrim(url('/'), '/').'/office/')
 Route::get('/office-signin', [OfficeController::class, 'signIn'])->name('office.sign-in');
 // Signing in to the new back office (part 41): the page opens signed out; its steps (office-auth) are those of the current
 // sign-in. Sign-out and setting up two-factor sign-in stay open to someone the two-factor rule is sending there.
-Route::get('/office/sign-in', [OfficeController::class, 'signInPage'])->name('office.sign-in-page');
-Route::prefix('office-auth')->middleware('throttle:30,1,office-auth')->group(function () {
+// As the current back office: TrackComputer gives each browser its lasting ID (Setup → Computers, the audit log's computer);
+// SignOutWhenIdle signs IT and support out after 15 minutes without a click or key.
+Route::get('/office/sign-in', [OfficeController::class, 'signInPage'])->middleware(TrackComputer::class)->name('office.sign-in-page');
+Route::prefix('office-auth')->middleware(['throttle:30,1,office-auth', TrackComputer::class])->group(function () {
     Route::get('state', [OfficeSignInController::class, 'state']);
     Route::post('sign-in', [OfficeSignInController::class, 'signIn']);
     Route::post('verify', [OfficeSignInController::class, 'verify']);
     Route::post('choose', [OfficeSignInController::class, 'choose']);
     Route::post('cancel', [OfficeSignInController::class, 'cancel']);
 });
-Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office'])->group(function () {
+Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackComputer::class, SignOutWhenIdle::class])->group(function () {
     Route::post('sign-out', [OfficeSignInController::class, 'signOut']);
     Route::get('two-factor-setup', [OfficeProfileController::class, 'setupState']);
     Route::post('profile/two-factor/start', [OfficeProfileController::class, 'twoFactorStart']);
     Route::post('profile/two-factor/confirm', [OfficeProfileController::class, 'twoFactorConfirm']);
 });
-Route::get('/office/{path?}', [OfficeController::class, 'index'])->where('path', '.*')->middleware(OfficeMfa::class)->name('office');
-Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', OfficeMfa::class])->group(function () {
+Route::get('/office/{path?}', [OfficeController::class, 'index'])->where('path', '.*')->middleware([TrackComputer::class, SignOutWhenIdle::class, OfficeMfa::class])->name('office');
+Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackComputer::class, SignOutWhenIdle::class, OfficeMfa::class])->group(function () {
     Route::get('me', [OfficeController::class, 'me']);
     Route::post('scope', [OfficeController::class, 'scope']); // the industry and branch shown (parts 43, 45)
     // The bell (part 43): the person's notifications.
