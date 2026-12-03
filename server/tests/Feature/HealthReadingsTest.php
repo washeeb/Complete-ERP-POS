@@ -3,14 +3,12 @@
 use App\Domain\Pharmacy\HealthReadings;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\HealthReadingsPage;
 use App\Models\AuditEvent;
 use App\Models\Customer;
 use App\Models\HealthReading;
 use App\Models\Product;
 use App\Models\TaxGroup;
 use App\Security\ScopeType;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -40,13 +38,16 @@ it('keeps a reading on the patient, refuses nonsense, and is only for those who 
 
 it('sets up a fee service, records and lists readings on the page', function () {
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(HealthReadingsPage::class)->assertSuccessful()
-        ->callAction('service', ['name' => 'Blood pressure check', 'price' => '5.00', 'reading_kind' => 'bp', 'tax_group_id' => TaxGroup::query()->value('id')])->assertHasNoActionErrors();
+    $this->getJson('/office-api/health-checks')->assertOk();
+    $this->postJson('/office-api/health-checks/service', ['name' => 'Blood pressure check', 'price' => '5.00', 'reading_kind' => 'bp', 'tax_group_id' => TaxGroup::query()->value('id')])
+        ->assertOk();
     $p = Product::where('reading_kind', 'bp')->sole();
     expect($p->track_stock)->toBeFalse();
 
-    Livewire::test(HealthReadingsPage::class)->callAction('take', ['branch_id' => $this->branch, 'kind' => 'bp', 'systolic' => '150', 'diastolic' => '95'])->assertHasNoActionErrors();
-    Livewire::test(HealthReadingsPage::class)->assertCountTableRecords(1)->assertSee('150/95 mmHg')->assertSee('High')->filterTable('flag', ['normal'])->assertCountTableRecords(0);
+    $this->postJson('/office-api/health-checks', ['branch_id' => $this->branch, 'kind' => 'bp', 'systolic' => '150', 'diastolic' => '95'])->assertOk();
+    $list = $this->getJson('/office-api/health-checks')->assertOk()->json();
+    expect($list['rows'])->toHaveCount(1)->and($list['rows'][0]['reading'])->toBe('150/95 mmHg')->and($list['rows'][0]['flag_label'])->toBe('High');
+    expect($this->getJson('/office-api/health-checks?flags=normal')->json('rows'))->toHaveCount(0)->and($this->getJson('/office-api/health-checks?flags=high')->json('rows'))->toHaveCount(1);
     expect(HealthReading::sole()->taken_by_name)->toBe('Ama Owner');
 });
 

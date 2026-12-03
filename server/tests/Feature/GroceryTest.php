@@ -21,7 +21,6 @@ use App\Domain\Pricing\PromotionService;
 use App\Domain\Purchasing\GoodsReceiptService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ShrinkReport;
 use App\Models\Markdown;
 use App\Models\PriceList;
 use App\Models\Product;
@@ -160,11 +159,10 @@ it('suggests markdowns near expiry, sells the sticker at its price from its batc
     Carbon::setTestNow(now()->addDays(6));
     $svc->writeOffExpired(actorFor($this->owner), $this->wh, $s[0]->batch_id);
     expect(batchQty($this, 'B-OLD'))->toBe('0.000');
-    $page = new ShrinkReport;
-    $page->from = now()->subMonth()->toDateString();
-    $page->to = now()->toDateString();
-    $this->actingAs($this->owner);
-    expect((int) $page->byReason()->firstWhere('reason', 'Expired')->value)->toBe(7 * 600)->and(app(StockLedger::class)->check())->toBe([]);
+    $this->actingAs(withMfa($this->owner), 'web');
+    $shrink = $this->getJson('/office-api/shrink?from='.now()->subMonth()->toDateString().'&to='.now()->toDateString())->assertOk()->json();
+    expect($shrink['tables'][0]['rows'][0]['cells'])->toBe(['Expired', '1', 'GH₵ 42.00'])->and($shrink['entries'])->toBe(1) // 7 × 6.00 at cost
+        ->and(app(StockLedger::class)->check())->toBe([]);
     Carbon::setTestNow();
 });
 
