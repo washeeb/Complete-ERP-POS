@@ -6,11 +6,9 @@ use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockLedger;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ImportData;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -71,8 +69,8 @@ it('is only for those who may adjust stock', function () {
 
 it('downloads the list from the import page, with the columns in order', function () {
     $this->actingAs(withMfa($this->owner), 'web');
-    $test = Livewire::withQueryParams(['type' => 'opening_batches'])->test(ImportData::class)->call('downloadCurrent')->assertFileDownloaded();
-    $lines = explode("\n", trim(base64_decode($test->effects['download']['content'])));
+    $csv = $this->get('/office-api/system/import/download/current?type=opening_batches&format=csv')->assertOk()->streamedContent();
+    $lines = explode("\n", trim($csv));
     expect($lines[0])->toContain('warehouse,sku,product,no_batch_qty,expires_on,batch_no,qty')
         ->and($lines[1])->toContain($this->hq->code)->toContain('CYTOTEC')->toContain(',100,');
 });

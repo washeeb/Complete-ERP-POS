@@ -17,9 +17,6 @@ use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\StyleReport;
-use App\Filament\Resources\Alterations\AlterationResource;
-use App\Filament\Resources\Styles\StyleResource;
 use App\Models\Alteration;
 use App\Models\ConsignmentSale;
 use App\Models\PriceList;
@@ -168,11 +165,11 @@ it('takes alterations in, charges them at the till at the agreed price, and hand
 it('shows the fashion screens', function () {
     $this->styles->generate($this->o, $this->style);
     $a = app(AlterationService::class)->open(actorFor($this->tailor), ['branch_id' => $this->hq->id, 'customer_name' => 'Ama', 'garment' => 'Dress', 'work' => 'Take in waist', 'charge_minor' => 0]);
-    $this->actingAs(withMfa($this->owner));
-    foreach ([StyleResource::getUrl('index'), StyleResource::getUrl('view', ['record' => $this->style]), AlterationResource::getUrl('index'), StyleReport::getUrl()] as $url) {
-        $this->get($url)->assertOk();
+    $this->actingAs(withMfa($this->owner), 'web');
+    foreach (['styles', "styles/{$this->style->id}", 'alterations', 'report'] as $path) {
+        $this->getJson("/office-api/fashion/{$path}")->assertOk();
     }
-    $this->get(StyleResource::getUrl('view', ['record' => $this->style]))->assertSee('KENTE-DR-GOLD-L');
-    $this->get(AlterationResource::getUrl('index'))->assertSee('Take in waist');
-    $this->get(StyleReport::getUrl())->assertSee('Kente wrap dress');
+    expect(json_encode($this->getJson("/office-api/fashion/styles/{$this->style->id}")->json()))->toContain('KENTE-DR-GOLD-L');
+    expect(json_encode($this->getJson('/office-api/fashion/alterations')->json()))->toContain('Take in waist');
+    expect(json_encode($this->getJson('/office-api/fashion/report')->json()))->toContain('Kente wrap dress');
 });
