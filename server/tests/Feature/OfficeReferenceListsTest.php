@@ -63,6 +63,8 @@ it('keeps unit codes once, merges a unit, and sets tax rates, tax groups and pri
     $this->postJson("/office-api/lists/tax-groups/{$g}/verify", ['note' => ''])->assertStatus(422);
     $this->postJson("/office-api/lists/tax-groups/{$g}/verify", ['note' => 'Checked by our accountant'])->assertOk();
     expect(TaxGroup::find($g)->verified_at)->not->toBeNull();
+    $this->postJson("/office-api/lists/tax-groups/{$g}", ['name' => 'Levy only', 'rate_ids' => []])->assertOk(); // rates changed: the check no longer holds
+    expect(TaxGroup::find($g)->isVerified())->toBeFalse();
 
     $pl = $this->postJson('/office-api/lists/price-lists', ['name' => 'Staff price', 'prices_include_tax' => true, 'pos_selectable' => true])->assertOk()->json('id');
     expect(PriceList::find($pl)->code)->toBe('STAFF_PRICE');

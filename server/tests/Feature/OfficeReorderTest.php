@@ -1,13 +1,16 @@
 <?php
 
 use App\Domain\Inventory\InventoryService;
+use App\Domain\Purchasing\ReorderService;
 use App\Domain\Purchasing\SmartReorderLevels;
 use App\Domain\Purchasing\SupplierService;
 use App\Models\PurchaseOrder;
 use App\Models\ReorderRule;
+use App\Models\StockRequest;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
+use App\Support\Settings;
 use App\Support\Ui\Fields;
 
 // Reorder levels, What to order and Suggested levels in the new back office (release 5, part 6), through ReorderService
@@ -97,4 +100,24 @@ it('suggests smart levels and accepts them; a teller sees none of the three', fu
 it('shows unit factors stored with six decimals, which failed the Reorder levels unit list before', function () {
     expect(Fields::qty('24.000000'))->toBe('24')->and(Fields::qty('2.500000', 'CTN'))->toBe('2.5 CTN')
         ->and(Fields::qty('0.333333'))->toBe('0.333333')->and(Fields::qty('12.000'))->toBe('12')->and(Fields::qty(null))->toBe('0');
+});
+
+it('suggests moving what another store can spare before buying, and asks that store to send it', function () {
+    $ba = Warehouse::where('branch_id', $this->b['BA']->id)->first();
+    app(ReorderService::class)->saveRule(actorFor($this->owner), $this->hq, $this->milo, '24', '96'); // HQ has none: needs 96
+    app(ReorderService::class)->saveRule(actorFor($this->owner), $ba, $this->milo, '12', '24');
+    app(InventoryService::class)->adjust(actorFor($this->owner), $ba, $this->milo, $this->pc, '60', 'opening', '', null, '12.00'); // 36 above its maximum
+
+    $this->actingAs($this->owner, 'web');
+    $row = collect($this->postJson('/office-api/what-to-order', ['warehouse' => $this->hq->id])->assertOk()->json('rows'))->firstWhere('product_id', $this->milo->id);
+    expect($row['move'])->toContain('36')->and($row['move'])->toContain($ba->name)
+        ->and($row['qty'])->toBe('5'); // the other 60 to buy: 3 cartons of 24, raised to this supplier's minimum of 5
+
+    $this->postJson('/office-api/what-to-order/moves', ['warehouse' => $this->hq->id, 'products' => [$this->milo->id]])->assertOk()->assertJsonCount(1, 'requests');
+    $request = StockRequest::with('lines')->sole();
+    expect($request->from_warehouse_id)->toBe($ba->id)->and($request->to_warehouse_id)->toBe($this->hq->id)->and((string) $request->lines[0]->qty)->toBe('36.000');
+
+    // Off in Settings: nothing is suggested.
+    app(Settings::class)->set(actorFor($this->owner), 'purchasing.suggest_moves', false);
+    expect(collect($this->postJson('/office-api/what-to-order', ['warehouse' => $this->hq->id])->json('rows'))->firstWhere('product_id', $this->milo->id)['move'])->toBeNull();
 });

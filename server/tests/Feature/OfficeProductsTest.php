@@ -7,6 +7,7 @@ use App\Models\Product;
 use App\Models\Till;
 use App\Models\Uom;
 use App\Models\Warehouse;
+use App\Office\Rules\PriceListRules;
 use App\Security\ScopeType;
 
 // Products in the new back office (release 3): the current screen's search, filters and columns, a product on its own
@@ -143,6 +144,10 @@ it('edits a product with a reason, and refuses a rule the service enforces', fun
     expect($p->location)->toBe('Shelf B2')->and($p->base_uom_id)->toBe(Uom::where('code', 'PC')->value('id'))
         ->and(AuditEvent::where('subject_id', $p->id)->where('action', 'product.updated')->orderByDesc('seq')->value('reason'))->toBe('Moved to aisle B');
 
+    $before = AuditEvent::count();
+    $this->postJson("/office-api/products/{$this->milo->id}", ['values' => $this->getJson("/office-api/products/{$this->milo->id}/form")->json('values')])->assertOk();
+    expect(AuditEvent::count())->toBe($before)->and($this->milo->fresh()->prices)->toHaveCount(2); // a save that changes nothing leaves no history
+
     $v['plu'] = 'abc'; // a scale code is up to 5 digits
     $this->postJson("/office-api/products/{$this->milo->id}", ['values' => $v])->assertStatus(422)->assertJsonPath('detail', fn ($d) => str_contains($d, 'PLU'));
 });
@@ -153,6 +158,12 @@ it('adds a missing category from the form, and picks one that already exists', f
     $b = $this->postJson('/office-api/products/quick-add', ['kind' => 'category', 'name' => 'beverages'])->assertOk()->json();
     expect($a['existed'])->toBeFalse()->and($b['existed'])->toBeTrue()->and($b['id'])->toBe($a['id']);
     expect($this->getJson('/office-api/products/ingredients?q=milo')->assertOk()->json('results.0.label'))->toContain('MILO');
+});
+
+it('lets a warehouse manager change products but not their prices', function () {
+    $this->actingAs(withMfa(staff($this->owner, 'wm', 4, 'warehouse_manager')), 'web');
+    expect($this->getJson('/office-api/products/form')->assertOk()->json('sections.prices'))->toBeFalse()
+        ->and(PriceListRules::canViewAny())->toBeTrue()->and(PriceListRules::canCreate())->toBeFalse(); // can see price lists, not change them
 });
 
 it('keeps the form from someone who may not change products', function () {

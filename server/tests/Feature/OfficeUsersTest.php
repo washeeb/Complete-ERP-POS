@@ -1,5 +1,7 @@
 <?php
 
+use App\Domain\Access\AccessService;
+use App\Domain\Support\AccessDenied;
 use App\Models\AccessRequest;
 use App\Models\Role;
 use App\Models\RoleAssignment;
@@ -27,7 +29,8 @@ it('adds a user, changes them, grants and revokes access, and finds them', funct
     $this->postJson('/office-api/users', ['username' => 'bad name!'] + $base + ['password' => 'correct-horse-battery'])->assertStatus(422);
     $new = $this->postJson('/office-api/users', $base + ['password' => 'correct-horse-battery'])->assertOk()->json();
     $id = $new['user']['id'];
-    expect($new['user']['open'])->toBe("/office/users/{$id}")->and(Hash::check('correct-horse-battery', User::find($id)->password))->toBeTrue();
+    expect($new['user']['open'])->toBe("/office/users/{$id}")->and(Hash::check('correct-horse-battery', User::find($id)->password))->toBeTrue()
+        ->and(User::find($id)->created_by)->toBe($this->owner->id); // who added them
 
     $this->postJson("/office-api/users/{$id}", ['name' => 'Akua Mensah-Boateng'] + $base + ['reason' => 'Married'])->assertOk();
     expect(User::find($id))->name->toBe('Akua Mensah-Boateng')->and(Hash::check('correct-horse-battery', User::find($id)->password))->toBeTrue(); // blank password kept
@@ -79,6 +82,11 @@ it('sends an IT Admin\'s change for approval and keeps the request, and keeps ot
         'password' => 'correct-horse-battery'])->assertStatus(422); // above IT's own level
     $this->postJson("/office-api/users/{$this->owner->id}", ['name' => 'X', 'username' => 'x', 'email' => 'x@demo.test', 'signin_method' => 'default', 'security_level' => 2])
         ->assertForbidden(); // above IT's level
+
+    $this->getJson('/office-api/branches/form')->assertForbidden(); // users and devices, not company setup
+    // A rule broken is said at once, whoever asks: nobody creates a level above their own.
+    expect(fn () => app(AccessService::class)->createUser(actorFor($it), ['name' => 'X', 'username' => 'x', 'email' => 'x@demo.test',
+        'password' => 'long-enough-password', 'security_level' => 7]))->toThrow(AccessDenied::class);
 
     $this->actingAs($clerk, 'web')->getJson('/office-api/users')->assertForbidden();
     $this->postJson("/office-api/users/{$it->id}/pin", ['pin' => '4831'])->assertForbidden();
