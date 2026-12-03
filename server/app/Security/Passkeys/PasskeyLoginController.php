@@ -4,6 +4,7 @@ namespace App\Security\Passkeys;
 
 use App\Domain\Support\Actor;
 use App\Domain\Support\Recorder;
+use App\Http\Middleware\SignOutWhenIdle;
 use App\Models\User;
 use App\Office\Rules\ConfirmItsYouRules;
 use App\Support\UserPrefs;
@@ -35,6 +36,7 @@ class PasskeyLoginController extends AuthenticateUsingPasskeyController
         auth()->login($authenticatable, $remember);
         Session::regenerate();
         Session::put(self::SESSION_KEY, $authenticatable->id);
+        SignOutWhenIdle::started(request());
         if ($already) {
             ConfirmItsYouRules::confirmed($authenticatable, 'passkey');
         }

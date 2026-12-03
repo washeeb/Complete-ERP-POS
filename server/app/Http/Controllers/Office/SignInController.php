@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Office;
 
 use App\Domain\Branding\Branding;
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\SignOutWhenIdle;
 use App\Models\User;
 use App\Security\AuthenticatorApp;
 use App\Security\SignInCode;
@@ -206,6 +207,7 @@ class SignInController extends Controller
         $request->session()->forget(self::PENDING);
         Auth::guard('web')->login($user, $remember); // the Login event: audit, new computer, support notice
         $request->session()->regenerate();
+        SignOutWhenIdle::started($request);
         RateLimiter::clear('office-sign-in:'.sha1((string) $request->ip()));
 
         return response()->json(['signed_in' => true, 'open' => self::next($request, $user)]);

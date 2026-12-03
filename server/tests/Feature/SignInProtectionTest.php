@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use PragmaRX\Google2FA\Google2FA;
 
 // Owner decision 2026-11-13: IT and support always sign in with the authenticator app or a passkey and are signed out after
 // 15 idle minutes; the owner and IT are told of a sign-in on a new computer, with "This wasn't me".
@@ -46,6 +47,17 @@ it('lets IT in only with the authenticator app or a passkey, never a code by mes
     $yaw->forceFill(['signin_method' => 'code'])->saveQuietly();
     expect(fn () => app(AccessService::class)->grant(actorFor(supportAccount($this->owner)), $yaw->fresh(), Role::where('key', 'it_admin')->first(), ScopeType::Tenant, $this->tenant->id))
         ->toThrow(DomainException::class, 'authenticator app or a passkey');
+});
+
+it('starts the idle clock at signing in, whatever the browser remembers of an earlier visit', function () {
+    // Found 2026-12-03: support signed in with the app code and was sent straight back to sign-in. The browser still
+    // held the last click of a visit hours before (zx-last-input), and the first request after signing in said so.
+    $it = withMfa($this->it);
+    $it->forceFill(['password' => 'Kofi-pass-2026!'])->saveQuietly();
+    $this->postJson('/office-auth/sign-in', ['login' => 'kofi', 'password' => 'Kofi-pass-2026!'])->assertOk()->assertJsonPath('challenge.provider', 'app');
+    $this->postJson('/office-auth/verify', ['code' => (new Google2FA)->getCurrentOtp('JBSWY3DPEHPK3PXP')])->assertOk();
+    $this->getJson('/office-api/me', [SignOutWhenIdle::INPUT_AGE_HEADER => (string) (3 * 3600)])->assertOk();
+    expect(auth()->id())->toBe($it->id);
 });
 
 it('signs IT out after 15 minutes without a click or key; the bell refreshing is not activity', function () {

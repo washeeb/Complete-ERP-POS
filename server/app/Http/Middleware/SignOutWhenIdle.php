@@ -57,6 +57,15 @@ final class SignOutWhenIdle
         return $next($request);
     }
 
+    /**
+     * Signing in is use: the idle clock starts now (found 2026-12-03). Without it, the first request after signing in
+     * took its age from the browser's last click of an earlier visit (hours before) and signed support out at once.
+     */
+    public static function started(Request $request): void
+    {
+        $request->session()->put(self::SESSION_KEY, now()->getTimestamp());
+    }
+
     /** Seconds since the new back office's last click or key, when it says (never negative); null when it does not. */
     public static function inputAge(Request $request): ?int
     {
