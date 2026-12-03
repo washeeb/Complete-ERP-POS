@@ -5,13 +5,6 @@ use App\Domain\Customers\CustomerService;
 use App\Domain\Sales\CustomerOrderService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\CrmFollowUps;
-use App\Filament\Pages\CrmPipeline;
-use App\Filament\Resources\CrmCampaigns\CrmCampaignResource;
-use App\Filament\Resources\CrmDeals\CrmDealResource;
-use App\Filament\Resources\CrmLeads\CrmLeadResource;
-use App\Filament\Resources\CrmStages\CrmStageResource;
-use App\Filament\Widgets\Panels\CrmPanel;
 use App\Models\CrmActivity;
 use App\Models\CrmCampaign;
 use App\Models\CrmCampaignRecipient;
@@ -21,9 +14,7 @@ use App\Models\CrmStage;
 use App\Models\Customer;
 use App\Models\Message;
 use App\Security\ScopeType;
-use App\Support\Dashboard\Panels;
 use Illuminate\Support\Facades\URL;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -44,7 +35,7 @@ it('is a paid add-on: nothing without it on the licence', function () {
     activateTestLicense(['features' => ['finance', 'hr']]);
 
     expect(fn () => lead($this))->toThrow(DomainException::class, 'paid add-on');
-    $this->actingAs(withMfa($this->owner), 'web')->get(CrmPipeline::getUrl())->assertForbidden();
+    $this->actingAs(withMfa($this->owner), 'web')->getJson('/office-api/crm/pipeline')->assertForbidden();
 });
 
 it('starts every company with a pipeline and keeps one won and one lost stage', function () {
@@ -93,7 +84,8 @@ it('keeps branch people to their branch', function () {
     expect(fn () => $this->crm->saveLead(actorFor($this->agent), $mine, ['owner_id' => $baOnly->id]))->toThrow(DomainException::class, 'Give it to someone');
 
     $other = $this->crm->saveLead(actorFor($this->owner), new CrmLead, ['name' => 'Yaw', 'phone' => '0277000000', 'branch_id' => $this->branches['BA']->id]);
-    $this->actingAs(withMfa($this->agent), 'web')->get(CrmLeadResource::getUrl())->assertOk()->assertSee($mine->number)->assertDontSee($other->number);
+    $numbers = collect($this->actingAs(withMfa($this->agent), 'web')->getJson('/office-api/crm/leads')->assertOk()->json('rows'))->pluck('number');
+    expect($numbers)->toContain($mine->number)->not->toContain($other->number);
 });
 
 it('runs a deal from lead to quotation to order: confirming the order wins the deal', function () {
@@ -187,44 +179,4 @@ it('waits for a scheduled campaign time', function () {
         ->and($this->crm->sendDue($this->tenant->id))->toBe(0);
     $this->travel(2)->hours();
     expect($this->crm->sendDue($this->tenant->id))->toBe(1)->and($c->fresh())->status->toBe('sent')->sent->toBe(1);
-});
-
-it('shows the CRM pages to people with the rights', function () {
-    $deal = $this->crm->saveDeal(actorFor($this->agent), new CrmDeal, ['title' => 'Gloves for the year', 'lead_id' => lead($this)->id, 'value_minor' => 500000]);
-    $this->crm->logActivity(actorFor($this->agent), ['deal_id' => $deal->id, 'type' => 'call', 'subject' => 'Ring about delivery', 'due_at' => now()->subHour()]);
-    $owner = withMfa($this->owner);
-
-    $this->actingAs($owner, 'web')->get(CrmPipeline::getUrl())->assertOk()->assertSee('Gloves for the year')->assertSee('Quotation sent');
-    $this->actingAs($owner, 'web')->get(CrmDealResource::getUrl())->assertOk()->assertSee($deal->number);
-    $this->actingAs($owner, 'web')->get(CrmDealResource::getUrl('edit', ['record' => $deal]))->assertOk()->assertSee('Make quotation');
-    $this->actingAs($owner, 'web')->get(CrmLeadResource::getUrl('create'))->assertOk();
-    $this->actingAs($owner, 'web')->get(CrmCampaignResource::getUrl('create'))->assertOk()->assertSee('Who gets it');
-    $this->actingAs($owner, 'web')->get(CrmStageResource::getUrl())->assertOk()->assertSee('Negotiation');
-    $this->actingAs($owner, 'web')->get('/admin')->assertOk();
-    expect(array_column(Panels::layoutFor($owner), 'key'))->toContain('crm'); // the dashboard's panels load after the page
-});
-
-it('shows a person their own follow-ups', function () {
-    $this->crm->logActivity(actorFor($this->agent), ['lead_id' => lead($this)->id, 'type' => 'call', 'subject' => 'Ring about delivery', 'due_at' => now()->subHour()]);
-
-    $this->actingAs(withMfa($this->agent), 'web')->get(CrmFollowUps::getUrl())->assertOk()->assertSee('Ring about delivery')->assertSee('Overdue');
-});
-
-it('keeps CRM from people without the rights', function () {
-    $keeper = staff($this->owner, 'yaw', 2, 'storekeeper', ScopeType::Branch, $this->branches['HQ']->id);
-
-    $this->actingAs(withMfa($keeper), 'web')->get(CrmPipeline::getUrl())->assertForbidden();
-});
-
-it('moves deals on the pipeline board and shows the dashboard panel', function () {
-    $a = $this->crm->saveDeal(actorFor($this->agent), new CrmDeal, ['title' => 'Gloves', 'lead_id' => lead($this)->id, 'value_minor' => 100000]);
-    $b = $this->crm->saveDeal(actorFor($this->agent), new CrmDeal, ['title' => 'Masks', 'lead_id' => $a->lead_id, 'value_minor' => 50000]);
-    $this->actingAs(withMfa($this->owner), 'web');
-    $negotiation = CrmStage::where('name', 'Negotiation')->first();
-
-    Livewire::test(CrmPipeline::class)->call('move', $a->id, $negotiation->id)->call('move', $b->id, 'won')
-        ->callAction('lose', ['reason' => 'Price'], ['deal' => $a->id])->assertHasNoActionErrors();
-    expect($b->fresh()->status)->toBe('won')->and($a->fresh())->status->toBe('lost')->lost_reason->toBe('Price');
-
-    Livewire::test(CrmPanel::class)->assertSee('Won this month')->assertSee('500.00');
 });

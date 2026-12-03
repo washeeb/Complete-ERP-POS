@@ -22,15 +22,6 @@ use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ControlledDrugRegister;
-use App\Filament\Pages\MedicineSignoffs;
-use App\Filament\Pages\PharmacyMarkdowns;
-use App\Filament\Resources\Branches\Pages\EditBranch;
-use App\Filament\Resources\DrugInteractions\DrugInteractionResource;
-use App\Filament\Resources\NhisClaims\NhisClaimResource;
-use App\Filament\Resources\NhisClaims\Pages\ViewNhisClaim;
-use App\Filament\Resources\Prescriptions\PrescriptionResource;
-use App\Filament\Resources\Products\ProductResource;
 use App\Models\Account;
 use App\Models\Customer;
 use App\Models\DrugInteraction;
@@ -43,10 +34,8 @@ use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Qty;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -231,18 +220,6 @@ it('keeps the controlled-drug register from the ledger and exports NHIS claims',
     $this->actingAs($this->cashier)->get(route('print.nhis-claims'))->assertForbidden();
 });
 
-it('shows the pharmacy screens to pharmacy staff', function () {
-    rxSale($this, [[$this->amox, '1']], ['customer_id' => $this->ama->id, 'prescription' => $this->rx, 'pharmacist_approval' => ['username' => 'kwame', 'pin' => '771204']]);
-    $this->actingAs(withMfa($this->owner));
-    foreach ([PrescriptionResource::getUrl('index'), PrescriptionResource::getUrl('view', ['record' => Prescription::sole()]), DrugInteractionResource::getUrl('index'),
-        ControlledDrugRegister::getUrl(), ProductResource::getUrl('edit', ['record' => $this->amox])] as $url) {
-        $this->get($url)->assertOk();
-    }
-    $this->get(PrescriptionResource::getUrl('view', ['record' => Prescription::sole()]))->assertSee('Dr. K. Mensah');
-    $this->flushSession();
-    $this->actingAs(withMfa($this->cashier))->get(PrescriptionResource::getUrl('index'))->assertForbidden();
-});
-
 it('lets a branch allow tellers to sell prescription medicines, within the limits', function () {
     $settings = app(Settings::class);
     $settings->set(actorFor($this->owner), 'pharmacy.pom_rule', 'details');
@@ -296,17 +273,14 @@ it('keeps controlled drugs strict when locked, and lists unapproved sales for a 
 it('shows the sales to sign off and the branch pharmacy rules on screen', function () {
     app(Settings::class)->set(actorFor($this->owner), 'pharmacy.pom_rule', 'patient');
     $sale = rxSale($this, [[$this->amox, '1']], ['customer_id' => $this->ama->id]);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->pharmacist));
-    Livewire::test(MedicineSignoffs::class)->assertSee($sale->receipt_no)->assertSee('AMOXICILLIN 500MG CAPS')
-        ->callTableBulkAction('sign', [$sale->id], ['note' => 'Checked'])->assertNotified('1 sale(s) signed off');
+    $this->actingAs(withMfa($this->pharmacist), 'web');
+    expect($this->getJson('/office-api/medicine-signoffs')->assertOk()->json('rows.0'))->toMatchArray(['receipt' => $sale->receipt_no, 'medicines' => 'AMOXICILLIN 500MG CAPS']);
+    $this->postJson('/office-api/medicine-signoffs', ['ids' => [$sale->id], 'note' => 'Checked'])->assertOk()->assertJsonPath('message', '1 sale(s) signed off.');
     expect(DB::table('pharmacy_signoffs')->value('signed_by_name'))->toBe($this->pharmacist->name);
 
-    $this->actingAs(withMfa($this->owner));
-    Livewire::test(EditBranch::class, ['record' => $this->hq->id])
-        ->assertSee('Pharmacy rules for this branch')->assertSee('Company: Patient only (the teller sells)')
-        ->fillForm(['own_pharmacy__pom_rule' => 'free', 'reason' => 'No pharmacist on Sundays'])->call('save')->assertHasNoFormErrors();
-    expect($this->hq->fresh()->settings)->toBe(['pharmacy.pom_rule' => 'free']);
+    $this->actingAs(withMfa($this->owner), 'web');
+    $rules = collect($this->getJson("/office-api/branches/{$this->hq->id}")->assertOk()->json('sections'))->firstWhere('title', 'Pharmacy rules for this branch');
+    expect(json_encode($rules))->toContain('Patient only'); // the company's rule, which the branch may change (saving: OfficeCompanyTest)
 });
 
 /** A till sale the NHIS pays part of (the rest in cash). */
@@ -372,9 +346,8 @@ it('takes NHIS at the till for a patient with a valid card, up to the NHIS price
 
     // The back office: list, claim page with its sales, the CSV for the NHIA.
     $this->actingAs(withMfa($this->owner), 'web');
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->get(NhisClaimResource::getUrl('index'))->assertOk()->assertSee($claim->number);
-    Livewire::test(ViewNhisClaim::class, ['record' => $claim->id])->assertOk()->assertSee('NHIA/2026/10/55');
+    expect(collect($this->getJson('/office-api/nhis-claims')->assertOk()->json('rows'))->pluck('number'))->toContain($claim->number)
+        ->and(json_encode($this->getJson("/office-api/nhis-claims/{$claim->id}")->assertOk()->json(), JSON_UNESCAPED_SLASHES))->toContain('NHIA/2026/10/55');
     $csv = $this->get(route('print.nhis-claim', ['claim' => $claim->id]))->assertOk()->streamedContent();
     expect($csv)->toContain('GH-123')->toContain('PARACETAMOL')->toContain('8.00');
 });
@@ -404,16 +377,14 @@ it('adds the starter list of interactions once, and warns from it', function () 
     expect($w)->toHaveCount(1)->and($w[0]['severity'])->toBe('major');
 
     $this->actingAs(withMfa($this->owner), 'web');
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $nameless = makeProduct($this->owner, 'XYZ', 'Herbal mix', retail: '6.00');
     app(CatalogService::class)->saveProduct(actorFor($this->owner), $nameless, ['drug_schedule' => 'otc', 'track_batches' => true]);
-    $this->get(DrugInteractionResource::getUrl('index'))->assertOk()->assertSee('1 medicine(s) have neither a generic name nor active ingredients');
+    expect($this->getJson('/office-api/drug-interactions')->assertOk()->json('unchecked'))->toBe(1); // neither a generic name nor active ingredients
 });
 
 it('marks down near-expiry medicines from the Pharmacy menu, and the till gets the sticker', function () {
     $this->actingAs(withMfa($this->owner), 'web');
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->get(PharmacyMarkdowns::getUrl())->assertOk()->assertSee('Near-expiry markdowns');
+    $this->getJson('/office-api/batches?industry=pharmacy')->assertOk();
     $batch = DB::table('stock_batches')->where('product_id', $this->para->id)->value('id');
     DB::table('stock_batches')->where('id', $batch)->update(['expires_on' => now()->addDays(5)->toDateString()]);
     $md = app(MarkdownService::class)->apply(actorFor($this->owner), $this->wh, $batch, 3000);

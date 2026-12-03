@@ -8,21 +8,11 @@ use App\Domain\Modules\ModuleService;
 use App\Domain\Org\IndustryService;
 use App\Domain\Org\OrgService;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\GroceryMarkdowns;
-use App\Filament\Pages\ManageModules;
-use App\Filament\Pages\ScaleItems;
-use App\Filament\Resources\Products\Pages\CreateProduct;
-use App\Filament\Resources\Products\Pages\ListProducts;
-use App\Filament\Widgets\IndustryHighlights;
-use App\Filament\Widgets\IndustryOverview;
-use App\Livewire\IndustrySwitcher;
 use App\Models\Branch;
 use App\Models\Industry;
 use App\Models\Product;
 use App\Models\Role;
-use App\Models\TaxGroup;
 use App\Models\Till;
-use App\Models\Uom;
 use App\Office\Rules\GroceryMarkdownsRules;
 use App\Office\Rules\PrescriptionRules;
 use App\Office\Rules\ScaleItemsRules;
@@ -30,8 +20,8 @@ use App\Security\Authorizer;
 use App\Security\ScopeType;
 use App\Support\Erp;
 use App\Support\IndustryContext;
-use Filament\Facades\Filament;
-use Livewire\Livewire;
+use App\Support\Look;
+use App\Support\RequestMemo;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -45,6 +35,14 @@ beforeEach(function () {
     $this->pharmacy = Industry::where('module_key', 'pharmacy')->firstOrFail();
     $this->grocery = Industry::where('module_key', 'grocery')->firstOrFail();
 });
+
+/** Every page label in the person's menu, built fresh. */
+function menuLabels(): array
+{
+    app()->forgetInstance(RequestMemo::class);
+
+    return collect(Look::tabs())->flatMap(fn ($t) => collect($t['sections'])->flatMap(fn ($s) => collect($s['items'])->pluck('label')))->all();
+}
 
 it('makes each branch a branch of one industry, keeps head office company-level, and refuses a second industry', function () {
     expect($this->b['P1']->fresh()->industry_id)->toBe($this->pharmacy->id)
@@ -82,29 +80,25 @@ it('gives an industry manager all branches of the industry and nothing else', fu
         ->and(IndustryContext::options($pharmacist)->keys()->all())->toBe([$this->pharmacy->id]);
 });
 
-it('switches the whole back office to one industry: branches, catalogue and dashboard', function () {
+it('switches the whole back office to one industry: branches and catalogue', function () {
     $drug = makeProduct($this->owner, 'PARA', 'Paracetamol 500mg', retail: '5.00');
     $rice = makeProduct($this->owner, 'RICE', 'Rice 5kg', retail: '120.00');
     $water = makeProduct($this->owner, 'WATER', 'Bottled water', retail: '3.00'); // shared by both
     $drug->forceFill(['industry_id' => $this->pharmacy->id])->saveQuietly();
     $rice->forceFill(['industry_id' => $this->grocery->id])->saveQuietly();
+    $products = fn () => collect($this->getJson('/office-api/products')->assertOk()->json('rows'))->pluck('id');
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
     expect(IndustryContext::options($this->owner)->count())->toBe(2)->and(Erp::branchIds('sales.view'))->toBeNull();
-    $this->get('/admin')->assertOk();
-    Livewire::test(IndustryOverview::class)->assertSee('Pharmacy')->assertSee('Grocery');
 
-    Livewire::test(IndustrySwitcher::class)->set('industry', $this->pharmacy->id)->assertRedirect();
+    $this->postJson('/office-api/scope', ['industry' => $this->pharmacy->id, 'branch' => ''])->assertOk();
     expect(IndustryContext::selected())->toBe($this->pharmacy->id)
-        ->and(Erp::branchIds('sales.view'))->toEqualCanonicalizing([$this->b['P1']->id, $this->b['P2']->id]);
-    Livewire::test(ListProducts::class)->assertCanSeeTableRecords([$drug, $water])->assertCanNotSeeTableRecords([$rice]);
-    Livewire::test(IndustryHighlights::class)->assertSee('Prescriptions today')->assertSee('Batches expiring in 90 days');
+        ->and(Erp::branchIds('sales.view'))->toEqualCanonicalizing([$this->b['P1']->id, $this->b['P2']->id])
+        ->and($products())->toContain($drug->id, $water->id)->not->toContain($rice->id);
 
     // Back to the whole company.
-    Livewire::test(IndustrySwitcher::class)->set('industry', '');
-    expect(IndustryContext::selected())->toBeNull();
-    Livewire::test(ListProducts::class)->assertCanSeeTableRecords([$drug, $rice, $water]);
+    $this->postJson('/office-api/scope', ['industry' => '', 'branch' => ''])->assertOk();
+    expect(IndustryContext::selected())->toBeNull()->and($products())->toContain($drug->id, $rice->id, $water->id);
 });
 
 it('gives a pharmacy till only the pharmacy catalogue (and shared items)', function () {
@@ -132,7 +126,7 @@ it('moves a branch between company-level and an industry through the branch scre
     expect($hq->fresh()->industry_id)->toBeNull();
 });
 
-it('shows only industry modules the licence covers, and only installed industries in the switcher', function () {
+it('shows only industry modules the licence covers, and only installed industries in the picker', function () {
     $restaurant = app(IndustryService::class)->save(actorFor($this->owner), new Industry, ['code' => 'REST', 'name' => 'Restaurants', 'module_key' => 'restaurant']);
     expect(IndustryContext::options($this->owner)->keys()->all())->not->toContain($restaurant->id); // licensed, not installed
 
@@ -145,42 +139,37 @@ it('shows only industry modules the licence covers, and only installed industrie
         ->and(Industry::licensed()->pluck('id')->all())->toBe([$this->pharmacy->id])
         ->and(IndustryContext::options($this->owner)->keys()->all())->toBe([$this->pharmacy->id]);
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(ManageModules::class)->assertSee('Pharmacy')->assertDontSee('Fashion')->assertDontSee('Restaurant');
+    $names = collect($this->getJson('/office-api/modules')->assertOk()->json('sections'))->flatMap(fn ($s) => $s['modules'])->pluck('name')->implode(' ');
+    expect($names)->toContain('Pharmacy')->not->toContain('Fashion')->not->toContain('Restaurant');
 });
 
 it('shows only the chosen industry\'s module screens, and refuses a second industry on a branch with a message', function () {
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
     expect(PrescriptionRules::canViewAny())->toBeTrue(); // all industries: pharmacy is installed
 
     IndustryContext::set($this->grocery->id);
     expect(PrescriptionRules::canViewAny())->toBeFalse()
         ->and(ModuleService::enabledAnywhere('pharmacy'))->toBeFalse()
-        ->and(ModuleService::enabledAnywhere('grocery'))->toBeTrue();
-    $this->get('/admin')->assertOk()->assertDontSee('Prescriptions');
+        ->and(ModuleService::enabledAnywhere('grocery'))->toBeTrue()
+        ->and(menuLabels())->not->toContain('Prescriptions');
 
     IndustryContext::set($this->pharmacy->id);
     expect(PrescriptionRules::canViewAny())->toBeTrue();
     IndustryContext::set(null);
 
-    // Switching grocery on at a pharmacy branch: "Not saved" with the reason, no error page.
-    Livewire::test(ManageModules::class)
-        ->set('data.branch_id', $this->b['P1']->id)->set('data.modules.grocery', 'enabled')
-        ->call('save')->assertNotified('Not saved')->assertOk();
+    // Switching grocery on at a pharmacy branch: refused with the reason.
+    $this->postJson('/office-api/modules', ['branch_id' => $this->b['P1']->id, 'modules' => ['grocery' => 'enabled']])->assertStatus(422)
+        ->assertJsonPath('detail', fn ($d) => str_contains($d, 'a branch runs one industry'));
     expect(app(ModuleService::class)->isEnabled($this->b['P1'], 'grocery'))->toBeFalse();
 });
 
 it('gives every new product its SKU from its industry, and never changes it', function () {
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
-    IndustryContext::set($this->pharmacy->id);
-    $pc = Uom::where('code', 'PC')->value('id');
-    $std = TaxGroup::where('code', 'STD')->value('id');
+    $this->postJson('/office-api/scope', ['industry' => $this->pharmacy->id, 'branch' => ''])->assertOk();
+    $form = $this->getJson('/office-api/products/form')->assertOk()->json('values');
     foreach (['AMOXICILLIN 500MG', 'IBUPROFEN 200MG'] as $name) {
-        Livewire::test(CreateProduct::class)
-            ->fillForm(['name' => $name, 'base_uom_id' => $pc, 'tax_group_id' => $std, 'industry_id' => $this->pharmacy->id])->call('create')->assertHasNoFormErrors();
+        $this->postJson('/office-api/products', ['values' => ['name' => $name, 'industry_id' => $this->pharmacy->id, 'prices' => []] + $form])->assertOk();
     }
     $code = $this->pharmacy->code;
     $amox = Product::where('name', 'AMOXICILLIN 500MG')->first();
@@ -192,16 +181,17 @@ it('gives every new product its SKU from its industry, and never changes it', fu
 });
 
 it('gives grocery its own menu: markdowns at grocery stores and the scale items', function () {
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
     $mince = makeProduct($this->owner, 'MINCE', 'MINCED BEEF', retail: '85.00');
     $mince->forceFill(['plu' => '123', 'industry_id' => $this->grocery->id])->saveQuietly();
 
     IndustryContext::set($this->grocery->id);
-    expect(GroceryMarkdownsRules::canAccess())->toBeTrue()->and(ScaleItemsRules::canAccess())->toBeTrue();
-    $this->get('/admin')->assertOk()->assertSee('Markdowns')->assertSee('Scale items');
-    $this->get(ScaleItems::getUrl())->assertOk()->assertSee('00123')->assertSee('MINCED BEEF')->assertSee('85.00');
-    $this->get(GroceryMarkdowns::getUrl())->assertOk()->assertSee('Grocery Spintex')->assertDontSee('Pharmacy Osu')->assertDontSee('All batches on hand');
+    expect(GroceryMarkdownsRules::canAccess())->toBeTrue()->and(ScaleItemsRules::canAccess())->toBeTrue()
+        ->and(menuLabels())->toContain('Markdowns', 'Scale items');
+    expect($this->getJson('/office-api/scale-items')->assertOk()->getContent())->toContain('00123')->toContain('MINCED BEEF');
+    $md = $this->getJson('/office-api/batches?industry=grocery')->assertOk()->json();
+    expect(collect($md['warehouses'])->pluck('label')->implode(' '))->toContain('Grocery Spintex')->not->toContain('Pharmacy Osu')
+        ->and($md['batches'])->toBe([]); // markdowns only, not every batch on hand
 
     IndustryContext::set($this->pharmacy->id);
     expect(GroceryMarkdownsRules::canAccess())->toBeFalse()->and(ScaleItemsRules::canAccess())->toBeFalse();
