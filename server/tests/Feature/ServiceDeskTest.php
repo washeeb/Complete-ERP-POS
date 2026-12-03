@@ -10,11 +10,6 @@ use App\Domain\Service\Maintenance;
 use App\Domain\Service\ServiceDesk;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ServiceLevels;
-use App\Filament\Resources\MaintenanceAssets\MaintenanceAssetResource;
-use App\Filament\Resources\MaintenanceOrders\MaintenanceOrderResource;
-use App\Filament\Resources\Tickets\TicketResource;
-use App\Filament\Widgets\Panels\ServicePanel;
 use App\Models\Account;
 use App\Models\Customer;
 use App\Models\MaintenanceAsset;
@@ -29,7 +24,6 @@ use App\Security\ScopeType;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -52,9 +46,8 @@ function ticket($t, array $d = []): Ticket
 
 it('is a paid add-on', function () {
     activateTestLicense(['features' => ['finance', 'hr']]);
-
     expect(fn () => ticket($this))->toThrow(DomainException::class, 'paid add-on');
-    $this->actingAs(withMfa($this->owner), 'web')->get(TicketResource::getUrl())->assertForbidden();
+    $this->actingAs(withMfa($this->owner), 'web')->getJson('/office-api/tickets')->assertForbidden();
 });
 
 it('opens a ticket with deadlines by priority and lets staff ask for help for themselves only', function () {
@@ -217,19 +210,17 @@ it('shows the service desk and maintenance pages to the people with the rights',
     $this->desk->note(actorFor($this->agent), $t, 'Called them back.');
     $gen = $this->m->saveAsset(actorFor($this->owner), new MaintenanceAsset, ['name' => 'Generator', 'branch_id' => $this->hq->id]);
     $o = $this->m->open(actorFor($this->tech), $gen, ['title' => 'Noisy']);
-    $owner = withMfa($this->owner);
-
-    $this->actingAs($owner, 'web')->get(TicketResource::getUrl())->assertOk()->assertSee($t->number);
-    $this->actingAs($owner, 'web')->get(TicketResource::getUrl('view', ['record' => $t]))->assertOk()->assertSee('Called them back.')->assertSee('Reply');
-    $this->actingAs($owner, 'web')->get(TicketResource::getUrl('create'))->assertOk();
-    $this->actingAs($owner, 'web')->get(ServiceLevels::getUrl())->assertOk()->assertSee('Urgent');
-    $this->actingAs($owner, 'web')->get(MaintenanceAssetResource::getUrl('edit', ['record' => $gen]))->assertOk()->assertSee('Report a breakdown');
-    $this->actingAs($owner, 'web')->get(MaintenanceOrderResource::getUrl('view', ['record' => $o]))->assertOk()->assertSee('Log time');
-    Livewire::actingAs($owner)->test(ServicePanel::class)->assertSee('Open tickets');
+    $this->actingAs(withMfa($this->owner), 'web');
+    $text = fn (string $url) => json_encode($this->getJson($url)->assertOk()->json(), JSON_UNESCAPED_UNICODE);
+    expect($text('/office-api/tickets'))->toContain($t->number)
+        ->and($text("/office-api/tickets/{$t->id}"))->toContain('Called them back.')
+        ->and($text('/office-api/service-levels'))->toContain('Urgent');
+    $this->getJson('/office-api/tickets/form')->assertOk();
+    $this->getJson("/office-api/maintenance/equipment/{$gen->id}")->assertOk();
+    expect($text("/office-api/maintenance/orders/{$o->id}"))->toContain('Noisy');
 });
 
 it('keeps the service desk from people without the rights', function () {
     $keeper = staff($this->owner, 'yaw', 2, 'storekeeper', ScopeType::Branch, $this->hq->id);
-
-    $this->actingAs(withMfa($keeper), 'web')->get(MaintenanceOrderResource::getUrl())->assertForbidden();
+    $this->actingAs(withMfa($keeper), 'web')->getJson('/office-api/maintenance/orders')->assertForbidden();
 });

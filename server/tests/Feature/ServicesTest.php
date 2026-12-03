@@ -19,13 +19,6 @@ use App\Domain\Services\MembershipService;
 use App\Domain\Services\PassService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\CommissionReport;
-use App\Filament\Pages\StaffCalendar;
-use App\Filament\Resources\Appointments\AppointmentResource;
-use App\Filament\Resources\LicenceKeys\LicenceKeyResource;
-use App\Filament\Resources\MembershipPlans\MembershipPlanResource;
-use App\Filament\Resources\Memberships\MembershipResource;
-use App\Filament\Resources\ServicePasses\ServicePassResource;
 use App\Models\Appointment;
 use App\Models\Commission;
 use App\Models\Customer;
@@ -35,7 +28,6 @@ use App\Models\LicenceKey;
 use App\Models\MembershipPlan;
 use App\Models\Payslip;
 use App\Models\PriceList;
-use App\Models\Product;
 use App\Models\Sale;
 use App\Models\ServicePass;
 use App\Models\Till;
@@ -254,12 +246,13 @@ it('shows the services screens', function () {
     app(AppointmentService::class)->book(actorFor($this->stylist), new Appointment, ['branch_id' => $this->hq->id, 'employee_id' => $this->abla->id, 'product_id' => $this->cut->id,
         'starts_at' => now()->addDay()->setTime(11, 0)->toIso8601String(), 'customer_name' => 'Akosua Mensah']);
     servicesSale($this, [[$this->cut, '1', ['staff_id' => $this->abla->id]]]);
-    $this->actingAs(withMfa($this->owner));
-    foreach ([AppointmentResource::getUrl('index'), MembershipPlanResource::getUrl('index'), MembershipResource::getUrl('index'), ServicePassResource::getUrl('index'),
-        LicenceKeyResource::getUrl('index'), CommissionReport::getUrl()] as $url) {
-        $this->get($url)->assertOk();
+    $this->actingAs(withMfa($this->owner), 'web');
+    foreach (['/office-api/services/appointments', '/office-api/services/plans', '/office-api/services/memberships', '/office-api/services/passes',
+        '/office-api/services/keys', '/office-api/services/commissions'] as $url) {
+        $this->getJson($url)->assertOk();
     }
-    $this->get(StaffCalendar::getUrl(['date' => now()->addDay()->toDateString(), 'branchId' => $this->hq->id]))->assertOk()->assertSee('Akosua Mensah')->assertSee('Abla Stylist');
-    $this->get(AppointmentResource::getUrl('index'))->assertSee('Akosua Mensah');
-    $this->get(CommissionReport::getUrl())->assertSee('Abla Stylist');
+    $text = fn (string $url) => json_encode($this->getJson($url)->assertOk()->json(), JSON_UNESCAPED_UNICODE);
+    expect($text('/office-api/services/calendar?date='.now()->addDay()->toDateString().'&branch='.$this->hq->id))->toContain('Akosua Mensah')->toContain('Abla Stylist')
+        ->and($text('/office-api/services/appointments'))->toContain('Akosua Mensah')
+        ->and($text('/office-api/services/commissions'))->toContain('Abla Stylist');
 });
