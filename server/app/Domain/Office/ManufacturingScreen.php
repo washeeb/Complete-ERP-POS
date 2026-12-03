@@ -19,6 +19,7 @@ use App\Office\Rules\BomRules;
 use App\Office\Rules\WorkCentreRules;
 use App\Office\Rules\WorkOrderRules;
 use App\Support\Erp;
+use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Qty;
 use App\Support\Ui\Fields;
@@ -231,7 +232,7 @@ final class ManufacturingScreen
 
     public function products(string $q): array
     {
-        return Product::where('is_active', true)->where('track_stock', true)->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))
+        return IndustryContext::productScope(Product::query())->where('is_active', true)->where('track_stock', true)->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))
             ->orderBy('name')->limit(30)->get()->map(fn ($p) => ['id' => $p->id, 'label' => "{$p->sku} · {$p->name}"])->all();
     }
 

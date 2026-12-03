@@ -22,6 +22,7 @@ use App\Office\Rules\MyTimeRules;
 use App\Office\Rules\ProjectRules;
 use App\Office\Rules\TimeApprovalsRules;
 use App\Security\Authorizer;
+use App\Support\IndustryContext;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -173,7 +174,7 @@ class ProjectsController extends Controller
         $this->screen($request, ProjectsScreen::canView());
         $q = mb_substr(trim((string) $request->query('q', '')), 0, 60);
 
-        return response()->json(['results' => Product::where('is_active', true)->where('track_stock', false)->where('name', 'ilike', "%{$q}%")
+        return response()->json(['results' => IndustryContext::productScope(Product::query())->where('is_active', true)->where('track_stock', false)->where('name', 'ilike', "%{$q}%")
             ->orderBy('name')->limit(30)->get()->map(fn ($p) => ['id' => $p->id, 'label' => $p->name, 'detail' => $p->sku])->all()]);
     }
 

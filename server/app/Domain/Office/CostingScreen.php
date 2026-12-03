@@ -24,6 +24,7 @@ use App\Office\Rules\LandedCostRules;
 use App\Office\Rules\SpendAnalyticsRules;
 use App\Office\Rules\StockCostRunRules;
 use App\Support\Erp;
+use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Ui\Fields;
 use App\Support\Ui\FinanceUi;
@@ -250,7 +251,7 @@ final class CostingScreen
     /** Products by name or SKU, for "Only these products". */
     public function products(string $q): array
     {
-        return Product::where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))->orderBy('name')->limit(30)->get(['id', 'name', 'sku'])
+        return IndustryContext::productScope(Product::query())->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))->orderBy('name')->limit(30)->get(['id', 'name', 'sku'])
             ->map(fn ($x) => ['id' => $x->id, 'label' => $x->name, 'detail' => $x->sku])->all();
     }
 

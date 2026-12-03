@@ -14,6 +14,7 @@ use App\Models\Supplier;
 use App\Models\User;
 use App\Office\Rules\PriceListExportRules;
 use App\Support\Erp;
+use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
@@ -68,7 +69,7 @@ final class PriceListScreen
     {
         $q = trim($q);
 
-        return $q === '' ? [] : self::pairs(Product::where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))->orderBy('name')->limit(30)->pluck('name', 'id')->all());
+        return $q === '' ? [] : self::pairs(IndustryContext::productScope(Product::query())->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))->orderBy('name')->limit(30)->pluck('name', 'id')->all());
     }
 
     /** @param  array<string, mixed>  $p  list */

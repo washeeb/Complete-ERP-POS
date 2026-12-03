@@ -18,6 +18,7 @@ use App\Models\Warehouse;
 use App\Office\Rules\RepairJobRules;
 use App\Office\Rules\SerialNumberRules;
 use App\Support\Erp;
+use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
@@ -168,7 +169,7 @@ final class ElectronicsScreen
     /** Products tracked by serial number, for registering numbers. */
     public function serialProducts(string $q): array
     {
-        return Product::where('track_serials', true)->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))->orderBy('name')->limit(30)
+        return IndustryContext::productScope(Product::query())->where('track_serials', true)->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))->orderBy('name')->limit(30)
             ->get()->map(fn ($p) => ['id' => $p->id, 'label' => "{$p->sku} · {$p->name}"])->all();
     }
 }

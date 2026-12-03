@@ -1,0 +1,4 @@
+## Office product pickers follow the industry in view
+- **Found:** a classic test (another industry's product is not offered in pickers) had no new-back-office counterpart; moving it showed 14 office search pickers offering every industry's products. Single-industry installs were not affected; companies running several industries were, since the classic back office is off in production.
+- **Decided:** fix it on its own from main (not inside the classic-removal chain) so it can ship without waiting for that chain; the same `IndustryContext::productScope` the classic picker and the office's main pickers already use, so behaviour matches: company-wide people under All industries still see everything, shared products show everywhere.
+- **Proved:** the new test fails on every picker before the change and passes after; the affected screens' tests pass.

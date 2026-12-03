@@ -20,6 +20,7 @@ use App\Office\Rules\ExpiryReturnsRules;
 use App\Office\Rules\GroceryMarkdownsRules;
 use App\Office\Rules\PharmacyMarkdownsRules;
 use App\Support\Erp;
+use App\Support\IndustryContext;
 use App\Support\Ui\Fields;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Support\Carbon;
@@ -96,7 +97,7 @@ final class BatchesScreen
     {
         $q = trim($q);
 
-        return Product::where('track_batches', true)->where('is_active', true)
+        return IndustryContext::productScope(Product::query())->where('track_batches', true)->where('is_active', true)
             ->when($q !== '', fn ($w) => $w->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%")))
             ->orderBy('name')->limit(30)->get()->map(fn ($p) => ['id' => $p->id, 'label' => "{$p->sku} · {$p->name}"])->all();
     }

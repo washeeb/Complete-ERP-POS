@@ -90,7 +90,7 @@ final class PromotionsScreen
     {
         $q = trim($q);
 
-        return $q === '' ? [] : Product::where('is_active', true)->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))
+        return $q === '' ? [] : IndustryContext::productScope(Product::query())->where('is_active', true)->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))
             ->orderBy('name')->limit(30)->get()->map(fn ($p) => ['id' => $p->id, 'label' => "{$p->sku} · {$p->name}"])->all();
     }
 

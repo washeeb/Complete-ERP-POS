@@ -15,6 +15,7 @@ use App\Office\Rules\ReorderRuleRules;
 use App\Office\Rules\ReorderSuggestionsRules;
 use App\Office\Rules\SuggestedLevelsRules;
 use App\Support\Erp;
+use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Qty;
 use App\Support\Settings;
@@ -145,7 +146,7 @@ final class ReorderScreen
             return [];
         }
 
-        return Product::where('track_stock', true)->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))->limit(30)->get()
+        return IndustryContext::productScope(Product::query())->where('track_stock', true)->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))->limit(30)->get()
             ->map(fn ($p) => ['id' => $p->id, 'label' => "{$p->sku} · {$p->name}"])->all();
     }
 
