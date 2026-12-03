@@ -26,6 +26,7 @@ use App\Models\StockCostRun;
 use App\Models\StockCostRunLine;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\IndustryContext;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -250,7 +251,7 @@ final class CostingScreen
     /** Products by name or SKU, for "Only these products". */
     public function products(string $q): array
     {
-        return Product::where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))->orderBy('name')->limit(30)->get(['id', 'name', 'sku'])
+        return IndustryContext::productScope(Product::query())->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))->orderBy('name')->limit(30)->get(['id', 'name', 'sku'])
             ->map(fn ($x) => ['id' => $x->id, 'label' => $x->name, 'detail' => $x->sku])->all();
     }
 

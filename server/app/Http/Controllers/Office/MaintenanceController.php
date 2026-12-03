@@ -18,6 +18,7 @@ use App\Models\MaintenanceOrder;
 use App\Models\MaintenancePlan;
 use App\Models\Product;
 use App\Models\Warehouse;
+use App\Support\IndustryContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -227,7 +228,7 @@ class MaintenanceController extends Controller
         $this->screen($request, MaintenanceScreen::canManage());
         $q = mb_substr(trim((string) $request->query('q', '')), 0, 60);
 
-        return response()->json(['results' => Product::where('is_active', true)->where('track_stock', false)->where('name', 'ilike', "%{$q}%")
+        return response()->json(['results' => IndustryContext::productScope(Product::query())->where('is_active', true)->where('track_stock', false)->where('name', 'ilike', "%{$q}%")
             ->orderBy('name')->limit(30)->get()->map(fn ($p) => ['id' => $p->id, 'label' => $p->name, 'detail' => $p->sku])->all()]);
     }
 }

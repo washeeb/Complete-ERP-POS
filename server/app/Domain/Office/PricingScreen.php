@@ -13,6 +13,7 @@ use App\Models\PricingRule;
 use App\Models\Product;
 use App\Models\User;
 use App\Security\Authorizer;
+use App\Support\IndustryContext;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -91,7 +92,7 @@ final class PricingScreen
     {
         $q = trim($q);
 
-        return $q === '' ? [] : self::pairs(Product::where('is_active', true)->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))
+        return $q === '' ? [] : self::pairs(IndustryContext::productScope(Product::query())->where('is_active', true)->where(fn ($w) => $w->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%"))
             ->orderBy('name')->limit(30)->pluck('name', 'id')->all());
     }
 
