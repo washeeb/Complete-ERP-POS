@@ -10,7 +10,6 @@ use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\MomoCharges\Pages\ListMomoCharges;
 use App\Models\Device;
 use App\Models\MomoCharge;
 use App\Models\PriceList;
@@ -20,11 +19,9 @@ use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Qty;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -107,9 +104,8 @@ it('sends a payment request through Paystack, waits for the customer, and record
 
     // The list in the back office.
     app('auth')->forgetGuards();
-    $this->actingAs($this->owner, 'web');
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    Livewire::test(ListMomoCharges::class)->assertCanSeeTableRecords([MomoCharge::find($id)])->assertSee('Paystack');
+    $list = $this->actingAs(withMfa($this->owner), 'web')->getJson('/office-api/system/momo')->assertOk()->json();
+    expect(collect($list['rows'])->pluck('id'))->toContain($id)->and(json_encode($list))->toContain('Paystack');
 });
 
 it('trusts only signed Paystack callbacks, and counts a payment made after the till gave up', function () {
