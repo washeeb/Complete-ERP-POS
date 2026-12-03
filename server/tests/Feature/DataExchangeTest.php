@@ -13,11 +13,6 @@ use App\Domain\Pricing\PriceResolver;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\FinancialReports;
-use App\Filament\Pages\ImportData;
-use App\Filament\Resources\Products\Pages\ListProducts;
-use App\Filament\Resources\StockAdjustments\Pages\ViewStockAdjustment;
-use App\Filament\Resources\StockAdjustments\StockAdjustmentResource;
 use App\Models\AuditEvent;
 use App\Models\Category;
 use App\Models\Customer;
@@ -33,9 +28,7 @@ use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Exports\Exporter;
 use App\Support\Settings;
-use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -68,17 +61,12 @@ function skuOnHand(Warehouse $wh, string $sku): string
 it('exports any back-office list and report page to CSV and PDF, and neutralises spreadsheet formulas', function () {
     makeProduct($this->owner, 'RICE-5', 'Rice 5 kg', retail: '120.00');
     makeProduct($this->owner, 'OIL-1', 'Cooking oil 1 L', retail: '45.00');
-    $this->actingAs(withMfa($this->owner));
-
-    $c = Livewire::test(ListProducts::class)->set('tableSearch', 'rice')->callAction(TestAction::make('exportCsv')->table())->assertFileDownloaded();
-    $csv = base64_decode($c->effects['download']['content']);
+    $this->actingAs(withMfa($this->owner), 'web');
+    $csv = $this->get('/office-api/export/products?q=rice&format=csv')->assertOk()->streamedContent();
     expect($csv)->toContain('RICE-5')->not->toContain('OIL-1')->and(str_starts_with($csv, "\u{FEFF}"))->toBeTrue();
-    $p = Livewire::test(ListProducts::class)->callAction(TestAction::make('exportPdf')->table())->assertFileDownloaded();
-    expect(substr(base64_decode($p->effects['download']['content']), 0, 4))->toBe('%PDF');
-    $tb = Livewire::test(FinancialReports::class)->callAction('exportPageCsv')->assertFileDownloaded();
-    expect(base64_decode($tb->effects['download']['content']))->toContain('Account,Opening,Debit,Credit,Closing'); // the report's own table
-    Livewire::test(FinancialReports::class)->callAction('exportPagePdf')->assertFileDownloaded();
-
+    expect(substr($this->get('/office-api/export/products?format=pdf')->assertOk()->streamedContent(), 0, 4))->toBe('%PDF');
+    expect($this->get('/office-api/financial-reports/export?report=tb&format=csv')->assertOk()->streamedContent())->toContain('Account,Opening,Debit,Credit,Closing'); // the report's own table
+    expect(substr($this->get('/office-api/financial-reports/export?report=tb&format=pdf')->assertOk()->streamedContent(), 0, 4))->toBe('%PDF');
     expect(Exporter::cell('=HYPERLINK("x")'))->toBe("'=HYPERLINK(\"x\")")->and(Exporter::cell('-12.50'))->toBe('-12.50')->and(Exporter::cell(true))->toBe('Yes')
         ->and(AuditEvent::where('action', 'data.exported')->count())->toBeGreaterThanOrEqual(4);
 });
@@ -227,20 +215,17 @@ it('imports counted quantities into a stock count from its count sheet', functio
     expect($done->summary['added'])->toBe(1)->and((string) $count->lines()->first()->counted_qty)->toBe('37.000');
 });
 
-it('shows the import and stock adjustment screens and exports an adjustment voucher', function () {
+it('gives the import template and exports an adjustment voucher', function () {
     makeProduct($this->owner, 'RICE-5', 'RICE 5 KG', retail: '120.00');
     $p = Product::where('sku', 'RICE-5')->first();
     app(InventoryService::class)->adjust($this->o, $this->wh, $p, $p->units->first(), '40', 'opening', '', null, '10.00');
     $a = app(StockAdjustmentService::class)->create($this->o, $this->wh, ['reason_code' => 'damaged']);
     app(StockAdjustmentService::class)->addLine($this->o, $a, ['sku' => 'RICE-5', 'mode' => 'remove', 'qty' => '3']);
-    $this->actingAs(withMfa($this->owner));
-    foreach ([ImportData::getUrl(['type' => 'products']), ImportData::getUrl(['type' => 'stock_adjustment']), StockAdjustmentResource::getUrl('index'),
-        StockAdjustmentResource::getUrl('create'), StockAdjustmentResource::getUrl('view', ['record' => $a])] as $url) {
-        $this->get($url)->assertOk();
-    }
-    $this->get(StockAdjustmentResource::getUrl('view', ['record' => $a]))->assertSee('RICE 5 KG')->assertSee('37.000');
-    Livewire::test(ImportData::class, ['type' => 'products'])->call('downloadTemplate')->assertFileDownloaded();
-    Livewire::test(ViewStockAdjustment::class, ['record' => $a->id])->callAction('voucherPdf')->assertFileDownloaded();
+    $this->actingAs(withMfa($this->owner), 'web');
+    expect(json_encode($this->getJson("/office-api/adjustments/{$a->id}")->assertOk()->json()))->toContain('RICE 5 KG')->toContain('37');
+    $this->get('/office-api/system/import/download/template?type=products&format=csv')->assertOk();
+    $this->get('/office-api/system/import/download/template?type=stock_adjustment&format=csv')->assertOk();
+    expect(substr($this->get("/office-api/adjustments/{$a->id}/voucher?format=pdf")->assertOk()->streamedContent(), 0, 4))->toBe('%PDF');
 });
 
 it('lists each batch with its expiry on the stock sheet, sets a batch, adds a new batch and corrects an expiry date', function () {

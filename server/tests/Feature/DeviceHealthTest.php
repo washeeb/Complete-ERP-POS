@@ -6,16 +6,13 @@ use App\Domain\Licensing\LicenseManager;
 use App\Domain\Office\DevicesScreen;
 use App\Domain\Remote\DeviceHealth;
 use App\Domain\Support\AccessDenied;
-use App\Filament\Resources\Devices\Pages\ListDevices;
 use App\Models\Branch;
 use App\Models\Device;
 use App\Models\DeviceCommand;
 use App\Models\Till;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     Carbon::setTestNow(Carbon::parse('2026-10-21 10:55', 'Africa/Accra')); // a trading morning, before the till signs in
@@ -66,22 +63,17 @@ it('counts a health report as the device being seen, and shows no health for a r
 it('sends a fix to the till with the Remote access add-on, and records what the till did', function () {
     // Without the add-on nobody on the company's side can send fixes.
     expect(fn () => $this->health->queue(actorFor($this->it), $this->device, 'sync_now'))->toThrow(AccessDenied::class);
-
     activateTestLicense(['features' => ['finance', 'hr', 'remote_access']]);
     LicenseManager::forget();
     $c = $this->health->queue(actorFor($this->it), $this->device, 'collect_logs', 'Till slow since morning');
-
     $commands = $this->withToken($this->token)->postJson('/api/v1/pos/health', ['app' => 'dev'])->assertOk()->json('commands');
     expect($commands)->toBe([['id' => $c->id, 'command' => 'collect_logs']])->and($c->fresh()->status)->toBe('sent');
     $this->withToken($this->token)->postJson('/api/v1/pos/health', ['app' => 'dev'])->assertJson(['commands' => []]); // handed over once
     $this->withToken($this->token)->postJson("/api/v1/pos/commands/{$c->id}", ['status' => 'done', 'result' => '{"errors":[]}'])->assertOk();
     expect($c->fresh()->status)->toBe('done')->and($c->fresh()->result)->toBe('{"errors":[]}')
         ->and(DB::table('audit_events')->where('action', 'device.fix_queued')->count())->toBe(1);
-
     app('auth')->forgetGuards();
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs($this->it, 'web');
-    Livewire::test(ListDevices::class)->assertTableActionVisible('fix', $this->device->id)
-        ->callTableAction('fix', $this->device->id, ['command' => 'reload', 'reason' => 'Frozen screen'])->assertNotified('Fix sent');
+    $this->postJson("/office-api/devices/{$this->device->id}/fix", ['command' => 'reload', 'reason' => 'Frozen screen'])->assertOk();
     expect(DeviceCommand::where('command', 'reload')->value('status'))->toBe('pending');
 });

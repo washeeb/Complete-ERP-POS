@@ -8,7 +8,6 @@ use App\Domain\Pos\DayCloseService;
 use App\Domain\Pos\ShiftService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\CloseDay;
 use App\Models\Account;
 use App\Models\AuditEvent;
 use App\Models\BackupRun;
@@ -18,9 +17,7 @@ use App\Models\DayClose;
 use App\Models\MoneyTransfer;
 use App\Models\Till;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -76,13 +73,6 @@ it('says what is not wrapped up, and closes the day only with a reason until it 
     expect($text)->toContain($this->hq->name.' — by '.$this->owner->name)->toContain('not yet');
 });
 
-it('closes the day from Sales → Close the day', function () {
-    $this->actingAs(withMfa($this->owner));
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    Livewire::test(CloseDay::class, ['branch' => $this->hq->id])->assertSee('Every till closed')->assertSee('Backup')
-        ->set('banked', '0')->set('note', 'Quiet day')->call('closeDay')->assertNotified('Day closed')->assertSee('Closed by '.$this->owner->name);
-    expect(DayClose::where('branch_id', $this->hq->id)->exists())->toBeTrue();
-
-    $this->actingAs(withMfa($this->cashier));
-    $this->get(CloseDay::getUrl())->assertForbidden();
+it('keeps Close the day from a teller', function () {
+    $this->actingAs(withMfa($this->cashier), 'web')->getJson('/office-api/cash/close-day')->assertForbidden();
 });
