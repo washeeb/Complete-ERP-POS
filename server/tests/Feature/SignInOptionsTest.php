@@ -5,7 +5,6 @@ use App\Domain\Access\SupportAccount;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
 use App\Filament\Auth\Login;
-use App\Filament\Resources\Users\UserResource;
 use App\Mail\PlainMessage;
 use App\Models\AuditEvent;
 use App\Models\Role;
@@ -69,7 +68,7 @@ it('lets the administrator allow the password only, for staff up to supervisors'
     expect($this->clerk->fresh()->requiresMfa())->toBeTrue();
     app(AccessService::class)->updateUser(actorFor($this->owner), $this->clerk, ['signin_method' => 'password']);
     expect($this->clerk->fresh()->requiresMfa())->toBeFalse();
-    $this->actingAs($this->clerk->fresh())->get('/admin')->assertOk();
+    $this->actingAs($this->clerk->fresh())->getJson('/office-api/me')->assertOk(); // no two-factor asked
 
     $manager = staff($this->owner, 'kojo', 4);
     expect(fn () => app(AccessService::class)->updateUser(actorFor($this->owner), $manager, ['signin_method' => 'password']))
@@ -92,7 +91,7 @@ it('adds the SyncLytics support account on the server only, above the owner, alw
     expect(fn () => app(AccessService::class)->updateUser(actorFor($this->owner), $support, ['signin_method' => 'password']))->toThrow(AccessDenied::class)
         ->and(fn () => app(AccessService::class)->grant(actorFor($this->owner), $this->clerk, Role::where('key', 'superadmin')->sole(), ScopeType::Tenant, $this->tenant->id))
         ->toThrow(DomainException::class);
-    $this->actingAs(withMfa($this->owner))->get(UserResource::getUrl())->assertOk()->assertSee('SyncLytics support (Superadmin)');
+    expect(collect($this->actingAs(withMfa($this->owner))->getJson('/office-api/users')->assertOk()->json('rows'))->firstWhere('id', $support->id))->toMatchArray(['support' => true, 'level' => 7]);
     expect(UserRules::canEdit($support))->toBeFalse();
 
     // Each sign-in is told to the owner.
