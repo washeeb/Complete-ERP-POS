@@ -16,7 +16,6 @@ use App\Office\Rules\ShiftRules;
 use App\Support\Erp;
 use App\Support\Exports\Exporter;
 use App\Support\Money;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -124,7 +123,6 @@ class ShiftsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(ShiftsScreen::canView(), 403, 'You cannot see till shifts.');
     }
 }

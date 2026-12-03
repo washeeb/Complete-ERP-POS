@@ -14,7 +14,6 @@ use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Security\ReconfirmNeeded;
 use App\Support\Ui\FinanceUi;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -117,8 +116,5 @@ class SupplierPaymentsController extends Controller
         }, "withholding-tax-{$month}.csv", ['Content-Type' => 'text/csv']);
     }
 
-    private function panel(): void
-    {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
-    }
+    private function panel(): void {}
 }

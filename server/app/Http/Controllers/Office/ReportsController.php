@@ -16,7 +16,6 @@ use App\Models\Branch;
 use App\Models\SavedReport;
 use App\Support\Erp;
 use App\Support\Exports\Exporter;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -230,19 +229,16 @@ class ReportsController extends Controller
 
     private function builderAllowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(ReportBuilderScreen::canView(), 403, 'You cannot build reports.');
     }
 
     private function insightsAllowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(InsightsScreen::canView() && InsightsScreen::tabs() !== [], 403, 'You cannot see Insights.');
     }
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(FinancialReportsScreen::canView(), 403, 'You cannot see the financial reports.');
     }
 }

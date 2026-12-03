@@ -44,11 +44,6 @@ class RecordSlowRequests
         try {
             $route = $request->route();
             $path = $route?->uri() ?? $request->path();
-            // A screen action arrives as a Livewire update: name the screen that was busy.
-            if (str_contains($path, 'livewire') && is_string($snap = $request->input('components.0.snapshot'))) {
-                $name = json_decode($snap, true)['memo']['name'] ?? null;
-                $path .= $name ? " ({$name})" : '';
-            }
             DB::table('slow_requests')->insert(['tenant_id' => $request->user()?->tenant_id, 'user_id' => $request->user()?->getKey(),
                 'method' => $request->method(), 'path' => mb_substr('/'.ltrim($path, '/'), 0, 255), 'ms' => $ms, 'queries' => $this->queries, 'created_at' => now()]);
         } catch (Throwable) {

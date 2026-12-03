@@ -7,7 +7,6 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
 use App\Support\Exports\Exporter;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -17,7 +16,6 @@ class ExportController extends Controller
 {
     public function export(Request $request, string $list, Exporter $exporter): StreamedResponse|JsonResponse
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(in_array($list, ListExport::LISTS, true), 404);
         abort_unless(ListExport::canView($list), 403, 'You cannot see this list.');
         $format = (string) $request->query('format', 'xlsx');

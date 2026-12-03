@@ -62,7 +62,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Back-office pages: the person is told what really failed, with the reference to find it in the server log
         // (the new back office's connection.ts shows it). Status errors (signed out, not allowed, updating) keep their own words.
         $exceptions->render(function (Throwable $e, Request $request) {
-            if (! ($request->hasHeader('X-Livewire') || $request->is('office-api/*')) || config('app.debug') || $e instanceof HttpExceptionInterface || $e instanceof ValidationException
+            if (! $request->is('office-api/*') || config('app.debug') || $e instanceof HttpExceptionInterface || $e instanceof ValidationException
                 || $e instanceof AuthenticationException || $e instanceof DomainException) {
                 return null;
             }

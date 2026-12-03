@@ -35,17 +35,11 @@ it('gives the Home the same approvals as the classic dashboard, linked to the ne
     'teller' => ['teller', 2, 'branch'],
 ]);
 
-it('keeps classic pages and widgets out of the new back office', function () {
-    // Still waiting for part 5 (sign-in, setup wizard, licence redirect) and part 4 (the classic dashboard).
-    $allowed = ['Http/Middleware/EnforceLicense.php', 'Http/Middleware/RedirectToSetupWizard.php', 'Providers/Filament/AdminPanelProvider.php', 'Support/Dashboard/Panels.php'];
+it('keeps the classic back office out of the application: no Filament or Livewire left', function () {
     $found = [];
     foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path(), FilesystemIterator::SKIP_DOTS)) as $file) {
-        $rel = str_replace('\\', '/', substr($file->getPathname(), strlen(app_path()) + 1));
-        if ($file->getExtension() !== 'php' || str_starts_with($rel, 'Filament/') || in_array($rel, $allowed, true)) {
-            continue;
-        }
-        if (preg_match('/^use App\\\\Filament\\\\(Pages|Widgets)\\\\/m', (string) file_get_contents($file->getPathname()))) {
-            $found[] = $rel;
+        if ($file->getExtension() === 'php' && preg_match('/^use (Filament|Livewire|App\\\\Filament)\\\\/m', (string) file_get_contents($file->getPathname()))) {
+            $found[] = str_replace('\\', '/', substr($file->getPathname(), strlen(app_path()) + 1));
         }
     }
 

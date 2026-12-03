@@ -10,15 +10,12 @@ use App\Domain\Support\AuditLog;
 use App\Domain\Sync\Transport\HttpSyncTransport;
 use App\Domain\Sync\Transport\SyncTransport;
 use App\Http\Middleware\RecordSlowRequests;
-use App\Http\Responses\HomeLoginResponse;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
 use App\Security\Authorizer;
 use App\Support\RequestMemo;
 use App\Support\Settings;
 use App\Support\TenantContext;
-use Filament\Auth\Http\Responses\Contracts\LoginResponse;
-use Filament\Support\Exceptions\Halt;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -36,7 +33,6 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->bind(LoginResponse::class, HomeLoginResponse::class); // after signing in: the person's own home page
         $this->app->singleton(RecordSlowRequests::class); // terminate() reads what handle() measured
         $this->app->singleton(ModuleRegistry::class, fn () => new ModuleRegistry(config('erp.modules_path')));
         // Request-scoped: memoised grants and settings never leak between requests or queue jobs.
@@ -73,14 +69,6 @@ class AppServiceProvider extends ServiceProvider
         });
         Event::listen(Logout::class, fn (Logout $e) => $e->guard === 'web' ? $signIn('auth.signed_out', $e->user) : null);
         Event::listen(Failed::class, fn (Failed $e) => $e->guard === 'web' ? $signIn('auth.sign_in_failed', $e->user) : null);
-
-        // Erp::run shows "Not saved" with the reason and then stops with Filament's Halt. Actions and record pages catch
-        // it; a custom screen's own method (Save modules, …) would turn it into an error page, so it stops there too.
-        \Livewire\on('exception', function ($component, \Throwable $e, callable $stopPropagation) {
-            if ($e instanceof Halt) {
-                $stopPropagation();
-            }
-        });
 
         if (! in_array(config('erp.node.role'), ['hq', 'branch', 'standalone'], true)) {
             throw new \RuntimeException('ERP_NODE_ROLE must be hq, branch or standalone.');

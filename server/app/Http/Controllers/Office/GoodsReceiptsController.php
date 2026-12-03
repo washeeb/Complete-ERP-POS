@@ -10,7 +10,6 @@ use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
 use App\Models\GoodsReceipt;
 use App\Office\Rules\GoodsReceiptRules;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -73,7 +72,6 @@ class GoodsReceiptsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(GoodsReceiptsScreen::canView(), 403, 'You cannot see goods received.');
     }
 }

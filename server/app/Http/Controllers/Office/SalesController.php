@@ -12,7 +12,6 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Sale;
 use App\Support\Erp;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -63,7 +62,6 @@ class SalesController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(SalesScreen::canView(), 403, 'You cannot see till sales.');
     }
 }

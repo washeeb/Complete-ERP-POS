@@ -23,7 +23,6 @@ use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Ui\QuickCreate;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -169,7 +168,6 @@ class ProductsController extends Controller
             abort_unless(StockCostRunRules::canCreate(), 403, 'You cannot start a cost run.');
         }
         $ids = $this->picked($request)->pluck('id')->all();
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         if ($data['to'] === 'prices') {
             session()->put('price_list.products', $ids);
 
@@ -295,7 +293,6 @@ class ProductsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(ProductsScreen::canView(), 403, 'You cannot see products.');
     }
 }

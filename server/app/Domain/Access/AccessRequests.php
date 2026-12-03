@@ -11,9 +11,9 @@ use App\Models\AccessRequest;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Notifications\BellNotice;
 use App\Security\ScopeType;
 use Carbon\Carbon;
-use Filament\Notifications\Notification;
 
 /**
  * Access changes by IT Admin go to the owner or SyncLytics support first (owner decision 2026-11-13: "IT asks,
@@ -151,7 +151,7 @@ final class AccessRequests
     {
         $user = User::withoutGlobalScopes()->find($r->requested_by);
         if ($user) {
-            Notification::make()->title($title)->body($body)->sendToDatabase($user);
+            BellNotice::send($user, $title, $body);
         }
     }
 }

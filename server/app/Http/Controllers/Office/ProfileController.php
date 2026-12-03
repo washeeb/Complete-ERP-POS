@@ -7,12 +7,11 @@ use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\User;
+use App\Security\AuthenticatorApp;
 use App\Support\Look;
 use App\Support\NotifyPrefs;
 use App\Support\Settings;
 use App\Support\UserPrefs;
-use Filament\Auth\MultiFactor\App\AppAuthentication;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -31,8 +30,8 @@ use Throwable;
 /**
  * My profile in the new back office (part 39), as the current page: details and photo, the look, preferences,
  * notifications and password (AccessService::updateOwnProfile, audited), two-factor sign-in with the authenticator app
- * (set up, new recovery codes, turn off — Filament's own AppAuthentication provider, with its password and code checks and
- * rate limits) and passkeys (spatie/laravel-passkeys: register, remove; audited by the Passkey model).
+ * (set up, new recovery codes, turn off — App\Security\AuthenticatorApp, with the password and code checks and rate
+ * limits) and passkeys (spatie/laravel-passkeys: register, remove; audited by the Passkey model).
  */
 class ProfileController extends Controller
 {
@@ -40,14 +39,9 @@ class ProfileController extends Controller
 
     private const TOKEN_MINUTES = 15;
 
-    /** The panel's own authenticator-app provider (recovery codes, code window, brand name as configured). */
-    private function app(): AppAuthentication
+    private function app(): AuthenticatorApp
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
-        $p = Filament::getPanel('admin')->getMultiFactorAuthenticationProviders()['app'] ?? null;
-        abort_unless($p instanceof AppAuthentication, 404);
-
-        return $p;
+        return app(AuthenticatorApp::class);
     }
 
     private static function pairs(array $map): array
@@ -81,7 +75,7 @@ class ProfileController extends Controller
         $prefs = UserPrefs::for($user);
 
         return response()->json([
-            'name' => $user->name, 'email' => $user->email, 'photo' => $user->getFilamentAvatarUrl(), 'has_photo' => (bool) $user->avatar_path,
+            'name' => $user->name, 'email' => $user->email, 'photo' => $user->avatarUrl(), 'has_photo' => (bool) $user->avatar_path,
             'look' => (string) ($user->ui_look ?? ''), 'looks' => [['id' => '', 'label' => 'As the company chose', 'detail' => (string) (Look::LOOKS[$company] ?? '')],
                 ['id' => 'top', 'label' => 'Tabs across the top', 'detail' => 'Like a desktop program'], ['id' => 'side', 'label' => 'Side menu', 'detail' => 'A dark menu that folds to icons'],
                 ['id' => 'classic', 'label' => 'Classic', 'detail' => 'The original layout']],
@@ -91,7 +85,7 @@ class ProfileController extends Controller
             'channels' => self::pairs(NotifyPrefs::CHANNELS),
             'topics' => collect(NotifyPrefs::TOPICS)->map(fn ($t, $topic) => ['id' => $topic, 'label' => $t[0], 'detail' => $t[1], 'channels' => $t[2],
                 'on' => array_values(array_filter($t[2], fn ($c) => NotifyPrefs::wants($user, $topic, $c)))])->values()->all(),
-            'two_factor' => ['enabled' => $app->isEnabled($user), 'recoverable' => $app->isRecoverable(), 'can_regenerate' => $app->isRecoverable() && $app->canRegenerateRecoveryCodes(),
+            'two_factor' => ['enabled' => $app->isEnabled($user), 'recoverable' => true, 'can_regenerate' => true,
                 'codes_left' => $app->isEnabled($user) ? count($user->getAppAuthenticationRecoveryCodes() ?? []) : 0, 'required' => $user->requiresMfa(),
                 'by_code' => $user->signin_method === 'code'],
             'passkeys' => $user->passkeys()->orderBy('created_at')->get()->map(fn ($p) => ['id' => (string) $p->id, 'name' => $p->name,
@@ -144,7 +138,7 @@ class ProfileController extends Controller
         $path = $file->storeAs(AccessService::PHOTO_UPLOADS, Str::uuid7().'.'.$file->extension(), 'local');
 
         $out = $this->act(fn (Actor $actor) => ['message' => $access->updateOwnProfile($actor, $user, ['photo' => $path]) ? 'Photo saved.' : '',
-            'photo' => $user->fresh()->getFilamentAvatarUrl()]);
+            'photo' => $user->fresh()->avatarUrl()]);
         Storage::disk('local')->delete($path); // kept only if it failed before being stored (updateOwnProfile deletes it when used)
 
         return $out;
@@ -168,10 +162,10 @@ class ProfileController extends Controller
         $app = $this->app();
         abort_if($app->isEnabled($user), 422, 'Two-factor sign-in is already on.');
         $secret = $app->generateSecret();
-        $token = encrypt(['secret' => $secret, 'codes' => $app->isRecoverable() ? $app->generateRecoveryCodes() : null, 'user' => $user->id,
+        $token = encrypt(['secret' => $secret, 'codes' => $app->generateRecoveryCodes(), 'user' => $user->id,
             'until' => now()->addMinutes(self::TOKEN_MINUTES)->getTimestamp()]);
 
-        return response()->json(['token' => $token, 'qr' => $app->generateQrCodeDataUri($secret), 'secret' => $secret]);
+        return response()->json(['token' => $token, 'qr' => $app->qrCodeDataUri($user, $secret), 'secret' => $secret]);
     }
 
     /** Set up, step 2: the code from the app and the password; then it is on, and the recovery codes are shown once. */
@@ -181,7 +175,7 @@ class ProfileController extends Controller
         $app = $this->app();
         $d = $request->validate(['token' => ['required', 'string'], 'code' => ['required', 'string', 'max:12'], 'password' => ['required', 'string']],
             ['code.*' => 'Enter the code from the app.', 'password.*' => 'Enter your password.']);
-        self::limit('filament-set-up-app-authentication', $user, 'code');
+        self::limit('two-factor-set-up', $user, 'code');
         try {
             $t = decrypt($d['token']);
         } catch (Throwable) {
@@ -196,13 +190,13 @@ class ProfileController extends Controller
             throw ValidationException::withMessages(['code' => 'That code is not right. Enter the code the app shows now.']);
         }
         DB::transaction(function () use ($app, $user, $t) {
-            $app->saveSecret($user, $t['secret']);
-            if ($app->isRecoverable() && is_array($t['codes'])) {
+            $user->saveAppAuthenticationSecret($t['secret']);
+            if (is_array($t['codes'])) {
                 $app->saveRecoveryCodes($user, $t['codes']);
             }
         });
 
-        return response()->json(['message' => 'Two-factor sign-in is on.', 'recovery_codes' => $app->isRecoverable() ? $t['codes'] : []]);
+        return response()->json(['message' => 'Two-factor sign-in is on.', 'recovery_codes' => $t['codes'] ?? []]);
     }
 
     /** New recovery codes (the old ones stop working): the password and a code from the app. Shown once. */
@@ -210,12 +204,12 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $app = $this->app();
-        abort_unless($app->isEnabled($user) && $app->isRecoverable() && $app->canRegenerateRecoveryCodes(), 422, 'Two-factor sign-in is not on.');
+        abort_unless($app->isEnabled($user), 422, 'Two-factor sign-in is not on.');
         $d = $request->validate(['code' => ['required', 'string', 'max:12'], 'password' => ['required', 'string']],
             ['code.*' => 'Enter the code from the app.', 'password.*' => 'Enter your password.']);
-        self::limit('filament-regenerate-app-authentication-recovery-codes', $user, 'code');
+        self::limit('two-factor-recovery-codes', $user, 'code');
         self::checkPassword($user, $d['password']);
-        if (! $app->verifyCode(trim($d['code']), shouldPreventCodeReuse: true)) {
+        if (! $app->verifyCode(trim($d['code']), (string) $user->getAppAuthenticationSecret(), once: true)) {
             throw ValidationException::withMessages(['code' => 'That code is not right, or was already used. Wait for the next one.']);
         }
         $codes = $app->generateRecoveryCodes();
@@ -232,20 +226,18 @@ class ProfileController extends Controller
         abort_unless($app->isEnabled($user), 422, 'Two-factor sign-in is not on.');
         $d = $request->validate(['code' => ['nullable', 'string', 'max:12'], 'recovery_code' => ['nullable', 'string', 'max:40'], 'password' => ['required', 'string']],
             ['password.*' => 'Enter your password.']);
-        self::limit('filament-disable-app-authentication', $user, filled($d['recovery_code'] ?? null) ? 'recovery_code' : 'code');
+        self::limit('two-factor-disable', $user, filled($d['recovery_code'] ?? null) ? 'recovery_code' : 'code');
         self::checkPassword($user, $d['password']);
-        if (filled($d['recovery_code'] ?? null) && $app->isRecoverable()) {
-            if (blank($user->getAppAuthenticationRecoveryCodes()) || ! $app->verifyRecoveryCode(trim($d['recovery_code']), $user)) { // all used: simply not right
+        if (filled($d['recovery_code'] ?? null)) {
+            if (! $app->verifyRecoveryCode($user, trim($d['recovery_code']))) { // all used: simply not right
                 throw ValidationException::withMessages(['recovery_code' => 'That recovery code is not right, or was already used.']);
             }
-        } elseif (! filled($d['code'] ?? null) || ! $app->verifyCode(trim($d['code']), shouldPreventCodeReuse: true)) {
+        } elseif (! filled($d['code'] ?? null) || ! $app->verifyCode(trim($d['code']), (string) $user->getAppAuthenticationSecret(), once: true)) {
             throw ValidationException::withMessages(['code' => 'That code is not right, or was already used. Wait for the next one.']);
         }
         DB::transaction(function () use ($app, $user) {
-            $app->saveSecret($user, null);
-            if ($app->isRecoverable()) {
-                $app->saveRecoveryCodes($user, null);
-            }
+            $user->saveAppAuthenticationSecret(null);
+            $app->saveRecoveryCodes($user, null);
         });
 
         return response()->json(['message' => $user->requiresMfa()

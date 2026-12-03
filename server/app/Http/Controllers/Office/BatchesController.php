@@ -9,7 +9,6 @@ use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
 use App\Models\Warehouse;
 use App\Support\Erp;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -125,7 +124,6 @@ class BatchesController extends Controller
 
     private function allowed(Request $request): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(BatchesScreen::canView($this->kind($request)), 403, 'You cannot see batches.');
     }
 }

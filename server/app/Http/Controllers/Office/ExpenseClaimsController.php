@@ -15,7 +15,6 @@ use App\Office\Rules\ExpenseClaimRules;
 use App\Security\ReconfirmNeeded;
 use App\Support\Ui\FinanceUi;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -126,7 +125,6 @@ class ExpenseClaimsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(ExpenseClaimsScreen::canView(), 403, 'You cannot see expense claims.');
     }
 }

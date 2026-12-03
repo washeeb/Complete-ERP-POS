@@ -8,7 +8,6 @@ use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
 use App\Models\Sale;
 use App\Office\Rules\ReturnsReportRules;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -44,7 +43,6 @@ class ReturnsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(ReturnsScreen::canView(), 403, 'You cannot see returns.');
     }
 }

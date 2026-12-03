@@ -4,10 +4,9 @@ namespace App\Domain\Messaging;
 
 use App\Models\Branch;
 use App\Models\User;
+use App\Notifications\BellNotice;
 use App\Security\Authorizer;
 use App\Support\NotifyPrefs;
-use Filament\Actions\Action;
-use Filament\Notifications\Notification;
 
 /**
  * In-app notifications (the bell in the back office) for the people who hold a permission where something happened.
@@ -29,11 +28,7 @@ final class Notifier
         if ($users->isEmpty()) {
             return 0;
         }
-        $n = Notification::make()->title($title)->body($body);
-        if ($url) {
-            $n->actions([Action::make('open')->label('Open')->url($url)->markAsRead()]);
-        }
-        $n->sendToDatabase($users);
+        BellNotice::send($users, $title, $body, $url);
         app(PhonePush::class)->send($users, $title, $body, $url, $topic); // and on their phone, where they allowed it
 
         return $users->count();

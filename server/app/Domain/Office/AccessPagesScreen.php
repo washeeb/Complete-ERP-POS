@@ -190,7 +190,7 @@ final class AccessPagesScreen
         return self::page($per, $page, (clone $q)->count()) + [
             'layouts' => array_map(fn ($k, $v) => ['id' => $k, 'label' => $v], array_keys(StaffCard::LAYOUTS), StaffCard::LAYOUTS),
             'rows' => $q->orderBy('name')->orderBy('id')->forPage($page, $per)->get()->map(fn (User $u) => [
-                'id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'photo' => $u->getFilamentAvatarUrl(),
+                'id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'photo' => $u->avatarUrl(),
                 'roles' => $u->roleAssignments->map(fn ($g) => ($g->role?->name ?? '?').' · '.$g->scopeLabel())->all(),
                 'pin' => $u->pin_hash !== null, 'card' => $u->badge_hash !== null, 'card_on' => $u->badge_issued_at ? substr((string) $u->badge_issued_at, 0, 10) : null,
             ])->all(),

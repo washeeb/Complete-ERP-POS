@@ -14,7 +14,6 @@ use App\Models\Warehouse;
 use App\Security\ReconfirmNeeded;
 use App\Support\Erp;
 use App\Support\Ui\Fields;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -84,7 +83,6 @@ class InvoicesController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(InvoicesScreen::canView(), 403, 'You cannot see invoices.');
     }
 }

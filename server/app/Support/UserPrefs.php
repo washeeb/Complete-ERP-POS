@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\User;
 use App\Office\Rules\OwnerTodayRules;
-use Filament\Facades\Filament;
 use Throwable;
 
 /**
@@ -135,20 +134,6 @@ final class UserPrefs
         }
 
         return $homes;
-    }
-
-    /** The person's home page address. */
-    public static function homeUrl(?User $user): string
-    {
-        $panel = (string) Filament::getPanel('admin')->getUrl();
-        $home = self::for($user)['home'];
-
-        return match (true) {
-            $home === 'dashboard' => $panel,
-            $home === 'today' => url('/admin/today'),
-            str_starts_with($home, '/admin') => url($home),
-            default => $panel,
-        };
     }
 
     /**

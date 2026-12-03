@@ -11,7 +11,6 @@ use App\Http\Controllers\Controller;
 use App\Models\StockRequest;
 use App\Office\Rules\StockRequestRules;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -124,7 +123,6 @@ class RequestsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(RequestsScreen::canView(), 403, 'You cannot see stock requests.');
     }
 }

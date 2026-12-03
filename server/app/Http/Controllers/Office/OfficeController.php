@@ -27,7 +27,6 @@ use App\Support\OfficeUrl;
 use App\Support\UserPrefs;
 use App\Support\WorkScope;
 use BackedEnum;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -96,7 +95,7 @@ class OfficeController extends Controller
         $brand = Branding::forTenant($tenant, IndustryContext::selected(), BranchContext::selected());
 
         return response()->json([
-            'user' => ['id' => $user->id, 'name' => $user->name, 'role' => Look::roleLine(), 'photo' => $user->getFilamentAvatarUrl(),
+            'user' => ['id' => $user->id, 'name' => $user->name, 'role' => Look::roleLine(), 'photo' => $user->avatarUrl(),
                 'initials' => collect(preg_split('/\s+/', trim($user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('')],
             'company' => ['name' => $brand['company'], 'color' => $brand['color'], 'on_color' => $brand['on_color'], 'menu_color' => ($brand['industry_id'] || $brand['branch_id'] ? $brand['menu_color'] : null) ?? Look::menuColor(),
                 'logo' => $brand['logo_url'], 'logo_dark' => $brand['logo_dark_url'], 'icon' => $brand['icon_url']],
@@ -238,7 +237,6 @@ class OfficeController extends Controller
     /** The answers above are the back office's own: same panel, same person, same rules. */
     private function panel(Request $request): User
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
 
         return $request->user();
     }

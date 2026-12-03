@@ -26,10 +26,9 @@ use App\Models\DataImport;
 use App\Models\StockAdjustment;
 use App\Models\StockCount;
 use App\Models\User;
+use App\Notifications\BellNotice;
 use App\Security\Authorizer;
 use App\Support\Progress;
-use Filament\Actions\Action;
-use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -221,14 +220,12 @@ final class ImportService
         }
         if ($user) {
             $ok = $done->status === 'imported' || ($done->status === 'checked' && ! $done->rows_error);
-            Notification::make()->title(match ($done->status) {
+            BellNotice::send($user, match ($done->status) {
                 'checked' => "Checked {$done->file_name}: ".($done->rows_error ? "{$done->rows_error} row(s) have errors" : 'all rows are fine'),
                 'imported' => "Imported {$done->file_name}: {$done->rows_ok} row(s)".($done->rows_error ? ", {$done->rows_error} skipped" : ''),
                 default => "Not imported: {$done->file_name}",
-            })->body($done->status === 'checked' && ! $done->rows_error ? 'Open it to import the file: it is already on the server.' : 'Open it for the details.')
-                ->actions([Action::make('open')->label('Open')->markAsRead()
-                    ->url(url('/office/import?'.http_build_query(['type' => $done->type, 'show' => $done->id])))])
-                ->{$ok ? 'success' : 'danger'}()->sendToDatabase($user);
+            }, $done->status === 'checked' && ! $done->rows_error ? 'Open it to import the file: it is already on the server.' : 'Open it for the details.',
+                url('/office/import?'.http_build_query(['type' => $done->type, 'show' => $done->id])), status: $ok ? 'success' : 'danger');
         }
 
         return $done;

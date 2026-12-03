@@ -2,11 +2,9 @@
 
 use App\Domain\Access\AccessService;
 use App\Domain\Messaging\Notifier;
-use App\Http\Responses\HomeLoginResponse;
 use App\Office\Rules\IntegrationsRules;
 use App\Support\NotifyPrefs;
 use App\Support\UserPrefs;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -22,7 +20,7 @@ it('keeps only allowed preferences and opens the chosen home page after signing 
     expect($this->owner->fresh()->ui_prefs)->toBe(['home' => 'today', 'rows' => 50, 'theme' => 'dark', 'date' => 'iso', 'density' => 'compact', 'office_look' => 'top']);
     $this->actingAs(withMfa($this->owner->fresh()), 'web');
     expect(UserPrefs::dateFormat())->toBe('Y-m-d')
-        ->and((new HomeLoginResponse)->toResponse(tap(Request::create('/'), fn ($r) => $r->setUserResolver(fn () => $this->owner->fresh())))->getTargetUrl())->toEndWith('/office/today'); // the person's own home page, in the new look (part 42)
+        ->and(UserPrefs::officeHomeUrl($this->owner->fresh()))->toEndWith('/office/today'); // the person's own home page, in the new look (part 42)
     expect($this->getJson('/office-api/me')->assertOk()->json('prefs'))->toMatchArray(['theme' => 'dark', 'density' => 'compact']);
     // Unknown values fall back to the standard; a page that is not a favourite cannot be home.
     app(AccessService::class)->updateOwnProfile(actorFor($this->owner), $this->owner->fresh(), ['ui_prefs' => ['home' => '/admin/users', 'rows' => 7, 'date' => 'roman']]);

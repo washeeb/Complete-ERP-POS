@@ -15,7 +15,6 @@ use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Office\Rules\SupplierInvoiceRules;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -79,7 +78,6 @@ class SupplierInvoicesController extends Controller
 
     public function consignment(Request $request): JsonResponse
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(SupplierInvoicesScreen::canConsignment(), 403, 'You cannot see consignment to pay.');
 
         return response()->json((new SupplierInvoicesScreen($request->user()))->consignment());
@@ -88,7 +86,6 @@ class SupplierInvoicesController extends Controller
     /** Settle: a supplier bill for everything owed up to today, approved and paid in Payables as usual. */
     public function settle(Request $request, ConsignmentService $consignment): JsonResponse
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(SupplierInvoicesScreen::canConsignment(), 403, 'You cannot settle consignment.');
         $d = $request->validate(['who' => ['required', 'string', 'regex:/^[0-9a-f-]{36}\|[0-9a-f-]{36}$/'], 'statement' => ['required', 'string', 'max:60']],
             ['statement.required' => "Enter the supplier's statement or invoice number."]);
@@ -120,7 +117,6 @@ class SupplierInvoicesController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(SupplierInvoicesScreen::canView(), 403, 'You cannot see invoices from suppliers.');
     }
 }

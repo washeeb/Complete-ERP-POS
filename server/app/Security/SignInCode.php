@@ -11,13 +11,6 @@ use App\Domain\Support\AuditLog;
 use App\Mail\PlainMessage;
 use App\Models\Tenant;
 use App\Models\User;
-use Closure;
-use Filament\Actions\Action;
-use Filament\Auth\MultiFactor\Contracts\HasBeforeChallengeHook;
-use Filament\Auth\MultiFactor\Contracts\MultiFactorAuthenticationProvider;
-use Filament\Forms\Components\OneTimeCodeInput;
-use Filament\Notifications\Notification;
-use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -31,40 +24,15 @@ use Throwable;
  * else their e-mail, and works once for 10 minutes. The code itself is never stored or logged — only its hash, in the
  * person's session — and at most three are sent in 10 minutes.
  */
-final class SignInCode implements HasBeforeChallengeHook, MultiFactorAuthenticationProvider
+final class SignInCode
 {
+    public const ID = 'signin_code';
+
     public const MINUTES = 10;
 
-    public static function make(): static
+    public function isEnabled(User $user): bool
     {
-        return app(self::class);
-    }
-
-    public function getId(): string
-    {
-        return 'signin_code';
-    }
-
-    public function getLoginFormLabel(): string
-    {
-        return 'Code by WhatsApp or e-mail';
-    }
-
-    public function isEnabled(Authenticatable $user): bool
-    {
-        return $user instanceof User && $user->signin_method === 'code';
-    }
-
-    public function getManagementSchemaComponents(): array
-    {
-        return []; // set by the administrator on the person's account, not by the person
-    }
-
-    public function beforeChallenge(Authenticatable $user): void
-    {
-        if ($user instanceof User) {
-            $this->send($user);
-        }
+        return $user->signin_method === 'code';
     }
 
     /** Send a new code. Returns where it went ("WhatsApp …2222" / "e-mail a…@x.com"), or null when too many were sent. */
@@ -110,29 +78,6 @@ final class SignInCode implements HasBeforeChallengeHook, MultiFactorAuthenticat
         session()->forget($this->sessionKey($user));
 
         return true;
-    }
-
-    public function getChallengeFormComponents(Authenticatable $user): array
-    {
-        /** @var User $user */
-        $resend = fn (bool $email) => function () use ($user, $email) {
-            $to = $this->send($user, $email);
-            $to ? Notification::make()->success()->title("A new code was sent to your {$to}")->send()
-                : Notification::make()->danger()->title('Too many codes were sent. Wait 10 minutes and try again.')->send();
-        };
-
-        return [
-            OneTimeCodeInput::make('code')->label('The code we sent you')->validationAttribute('code')->required()
-                ->belowContent([
-                    Action::make('resend')->label('Send a new code')->link()->action($resend(false)),
-                    Action::make('byEmail')->label('Send it by e-mail instead')->link()->action($resend(true)),
-                ])
-                ->rule(fn (): Closure => function (string $attribute, #[SensitiveParameter] $value, Closure $fail) use ($user): void {
-                    if (! is_string($value) || ! $this->verify($user, $value)) {
-                        $fail('That code is wrong or has expired. Send a new one.');
-                    }
-                }),
-        ];
     }
 
     private function sessionKey(User $user): string

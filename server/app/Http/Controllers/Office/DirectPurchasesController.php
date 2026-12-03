@@ -21,7 +21,6 @@ use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Ui\Fields;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -233,7 +232,6 @@ class DirectPurchasesController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(DirectPurchasesScreen::canView(), 403, 'You cannot see direct purchases.');
     }
 }

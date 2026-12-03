@@ -18,7 +18,6 @@ use App\Office\Rules\SupplierRules;
 use App\Security\ReconfirmNeeded;
 use App\Support\Money;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -222,7 +221,6 @@ class SuppliersController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(SuppliersScreen::canView(), 403, 'You cannot see suppliers.');
     }
 }

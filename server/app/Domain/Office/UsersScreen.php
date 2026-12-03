@@ -84,7 +84,7 @@ final class UsersScreen
 
     public function rowOf(User $u): array
     {
-        return ['id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'photo' => $u->getFilamentAvatarUrl() ?? LocalAvatars::svgDataUri($u->name),
+        return ['id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'photo' => $u->avatarUrl() ?? LocalAvatars::svgDataUri($u->name),
             'support' => $u->isSupport(), 'level' => (int) $u->security_level, 'mfa' => $u->app_authentication_secret !== null, 'signs_in' => self::signsInWith($u),
             'pin' => $u->pin_hash !== null, 'last_till' => $u->last_login_at?->toIso8601String(), 'archived' => $u->archived_at !== null, 'active' => (bool) $u->is_active];
     }

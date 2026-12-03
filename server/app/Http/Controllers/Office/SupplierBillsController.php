@@ -20,7 +20,6 @@ use App\Office\Rules\SupplierBillRules;
 use App\Security\ReconfirmNeeded;
 use App\Support\Ui\QuickCreate;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -185,7 +184,6 @@ class SupplierBillsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(SupplierBillsScreen::canView(), 403, 'You cannot see supplier bills.');
     }
 }

@@ -3,7 +3,7 @@
 namespace App\Support\Ui;
 
 /**
- * Initials in a coloured circle for people without a photo, drawn here. Filament's default asks ui-avatars.com for
+ * Initials in a coloured circle for people without a photo, drawn here. An outside avatar service would be asked for
  * the picture, which sends every signed-in person's name to an outside website on every page.
  */
 class LocalAvatars

@@ -14,7 +14,7 @@ class StockLevel extends Model
 
     public $incrementing = false;
 
-    protected $primaryKey = 'product_id'; // Filament needs a single key; unique together with warehouse_id
+    protected $primaryKey = 'product_id'; // a single key for Eloquent; unique together with warehouse_id
 
     protected $keyType = 'string';
 

@@ -8,7 +8,6 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
 use App\Office\Rules\AccountingExportRules;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -43,7 +42,6 @@ class AccountingExportController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(AccountingExportRules::canAccess(), 403, 'You cannot see this.');
     }
 }

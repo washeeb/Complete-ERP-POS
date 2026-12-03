@@ -82,9 +82,9 @@ it('cleans a profile photo into a small square copy, shows it only within the co
     expect(DB::table('audit_events')->where('action', 'user.photo_changed')->exists())->toBeTrue();
 
     $this->actingAs(withMfa($user));
-    $this->get($user->getFilamentAvatarUrl())->assertOk();
+    $this->get($user->avatarUrl())->assertOk();
     [, $stranger] = installCompany('Other Ltd', 'boss@other.test');
-    $this->actingAs($stranger)->get($user->getFilamentAvatarUrl())->assertForbidden();
+    $this->actingAs($stranger)->get($user->avatarUrl())->assertForbidden();
 
     // Only a file the profile page uploaded is taken; anything else on the disk is refused.
     expect(fn () => app(AccessService::class)->updateOwnProfile(actorFor($this->owner), $user->fresh(), ['photo' => 'agreements/x.pdf']))

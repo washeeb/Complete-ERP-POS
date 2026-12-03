@@ -3,25 +3,6 @@
 use App\Domain\Customers\CustomerService;
 use App\Models\Customer;
 
-// Filament hands a filter (and modifyQueryUsing) the table's query only by the parameter name $query. Named anything else
-// ($q), it receives an empty query: the filter did nothing, or the list crashed (found 2026-11-15: Customers → Owes money
-// broke the customer list; the audit log's Computer and Sign-ins filters did nothing).
-
-it('names the query $query in every table filter and query tweak, so it is the table\'s', function () {
-    $bad = [];
-    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(app_path('Filament'))) as $file) {
-        if ($file->getExtension() !== 'php') {
-            continue;
-        }
-        foreach (file($file->getPathname()) as $i => $line) {
-            if (preg_match('/(->query|modifyQueryUsing)\(\s*(static\s+)?(fn|function)\s*\(\s*(\??[\w\x5c]+\s+)?\$(\w+)/', $line, $m) && $m[5] !== 'query') {
-                $bad[] = str_replace(app_path(), 'app', $file->getPathname()).':'.($i + 1)." \${$m[5]}";
-            }
-        }
-    }
-    expect($bad)->toBe([]);
-});
-
 it('filters the customer list to those who owe money', function () {
     [, $owner] = installCompany();
     setUpBranches($owner);

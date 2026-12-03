@@ -12,7 +12,6 @@ use App\Http\Controllers\Controller;
 use App\Models\StockAdjustment;
 use App\Office\Rules\StockAdjustmentRules;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -141,7 +140,6 @@ class AdjustmentsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(AdjustmentsScreen::canView(), 403, 'You cannot see stock adjustments.');
     }
 }

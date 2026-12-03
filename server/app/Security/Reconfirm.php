@@ -11,7 +11,7 @@ use App\Support\Settings;
  * or a stolen session, must not be able to pay out, write a debt off or redirect payments. Above the limit (Settings →
  * Security), paying a supplier, an expense claim, payroll, a staff loan, moving money between accounts and a credit note
  * for returned goods; whatever the amount, a credit note with no goods back (a debt written off) and new bank or MoMo
- * details for a supplier or a member of staff. The person confirms on App\Filament\Pages\ConfirmItsYou (authenticator code,
+ * details for a supplier or a member of staff. The person confirms on the back office's Confirm it's you page (authenticator code,
  * passkey, a code by WhatsApp or e-mail, or their password if they have nothing else); it lasts MINUTES.
  *
  * Checked inside the domain services, so no screen can skip it; only for people at a screen (source web): the API, the

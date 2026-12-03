@@ -17,7 +17,6 @@ use App\Support\Erp;
 use App\Support\Qty;
 use App\Support\Ui\Fields;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -215,10 +214,7 @@ class ReorderController extends Controller
         }
     }
 
-    private function panel(): void
-    {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
-    }
+    private function panel(): void {}
 
     private function order(): void
     {

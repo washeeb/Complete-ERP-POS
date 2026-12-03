@@ -32,7 +32,7 @@ it('names the fault in the program', function () {
 
 it('answers a back-office request with the problem and its reference, and leaves other errors alone', function () {
     config(['app.debug' => false]);
-    $request = Request::create('/livewire/update', 'POST', server: ['HTTP_X_LIVEWIRE' => '1']);
+    $request = Request::create('/office-api/customers', 'POST');
     $request->attributes->set('request_id', 'REF-1');
     $handler = app(ExceptionHandler::class);
 

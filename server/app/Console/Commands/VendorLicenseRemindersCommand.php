@@ -7,8 +7,8 @@ use App\Domain\Support\DomainException;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Vendor\VendorLicense;
+use App\Notifications\BellNotice;
 use App\Support\TenantContext;
-use Filament\Notifications\Notification;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -62,9 +62,8 @@ class VendorLicenseRemindersCommand extends Command
                     $this->warn("{$who}: {$e->getMessage()}");
                 }
             }
-            Notification::make()->title($days < 0 ? "Licence ended: {$who}" : "Licence ends in {$days} days: {$who}")
-                ->body("{$lic->short()} · {$when}".($channels ? ' · customer told by '.implode(' and ', $channels) : ' · no e-mail or WhatsApp on file'))
-                ->sendToDatabase($staff);
+            BellNotice::send($staff, $days < 0 ? "Licence ended: {$who}" : "Licence ends in {$days} days: {$who}",
+                "{$lic->short()} · {$when}".($channels ? ' · customer told by '.implode(' and ', $channels) : ' · no e-mail or WhatsApp on file'));
             $channels[] = 'staff';
             DB::table('vendor_reminders')->insert(['id' => (string) Str::uuid7(), 'license_id' => $lic->id, 'kind' => $kind, 'channels' => implode(',', $channels), 'sent_at' => now()]);
             $sent++;

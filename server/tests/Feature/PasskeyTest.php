@@ -59,7 +59,9 @@ it('audits turning the authenticator app on and off', function () {
         ->and(json_encode(AuditEvent::where('action', 'auth.mfa_enabled')->first()->changes))->not->toContain('JBSWY3DPEHPK3PXP');
 });
 
-it('offers passkey sign-in on the login page', function () {
-    $this->get('/admin/login')->assertOk()->assertSee('Sign in with a passkey')
-        ->assertSee('vendor/simplewebauthn/browser-13.3.0.umd.min.js');
+it('offers passkey sign-in on the sign-in page', function () {
+    // The page (pos/office/src/auth/SignIn.tsx) loads this script and asks for the options, signed out.
+    expect(is_file(public_path('vendor/simplewebauthn/browser-13.3.0.umd.min.js')))->toBeTrue();
+    $this->get(route('passkeys.authentication_options'))->assertOk();
+    expect($this->getJson('/office-auth/state')->assertOk()->json())->toHaveKey('passkey_message');
 });

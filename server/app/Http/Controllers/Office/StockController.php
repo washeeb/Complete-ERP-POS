@@ -14,7 +14,6 @@ use App\Models\ProductUom;
 use App\Models\Warehouse;
 use App\Support\Exports\Exporter;
 use App\Support\Ui\Fields;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -112,7 +111,6 @@ class StockController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(StockScreen::canView(), 403, 'You cannot see stock.');
     }
 }

@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Domain\Access\OwnerSeparation;
 use App\Domain\Access\SignInGuard;
 use App\Domain\Licensing\LicenseManager;
-use App\Domain\Licensing\Vendor\VendorLicensing;
 use App\Domain\Support\Actor;
 use App\Domain\Support\Recorder;
 use App\Models\Concerns\Archivable;
@@ -14,11 +13,6 @@ use App\Security\Authorizer;
 use App\Security\SecurityLevel;
 use App\Support\Settings;
 use Database\Factories\UserFactory;
-use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
-use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
-use Filament\Models\Contracts\FilamentUser;
-use Filament\Models\Contracts\HasAvatar;
-use Filament\Panel;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -34,7 +28,7 @@ use Spatie\LaravelPasskeys\Models\Concerns\InteractsWithPasskeys;
  * Not tenant-scoped by a global scope (auth resolves users before a tenant is known);
  * every query listing users filters by tenant explicitly.
  */
-class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery, HasAvatar, HasPasskeys
+class User extends Authenticatable implements HasPasskeys
 {
     /** @use HasFactory<UserFactory> */
     use Archivable, HasApiTokens, HasFactory, HasOriginNode, HasUuids, InteractsWithPasskeys, Notifiable;
@@ -77,18 +71,9 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
     }
 
     /** The profile photo (route user.photo), versioned by its file name so a new photo shows at once; null = initials. */
-    public function getFilamentAvatarUrl(): ?string
+    public function avatarUrl(): ?string
     {
         return $this->avatar_path ? route('user.photo', ['user' => $this->id, 'v' => substr(md5($this->avatar_path), 0, 8)]) : null;
-    }
-
-    public function canAccessPanel(Panel $panel): bool
-    {
-        if ($panel->getId() === 'vendor') { // SyncLytics' licence generator: the licence server only
-            return VendorLicensing::allowed($this);
-        }
-
-        return $this->canUseBackOffice();
     }
 
     /**

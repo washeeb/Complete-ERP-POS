@@ -10,7 +10,6 @@ use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\DisplayImage;
 use App\Support\Erp;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -29,7 +28,6 @@ class CustomerScreenController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(self::can(), 403, 'You cannot see this.');
     }
 

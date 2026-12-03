@@ -9,9 +9,9 @@ use App\Domain\Support\Recorder;
 use App\Models\Supplier;
 use App\Models\SupplierDocument;
 use App\Models\User;
+use App\Notifications\BellNotice;
 use App\Security\Authorizer;
 use App\Support\Settings;
-use Filament\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -219,10 +219,9 @@ final class SupplierOnboarding
                 continue;
             }
             $required = in_array($d->kind, $this->required($tenantId), true);
-            Notification::make()->title(($stage === 'expired' ? 'Expired: ' : 'Expires soon: ')."{$d->supplier->name}, {$d->label()}")
-                ->body(($stage === 'expired' ? 'Expired on ' : 'Expires on ').$d->expires_on->format('j M Y').'.'.($required && $this->approvalOn($tenantId)
-                    ? ' Orders to this supplier stop until a new one is on file.' : '').' Ask the supplier for the renewed document.')
-                ->{$stage === 'expired' ? 'danger' : 'warning'}()->sendToDatabase($people);
+            BellNotice::send($people, ($stage === 'expired' ? 'Expired: ' : 'Expires soon: ')."{$d->supplier->name}, {$d->label()}",
+                ($stage === 'expired' ? 'Expired on ' : 'Expires on ').$d->expires_on->format('j M Y').'.'.($required && $this->approvalOn($tenantId)
+                    ? ' Orders to this supplier stop until a new one is on file.' : '').' Ask the supplier for the renewed document.', status: $stage === 'expired' ? 'danger' : 'warning');
             $d->forceFill(['alerted' => $stage])->saveQuietly();
             $sent++;
         }
