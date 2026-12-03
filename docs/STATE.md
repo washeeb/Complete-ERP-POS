@@ -795,3 +795,1038 @@ One branch, PR and release per stage. Paid = licence option, hidden until licens
   - `Login` (Setup.tsx) keeps the box until the scanner's Enter (`scanned` state), then tries the card alone, else asks for the PIN.
   - `offlineCardOnly` in offline.ts.
 - Tests: StaffCardsTest, e2e/staff-card.spec.ts.
+
+## New back office, release 3 part 2: the product form — branch `office-product-form`
+- **Server:** `App\Domain\Office\ProductForm`.
+  - `form(?Product)` gives values, choices, `sections`, `base_unit_locked` (stock has moved), the pricing note and the AI availability.
+  - `save()` maps the values to `CatalogService::saveProduct`. Only the sections in use are sent, so a hidden module's fields are never cleared. Prices are sent only with `pricing.manage` for the product's industry. The base unit is not sent once stock has moved. The NHIS price goes to minor units.
+- **Routes (ProductsController):**
+  - `GET products/form`, `products/{id}/form`
+  - `POST products`, `products/{id}` (save)
+  - `POST products/quick-add` (category, brand or unit, via `QuickCreate::existing` and `saveSimple`)
+  - `GET products/ingredients`
+  - `POST products/{id}/describe` (ProductWriter)
+- **Client:**
+  - `pages/ProductFormPage.tsx`.
+  - `form/Fields.tsx`: Choose (type-to-narrow plus "+"), ChooseMany, Tags (scan, then Enter), TextField, LongText, Toggle. Each field may shrink to its grid column.
+  - Routes `/office/products/new` and `/office/products/{id}/edit`.
+  - `REBUILT` maps `/admin/products/create` and `/admin/products/{uuid}/edit` to them; **Classic form** links to the old one.
+- **office-check:** Edit opens the form, typing keeps its place, screenshots of units and prices, then Cancel.
+- **Tests:** OfficeProductsTest (12).
+- **Next in release 3:** stock on hand, stock movements, adjustments, counts, transfers and requests.
+
+## New back office, release 3 (products and stock) part 1: Products — branch `office-products`
+- **Server:** `App\Domain\Office\ProductsScreen`.
+  - `filtered()` / `list()`: q (SKU, name, shelf, or an exact barcode); industry (`shared` for shared items); category; active; schedule (`none` = not a medicine); stock=`out`; sort name/sku.
+  - The on-hand figure is a subquery over `stock_levels` in the warehouses the person may see (`StockLevelResource::warehouseIds`, and none without `stock.view`); `stock_shown` says whether it is shown.
+  - `options()`: filters, `can` flags, `links` (classic create/import pages), and the actions' choices.
+  - `show()`: facts, medicine, units, prices, `pricing_note` and `below_cost` (only with `pricing.manage`), stock per warehouse, batches with stock (`stock_batch_levels`), and the last 15 movements.
+- **Controller:** `Office\ProductsController`.
+  - `index`, `options`, `show`.
+  - `labels` (`Labels::giveBarcodes` and `prepare`, returning the URL).
+  - `bulk`: move, schedule, batches and industry go through CatalogService in one transaction; unit goes through `ProductResource::changeUnit` per product (a refused product is listed, not failed).
+  - `hand-off` (session `price_list.products` / `stock_cost_run.products`, returning the classic page) and `batches-all`.
+  - Products are picked as `ids[]` (≤ 5000) or `match` (the list filters), always inside `IndustryContext::productScope`.
+- **Client:**
+  - `pages/ProductsPage.tsx` (tick boxes, "Tick all N that match", the actions bar), `pages/ProductPage.tsx` and `pages/ProductActions.tsx` (one dialog per action).
+  - `DataTable` gains optional `selected`/`onSelect`.
+  - `REBUILT` maps `/admin/products` to `/office/products` and carries `tableSearch` over as `q`. `/admin/products/{id}/edit` and `/create` stay classic (framed).
+- **office-check:** a Products step (rows, tick, the Print labels form, open a product). The framed-page example is now Stock on hand.
+- **Tests:** OfficeProductsTest (8), paths.test.
+- **Next in release 3:** the product form itself (create/edit with its module sections), then stock on hand, stock movements, adjustments, counts, transfers and requests.
+
+## New back office, release 2: Till sales — branch `office-sales`
+- **Server:** `App\Domain\Office\SalesScreen`.
+  - `list`: q, branch, period, from, to, teller, `methods[]`, min, max, kind, sort, dir, page, per; it also returns totals and the top 4 ways of paying.
+  - `options`; `show`, with `actions.save_customer` following the classic rule.
+  - Routes `/office-api/sales`, `/office-api/sales/options`, `/office-api/sales/{id}` and `POST /office-api/sales/{id}/save-customer`, all through `App\Http\Controllers\Office\SalesController`. Scope is `sales.view` with `Erp::branchIds`.
+- **Client:**
+  - `list/query.ts`: the list state in the address (`useQueryParams`; `name[]` for arrays; any filter change goes back to page 1).
+  - `list/DataTable.tsx`: sortable Fluent table and Pager.
+  - `pages/SalesPage.tsx` and `pages/SalePage.tsx`.
+  - `paths.ts`:
+    - `REBUILT` maps `/admin/sales[/{id}]` to `/office/sales[/{id}]`;
+    - `classicPathFor()` gives the framed old version;
+    - `adminEquivalent()` marks the menu area and the star;
+    - `followFrame` keeps the `/office/a/…` form for framed pages.
+- **Request limits:** every `throttle:N,M` now has its own name (third value).
+  - Laravel keys plain limits by user id, or by IP for guests, so all routes shared one counter.
+  - `RouteLimitsTest` scans every route (the Livewire library's upload route is excepted) and reproduces the favourite case; with the old routes it got 429.
+- **Next:** Shifts (and the till drawer), then products and stock.
+
+## New back office, release 2: Till shifts and Till drawer — branch `office-shifts`
+- **Server:** `App\Domain\Office\ShiftsScreen`.
+  - `shifts`: status, branch, teller, period, from, to, os_min, os_max (the corrected over/short via a subquery on `shift_count_corrections.corrected_at`), vault_waiting, sort `opened_at`/`over_short`.
+  - `shift`: `ShiftResource::reportContent` gives the tiles, facts and sheets; plus actions report, close, correct, count_vault.
+  - `drawer`: kind, branch, person, dates; totals per kind.
+  - `options`.
+  - It reuses ShiftResource's public helpers (`takings` via ShiftService, `sellers`, `leftOpen`, `drawerSummary`, `otherSummary`), so the figures are identical to the classic screen's.
+- **Routes:** `/office-api/shifts`, `/shifts/options`, `/shifts/{id}`, `/shifts/{id}/report` (PDF through Exporter), `POST /shifts/{id}/close` and `/correct` (ShiftService `closeFromOffice` and `correctCount`), and `/drawer`, all through `Office\ShiftsController`. Scope: `sales.view` and branch; the actions need `cash.setup`, as before.
+- **Client:**
+  - `pages/ShiftsPage.tsx`, `ShiftPage.tsx` (the report's tiles and tables, and the count dialog) and `DrawerPage.tsx`.
+  - New shared pieces: `list/useList.ts` (a request replaced by a newer one is cancelled) and `list/ListParts.tsx` (PageHead with Classic version, PeriodButtons, Cards, `when`, `overShortColour`).
+  - `REBUILT` adds `/admin/shifts` → `/office/shifts` and `/admin/till-drawer-events` → `/office/drawer`.
+- **Not rebuilt yet:** the manager's vault count (denominations form). It links to the classic screen.
+- Tests: OfficeShiftsTest (5).
+
+## New back office, release 2 finished: the vault count — branch `office-vault-count`
+- **Server:** `POST /office-api/shifts/{id}/count-vault` (`Office\ShiftsController::countVault`).
+  - Takes `denoms` (key → whole count, keys from `CashControl::denominations`) or `amount`.
+  - Calls `TellerVaults::check` in one transaction and returns `{status: recount|checked, shift}`.
+  - AccessDenied gives 403 and DomainException gives 422 (e.g. a third count, or an unknown note).
+  - `ShiftsScreen::shift` now also returns `denominations` (key, label, value, note/coin) and `vault_recounts`.
+- **Client:** `pages/VaultCount.tsx` (the dialog and `countTotal`), opened from `ShiftPage`. The classic link for the vault count is gone.
+- **Tests:** OfficeVaultCountTest (2) and VaultCount.test.ts (2).
+- **Browser check:** `office-check.mjs` changes the shift answer in the browser only (to offer `count_vault`), fills two boxes, and expects the total; nothing is saved.
+- **Dev only:** `php artisan serve` cannot serve a deep `/office/…` address on reload (404).
+  - PHP's built-in server takes `public/office/index.html` as the script and `/shifts` as PATH_INFO, so Laravel sees the wrong path.
+  - The installed servers (Caddy, nginx, Docker) use try_files and are fine. In dev, open `/office/` and click through.
+- **Release 2 is complete** (sales, shifts, drawer, vault count). Next: release 3, products and stock.
+
+## New back office, release 3 part 4a: stock adjustments — branch `office-adjustments`
+- **Server:**
+  - `App\Domain\Office\AdjustmentsScreen`:
+    - `filtered`, `sorted` and `rowOf` (on `StockAdjustmentResource::getEloquentQuery`); `list` (status counts select only `status`, because the screen's query carries `withCount('lines')`); `options` (import and supplier-invoice links).
+    - `show`: `lineRows`, gross-based `over_limit`, photos, actions.
+    - `form` and `save` (`StockAdjustmentService::saveDraft`).
+  - `Office\AdjustmentsController`: index, options, show, form, save, `action` (submit, post, reopen, cancel), `voucher` (`StockAdjustmentResource::voucher`), `photo` (stores to the local disk under `stock-photos/`).
+  - Shared for the documents still to come:
+    - `GET stock/units?q=` (`StockScreen::units`, as `Fields::productUnit`).
+    - `GET stock/unit-stock?unit=&warehouse=&batch=` (`Fields::stockOf`, limited to warehouses the person may see).
+  - `ListExport` gains `adjustments`.
+- **Client:**
+  - `pages/AdjustmentsPage.tsx`, `AdjustmentPage.tsx` (Confirm dialog for each action), `AdjustmentFormPage.tsx` (`LineRow` fetches the unit's stock live; `lineEffect` and `alsoOn` are tested).
+  - `form/UnitPicker.tsx` (reusable).
+  - `download()` lives in `list/ExportMenu.tsx`.
+  - `REBUILT` maps the list, `/create`, `/{uuid}` and `/{uuid}/edit`.
+- **office-check:** the list, the form (pick a product: Available and After show), one adjustment drawn from an answer made up in the browser (nothing saved), and Stock counts as the framed example.
+- **Tests:** OfficeAdjustmentsTest (4) and AdjustmentFormPage.test.
+- **Next:** stock counts, then transfers and requests.
+
+## New back office, release 3 part 4b: stock counts — branch `office-counts`
+- **Server:**
+  - `App\Domain\Office\CountsScreen`:
+    - `filtered`, `sorted` and `rowOf` on `StockCountResource::getEloquentQuery` plus `withCount('lines')`; `list` (status counts with `select('status')`).
+    - `options`: the warehouses one may count in, with their bins when they use bins.
+    - `show`: lines ordered by id (UUIDv7, so in counting order); expected and difference only when `StockCountResource::showsExpected`; bins to choose from when the warehouse uses bins and the count is not for one bin; actions.
+  - `Office\CountsController`: index, options, show, `start`, `record` (items; a refused line says its number), `action` (submit, post, cancel; post returns `posted_lines`), `sheet` (the stock_count importer's export rows, as ViewStockCount).
+  - `ListExport` gains `counts`. `StockScreen::units` now also returns `product_id`.
+- **Client:**
+  - `pages/CountsPage.tsx` (Start dialog) and `CountPage.tsx` (EnterCounts dialog with `UnitPicker` rows; `repeated` and `diffColour` are tested; Confirm for submit, post and cancel).
+  - `REBUILT` maps `/admin/stock-counts` and `/{uuid}`.
+- **office-check:** the list, the Start dialog, a real count's lines, and a count drawn from a made-up answer with Enter counts open (nothing saved). The framed example is now Transfers.
+- **Tests:** OfficeCountsTest (3) and CountPage.test.
+- **Next:** transfers, then stock requests.
+
+## New back office: Export on the rebuilt lists — branch `office-export`
+- **Server:**
+  - Each screen class now exposes its list as a filtered query, a sorted query and one row:
+    - SalesScreen: `filtered`, `order`, `sorted`, `rowOf`.
+    - ShiftsScreen: `shiftsFiltered`, `shiftsSorted`, `row`, `drawerFiltered`, `drawerSorted`, `drawerRow`.
+    - ProductsScreen: `filtered`, `sorted`, `rowOf`, `stockShown`.
+    - StockScreen: `levelsFiltered`, `levelsSorted`, `levelRow`, `movementsFiltered`, `movementsSorted`, `movementRow`.
+  - The lists use these too, so screen and file cannot differ.
+  - `App\Domain\Office\ListExport::sheet($list, $params)` gives the Exporter sheet (headings as on screen, money with currency, local times) and the filters as text.
+  - `GET /office-api/export/{list}?format=xlsx|csv|pdf&…` (`Office\ExportController`) checks the screen's own view permission. A PDF over `Exporter::PDF_ROW_LIMIT` is refused with a 422 and an explanation.
+- **Client:**
+  - `list/ExportMenu.tsx`: fetches the file (so a refusal shows as a dialog, not a broken download) and saves it under the server's file name. PDF is greyed out over 800 rows.
+  - It is on all six rebuilt lists.
+- **office-check:** Stock ledger → Export → CSV must give a file with the ledger's columns.
+- **Tests:** OfficeExportTest (3), ExportMenu.test.
+- **From now on**, every rebuilt list adds its case to `ListExport` and puts `<ExportMenu>` in its toolbar.
+
+## New back office, release 3 part 5: stock requests (branch `office-requests`)
+- **Server:**
+  - `App\Domain\Office\RequestsScreen`:
+    - `filtered`, `sorted` and `rowOf` on `StockRequestResource::getEloquentQuery` with `withCount('lines')`. Filters: `from_wh` (asked of), `to_wh` (for), `cross`, and `waiting`.
+    - `waitingOnMe()` is the menu badge's rule in SQL (send / supplier approval / requester approval by branch), used both for the `waiting` filter and for the card.
+    - `show`: facts, the transfer, the lines (asked and sent), and actions with the approval text.
+    - `form`, `stock` ("You have" / "They have": any warehouse, as the current form), `ownProducts` (between industries, the supplier's catalogue), and `request`.
+  - `Office\RequestsController`:
+    - index, options, show, form, stock, save.
+    - `products`: only for someone who may send the request now.
+    - `action`: approve; supply with `lines[line_id] = {qty, send_product_id}`; reject or cancel with a reason.
+  - `ListExport` gains `requests`.
+- **Client:**
+  - `pages/RequestsPage.tsx`.
+  - `RequestPage.tsx`: the Send dialog with an own-product search per line between industries, and `nextStep`.
+  - `RequestFormPage.tsx`.
+  - `REBUILT` maps the list, `/create` and `/{uuid}`. There is no edit page: a request is cancelled and asked again.
+- **office-check:**
+  - Covers the list, a real request (if any), and the form ("You have" / "They have" shown).
+  - Also checks Send on a request between industries, drawn from a made-up answer (nothing saved).
+  - **Waybills** is now the framed example.
+- **Tests:** OfficeRequestsTest (3).
+- **Next:** release 4, customers and invoices.
+
+## New back office, release 3 part 3: stock on hand and the stock ledger — branch `office-stock`
+- **Server:** `App\Domain\Office\StockScreen`.
+  - It uses the current screens' own queries (`StockLevelResource::getEloquentQuery` and `StockMovementResource::getEloquentQuery`), so warehouse and industry scope are identical to the current screens.
+  - `levels()`: q (SKU, name or exact barcode); warehouse; category; level (in, out, negative); sort product, on_hand or updated_at. Counts come from FILTER aggregates.
+  - `movements()`: q; product id; period or from/to; types[]; warehouses[]; categories[]; brands[]; by.
+  - `find()`: products that track stock, with their units, for the adjustment form.
+- **Controller:** `Office\StockController`.
+  - `GET stock` (with `/options`, `/find`), `GET stock/sheet` (the stock sheet, ported from ListStockLevels), `POST stock/adjust` (`InventoryService::adjust`).
+  - `GET stock/movements` (with `/options`).
+- **Client:**
+  - `pages/StockPage.tsx` (Filters; the StockSheet and Adjust dialogs) and `pages/MovementsPage.tsx` (multi-select filters).
+  - The product page links to `/office/stock/movements?product=…`.
+  - `REBUILT` maps `/admin/stock-levels` (carrying `tableSearch` over as `q`) and `/admin/stock-movements`.
+- **office-check:** steps for both lists, plus opening the adjustment form. The framed-page example is now Stock adjustments.
+- **Tests:** OfficeStockTest (5).
+- **Gap found:** the rebuilt lists (sales, shifts, drawer, products, stock) have no **Export** yet. The current tables all get one from `TableExport::group()` (AppServiceProvider). To do: one shared export for the rebuilt lists.
+- **Next in release 3:** stock adjustments, counts, transfers and requests.
+
+## New back office, release 3 part 4c: transfers — branch `office-transfers`
+- **Server:**
+  - `App\Domain\Office\TransfersScreen`:
+    - `filtered`, `sorted` and `rowOf` on `StockTransferResource::getEloquentQuery` plus `withCount('lines')`; the filters `from_wh` and `to_wh` (not from/to, which mean dates in the export description) and `difference`.
+    - `list`: counts by status, and `to_receive` (in transit to the person's branches, as the menu badge).
+    - `show`: lines sent and received; bins when the receiving warehouse uses them; actions plus the print and waybill links.
+    - `form` and `save` (`TransferService::saveDraft`).
+  - `Office\TransfersController`: index, options, show, form, save, `action` (dispatch; receive with `received[line_id]`, `to_bin_id` and `note`; cancel with a reason).
+  - `ListExport` gains `transfers`.
+- **Client:**
+  - `pages/TransfersPage.tsx`, `TransferPage.tsx` (the Receive dialog is filled in with what was sent and flags a difference) and `TransferFormPage.tsx` (live stock to send from `stock/unit-stock`; `repeated` from CountPage for duplicate lines).
+  - `REBUILT` maps the list, `/create`, `/{uuid}` and `/{uuid}/edit`.
+- **office-check:** the list, a real transfer, the form (a product shows its stock to send), and Receive on a transfer drawn from a made-up answer (nothing saved). Stock requests is the framed example; its Recent and favourite link is matched with `/request/i`.
+- **Tests:** OfficeTransfersTest (2).
+- **Next:** stock requests, the last part of release 3.
+
+## Installer keeps the domain on updates (branch `installer-keep-domain`)
+- `installer/ubuntu/install.sh`: without `--domain` (and not `--ci`), an update reads the host of `APP_URL` in the existing `server/.env`; a name (not an IP, not localhost) becomes `DOMAIN`, and `EMAIL` comes from the `email` line of `/etc/caddy/Caddyfile` unless given. New flag `--no-domain` skips this.
+- Manual chapter 12 (updates) says so.
+
+## New back office, release 4 part 1: customers (branch `office-customers`)
+- **Server:**
+  - `App\Domain\Office\CustomersScreen`:
+    - `filtered`, `sorted` and `rowOf` on `CustomerResource::getEloquentQuery` (industry scope). Filters: `q` (also the normalised phone), `type`, `owing`, `credit`, `show` ('' in use, `archived`, `all`). Sorts: name, code, balance.
+    - `list` cards: total, owing, owed, credit, hold.
+    - `show`: facts, account (balance, overdue, limit, available, terms), open items with a link (invoice or sale), patient facts, and `actions` carrying what each dialog needs (branches and methods for a payment, the current credit, the patient's values, CRM types and people, archive blockers).
+    - `form` / `toDomain`: the current form's fields; industry only when the person has more than one; credit only when adding, at head office.
+  - `Office\CustomersController`: index, options, show, form, save, and `action` (pay, credit, opening, patient, follow_up, archive, restore), each through its service.
+  - `ListExport` gains `customers`.
+  - `PharmacyService::savePatient` now checks `pharmacy.patients` anywhere (was company-wide only).
+- **Client:** `pages/CustomersPage.tsx`, `CustomerPage.tsx` (dialogs: Pay, Statement, Credit, Opening, Patient, FollowUp, Archive, Restore), `CustomerFormPage.tsx`. `REBUILT` maps the list (a search carries over), `/create`, `/{uuid}` and `/{uuid}/edit`.
+- **office-check:** the list, a customer, the Record payment, Credit and Statement dialogs, and the add form (Save turns on once the name and industry are in; nothing saved).
+- **Tests:** OfficeCustomersTest (4).
+- **Next:** release 4 part 2, invoices.
+
+## New back office, release 5 part 4: direct purchases (branch `office-direct-purchases`)
+- **Server:** `App\Domain\Office\DirectPurchasesScreen` (`filtered` / `sorted` / `rowOf` on `DirectPurchaseResource::getEloquentQuery`: q on number, invoice, supplier; status; settlement; cards posted, waiting, drafts; `show` with `whyNotPost`, `warnings`, lines with margin, links; `form` / `toDomain`; `lineValues` / `sellUnits` for a line's unit, factor, batch flag and sell units). `Office\DirectPurchasesController`: index, options, show, form, units, unit, save (attachments only the purchase's own or uploaded by this person in this session), upload, scan (`InvoiceScanner::scanPurchase`), page (an attachment by number), addProduct (`CatalogService::saveProduct`, as the current form), `action` (submit, post, cancel). `ListExport` gains `direct-purchases`.
+- **Client:** `pages/DirectPurchasesPage.tsx`, `DirectPurchasePage.tsx`, `DirectPurchaseFormPage.tsx` (Scan and Add product dialogs; the margin / short-dated check worked out on the page as the current form does). `REBUILT` maps the list, `/create`, `/{uuid}`, `/{uuid}/edit`.
+- **office-check:** the list, a purchase (when the dev data has one), the form with one line filled (product search, units, margin shown) and the Scan dialog; nothing saved.
+- **Tests:** OfficeDirectPurchasesTest (4).
+- **Next:** release 5 part 5, invoices from suppliers and consignment to pay.
+
+## New back office, release 6 part 1: expense claims (branch `office-expense-claims`)
+- **Release 6 plan:** (1) expense claims, (2) supplier bills, (3) supplier payments and aged payables, (4) withholding tax. The rest of Finance (journals, budgets, month-end, chart of accounts, bank & cash, money moved, fixed assets, accounting exports, GRA E-VAT) goes with the later releases (reports, settings and admin).
+- **Server:** `App\Domain\Office\ExpenseClaimsScreen` (`filtered` / `sorted` / `rowOf` on `ExpenseClaimResource::getEloquentQuery`: q on number, description, claimant, payee; status; mine; cards waiting (not one's own, for approvers) and to pay; `show` with approve / reject (not one's own) and pay (money accounts, petty cash by default); `form`). `Office\ExpenseClaimsController`: index, options, show, form, save (multipart with the receipt; the file is deleted if the claim is refused), `action` (approve, reject, pay; `ReconfirmNeeded` → 428). `ListExport` gains `expense-claims`.
+- **Client:** `pages/ExpenseClaimsPage.tsx`, `ExpenseClaimPage.tsx` (Pay opens Confirm it's you when asked), `ExpenseClaimFormPage.tsx`. `REBUILT` maps `/admin/expense-claims`, `/create`, `/{uuid}`.
+- **office-check:** the list, a claim (when there is one), and the New claim form (Submit off while empty).
+- **Tests:** OfficeExpenseClaimsTest (3).
+- **Next:** release 6 part 2, supplier bills.
+
+## New back office, release 5 part 3: goods received (branch `office-goods-received`, stacked on `office-purchase-orders`)
+- **Server:** `App\Domain\Office\GoodsReceiptsScreen` (`filtered` / `sorted` / `rowOf` on `GoodsReceiptResource::getEloquentQuery`: q on number, delivery note, supplier, order; status; warehouse; cards value posted and held; `show` with lines, product ids for labels, and actions accept / refuse / reverse for `stock.receive.approve`, labels, waybill view-or-create). `Office\GoodsReceiptsController`: index, options, show, `action` through `GoodsReceiptService`. `ListExport` gains `goods-receipts`.
+- **Client:** `pages/GoodsReceiptsPage.tsx`, `GoodsReceiptPage.tsx` (Print labels opens the Products page's `ProductAction` labels dialog with the note's products). `REBUILT` maps `/admin/goods-receipts` (a search carries over; the purchase order's "Goods received" lands here) and `/{uuid}`, to `/office/goods-received`.
+- **office-check:** the list, a note, and the labels dialog (nothing made).
+- **Tests:** OfficeGoodsReceiptsTest (3).
+- **Next:** release 5 part 4, direct purchases.
+
+## New back office, release 4 part 2: invoices (branch `office-invoices`)
+- **Server:**
+  - `App\Domain\Office\InvoicesScreen`:
+    - `filtered`, `sorted` and `rowOf` on `InvoiceResource::getEloquentQuery` (branches with `sales.orders.view` or `receivables.view`), with `open_minor` as a subselect (the invoice's ledger entry less its allocations, as `CustomerLedger::openItems`). Filters: `q` (number, customer, reference), `status`, `owed`, `overdue`, `period`, `from`, `to`, `min`, `max`. Sorts: issued_on, due_on, number, total_minor, open_minor.
+    - `list` cards: count, sum, open, overdue.
+    - `show`: details, lines, tax breakdown, `settled` (allocations joined to the ledger), `credit_notes`, and `actions` (print path; credit with the warehouses of `sales.deliver`, when posted and `receivables.credit_note` at its branch).
+  - `Office\InvoicesController`: index, options, show, `credit` (through `ReceivablesService::creditNote`; `ReconfirmNeeded` → 428 with the Confirm it's you address).
+  - `ListExport` gains `invoices`.
+- **Client:** `pages/InvoicesPage.tsx`, `pages/InvoicePage.tsx` (Credit note dialog), `form/ConfirmItsYou.tsx` (shared; To-do uses it too). `REBUILT` maps `/admin/invoices` (a search carries over) and `/admin/invoices/{uuid}`, so the customer's open items open the rebuilt invoice.
+- **office-check:** the list, an invoice, the Credit note dialog (Issue stays off without a reason; nothing issued).
+- **Tests:** OfficeInvoicesTest (3).
+- **Next:** release 5, purchasing.
+
+## New back office, release 5 part 2: purchase orders (branch `office-purchase-orders`, stacked on `office-suppliers`)
+- **Server:**
+  - `App\Domain\Office\PurchaseOrdersScreen`: `filtered` / `sorted` / `rowOf` on `PurchaseOrderResource::getEloquentQuery` (status[] multi, supplier, warehouse, q on number and supplier name); `list` cards (sum of non-drafts, waiting, open); `show` with each action's data (send channels, confirm-delivered service lines, receive lines with batched/serialised and bins); `form` / `toDomain` (stock lines carry the unit, service lines the account, description, unit, department, project); `lineInfo` (pack rule and stock in the store).
+  - `Office\PurchaseOrdersController`: index, options, show, form, units (buying units, as the supplier form), lineInfo, packCode (`Gs1::parse`), addSupplier (QuickCreate's duplicate check, then `SupplierService`), save, `action` (submit, approve, reject, send, copy, confirm_delivered, receive, close_short, cancel), `import` (multipart; a list is deleted after reading, a pro-forma kept with the AI record).
+  - `ListExport` gains `purchase-orders`.
+- **Client:** `pages/PurchaseOrdersPage.tsx` (with Order from a file), `PurchaseOrderPage.tsx` (dialogs: Confirm, Reason, Send, ConfirmDelivered, Receive), `PurchaseOrderFormPage.tsx` (lines, add-supplier dialog). `REBUILT` maps the list, `/create`, `/{uuid}`, `/{uuid}/edit`.
+- **office-check:** the list, an order, and the new-order form (Save off while empty; a service line asks "What"; nothing saved).
+- **Tests:** OfficePurchaseOrdersTest (4).
+- **Next:** release 5 part 3, goods received.
+
+## New back office, release 5 part 6: reorder levels, what to order, suggested levels (branch `office-reorder`, stacked on `office-supplier-invoices`)
+- **Server:** `App\Domain\Office\ReorderScreen` (rules list on `ReorderRuleResource::getEloquentQuery` with the page's buying units and stock worked out once; product search and units with the buying unit chosen; rule form in base units; `suggestions` from `ReorderService::suggestions` with the buyer's changes applied by `ReorderService::change`; line choices; suggested levels). `Office\ReorderController`: rules, options, products, units, ruleForm, saveRule (one store or every store, figures converted to base units), useDefault; what-to-order options, suggestions (POST with the changes), line, levels, moves, drafts; suggested, recalculate, accept (only stores the person sets levels for). `ListExport` gains `reorder-rules`.
+- **`Fields::qty`** accepts quantities with more than three decimals when the extra digits are zeros (unit factors), and shows a true fraction as it is.
+- **Client:** `pages/ReorderLevelsPage.tsx`, `WhatToOrderPage.tsx` (changes held in the page and sent with each load and with Create draft purchase orders; client-side paging), `SuggestedLevelsPage.tsx`. `REBUILT` maps `/admin/reorder-rules`, `/admin/reorder-suggestions`, `/admin/suggested-levels`.
+- **office-check:** all three open from the Purchasing menu and load (Suggested levels skipped when smart levels are off); the Own figure dialog.
+- **Tests:** OfficeReorderTest (4).
+- **Next:** release 6, expenses.
+
+## New back office, release 6 part 2: supplier bills (branch `office-supplier-bills`, stacked on `office-expense-claims`)
+- **Server:** `App\Domain\Office\SupplierBillsScreen` (`filtered` / `sorted` / `rowOf` on `SupplierBillResource::getEloquentQuery`: q on number, their invoice, supplier; status; supplier; cards posted and waiting; `show` with lines and approve / reject for `payables.approve`, not one's own; `form(scan, invoice)` filled from an `AiDocument` form with `InvoiceScanner::checks`, or from a `SupplierInvoice`; `billable` with each received line's goods received note, from `SupplierBillResource::billableLines` / `billableOrderLines`). `Office\SupplierBillsController`: index, options, show, form, billable, addSupplier (QuickCreate's duplicate check, `SupplierService`), scan (`InvoiceScanner::scan`), save (`BillService::create` with `SupplierBillResource::toDomain`, then `InvoiceScanner::used` and `SupplierPortal::markEntered`), `action` (approve, reject). `ListExport` gains `supplier-bills`.
+- **Client:** `pages/SupplierBillsPage.tsx` (Scan an invoice), `SupplierBillPage.tsx`, `SupplierBillFormPage.tsx` (reads `scan` / `invoice` from the address). `REBUILT` maps `/admin/supplier-bills`, `/create` (with `scan` or `invoice` carried over, so the buttons on Invoices from suppliers land here) and `/{uuid}`.
+- **office-check:** the list, a bill, and Enter a bill with a supplier chosen (what is still to bill shows; nothing saved).
+- **Tests:** OfficeSupplierBillsTest (4).
+- **Next:** release 6 part 3, supplier payments and aged payables.
+
+## New back office, release 5 part 5: invoices from suppliers and consignment to pay (branch `office-supplier-invoices`, stacked on `office-direct-purchases`)
+- **Server:** `App\Domain\Office\SupplierInvoicesScreen` (`filtered` on `SupplierInvoiceResource::getEloquentQuery`: q on their invoice number or supplier; status '' = To enter, `all`, or a status; `rowOf` with the actions open / read / enter / mark / reject; `bills` for Mark entered; `consignment` from `ConsignmentService::owed`). `Office\SupplierInvoicesController`: index, options, bills, `action` (read → `InvoiceScanner::scan`, answering where the draft bill opens; mark → `SupplierPortal::markEntered`; reject → `SupplierPortal::reject`), consignment, settle (`ConsignmentService::settle`).
+- **Client:** `pages/SupplierInvoicesPage.tsx` (a row opens a dialog with its buttons), `ConsignmentPage.tsx` (table and Settle). `REBUILT` maps `/admin/supplier-invoices` and `/admin/consignment-to-pay`.
+- **office-check:** both open from the Purchasing menu and show their list (waits until loaded).
+- **Tests:** OfficeSupplierInvoicesTest (3).
+- **Next:** release 5 part 6, reorder levels, what to order and suggested levels.
+
+## New back office, release 6 part 3: supplier payments and aged payables (branch `office-supplier-payments`, stacked on `office-supplier-bills`)
+- **Server:** `App\Domain\Office\SupplierPaymentsScreen` (`filtered` / `sorted` / `rowOf` on `SupplierPaymentResource::getEloquentQuery`: q on number, reference, supplier; method; supplier; cards settled and WHT; `payForm`; `whtPreview` as the current dialog's; `aging` from `SupplierLedger::aging` with totals). `Office\SupplierPaymentsController`: index, options, aging, preview, pay (`SupplierPaymentService::pay`; `ReconfirmNeeded` → 428). `ListExport` gains `supplier-payments`.
+- **Client:** `pages/PaySupplier.tsx` (shared dialog: preview as typed, Confirm it's you), `SupplierPaymentsPage.tsx`, `AgedPayablesPage.tsx`. `REBUILT` maps `/admin/supplier-payments` and `/admin/aged-payables`.
+- **office-check:** both open from the Finance menu; the Pay a supplier dialog with a supplier and amount (nothing paid).
+- **Tests:** OfficeSupplierPaymentsTest (3).
+- **Next:** release 6 part 4, withholding tax.
+
+## New back office, release 5 part 1: suppliers (branch `office-suppliers`)
+- **Server:**
+  - `App\Domain\Office\SuppliersScreen`:
+    - `filtered`, `sorted` and `rowOf` on `SupplierResource::getEloquentQuery`. Filters: `q` (code, name, phone, email, contact), `status`, `unverified`, `owed` (payables people at head office), `show`. Sorts: name, code, owed. Rows carry the onboarding gaps (or the block reason), the scorecard grade and `bank_unchecked`.
+    - `show`: facts, bank (shown to people who manage or approve suppliers; others see "On file"), products, documents (with per-row verify and remove), scorecard, and `actions`.
+    - `form` / `toDomain` (with the products), and `units` (buying units of any active product, as the current form's product field).
+  - `Office\SuppliersController`: index, options, show, form, units, save, `action` (approve, block, unblock, verify_bank, portal, opening, archive, restore), `addDocument` (multipart, file kept only when the document is saved), `document` (verify, remove), `documentFile`. `ReconfirmNeeded` → 428.
+  - `ListExport` gains `suppliers`.
+- **Client:** `pages/SuppliersPage.tsx`, `SupplierPage.tsx`, `SupplierFormPage.tsx`; `form/Ask.tsx` (the dialog from CustomerPage, now shared); `UnitPicker` takes a `search` source. `REBUILT` maps `/admin/suppliers` (a search carries over), `/create`, and `/{uuid}/edit` (to the supplier's page, as the classic screen has no view page).
+- **office-check:** the list, a supplier, the Scorecard dialog, and the add form (Save off while a product line is empty; nothing saved).
+- **Tests:** OfficeSuppliersTest (5).
+- **Next:** release 5 part 2, purchase orders.
+
+## /office and /pos redirect loop fixed (branch `fix-slash-redirects`)
+- `routes/web.php`: `/office` and `/pos` redirect with `redirect()->away(<full address>/office/)`; `OfficeController::signIn` likewise for a signed-in person.
+- `SlashRedirectTest` (2).
+
+## Dev preview deep links (branch `dev-preview-deep-links`)
+- `server/server.php` is our router for `php artisan serve` (Laravel uses it instead of its own when present). It sends any address that is not a real file to `/index.php`, then hands over to Laravel's own router.
+- A running preview keeps the router it started with: restart "ERP preview" after pulling this.
+
+## New back office, release 8 part 3: bank & cash, reconciliation, money moved (branch `office-banking`, stacked on `office-accounts`)
+- **Server:** `App\Domain\Office\BankingScreen` (accounts, forms, reconciliation data, money moved list); `Office\BankingController` through `BankingService` (save account, import, transfer, match, auto, clear as earlier, post from statement, ignore, unmatch) and `ArchiveService`. Import takes the CSV as a multipart upload with the column names.
+- **Client:** `pages/BankAccountsPage.tsx` (with the account, import and archive dialogs), `pages/ReconcilePage.tsx`, `pages/MoneyMovedPage.tsx`, `pages/MoveMoney.tsx` (shared dialog). `/admin/bank-accounts`, `/admin/bank-reconciliation?bank=…` and `/admin/money-transfers` map to `/office/bank-accounts`, `/office/bank-accounts/{id}/reconcile`, `/office/money-moved`.
+- **Tests:** `OfficeBankingTest`. office-check opens Bank & cash and Money moved, and Reconcile when the data has a bank account (the demo data has none, so Reconcile was not seen on screen).
+- **Next:** release 8 part 4, fixed assets.
+
+## New back office, release 7 part 4b: Batches & expiry (branch `office-batches`, stacked on `office-stock-reports`)
+- **Server:** `App\Domain\Office\BatchesScreen` uses the current page's queries (`BatchesExpiry` as a plain object) and the same services (`MarkdownService` apply/withdraw, `InventoryService::correctBatch`, `StockAdjustmentService` for Add or move a batch). `Office\BatchesController` checks the store is one the person may see before any action.
+- **Client:** `pages/BatchesPage.tsx` (Correct expiry and Add or move a batch dialogs). `/admin/batches-expiry` maps to `/office/batches`. Grocery and Pharmacy → Markdowns still open the classic page (they move with the industry pages).
+- **Tests:** `OfficeBatchesTest`. office-check opens it from the Stock menu.
+- **Next:** release 7 part 4c, Returns.
+
+## New back office, release 8 part 2: chart of accounts, month-end, budgets (branch `office-accounts`, stacked on `office-journals`)
+- **Server:** `App\Domain\Office\BooksScreen` (accounts, account form with the next free code by type and by heading, periods with what blocks closing, budgets and Spread); `Office\BooksController` through `AccountService`, `ArchiveService`, `PeriodService`, `GeneralLedger::period` (set up a year) and `BudgetService`.
+- **Client:** `pages/AccountsPage.tsx`, `pages/MonthEndPage.tsx`, `pages/BudgetsPage.tsx` (asks before leaving with unsaved amounts). `/admin/accounts`, `/admin/fiscal-periods` and `/admin/budgets` map to `/office/accounts`, `/office/month-end`, `/office/budgets`.
+- **Permissions as now:** a finance manager closes a month, reopening needs `finance.reopen` (the general manager); an accountant sees the chart but does not change it.
+- **Tests:** `OfficeBooksTest`. office-check opens all three from the Finance menu.
+- **Next:** release 8 part 3, bank & cash and money moved.
+
+## New back office, release 7 part 1: financial reports (branch `office-reports`)
+- **Release 7 plan (reports):** (1) financial reports, (2) Insights, (3) report builder and saved reports, (4) stock reports (shrink, slow and dead stock, batches and expiry, returns report).
+- **Server:** `App\Domain\Office\FinancialReportsScreen` turns each report of `App\Domain\Finance\FinancialReports` / `GlCheck` into tables of ready-written cells (text, link, tone), plus notes, cards and the Share head office costs proposal; `sheets()` gives the same tables to the Exporter. `Office\ReportsController`: `financial`, `financialOptions`, `financialExport`, `shareHeadOffice`. `industry=all` means every industry (absent = the industry chosen at the top).
+- **Client:** `pages/FinancialReportsPage.tsx` renders the tables generically; `ExportMenu` takes a `url` as well as a list. `REBUILT` maps `/admin/financial-reports?…` to `/office/financial-reports?…` (query kept).
+- **Tests:** `OfficeFinancialReportsTest`. office-check opens Finance → Reports.
+- **Next:** release 7 part 2, Insights.
+
+## New back office, release 7 part 2: Insights (branch `office-insights`, stacked on `office-reports`)
+- **Server:** `App\Domain\Office\InsightsScreen` (tabs as `ReportTables`, same tab rules as the classic page), `ReportsController::insights` and `insightsExport`. `ReportTables` (new) holds the table/rows/sheets helpers shared with `FinancialReportsScreen`; the controller's export is shared too.
+- **Client:** `pages/InsightsPage.tsx`; `list/ReportTables.tsx` (`ReportTable`) now draws both report pages' tables. `/admin/insights?…` maps to `/office/insights?…`.
+- **Tests:** `OfficeInsightsTest`. office-check opens Insights and its Stock health tab.
+- **Dev preview:** until PR 222 (`server/server.php`) is merged, a preview started on a branch that has that file stops answering after switching to one that does not; restart "ERP preview".
+- **Next:** release 7 part 3, report builder and saved reports.
+
+## New back office, release 8 part 1: journals (branch `office-journals`)
+- **Release 8 plan:** the rest of Finance first — (1) journals, (2) chart of accounts, month-end and budgets, (3) bank & cash and money moved, (4) fixed assets, (5) accounting export and GRA E-VAT — then settings and admin (users and roles, settings and modules, messaging, devices, catalog and pricing setup).
+- **Server:** `App\Domain\Office\JournalsScreen`, `Office\JournalsController` (index, options, show, store = New journal or Opening balances, reverse, post-now) through `JournalService` and `AutoPoster`. `ListExport` has `journals`.
+- **Client:** `pages/JournalsPage.tsx` (with the journal form and account picker), `pages/JournalPage.tsx`. `/admin/journal-entries` and `/admin/journal-entries/{id}` map to `/office/journals…`, so the ledger's journal links open the new page.
+- **Tests:** `OfficeJournalsTest`. office-check opens Finance → Journals and one journal.
+- **Next:** release 8 part 2, chart of accounts, month-end and budgets.
+
+## New back office, release 7 part 3: report builder and saved reports (branch `office-report-builder`, stacked on `office-insights`)
+- **Server:** `App\Domain\Office\ReportBuilderScreen` (allowed datasets with their columns and figures, definition from the builder's choices and back, the run as a `ReportTables` table whose lines carry `drill`, saved reports list). `ReportsController`: `builderOptions`, `builderRun` (POST), `builderExport` (`?choices=JSON`), `savedReports`, `savedReport`, `saveReport`, `deleteReport`, `sendReport`, and a shared `act()` for 403/422.
+- **Client:** `pages/ReportBuilderPage.tsx` (with the Save dialog), `pages/SavedReportsPage.tsx`; `ReportTable` takes `onDrill`. `/admin/report-builder?report=…` and `/admin/saved-reports` map to `/office/…`.
+- **Tests:** `OfficeReportBuilderTest`. office-check opens both from the Insights menu and opens a line's rows when the report has lines.
+- **Next:** release 7 part 4, stock reports (shrink, slow and dead stock, batches and expiry, returns report).
+
+## New back office, release 7 part 4c: Returns (branch `office-returns`, stacked on `office-batches`)
+- **Server:** `App\Domain\Office\ReturnsScreen` builds on `SalesScreen::filtered` (kind = return) and adds reason, product and approval filters, the rows, the 30-day summary and the options. `Office\ReturnsController` (index, options, slip). `ReturnsReport::slipPdf()` (new) makes the slip for both back offices; the classic `slip()` calls it. `ListExport` has `returns`.
+- **Client:** `pages/ReturnsPage.tsx`. `/admin/returns` maps to `/office/returns`. Back-office returns (`/admin/office-returns`) stay classic for now.
+- **Tests:** `OfficeReturnsTest`. office-check opens it from the Sales menu and waits for the 30-day summary (it arrives after the list).
+- **Release 7 done.** Next: release 8, settings and admin (with the rest of Finance: journals, budgets, month-end, chart of accounts, bank & cash, money moved, fixed assets, accounting exports, GRA E-VAT).
+
+## New back office, release 7 part 4a: Shrink and Slow & dead stock (branch `office-stock-reports`, stacked on `office-report-builder`)
+- **Release 7 part 4 is split:** 4a Shrink and Slow & dead stock (this), 4b Batches & expiry (markdowns, correct expiry, add or move a batch), 4c Returns (list, filters, return slip).
+- **Server:** `App\Domain\Office\StockReportsScreen` uses the current pages' own queries (`ShrinkReport`, `SlowStock`, set up as plain objects) so both show the same; `Office\StockReportsController` (shrink, slow, exports, `move` = draft transfer). Report cells may now carry `bar` (a percentage bar).
+- **Client:** `pages/ShrinkPage.tsx`, `pages/SlowStockPage.tsx`. `/admin/shrink-report` and `/admin/stock/slow-stock` map to `/office/shrink` and `/office/slow-stock` (query kept).
+- **Tests:** `OfficeStockReportsTest` (the slow-stock case moves the clock forward: the stock ledger refuses back-dated rows). office-check opens both from the Stock menu.
+- **Next:** release 7 part 4b, Batches & expiry.
+
+## New back office, release 6 part 4: withholding tax (branch `office-withholding`, stacked on `office-supplier-payments`)
+- **Server:** `SupplierPaymentsScreen::withholding(month)` (default last month), `whtMonths`, `whtPayments`; `SupplierPaymentsController::withholding` and `withholdingCsv` (the current page's CSV columns). Same access as Aged payables.
+- **Client:** `pages/WithholdingTaxPage.tsx`. `REBUILT` maps `/admin/withholding-tax-return` to `/office/withholding-tax`.
+- **office-check:** opens from the Finance menu with Supplier payments and Aged payables.
+- **Tests:** added to OfficeSupplierPaymentsTest (month, due date, default month, CSV, teller 403).
+- **Release 6 done.** Next: release 7, reports.
+- **Seen twice:** the first `check:office` after a fresh dev-server start can miss "the Waybills page did not open inside" (a classic page loading slowly while the server warms up); a second run passes.
+
+## Till start-up watchdog (branch `till-start-watchdog`)
+- **Seen:** a supermarket's desktop till stayed on "Starting the till…" after the update of 19 November 2026, also after restarting the app. Cause not confirmed yet: the owner was not on site.
+- **Found:** every start-up request gives up after 20 s except the product list (`api.catalog`), which had no time limit, so a slow or stalled answer kept the till on the loader with nothing to press.
+- **Changed:** `api.catalog` gives up after `CATALOG_WAIT_MS` (2 minutes, including reading the answer) with an `ApiError('network', …, 'catalog_timeout')`, which `fetchOrCache` already answers with the saved copy. `App.tsx` names each start-up step and, after `START_WATCHDOG_MS` (2.5 minutes) still loading, shows it on the error screen with Try again.
+- **Next:** when the supermarket till starts again, read what the screen says (or System → Health → Slow pages for `pos/catalog`) to confirm the cause; if the product list itself is too slow to build, that is the next fix (on the server).
+
+## New back office, settings and admin part 3: the other People & access pages (branch `office-access-pages`, stacked on `office-roles`)
+- **Server:** `App\Domain\Office\AccessPagesScreen` (company-wide access, access review, IT activity, staff cards) and `Office\AccessPagesController` (narrow, review CSV, print and stop cards) through `AccessService`, `AccessReview` and `StaffCard`.
+- **Fix in `AccessService::narrow`:** IT's request is submitted before the transaction, as the new kind `access.narrow` (`AccessRequest::KINDS`, performed in `AccessRequests::perform`). **Fix in the classic `StaffCards` page:** the list is filtered by company.
+- **Routes:** `office-api/company-wide-access`, POST `company-wide-access/{grant}/narrow`, `who-can-do-what`, `who-can-do-what/csv`, `it-activity`, `staff-cards`, POST `staff-cards/print|stop`.
+- **Client:** `pages/CompanyWidePage.tsx`, `pages/AccessReviewPage.tsx`, `pages/ItActivityPage.tsx`, `pages/StaffCardsPage.tsx`. `/admin/company-wide-access`, `/admin/access-review`, `/admin/it-activity` and `/admin/staff-cards` map to the new pages.
+- **Tests:** `OfficeAccessPagesTest`. office-check opens the four pages from People.
+- **Next:** settings and admin part 4: settings and modules.
+
+## New back office, release 8 part 5: accounting export and GRA E-VAT (branch `office-accounting-export`, stacked on `office-assets`)
+- **Server:** `App\Domain\Office\EvatScreen` (list with counts by status, options with the mode, one report with what was sent and GRA's answer), `Office\EvatController` (index, options, show, retry through `FiscalService::submit`, batch through `FiscalService::batch`), `Office\AccountingExportController` (options with last month, the file through `AccountingExport::download`).
+- **Routes:** `office-api/gra-evat`, `gra-evat/options`, POST `gra-evat/send-waiting`, `gra-evat/{report}`, POST `gra-evat/{report}/send`; `office-api/accounting-export`, `accounting-export/file`.
+- **Client:** `pages/EvatPage.tsx`, `pages/EvatReportPage.tsx`, `pages/AccountingExportPage.tsx`. `/admin/gra-evat` and `/admin/accounting-export` map to the new pages.
+- **Tests:** `OfficeEvatExportTest` (fake GRA). office-check opens both from the Finance menu; screenshot names now drop slashes from menu labels.
+- **Not seen on screen:** one GRA report (the demo has GRA E-VAT off) and the file download (covered by the server test).
+- **Next:** Finance is done in the new look. Release 8 continues with settings and admin (users and roles, settings and modules, messaging, devices, catalog and pricing setup).
+
+## New back office, release 8 part 4: fixed assets (branch `office-assets`, stacked on `office-banking`)
+- **Server:** `App\Domain\Office\AssetsScreen` (register list, one asset with its depreciation schedule, kinds of asset), `Office\AssetsController` through `AssetService` (register, dispose, saveClass). `ListExport` has `fixed-assets`.
+- **Client:** `pages/FixedAssetsPage.tsx` (with Register), `pages/FixedAssetPage.tsx` (with Dispose of), `pages/AssetKindsPage.tsx`. `/admin/fixed-assets`, `/admin/fixed-assets/create`, `/admin/fixed-assets/{id}` and `/admin/asset-classes` map to the new pages.
+- **Tests:** `OfficeAssetsTest`. office-check opens Fixed assets and Kinds of asset (the demo data has no asset, so one asset's page was not seen on screen).
+- **Next:** release 8 part 5, accounting export and GRA E-VAT.
+
+## New back office, settings and admin part 6: devices and computers (branch `office-devices`, stacked on `office-messaging`)
+- **Server:** `App\Domain\Office\DevicesScreen` (devices through `DeviceResource::getEloquentQuery`, options for Register, fixes history, computers) and `Office\DevicesController` (register, new code, revoke, fix, archive/restore, name a computer) through `DeviceService`, `DeviceHealth`, `ArchiveService` and `Recorder`. The enrolment code is only in the answer to Register or New code.
+- **Routes:** `office-api/devices`, `devices/options`, POST `devices`, POST `devices/{id}/new-code|revoke|fix|archive|restore`, `devices/{id}/fixes`, `computers`, POST `computers/{id}/name`.
+- **Client:** `pages/DevicesPage.tsx` (also `?register=1`), `pages/ComputersPage.tsx`. `/admin/devices`, `/admin/devices/create` and `/admin/computers` map to the new pages. "What it did" opens the audit log (classic, in the frame).
+- **Tests:** `OfficeDevicesTest`. office-check opens Devices (and the Register dialog, left) and Computers.
+- **Next:** catalog and pricing setup.
+
+## New back office, settings and admin part 5: messaging (branch `office-messaging`, stacked on `office-settings`)
+- **Server:** `App\Domain\Office\MessagingScreen` (set-up with each credential only as saved or not, templates, log) and `Office\MessagingController` (save provider, test SMS/WhatsApp/e-mail, save/archive/restore template, Try again) through `ProviderSetup`, `Templates`, `Messenger` and `ArchiveService`.
+- **Routes:** `office-api/messaging`, POST `messaging/{sms|whatsapp}`, POST `messaging/{sms|whatsapp|email}/test`, `message-templates`, POST `message-templates/{id}` and `/{archive|restore}`, `message-log`, POST `message-log/{id}/retry`.
+- **Client:** `pages/MessagingPage.tsx`, `pages/MessageTemplatesPage.tsx`, `pages/MessageLogPage.tsx`. `/admin/messaging`, `/admin/message-templates` and `/admin/message-log` map to the new pages.
+- **Tests:** `OfficeMessagingTest` (also checks no saved credential appears in the answer). office-check opens the three from Setup.
+- **Next:** settings and admin part 6: devices; then catalog and pricing setup.
+
+## New back office, part 8: pricing rules and prices to review (branch `office-pricing`, base main)
+- **Server:** `App\Domain\Office\PricingScreen` (rules through `PricingRuleResource::getEloquentQuery`, options, product search, suggestions for the industries this person prices) and `Office\PricingController` (save rule, apply all, archive/restore, approve or keep ticked suggestions) through `PricingRules` and `ArchiveService`.
+- **Routes:** `office-api/pricing-rules` (GET, POST), `pricing-rules/options`, `pricing-rules/products?q=`, POST `pricing-rules/apply-all`, POST `pricing-rules/{id}`, POST `pricing-rules/{id}/{archive|restore}`, `prices-to-review`, POST `prices-to-review/{approve|keep}`.
+- **Client:** `pages/PricingRulesPage.tsx`, `pages/PricesToReviewPage.tsx`. `/admin/pricing-rules` and `/admin/prices-to-review` map to the new pages. API types are `PricingRule*` (the reorder rules already use `Rule*`).
+- **Tests:** `OfficePricingTest` (real deliveries change the cost). office-check opens both from Stock.
+- **Next:** part 9: promotions; then price list export and shared products.
+
+## New back office, part 7: catalogue and pricing reference lists (branch `office-catalog-setup`, stacked on `office-devices`)
+- **Server:** one screen for six lists, `App\Domain\Office\ReferenceListsScreen` (`KINDS`: Resource, model, product field to move by, deletable, archivable; `FIELDS`: what each form saves), and `Office\ReferenceListsController` through `CatalogService` (`saveSimple`, `saveTaxGroup`, `savePriceList`, `moveProducts`, `mergeUom`, `deleteSimple`, `verifyTaxGroup`) and `ArchiveService`.
+- **Routes:** `office-api/lists/{kind}` (GET, POST), `lists/{kind}/options`, POST `lists/{kind}/{id}`, POST `lists/{kind}/{id}/{delete|move|merge|verify|archive|restore}`.
+- **Client:** one page, `pages/ReferenceListPage.tsx`, configured per kind. `/office/categories`, `/brands`, `/units`, `/tax-rates`, `/tax-groups`, `/price-lists`; the classic `/admin/categories`, `/brands`, `/uoms`, `/tax-rates`, `/tax-groups`, `/price-lists` map to them.
+- **Tests:** `OfficeReferenceListsTest`. office-check opens all six from Stock and a price list's form.
+- **Next:** part 8: pricing rules, promotions, prices to review, price list export, shared products.
+
+## New back office, settings and admin part 2: roles and access requests (branch `office-roles`, stacked on `office-users`)
+- **Server:** `App\Domain\Office\RolesScreen` (roles list through `RoleResource::getEloquentQuery`, form with levels and permissions by area, one role with holders, access requests with the current status filter), `Office\RolesController` through `AccessService::saveRole`, `AccessRequests` and `ArchiveService`. The approval-aware `act()` moved to `Office\Concerns\ActsOnAccess`, used by `UsersController` too.
+- **Routes:** `office-api/roles`, `roles/form`, POST `roles`, `roles/{role}` (GET and POST), POST `roles/{role}/archive|restore`, `access-requests`, POST `access-requests/{id}/approve|reject|withdraw`.
+- **Client:** `pages/RolesPage.tsx`, `pages/RolePage.tsx` (also `/office/roles/new`), `pages/AccessRequestsPage.tsx`. `/admin/roles`, `/admin/roles/create`, `/admin/roles/{id}/edit` and `/admin/access-requests` map to the new pages.
+- **Tests:** `OfficeRolesTest`. office-check opens Roles, one role and Access requests.
+- **Next:** settings and admin part 3: company-wide access, access review, IT and support activity, staff cards.
+
+## New back office, settings and admin part 4: settings and modules (branch `office-settings`, stacked on `office-access-pages`)
+- **Server:** `App\Domain\Office\SettingsScreen` (settings by group from `Settings::DEFINITIONS`, hiding industry and add-on groups as now; modules of one branch), `Office\SettingsController` (save only changed settings this person may change, "confirm it's you" for the payment-confirmation limit; modules enabled before turned off) through `Settings` and `ModuleService`.
+- **Routes:** `office-api/settings` (GET, POST), `office-api/modules` (GET with `?branch=`, POST).
+- **Client:** `pages/SettingsPage.tsx`, `pages/ModulesPage.tsx`. `/admin/manage-settings` and `/admin/manage-modules` map to the new pages.
+- **Tests:** `OfficeSettingsTest`. office-check opens both from Setup and searches the settings.
+- **Next:** settings and admin part 5: messaging, devices, then catalog and pricing setup.
+
+## New back office, settings and admin part 1: users (branch `office-users`, base main)
+- **Server:** `App\Domain\Office\UsersScreen` (list through `UserResource::getEloquentQuery`, options with levels up to your own, sign-in methods, card layouts, roles and places for Grant access; one user with access and name history), `Office\UsersController` through `AccessService`, `StaffCard` and `ArchiveService`. Its `act()` catches `SentForApproval` inside the transaction, so an IT Admin's request is kept and the answer is `{pending: true, message}`.
+- **Routes:** `office-api/users`, `users/options`, POST `users`, `users/{user}` (GET and POST), POST `users/{user}/pin|card|card-lost|reset-two-step|archive|restore|access`, `users/{user}/access/{grant}/revoke`.
+- **Client:** `pages/UsersPage.tsx`, `pages/UserPage.tsx`, `pages/UserForm.tsx` (with `useReconfirm`). `/admin/users`, `/admin/users/create` and `/admin/users/{id}/edit` map to the new pages.
+- **Tests:** `OfficeUsersTest`. office-check opens People → Users and the first user.
+- **Next:** settings and admin part 2: roles, access requests, company-wide access, access review, IT activity and staff cards.
+
+## Demo records (branch `health-tests`)
+- `App\Console\Commands\DemoRecordsCommand` (`erp:demo-records --as=`): one step per kind, each in its own transaction and only when that kind has no record yet; a step that cannot be made (no supplier, stock or sale) is reported and the rest still run. Never in production. The pharmacy part enrols a sample till device at the pharmacy branch and adds a sample pharmacist (`demo.pharmacist`, random password kept nowhere, never signs in); with cash control on, the owner issues their float.
+- Run on the dev demo company 2026-11-21 (with cash control, `refill.reminders` and `pharmacy.nhis_at_till` switched on there). Still empty on purpose: GRA E-VAT submissions (feature off) and access requests (only with an IT Admin, which would take user management from the owner).
+- **Tests:** `DemoRecordsTest`.
+
+## More health checks (branch `health-tests`, base `office-cash`)
+- `HealthReading::KINDS` gains `hb`, `hiv`, `typhoid`, `wound`; `RESULTS` (the rapid tests' results), `RECEIPT_ONLY_DONE` (hiv), FLAGS `retest` and `done`; new column `health_readings.result` (migration `2027_01_05_100001_health_test_results`). `HealthReadings::flag()` takes the result; `make()` checks each kind (HB 1–25 g/dL, a result for the tests, a note for a wound).
+- `HealthReading::auditRedacted()` and `AuditLog::record()`: an HIV test's result, flag and note are `[redacted]` in the audit row. `SaleService` replaces an HIV line's note with "HIV test done" whatever the till sent.
+- Till: `reading.ts` (`RESULTS`, `UNITS`, `readingReady`), `ReadingPrompt` (result buttons, "What was done"), `types.ts`. Classic Health checks page records the new kinds.
+- **Tests:** `HealthReadingsTest`, `PosSaleTest` (HIV receipt), till `reading.test.ts`.
+
+## Installer: carry on when only PHP's source is mid-update (branch `installer-php-tolerant`, base `main`)
+- `install.sh`: `only_php_source_failed` (every `E:` line from `apt-get update`, apart from "Some index files failed", names packages.sury.org); `apt_update` retries four times, then carries on when that is true and `php${PHP_V}-fpm` is installed, otherwise stops.
+- `installer/ubuntu/test-apt-update.sh` checks the decision against the apt output from a client update (and three cases that must stop or need nothing); CI runs it, and runs an update with packages.sury.org unreachable.
+
+## Installer: PHP from packages.sury.org (branch `installer-php-source`, base `main`)
+- `installer/ubuntu/install.sh` step 1 removes any `ondrej/php` source (files in `/etc/apt/sources.list.d/`, lines in `sources.list`) before the first `apt-get update`, installs `debsuryorg-archive-keyring.deb` and writes `/etc/apt/sources.list.d/php.list` (`https://packages.sury.org/php/ ${VERSION_CODENAME} main`). `software-properties-common` is no longer needed.
+- CI (`packaging.yml`, ubuntu-script) adds the old PPA first, as an older server has it, and checks it is gone and `php.list` points to sury.
+- Manual chapter 5.4 uses the new source.
+- Both `apt-get update` calls go through `apt_update`, which tries four times 30 seconds apart (CI hit "File has unexpected size … Mirror sync in progress?" from packages.sury.org once).
+
+## New back office, part 14: the Cash area (branch `office-cash`, base `office-markdowns`)
+- **Server:** `App\Domain\Office\CashScreen` (closeDay, desk, tellers, income, setup, sellers; `scope()` joins the branches of several permissions) and `Office\CashController` (close; issue, cancel, receiveVault, handOver; receiveHandover, decide, deposit; saveShift, saveVault, saveOwnVault, lend), through `DayCloseService`, `CashControl` and `TellerVaults` as the current pages. Routes under `office-api/cash/…` (close-day, desk, income, setup). Records are looked up within the person's branches for that work; the services check again.
+- **Client:** `CloseDayPage`, `CashDeskPage`, `IncomeControlPage`, `CashSetupPage`, shared `CashParts` (Panel, BranchPick) and `BlindCount` (the note-and-coin blind count, now also behind `VaultCount`). `/admin/cash/close-day` → `/office/close-day` (branch and date kept), `/admin/cash-desk` → `/office/cash-desk`, `/admin/income-control` → `/office/income-control`, `/admin/cash-setup` → `/office/cash-setup`.
+- **Tests:** `OfficeCashTest` (3). office-check opens each from Sales → Cash (Cash desk and Income control only where cash control is on).
+- **Next:** the owner's choice of area.
+
+## New back office, part 10: price list and shared products (branch `office-catalog-tools`, base `office-promotions`)
+- **Server:** `App\Domain\Office\PriceListScreen` (the classic page's query, prices, tax split, stock and cost; `rowOf` shared with the export) and `SharedProductsScreen`; `Office\CatalogToolsController` (lists, options, product search, move all, move suggested through `SharedProducts`). `ListExport` gains `price-list` (cost and margin only for `pricing.manage`).
+- **Routes:** `office-api/price-list`, `price-list/options`, `price-list/products?q=`, `export/price-list`, `shared-products`, POST `shared-products/move-all`, POST `shared-products/move-suggested`.
+- **Ticked products:** the Products hand-off still keeps the ids in the session (`price_list.products`) and now returns `/admin/price-list?only=1`; the new page shows only those while `only=1` is in the address ("Show all products" drops it). The classic page still pulls them on opening.
+- **Client:** `pages/PriceListPage.tsx`, `pages/SharedProductsPage.tsx`; `/admin/price-list` (keeping `?only=1`) and `/admin/shared-products` map to the new pages.
+- **Tests:** `OfficeCatalogToolsTest`. office-check opens both (Shared products only where the menu shows it).
+- **Next:** the catalog and pricing setup is rebuilt; the next area is the owner's choice.
+
+## New back office, part 20: company setup and two counter pages (branch `office-company`, base `main`)
+- **Server:** `App\Domain\Office\CompanyScreen` (branches / branch (own settings by section, stores, tills, archive state), industries, entities, branding; `archiveOf()` gives a row's can_archive / archive_blockers / can_restore) and `Office\CompanyController` (createBranch / updateBranch / saveWarehouse / saveTill / saveLegalEntity through `OrgService`, `IndustryService::save`, `Branding` upload / remove / saveSettings, one `company/archive` endpoint through `ArchiveService`). `CounterScreen` + `CounterController`: health readings (filters, patient search, `HealthReadings::record`, `HealthReadingsPage::addService`, now public), scale items (from `ScaleItems::items()`) with export. Routes `office-api/branches…`, `company/archive`, `industries…`, `legal-entities…`, `branding…`, `health-checks…`, `scale-items(/export)`.
+- **Client:** `CompanyParts` (ShowFilter, Status, ArchiveAsk), `BranchesPage`, `BranchPage` (new and edit), `IndustriesPage`, `LegalEntitiesPage`, `BrandingPage`, `HealthChecksPage`, `ScaleItemsPage`. Paths `/admin/branches(/create, /{id}/edit)`, `/admin/industries`, `/admin/legal-entities`, `/admin/branding`, `/admin/health-checks`, `/admin/grocery/scale-items` → `/office/…`.
+- **Tests:** `OfficeCompanyTest` (3). office-check opens the four from Setup, a branch and the New branch form, Health checks from Pharmacy and Scale items from Grocery.
+- **Next:** HR & payroll, then System.
+
+## New back office, part 19: landed costs, cost runs, estimated costs, spend analytics (branch `office-costing`, base `office-purchasing-rest`)
+- **Server:** `App\Domain\Office\CostingScreen` (landed / landedLines / spreadForm, runs / run (products paged, kind and search filters, buttons) / runForm (pulls `stock_cost_run.products` from the session, as the current form) / products, estimates, spend / spendSheets) and `Office\CostingController` (spread through `LandedCostService::post`; prepare / recalculate / replaceExisting / submit / post / cancel / undo through `StockCostRuns`; spend export through `Exporter`). `EstimatedCosts::baseQuery()` and `withRealCost()` are now public static, shared by both pages. Routes `office-api/landed-costs…`, `cost-runs…`, `estimated-costs`, `spend-analytics(/export)`.
+- **Client:** `LandedCostsPage` (list, Per product dialog, Spread dialog), `CostRunsPage`, `CostRunPage`, `CostRunFormPage`, `EstimatedCostsPage`, `SpendAnalyticsPage`. Paths `/admin/landed-costs`, `/admin/stock-cost-runs(/create, /{id})`, `/admin/estimated-costs`, `/admin/spend-analytics` → `/office/landed-costs`, `/office/cost-runs…`, `/office/estimated-costs`, `/office/spend-analytics`.
+- **Tests:** `OfficeCostingTest` (3). office-check opens the four from their menus, the New cost run form and the Spread dialog; its "old page inside" step now uses Sales → Leads (CRM, not rebuilt yet).
+- **Next:** the Stock and Purchasing menus are fully rebuilt; continue with the next menu.
+
+## New back office, part 13: markdowns and expiry returns (branch `office-markdowns`, base `office-pharmacy-claims`)
+- **Markdowns:** `BatchesScreen` takes an industry (`KINDS`: grocery → `GroceryMarkdowns`, pharmacy → `PharmacyMarkdowns`) and then runs that page (its stores, its access rule, `markdownsOnly`); `BatchesController` reads `industry` from the query or body (not `kind`: Add or move a batch already sends `kind` found/move). Client: `BatchesPage` with `industry`; `/admin/{grocery|pharmacy}/markdowns` → `/office/{grocery|pharmacy}/markdowns`.
+- **Expiry & returns:** `App\Domain\Office\ExpiryScreen` (the list from `ExpiryService::batches`, options, the evidence setting) and `Office\ExpiryController` (dispose as a form with the certificate file, return, markdown skipping expired batches, the disposal register URL). Routes `office-api/expiry`, `expiry/options`, `expiry/register`, POST `expiry/dispose`, `expiry/return`, `expiry/markdown`. Client `pages/ExpiryPage.tsx`; `/admin/expiry-returns` → `/office/expiry`. A prepared disposal opens the rebuilt adjustment; a prepared return opens the current supplier return page (not rebuilt yet).
+- **Tests:** `OfficeExpiryTest`. office-check opens Expiry & returns from Stock and Pharmacy's markdowns from Industries.
+- **Next:** pharmacy and the catalog are rebuilt; the next area is the owner's choice (cash and day-end was suggested).
+
+## New back office, part 12: NHIS claims and sales to sign off (branch `office-pharmacy-claims`, base `main`)
+- **Server:** `App\Domain\Office\NhisClaimsScreen` (claims list, unclaimed preview, claim with paged sales, sign-off list from `PharmacyRules::unapproved`) and `Office\PharmacyClaimsController` (prepare, submit, settle, withdraw through `NhisClaims`; sign through `PharmacySignoffs`; the sign-off CSV). Who may see and do what is the classic screens' (`NhisClaimResource`, `MedicineSignoffs`).
+- **Routes:** `office-api/nhis-claims`, `nhis-claims/unclaimed`, POST `nhis-claims`, `nhis-claims/{id}`, POST `nhis-claims/{id}/{submit|settle|withdraw}`, `medicine-signoffs`, `medicine-signoffs/csv`, POST `medicine-signoffs`.
+- **Fix:** `Sale::customer()` added; the classic claim page's sales list (`LinesRelationManager`) eager-loads `sale.customer` and failed for any claim with sales.
+- **Client:** `pages/NhisClaimsPage.tsx` (with Prepare a claim), `NhisClaimPage.tsx`, `SignoffsPage.tsx`; `/admin/nhis-claims`, `/admin/nhis-claims/{uuid}`, `/admin/medicine-signoffs` map to them.
+- **Tests:** `OfficePharmacyClaimsTest` (including the classic claim page's sales). office-check opens both from Industries → Pharmacy.
+- **Next:** part 13: near-expiry markdowns (grocery and pharmacy together) and expiry returns. The temperature log goes with the Sensors screens.
+
+## New back office, part 11: pharmacy records (branch `office-pharmacy`, base `main`)
+- **Server:** `App\Domain\Office\PharmacyScreen` (prescriptions list and detail, refill reminders, interactions, controlled-drug register from `PharmacyReports::controlledRegister`) and `Office\PharmacyController` (through `RefillReminders::sendNow/cancel`, `PharmacyService::saveInteraction/addStarter`). Who may see and do what is the classic screens' (`PrescriptionResource`, `RefillReminderResource`, `DrugInteractionResource`, `ControlledDrugRegister`); Send now and Cancel need `customers.manage` in the reminder's branch, as before.
+- **Routes:** `office-api/prescriptions`, `prescriptions/{id}`, `refill-reminders`, POST `refill-reminders/{id}/{send|cancel}`, `drug-interactions`, POST `drug-interactions`, `drug-interactions/starter`, `drug-interactions/{id}`, `controlled-drug-register`.
+- **Client:** `pages/PrescriptionsPage.tsx` (a row opens the prescription in a dialog, `?open=id`), `RefillRemindersPage.tsx`, `DrugInteractionsPage.tsx`, `ControlledRegisterPage.tsx`; `/admin/prescriptions`, `/admin/prescriptions/{uuid}` (→ `?open=`), `/admin/refill-reminders`, `/admin/drug-interactions`, `/admin/controlled-drug-register` map to them.
+- **Tests:** `OfficePharmacyTest`. office-check opens the four screens from Industries → Pharmacy where the module is on (the demo company has it on Branch C).
+- **Next:** pharmacy part 12 (NHIS claims, medicine sign-offs, temperature log, pharmacy markdowns, expiry returns).
+
+## New back office, part 18: purchase requests, RFQs, contracts (branch `office-purchasing-rest`, base `office-stock-rest`)
+- **Server:** `App\Domain\Office\ProcurementScreen` (requests / request / requestForm, rfqs / rfq (comparison, award form) / rfqForm, agreements / agreement / agreementForm, available) and `Office\ProcurementController` (request save and order / quotes / reject / cancel through `PurchaseRequestService` and `RfqService::fromRequest`; RFQ create and send / invite / quote / close / award / cancel through `RfqService`; agreement save (multipart: the signed file in `agreements`, lines as JSON) and activate / release / close through `AgreementService`). Routes `office-api/procurement/units|available`, `purchase-requests…`, `rfqs…`, `agreements…`.
+- **Client:** `ProcurementParts` (ProcList, Panel, Fact), `form/SpendLineFields` (product or service line), `PurchaseRequestsPage` / `PurchaseRequestPage` / `PurchaseRequestFormPage`, `RfqsPage` / `RfqPage` / `RfqFormPage`, `AgreementsPage` / `AgreementPage` / `AgreementFormPage`. Paths `/admin/purchase-requests…`, `/admin/rfqs…`, `/admin/purchase-agreements…` → `/office/purchase-requests…`, `/office/rfqs…`, `/office/agreements…`.
+- **Tests:** `OfficeProcurementTest` (3). office-check opens the three from Purchasing and each New form.
+- **Next:** part 19 — Landed costs, Cost runs, Estimated costs, Spend analytics (then switch office-check's "old page inside" step off Cost runs).
+
+## New back office, part 9: promotions (branch `office-promotions`, base `office-pricing`)
+- **Server:** `App\Domain\Office\PromotionsScreen` (list through `PromotionResource::getEloquentQuery`, options, product search, one promotion as the form shows it) and `Office\PromotionsController` (save, archive/restore) through `PromotionService`, `PromotionResource::toDomain` and `ArchiveService`.
+- **Routes:** `office-api/promotions` (GET, POST), `promotions/options`, `promotions/products?q=`, `promotions/{id}` (GET, POST), POST `promotions/{id}/{archive|restore}`.
+- **Client:** `pages/PromotionsPage.tsx` (form in a dialog). `/admin/promotions` maps to `/office/promotions`, `/admin/promotions/create` to `?new=1`, `/admin/promotions/{id}/edit` to `?edit={id}`.
+- **Tests:** `OfficePromotionsTest`. office-check opens Promotions from Stock and the New promotion form.
+- **Next:** price list export (`PriceListExport`) and shared products (`SharedProductsPage`).
+
+## New back office, part 16: the rest of Sales (branch `office-sales-rest`, base `office-sales-orders`)
+- **Server:** `App\Domain\Office\SalesDeskScreen` (tillRequests with the push key, returns / returnDoc / returnForm, review, cards / cardHistory) and `Office\SalesDeskController` (push subscribe; return approve / cancel; `sales/{sale}/return` form and submit through `OfficeReturns::submit`; resolve through `ReviewQueue`; sell through `StoredValues::sellCard`). Approving a till request still goes through `OfficeController::decideTillRequest`. `SalesScreen` gives the sale page `actions.return`.
+- **Push keys:** `PhonePush::newKeys()` makes the VAPID pair with `resources/openssl/openssl.cnf`; `installer/windows/install.ps1` sets `OPENSSL_CONF` (machine and `php-worker.cmd`) so the library's per-message key works on Windows. Dev on Windows: start PHP with `OPENSSL_CONF` set to that file to send notifications locally.
+- **Client:** `TillRequestsPage` (polls every 5 s; `home/push.ts` registers `/push-sw.js`), `OfficeReturnsPage`, `OfficeReturnPage`, `ReturnGoods` (on `SalePage`), `ReviewQueuePage`, `GiftCardsPage`. Paths `/admin/till-requests(?id=)`, `/admin/office-returns(/{id})`, `/admin/review-items`, `/admin/stored-values` → `/office/till-requests`, `/office/office-returns…`, `/office/review-queue`, `/office/gift-cards`.
+- **Tests:** `OfficeSalesDeskTest` (4, including the notification key). office-check opens the four from Sales.
+- **Next:** the Sales menu is fully rebuilt; the next area is the owner's choice.
+
+## New back office, part 15: quotes & orders and receivables (branch `office-sales-orders`, base `main`)
+- **Server:** `App\Domain\Office\CustomerOrdersScreen` (list, options, show with actions, form, customers, units, available) and `Office\CustomerOrdersController` (save through `CustomerOrderService::saveQuotation`; action confirm / release / deliver (`DeliveryService`) / cancel; add-customer like the current quick-create). `ReceivablesScreen` + `ReceivablesController` (payments list and options from `CustomerPaymentResource`'s query, aging from `CustomerLedger::aging`). Routes `office-api/customer-orders…`, `customer-payments…`, `aged-receivables`. `ListExport`: `customer-orders`, `customer-payments`.
+- **Client:** `CustomerOrdersPage`, `CustomerOrderPage`, `CustomerOrderFormPage`, `CustomerPaymentsPage`, `AgedReceivablesPage`, new `form/SearchPicker` (customer by name, code or phone, with Add). Paths `/admin/customer-orders` (create, view, edit, `tableSearch`) → `/office/customer-orders…`, `/admin/customer-payments` → `/office/customer-payments`, `/admin/aged-receivables` → `/office/aged-receivables`.
+- **Tests:** `OfficeCustomerOrdersTest` (2). office-check opens the three from Sales (a quote or order with its lines, the empty quotation form).
+- **Next (part 16):** Till requests, Back-office returns, Review queue, Gift cards & credit.
+
+## New back office, part 17: the stock floor (branch `office-stock-rest`, base `office-sales-rest`)
+- **Server:** `App\Domain\Office\StockFloorScreen` (returns / returnDoc, waybills / waybill / sources / waybillKinds, bins / binHelp / units, myDay) and `Office\StockFloorController` (return post / settle / cancel through `ExpiryService`; waybill prepare / dispatch / deliver (multipart, `waybill-pod`) / cancel through `WaybillService`; bin save / move / archive through `BinService` and `ArchiveService`; start the cycle count through `CycleCounts`). Routes `office-api/supplier-returns…`, `waybills…`, `bins…`, `my-day…`.
+- **Client:** `SupplierReturnsPage`, `SupplierReturnPage`, `WaybillsPage`, `WaybillPage`, `WaybillFormPage`, `BinsPage`, `MyDayPage`; `WhatToOrderPage` reads `?warehouse=`. Paths `/admin/supplier-returns(/{id})`, `/admin/waybills(/create?kind&source, /{id})`, `/admin/bins`, `/admin/stock/my-day` → `/office/…`.
+- **Tests:** `OfficeStockFloorTest` (3). office-check opens the four from Stock.
+- **Next:** part 18 — Purchase requests, Requests for quotation, Contracts and blanket orders; part 19 — Landed costs, Cost runs, Estimated costs, Spend analytics.
+
+## Bank reconciliation: recent matches in true order (branch `fix-banking-reconcile-order`, base `main`)
+- `App\Domain\Office\BankingScreen::reconcile()` and `App\Filament\Pages\BankReconciliation` list `bank_matches` by `created_at` desc, then `id` desc. `created_at` is stored to the second; the ids are uuid7, so they keep the true order within a second.
+- `OfficeBankingTest` undoes the deposit's match by its amount (not "the first in the list"), and checks the order: matched earlier, then the bank charge, then the deposit.
+
+## New back office, part 23: API clients, Mobile money, Support access, Sync Center (branch `office-system-rest`, base `office-system`)
+- **Server:** `App\Domain\Office\ConnectionsScreen` (apiClients, momo (with the gateway form: secret fields come back empty with a "saved" flag), supportAccess, sync (waiting counts, review groups, modes)) and `Office\ConnectionsController` (ApiClients create / issueKey / addWebhook / revoke; MomoCollections::saveGateway; RemoteAccess grant / revoke; SyncEngine run / decide / resetForFullResync, modes and toggle through Recorder, SyncFile export / import, NodeSetup::addBranchNode, TillFileImport). Keys and secrets are answered once as `secret` and never listed. Routes `office-api/system/api-clients…`, `system/momo…`, `system/support-access…`, `system/sync…`.
+- **Client:** `ShownOnce` (dialog with Copy), `ApiClientsPage`, `MobileMoneyPage`, `SupportAccessPage`, `SyncCenterPage`. Paths `/admin/api-clients`, `/admin/momo-charges`, `/admin/support-access-grants`, `/admin/sync-peers` → `/office/api-clients`, `/office/mobile-money`, `/office/support-access`, `/office/sync-center`.
+- **Tests:** `OfficeConnectionsTest` (3). office-check opens each from Setup where the person may see it.
+- **Next:** part 24 — Go-live and Import data (the last two System pages).
+
+## New back office, part 25: CRM (branch `office-crm`, base `office-golive`)
+- **Server:** `App\Domain\Office\CrmScreen` (leads / lead, deals / deal (customer from `?customer=`), contacts search, pipeline (columns, month figures), followUps (and the query used to find one), campaigns / campaign / reach, stages with archive state) and `Office\CrmController` (saveLead, convertLead, loseLead; saveDeal, quoteForDeal, winDeal, loseDeal, reopenDeal, moveDeal; logActivity, completeActivity, rescheduleActivity; saveCampaign, preview, send, cancel, copy; saveStage and archive through ArchiveService). Routes `office-api/crm/…`.
+- **Client:** `CrmParts` (FollowUpAsk, Activities), `CrmPipelinePage` (drag and drop, Move to…), `CrmLeadsPage` / `CrmLeadPage`, `CrmDealsPage` / `CrmDealPage`, `CrmFollowUpsPage`, `CrmCampaignsPage` / `CrmCampaignPage`, `CrmStagesPage`. Paths `/admin/crm-…` → `/office/crm/…`.
+- **office-check:** its "old page inside" step now uses Industries → Restaurant → Kitchen stations; the path test's "not rebuilt" example moved there too.
+- **Tests:** `OfficeCrmTest` (3).
+- **Next:** Services (Appointments, Memberships and plans, Prepaid passes, Licence keys, Commissions, Staff calendar), then Projects and Service desk.
+
+## New back office, part 24: Go-live and Import data (branch `office-golive`, base `office-system-rest`)
+- **Server:** `App\Domain\Office\GoLiveScreen` (goLive: plan, steps (manual ones marked), figures, old totals as amounts, parallel days, practice, report, snapshot, actions; importPage, options (as the current page works them out), contexts, import (result or live progress via `Progress::live`)) and `Office\GoLiveController` (one `action` for the go-live buttons through GoLiveService, PracticeCompany and PilotReport; import download (template / guide / current), upload (the file stored in `imports`, kept under a per-person token in the cache for a day; preview and suggested matches), run (duplicate check, background above `ImportService::$backgroundFrom`), importShow, importChecked, errors). Routes `office-api/system/go-live`, `system/import…`.
+- **Client:** `GoLivePage`, `ImportDataPage` (follows a background import every 2 s). Paths `/admin/go-live` → `/office/go-live`, `/admin/import-data?…` → `/office/import?…` (so every Import button opens the new page).
+- **Tests:** `OfficeGoLiveTest` (3). office-check opens both from Setup.
+- **Next:** CRM, Services and the industry menus not used yet by a client (Restaurant, Manufacturing, Distribution …).
+
+## New back office, part 21: HR & payroll (branch `office-hr`, base `office-company`)
+- **Server:** `App\Domain\Office\HrScreen` (employees / employeeForm (pay as plain amounts; archive state), timesheets (branch, month, person, events), leave / leaveForm, runs / run (payslips from their employee snapshot; print links), loans (with the issue form), mine) and `Office\HrController` (saveEmployee / terminate through `HrService`, archive through `ArchiveService`; clock add / void through `AttendanceService`; leave request (multipart; the document stored in `leave-documents`), decide and cancel; payroll prepare / recalculate / approve / pay through `PayrollService`; issueLoan). Routes `office-api/employees…`, `timesheets(/clock)`, `leave…`, `payroll…`, `loans`, `my-hr`.
+- **Client:** `EmployeesPage`, `EmployeeFormPage`, `TimesheetsPage`, `LeavePage` (with the shared `LeaveAsk`), `PayrollPage`, `PayrollRunPage`, `LoansPage`, `MyHrPage`. Paths `/admin/employees(/create, /{id}/edit)`, `/admin/timesheets`, `/admin/leave-requests`, `/admin/payroll-runs(/{id})`, `/admin/employee-loans`, `/admin/my-hr` → `/office/…`. Departments and Tax and SSNIT rules still open their current pages.
+- **Tests:** `OfficeHrTest` (3). office-check opens each from People, the Add employee form and the Prepare payroll dialog.
+- **Next:** System (Backups, Health, Import data, Licence, Go-live, Audit log …).
+
+## New back office, part 29: Ask your business, Alerts, AI usage log (branch `office-insights-ai`, base `office-servicedesk`)
+- **Server:** `App\Domain\Office\InsightsAiScreen` (quick questions and AI status, alerts with filters, usage log with spend, one request) and `Office\InsightsAiController` (question with the chat so far, quick question, alert dealt with / not a problem, refresh now). Routes `office-api/ask…`, `office-api/alerts…`, `office-api/ai-usage…`.
+- **Client:** `AskPage`, `AlertsPage`, `AiUsagePage`. Paths `/admin/copilot`, `/admin/alerts`, `/admin/ai-usage` → `/office/ask`, `/office/alerts`, `/office/ai-usage`.
+- **office-check:** opens the three from Insights; on Ask your business it presses the first quick question and waits for its answer table.
+- **Tests:** `OfficeInsightsAiTest` (3).
+- **Next:** Industries: Restaurant, then Distribution, Manufacturing, Fashion, Electronics, Sensors, Maintenance and Online.
+
+## New back office, part 31: Maintenance (branch `office-maintenance`, base `office-restaurant`)
+- **Server:** `App\Domain\Office\MaintenanceScreen` (equipment list, one piece of equipment with plans, work orders and archive state; work orders list, the new-order form, one work order with cost, checklist and parts) and `Office\MaintenanceController` (equipment save, breakdown, meter, plan save, archive / restore; work order open and start, labour, parts, parts back, wait, complete, invoice, cancel; customer, unit and service searches). Routes `office-api/maintenance/…`.
+- **Client:** `EquipmentPage`, `AssetPage`, `WorkOrdersPage`, `WorkOrderNewPage`, `WorkOrderPage`. Paths `/admin/equipment…`, `/admin/maintenance-orders…` → `/office/maintenance/equipment…`, `/office/maintenance/orders…` (a ticket's Work order now lands on the new page).
+- **office-check:** opens Equipment and Work orders from Stock, the first of each, and New work order (nothing saved). Its "old page inside" step now uses Stock → Sensors; the path test's "not rebuilt" example moved there too.
+- **Tests:** `OfficeMaintenanceTest` (3).
+- **Next:** Sensors (Sensors, Alarms, Temperature log, Sensor clouds), then Online (Sales), Distribution, Manufacturing, Fashion and Electronics.
+
+## New back office, part 33: Online (branch `office-online`, base `office-sensors`)
+- **Server:** `App\Domain\Office\OnlineScreen` (online orders and one order; channels and the channel form with, per kind, the secrets it needs and whether each is saved; WhatsApp orders and one message with its media links) and `Office\OnlineController` (order ready, hand over, cancel; channel save, activate, pause, compare with store, retry, archive / restore; WhatsApp make the order, reply, decline, make a ticket; item search). Routes `office-api/online/…`.
+- **Client:** `OnlineOrdersPage`, `OnlineOrderPage`, `ChannelsPage`, `ChannelPage`, `WhatsappOrdersPage`, `WhatsappOrderPage`. Paths `/admin/{sales-orders, sales-channels, whatsapp-orders}…` → `/office/online/{orders, channels, whatsapp}…`.
+- **office-check:** opens the three from Sales (WhatsApp orders where switched on), the first order or message, and New channel (nothing saved). Its "old page inside" step now uses Insights → Today (a dashboard: it checks the heading, not a list); the path test's "not rebuilt" example moved there too, and its "/admin/sales-orders is not till sales" line now expects the new online orders page.
+- **Tests:** `OfficeOnlineTest` (3).
+- **Next:** Distribution, Manufacturing, Fashion and Electronics (industry pages), and Today.
+
+## New back office, part 27: Projects (branch `office-projects`, base `main`)
+- **Server:** `App\Domain\Office\ProjectsScreen` (projects list, one project with figures, tasks, milestones and costs, My time with the running timer, approvals by person, hourly rates) and `Office\ProjectsController` (save; issue / return stock, invoice time and materials (all or chosen costs), finish, cancel, reopen; save task, save and invoice milestone; customer, service and unit searches; log, change, remove time, timer start / stop, send the week; approve / send back; save rates). Routes `office-api/projects/…`, `my-time/…`, `time-approvals`, `project-rates/…`.
+- **Client:** `ProjectsPage`, `ProjectPage`, `MyTimePage`, `TimeApprovalsPage`, `ProjectRatesPage`. Paths `/admin/projects…`, `/admin/my-time`, `/admin/time-approvals`, `/admin/project-rates` → `/office/projects…`, `/office/my-time`, `/office/time-approvals`, `/office/project-rates`.
+- **office-check:** opens each Projects page from Sales where the add-on is on, the first project with its figures and costs, New project and Add time (nothing saved).
+- **Tests:** `OfficeProjectsTest` (3).
+- **Next:** Service desk (Tickets, Deadlines), then Insights (Alerts, Ask your business, AI usage log).
+
+## New back office, part 30: Restaurant (branch `office-restaurant`, base `office-insights-ai`)
+- **Server:** `App\Domain\Office\RestaurantScreen` (bookings and the booking form, bills and one bill, floor plan with the next table number per branch, kitchen stations, modifiers with their choices and industry, Tips & voids through the current page's own queries) and `Office\RestaurantController` (booking save, no-show, cancel, keep deposit; table, station and modifier save; one archive endpoint for table / station / modifier). Routes `office-api/restaurant/…`.
+- **Client:** `RestaurantParts` (ArchiveMenu), `BookingsPage`, `BillsPage` (the bill opens in a dialog; `?bill=`), `FloorPlanPage`, `KitchenStationsPage`, `ModifiersPage`, `TipsVoidsPage`. Paths `/admin/{reservations, dining-orders(/id), dining-tables, kitchen-stations, modifier-groups, restaurant-report}` → `/office/restaurant/{bookings, bills(?bill=), tables, stations, modifiers, tips-voids}`.
+- **office-check:** opens the six from Industries (or a Restaurant tab), and New booking, New table, New kitchen station and New modifier group (nothing saved). Its "old page inside" step now uses Stock → Equipment; the path test's "not rebuilt" example moved there too.
+- **Tests:** `OfficeRestaurantTest` (3).
+- **Next:** Maintenance and Sensors (Stock tab), then Online (Sales), Distribution, Manufacturing, Fashion and Electronics.
+
+## New back office, part 32: Sensors (branch `office-sensors`, base `main`)
+- **Server:** `App\Domain\Office\SensorsScreen` (sensors list, one sensor with reading, 24-hour chart data, alarms, checks and archive state; alarms; the temperature log through the current page's own queries; sensor clouds without their secrets) and `Office\SensorsController` (save, record a check, address, new address, archive / restore; acknowledge; cloud save and read now). Routes `office-api/sensors/…`.
+- **Client:** `SensorParts` (AlarmTable, AcknowledgeAsk, DayChart), `SensorsPage`, `SensorPage`, `SensorAlarmsPage`, `TemperatureLogPage` (prints only the log), `SensorCloudsPage`. Paths `/admin/{sensors…, iot-alarms, temperature-log, iot-clouds}` → `/office/sensors{…, /alarms, /log, /clouds}`.
+- **office-check:** opens the four from Stock, the first sensor with its reading now and Record a check (nothing signed). Its "old page inside" step now uses Sales → Online orders; the path test's "not rebuilt" example moved there too.
+- **Tests:** `OfficeSensorsTest` (3).
+- **Next:** Online (Online orders, Channels), then Distribution, Manufacturing, Fashion and Electronics.
+
+## New back office, part 28: Service desk (branch `office-servicedesk`, base `office-projects`)
+- **Server:** `App\Domain\Office\ServiceDeskScreen` (tickets list with filters and where tickets come from, the new-ticket form, one ticket with clocks, conversation and actions, deadlines) and `Office\ServiceDeskController` (open; reply, note, pass on, work order (opens the current work order page), resolve, reopen; save a deadline). Routes `office-api/tickets/…`, `office-api/service-levels/…`.
+- **Client:** `TicketsPage`, `TicketNewPage`, `TicketPage`, `ServiceLevelsPage`. Paths `/admin/tickets…`, `/admin/service-levels` → `/office/tickets…`, `/office/service-levels`.
+- **office-check:** opens Tickets and Deadlines from Sales where the add-on is on, the first ticket with its conversation and Note, and New ticket (nothing saved).
+- **Tests:** `OfficeServiceDeskTest` (3).
+- **Next:** Insights (Alerts, Ask your business, AI usage log).
+
+## New back office, part 26: Services (branch `office-services`, base `office-crm`)
+- **Server:** `App\Domain\Office\ServicesScreen` (booking branches and form, staff, appointments, calendar cells keyed staff → slot, passes and pass history, memberships, plans with their values and archive state, commissions, licence keys) and `Office\ServicesController` (book, appointment actions arrived / no_show / change / cancel; void pass; enrol and membership actions bill / pause / resume / cancel; save and archive plan; load keys, hand out owed keys, show and void a key). Routes `office-api/services/…`.
+- **Client:** `ServicesParts` (BookAsk, ApptMenu), `StaffCalendarPage`, `AppointmentsPage`, `ServicePassesPage`, `MembershipsPage`, `MembershipPlansPage`, `CommissionsPage`, `LicenceKeysPage`. Paths `/admin/{staff-calendar, appointments, service-passes, memberships, membership-plans, commissions, licence-keys}` → `/office/services/{calendar, appointments, passes, memberships, plans, commissions, keys}`.
+- **office-check:** opens each Services page from More (a More holding only Services is named Services) where the module is on (skips the ones not in the menu) and opens Book appointment, Sign up a customer, New plan and Load keys without saving.
+- **Tests:** `OfficeServicesTest` (3).
+- **Next:** Projects and Service desk, then Insights (Alerts, Ask your business, AI usage log).
+
+## New back office, part 22: System, first half (branch `office-system`, base `office-hr`)
+- **Server:** `App\Domain\Office\SystemScreen` (health, backups (destination secrets blanked), licence (code and QR only for the owner / GM), audit / auditEvent (Plain wording), reports / report, integrations) and `Office\SystemController` (BackupService run / verifyLatest; destination save with `Destinations::test` and the paid add-on check; download with an audit row; LicenseService activate / checkIn; AuditVerifier; SupportReports close / send). Routes `office-api/system/…` and `office-api/backups/{id}/download`.
+- **Client:** `SystemHealthPage`, `BackupsPage`, `LicencePage`, `AuditLogPage`, `ProblemReportsPage`, `IntegrationsPage`; `TextField` takes `type="password"`. Paths `/admin/health`, `/admin/backups`, `/admin/licence`, `/admin/audit-events`, `/admin/problem-reports`, `/admin/integrations` → `/office/system-health`, `/office/backups`, `/office/licence`, `/office/audit-log`, `/office/problem-reports`, `/office/integrations`.
+- **Tests:** `OfficeSystemTest` (3). office-check opens each from Setup and an audit entry (nothing is run or changed).
+- **Next:** part 23, System second half — Go-live, Import data, API clients, Mobile money, Support access, Sync Center.
+
+## New back office, part 42: every address the server sends (branch `office-addresses`, base `office-signin`)
+- **One map:** `server/resources/office-routes.json` holds every page of the current back office (GET `/admin…`) with its new-look address, written by `npm run office:routes` (pos: `scripts/office-routes.mjs` runs `route:list`, then `office/src/office-routes.test.ts` in write mode, through the client's own `appPathFor`). The pos test fails when it no longer matches `paths.ts`; `OfficeUrlTest` fails when a route is missing. Run it after adding or moving a page.
+- **`App\Support\OfficeUrl`:** `from()` (any current-back-office address → new; `tableSearch` → `q`; other sites untouched) and `of()` (a route template).
+- **Call sites:** 59 files now write the new address (notifications, Home, To-do, screens' links, reports, go-live, commands, the "Confirm it's you" answer); dynamic ones (menu, search, Quick create, To-do lists, Integrations) go through `OfficeUrl::from` (`OfficeController::path`, `HomeData` / `TodoData::path`). Favourites (`toggleOwnFavourite`), the home choice and Home tiles (`UserPrefs`) are kept as new-look addresses; `officeHomeUrl` opens the new page.
+- **Migration `2027_01_10_100001_office_addresses`:** favourites, home, Home tiles and notification links moved once.
+- **Client:** `appPathFor` passes new-look addresses through; the menu area and the star use `appPathFor(adminEquivalent(route))`; Recent keeps new-look addresses (old ones converted on reading); Home's default tiles are new-look addresses.
+- **Left for part 43 (the classic back office itself):** `PageTimingsCommand`, `EnforceLicense`, `RedirectToSetupWizard`, `IndustrySwitcher`, `UserPrefs::homeUrl`, `me.classic`, the client's "Classic version" links and the `/office/a` frame. **Also part 43: a notifications bell in the new look** (notifications show only in the classic one today).
+- **Tests:** `OfficeUrlTest` (3); `office-routes.test.ts`.
+
+## New back office, part 45: industry and branch picker (branch `office-branch`, base `office-polish`)
+- **`App\Support\WorkScope`:** `picker(User)` (null under two branches): `industries` = "All industries" (when the person may choose an industry: several, or company-wide) + each industry with the person's branches in it (`BranchContext::optionsIn`), `industry`/`branch` chosen, `recent` (up to 5, still reachable, with labels). `allows()`, `choose()` (sets both contexts and saves `ui_prefs.scope` through `AccessService::updateOwnProfile`: audited).
+- **`BranchContext`** (session `erp.branch`) and **`IndustryContext`** read the session, or at the start of a session the saved `ui_prefs.scope`; a value no longer offered is ignored. `BranchContext::optionsIn(User, ?industry)`: active, unarchived branches the grants cover (company → all; legal entity, industry, branch).
+- **`Erp::branchIds`** intersects the industry's and branch's ids (narrows only): lists, reports, `HomeData`, `TodoData`, the forms' store choices (new documents default to the branch's store). Transfers still offer every destination.
+- **`UserPrefs::cleanScope`** keeps `scope` (ids only) when other preferences are saved.
+- **API:** `me.scope`; `POST office-api/scope {industry, branch}` (422 for a place not offered). The part-43 `POST office-api/industry` is gone.
+- **Client:** `shell/ScopePicker.tsx` (button with the place, panel with industries / branches / search / Lately; an icon on a phone); replaces IndustrySwitch. `api.chooseScope`; asks before leaving unsaved work, then reloads.
+- **Tests:** `OfficeScopeTest` (6). **check:layout:** "squashed" now means the list's own box hides rows (a short list shown whole is fine). **check:office:** the report-builder wait looks inside the page.
+- **`Erp::companyWide($permission)`:** the person's grant covers the company, whatever is chosen at the top. Used by `AccountingExportPage::canAccess`, `InsightsAiScreen` (`can_refresh`), `InsightsAiController` (refresh), `ListAiAlerts`. The `branchIds(...) === null` checks left are about what to show (company totals, form choices).
+- **check:office** looks at everything for its run (`POST office-api/scope ''/''`) and puts the dev account's own place back at the end (the account is shared with the person testing by hand).
+- **`Plain::limits`** writes nested values through `Plain::value` (recursive): an audit entry with nested arrays opened with "Array to string conversion" (found by check:office on the picker's own audit entries).
+
+## New back office, part 43: the classic back office switched off (branch `office-classic-off`, base `office-addresses`)
+- **Switch:** `config('erp.classic_back_office')` (env `ERP_CLASSIC_BACK_OFFICE`, default false). `App\Http\Middleware\ClassicOff` is the first middleware of the Filament panel: with the switch off, a GET/HEAD to `/admin…` redirects to `OfficeUrl::from(...)` (query kept, `tableSearch` → `q`); other methods pass (Livewire posts of a page left open fail on their own). `/` redirects to `/office/`. `phpunit.xml` sets it true, so the tests of the dormant classic pages still run.
+- **Kept dormant, not deleted:** the Filament resources and pages (the new screens reuse their queries, permissions and forms), `EnforceLicense`, `RedirectToSetupWizard`, the `IndustrySwitcher` Livewire component, `UserPrefs::homeUrl`. Deleting them is a later clean-up, page by page.
+- **New look:** `NotificationsController` + `shell/Bell.tsx`; `shell/IndustrySwitch.tsx` + `POST office-api/industry` + `me.industry`; `me.licence` + the licence redirect in `OfficeController::index` and App (licence first, then setup). Removed: `me.classic`, every `classic=` prop, PageHead/ProcList/ReferenceListPage `classic`, the classic item of the user menu and of My profile, `ClassicPage` (now `GoToNew`: `/office/a/…` navigates to `appPathFor`).
+- **Scripts:** `check:layout` (`scripts/layout-check.mjs`) now checks the new look (2 looks × 2 sizes × 5 pages: sideways scroll, squashed list, menu reach, menu panels inside the window). `manual:screens` signs in at `/office/sign-in` and finds each picture's page through `office-routes.json`; new `sign-in.png` (old `admin-login.png` removed). `office-check` checks that old addresses open the new page and that nothing opens in a frame.
+- **`erp:page-timings`:** GET `office-api/*` routes without parameters (files, exports and search-only calls skipped), each in its own savepoint (one failing query aborted the shared PostgreSQL transaction before); `--deep` opens `rows[0].id` of a list when a record route exists; `--errors`.
+- **Tests:** `OfficeClassicOffTest` (4: redirects, bell, licence gate, industry switch).
+
+## New back office, part 40: "Confirm it's you" (branch `office-confirm`, base `office-profile`)
+- **Server:** `Office\ReconfirmController` (`office-api/confirm-its-you`): state; send a code (`SignInCode::send`, three in 10 minutes); confirm with the app code, the sent code (only after one was sent) or the password (only with neither an app nor a passkey); passkey options (the app's `AuthenticationOptions`, user verification required, kept apart from the sign-in challenge, used once) and answer (spatie's `FindPasskeyToAuthenticateAction`, the passkey must be the signed-in person's). Five tries a minute (`reconfirm:{id}`, as the current page); success = `ConfirmItsYou::confirmed` (mark + audit).
+- **Client:** `form/ConfirmItsYou.tsx` is now a native form (`ConfirmForm`) inside the same dialog, so the seven pages that open it are unchanged; the dialog's button turns on once confirmed. `ConfirmItsYouPage` at `/office/confirm-its-you` (from `/admin/confirm-its-you`).
+- **office-check:** the new page asks for the app code; the "page inside" step keeps `/office/a/confirm-its-you` (the classic page, still used by the classic look).
+- **Tests:** `OfficeReconfirmTest` (4).
+- **Done:** every back-office page is in the new look; signing in and the two-factor set-up and challenge pages stay as they are.
+
+## New back office, part 34: Sales & distribution (branch `office-industries`, base `office-online`)
+- **Server:** `App\Domain\Office\DistributionScreen` (vans with the van form; settlements and one settlement with its lines; routes with stops in order; visits; rep targets; rep performance through DistributionReports) and `Office\DistributionController` (van create / update, load, unload, settle; settlement count, submit, post, cancel and the PDF sheet; route save; archive / restore for vans and routes; target save; item and customer search). Routes `office-api/distribution/…`.
+- **Client:** `VansPage`, `SettlementsPage`, `SettlementPage`, `SalesRoutesPage`, `VisitsPage`, `RepTargetsPage`, `RepPerformancePage`. Paths `/admin/{vans, van-settlements(/id), routes, visits, rep-targets, rep-performance}` → `/office/distribution/{vans, settlements(/id), routes, visits, targets, performance}`.
+- **office-check:** opens the six from More (or a Distribution tab) where the module is on, and New van, New route and Set a target (nothing saved). Verified once with the module switched on for the dev HQ, then off again.
+- **Tests:** `OfficeDistributionTest` (3).
+- **Next:** Manufacturing (part 35), then Fashion and Electronics (part 36), and Today.
+
+## New back office, part 36: Fashion and Electronics (branch `office-fashion`, base `office-manufacturing`)
+- **Server:** `App\Domain\Office\FashionScreen` + `Office\FashionController` (styles with the size × colour grid from `FashionReports::matrix`, the style form with industry, save / generate / one price / archive; alterations with their next statuses, new / progress / hand over; sell-through and consignment through the `StyleReport` page, settle as a supplier bill) and `App\Domain\Office\ElectronicsScreen` + `Office\ElectronicsController` (repairs, one job with lines, log and next statuses, new / progress / lines / hand over, unit and supplier search; serial numbers with history, register numbers for stock on hand). Routes `office-api/fashion/…` and `office-api/electronics/…`.
+- **Client:** `StylesPage`, `StylePage`, `StyleFormPage`, `AlterationsPage`, `SellThroughPage`, `RepairsPage`, `RepairPage`, `SerialsPage`, `SerialPage`. Paths `/admin/{styles(/id), alterations, fashion-report, repair-jobs(/id), serial-numbers(/id)}` → `/office/fashion/{styles(/new, /id, /id/edit), alterations, sell-through}` and `/office/electronics/{repairs(/id), serials(/id)}`.
+- **office-check:** opens the five from Industries (or a Fashion / Electronics tab) where the module is on, the New alteration, New repair job and Register dialogs and the New style form (nothing saved).
+- **Tests:** `OfficeFashionElectronicsTest` (4).
+- **Next:** Today, the last page still on the old look.
+
+## New back office, part 38: Departments, Tax and SSNIT rules, setup wizard (branch `office-last-pages`, base `main`)
+- **Server:** `Office\HrSetupController` (departments list / save / archive; payroll rules read, verify through `HrService::verifyProfile`, export through `Exporter`) and `Office\SetupWizardController` (the wizard prefilled as the current one; finish as a multipart form: `OrgService::completeSetup`, then logo, icon and colour through `Branding`, a brand problem reported without undoing the setup). `office-api/me` now gives `setup` (`/office/setup-wizard`) while the company is not set up and the person may set it up. Routes `office-api/departments…`, `office-api/payroll-rules…`, `office-api/setup-wizard`.
+- **Client:** `DepartmentsPage`, `PayrollRulesPage`, `SetupWizardPage`; the shell opens the wizard first when `me.setup` is given (the licence page stays reachable). Employees → Departments and Payroll → Tax and SSNIT rules now open the new pages. Paths `/admin/{departments, payroll-rules, setup-wizard}` → `/office/…`.
+- **office-check:** Departments (and its New department dialog), Tax and SSNIT rules, the wizard's "already set up"; the "current page inside" step now uses **My profile** (your menu → My profile and settings).
+- **Tests:** `OfficeLastPagesTest` (3).
+- **Next:** My profile (part 39): details and photo, look, preferences, notifications, password, two-factor sign-in and passkeys — the last current page apart from the sign-in pages.
+
+## New back office, part 35: Manufacturing (branch `office-manufacturing`, base `office-industries`)
+- **Server:** `App\Domain\Office\ManufacturingScreen` (work orders with the new-order form, one order with materials / operations tables from `WorkOrderResource`, cost, time entries, checks and issue lines; BOMs with estimate, lines and operations, the BOM form; planning through the `ProductionPlanning` page; work centres with archive state) and `Office\ManufacturingController` (order create and release / output / inspect / issue / return / time / finish / cancel, job card PDF; BOM save, activate, revise, make, archive; planning raise one or all; work centre save and archive; product, unit and customer-order search). Routes `office-api/manufacturing/…`.
+- **Client:** `MfgOrdersPage`, `MfgOrderPage`, `MfgParts` (table and New work order dialog), `BomsPage`, `BomPage`, `BomFormPage`, `PlanningPage`, `WorkCentresPage`. Paths `/admin/{work-orders(/id), boms(/create, /id, /id/edit), production-planning, work-centres}` → `/office/manufacturing/{orders(/id), boms(/new, /id, /id/edit), planning, centres}`. Names start `Mfg`/`Bom` so they do not clash with Maintenance's `WorkOrder*`.
+- **Fix:** the `num()` helper in the Maintenance, Projects, Restaurant and Sensors screens trimmed zeros from whole numbers ("30" → "3"); it now trims only after a decimal point.
+- **office-check:** opens the four from More (or a Manufacturing tab) where the module is on, New work order and New work centre dialogs and the New bill of materials form (nothing saved).
+- **Tests:** `OfficeManufacturingTest` (3).
+- **Next:** Fashion and Electronics (part 36), then Today.
+
+## New back office, part 44: polish (branch `office-polish`, base `main`)
+- **Renames:** Home → Business Portal (`HomePage` title, `LIST_TITLES.home`, TopLook tooltip, SideLook label `Portal` with aria-label/title "Business Portal" (owner: short label in the rail), `UserPrefs::homes` label, `Look` fallback tab, ProfilePage setting); panel `tiles` → "Action Centre" (`home/layout.ts`). Search has fixed entries (Business Portal, To-do) in `shell/Search.tsx`.
+- **`form/SaveBar.tsx`:** the one save bar (31 form pages, `<SaveBar value={…}>`, `saveKey={false}` on the setup wizard). Sticky, flush: page containers set `--zx-pad-t/-x/-b` (ListParts, Home, Sale, Sales, Todo) and the bar takes them back with negative offsets/margins; `:not(:last-child)` keeps its distance when more follows (My profile). Ctrl+S presses the bar's last button (respects disabled/busy).
+- **`unsaved.ts`:** one guard at a time (`setLeaveGuard`), `confirmLeave` used by `nav.navigate` and by Back (popstate: the page is pushed back, then asked), `beforeunload`. Dirty = the person typed/clicked/pasted in `main` since the values settled, and the values differ. Clean again when a non-GET request succeeds within 60 s of a save asked from the bar (`api.ts` `send()` reports every request). `shell/LeaveDialog.tsx`: Save and leave / Leave without saving / Stay.
+- **Menu area:** `paths.areaOf` (menu page → PARENTS → own path); `atHome` = route `home` only.
+- **Phones:** `useNarrow` in App forces SideLook under 760 px; SideLook panel `border-box`, `min(300px, 100vw − 96px)`; top row `minWidth: 0` on the search.
+- **Top row:** TopLook grid `minmax(120px, 1fr) minmax(200px, 560px) auto` (the right column was a fixed share, so Create, the industry box, bell and name spilled over the search at 1280 px).
+- **check:layout** adds 1280×720, 390×800 and `/office/customers/new`; fails when a save bar hangs above the window's bottom or top-row controls cover one another. **manual:screens** shows the light look in its own browser (the `me` answer's theme), whatever the dev account chose. **check:office:** Business Portal heading, Action Centre panel; `cancelForm()` answers the leave box; options picked from the open list only (`getByRole('listbox')`: the industry box's own options came first); a stop names its line.
+- **Next (part 45, agreed):** branch selector beside the industry box — free; filters every list, report, Business Portal figure and To-do, and fills the branch on new documents; branches follow the chosen industry.
+
+## New back office, part 39: My profile (branch `office-profile`, base `office-last-pages`)
+- **Server:** `Office\ProfileController`: show; save (details, look, preferences — the whole set, so the new look's menu and Home are kept —, notifications, password with confirmation and the current password when the password or e-mail changes; `AccessService::updateOwnProfile`, audited; the session's password hash renewed); photo (multipart, through the same upload folder and `ProfilePhoto`); two-factor start / confirm / recovery-codes / disable through the panel's own `AppAuthentication` provider (secret and codes sealed with `encrypt()` for this person for 15 minutes; password and code checked; rate limits as Filament's actions; codes stored hashed; audited by the User model); passkeys options / store / remove through spatie's actions (options in the session, used once; audited by the Passkey model). Routes `office-api/profile…`.
+- **Two-factor rule on the new back office:** `App\Http\Middleware\OfficeMfa` runs `EnsureMfaForLevel` on `/office/…` (redirect to the set-up page) and `office-api` (403 `mfa_setup` with the set-up address; `api.ts` opens it, path only, `/admin/…` only).
+- **Client:** `ProfilePage` at `/office/profile` (from `/admin/profile`; your menu → My profile and settings). Passkeys use the SimpleWebAuthn file already shipped in `public/vendor`.
+- **office-check:** My profile and its parts; the "page inside" step now uses "Confirm it's you" (a sign-in page, kept on the current look).
+- **Recent pages:** the shell now records every rebuilt page with its title under its current-look address (`rememberPage`), not only the framed ones.
+- **Tests:** `OfficeProfileTest` (5). Eight Office tests now give their signed-in staff two-factor (`withMfa`), as the new rule asks of people at their level.
+- **Next:** "Confirm it's you" (part 40, owner 2026-11-26). Then only signing in and the two-factor set-up and challenge pages stay on the current look.
+
+## New back office, part 41: Signing in (branch `office-signin`, base `office-confirm`)
+- **Server:** `Office\SignInController` (`office-auth/state|sign-in|verify|choose|cancel`, open signed out, 30 a minute; `office-api/sign-out`): the current sign-in step for step (Filament `Login` + `App\Filament\Auth\Login`): e-mail or username; five tries a minute per address; `Timebox` around every failure; `canAccessPanel` before the challenge; the challenge kept in the session for 10 minutes; `MultiFactorChallenge` providers (app code with one-use codes, recovery codes, `SignInCode` sent before the challenge, choose / resend / by e-mail); its own rate limit; the password hash and access checked again before `Auth::login` (events: audit, new computer, support notice); session regenerated; back to the page asked for (only `/office/…`) or the person's home.
+- **Two-factor set-up:** `/office/two-factor-setup` (`OfficeMfa` sends people there; the page, `office-api/two-factor-setup` and the profile's start / confirm stay open while the rule asks). `bootstrap/app.php` sends guests to `/office/sign-in`; `/office-signin` too.
+- **Client:** `auth/SignIn.tsx` (`SignInApp`, `TwoFactorSetupApp`), started by `main.tsx` without the shell; passkey sign-in through the package's own routes (`/passkeys/authentication-options`, `/passkeys/authenticate`). Sign out = `office-api/sign-out`.
+- **office-check:** signs in through the new page (password, then the app code).
+- **Tests:** `OfficeSignInTest` (6); `OfficeShellTest` and `OfficeProfileTest` updated for the new addresses.
+- **Next:** part 42, every address the server sends to the new look; part 43, the classic back office switched off (`/admin/login` and the classic panel stay until then).
+- **For part 43:** the installation guide (chapters 1, 4, 5, 6, 7, 9, 10, 12, 19, and the sign-in screenshot `img/admin-login.png`) and the installers' last line still give `…/admin`; change them to `…/office` with the switch-off, and rebuild the screenshots.
+
+## New back office, part 37: Today (branch `office-today`, base `office-fashion`)
+- **Server:** `Office\TodayController::show` (`GET office-api/today[?yesterday=1]`): the same `OwnerToday` figures as the current page, payments as a list, and each attention item's new-look address (system health, review queue, expiry or batches) when the person may open it.
+- **Client:** `TodayPage` at `/office/today` (from `/admin/today`, `?yesterday=1` kept): tabs Today / Yesterday, refreshes every minute.
+- **Home screen:** `public/office.webmanifest` (start `/office/today`, scope `/office`) linked from `pos/office/index.html`, as `admin.webmanifest` is for the classic panel.
+- **office-check:** opens Today from Insights and switches to Yesterday. The "current page inside" step now uses **Departments** (People → Employees → Departments), checking Recent and Favourites with it.
+- **Tests:** `OfficeTodayTest` (2).
+- **Still on the current pages (correcting part 36's note):** Departments and Tax and SSNIT rules (opened from Employees and Payroll, left as they were in part 21), My profile and the Setup wizard, plus the sign-in pages, which stay as they are.
+
+## New back office: brand colours readable in light and dark (branch `office-contrast`, base `main`)
+- **`pos/office/src/theme.ts`:** `themes(hex)` = Fluent's light/dark themes from the brand ramp, then `brandText` (every brand text token: Foreground1/2, Link, CompoundBrandForeground, Neutral*Brand*) set to the nearest ramp shade reaching `MIN_CONTRAST` 4.5:1 on `colorNeutralBackground1` (lighter in dark, darker in light; white/black if none), and `brandFill` (BrandBackground, CompoundBrandBackground/Stroke, BrandStroke1) set to the first shade reaching `MIN_CONTROL_CONTRAST` 3:1 against the page on which one text colour (`textOn`: white or black) reads 4.5:1 on the normal, hover and pressed shades. `contrast()` is WCAG's ratio.
+- **`theme.test.ts`:** 13 brand colours (incl. navy, black, white, yellow, lime, pink) × light/dark: text tokens ≥ 4.5 on backgrounds 1–3; filled controls ≥ 3 and their text ≥ 4.5. The old theme failed all 13 in dark (navy links 2.9:1).
+
+## Duplicates: warn, find, merge (branch `duplicates-merge`, base `lost-till-shifts`) — part 3 of 4
+- **Migration** `2027_01_15_100001_merged_into`: `merged_into_id` (self FK, null on delete, indexed) on products, suppliers, customers, categories. Brands have no archive columns: a merged brand is deleted once nothing refers to it.
+- **`App\Domain\Org\MergeService`:** `similar()` (phone = last 9 digits; e-mail; TIN normalised; barcode; name normalised without company words, or ≥90 % alike when ≥6 letters), `groups()` (union of same name / phone / e-mail / TIN per industry), `preview()` (moves + blockers), `merge()` (through `Recorder::save` per moved row so branch servers get snapshots; audit `{kind}.merged_from` on the kept one, `{kind}.merged` on the copy), `block()` for pages (`into`, `from`, `can`). Permission per kind: catalog.manage / suppliers.manage / customers.manage (anywhere).
+- **Blockers:** product: different base unit, stock on hand ≠ 0 per store, a unit with barcodes the kept product lacks; supplier: balance ≠ 0, open POs (draft, pending approval, approved, partly received); customer: balance ≠ 0; all: same record, already merged, kept one archived, different industries.
+- **Loyalty:** moved as `merge_out` / `merge_in` entries (the ledger takes one entry per document and type: one type dropped the second, found by the test). Moved points do not expire (not `earn`).
+- **API** (`MergeController`, office-api, MFA group): `merge/{kind}/similar|groups|preview|candidates`, `POST merge/{kind}`. Pages: Customer, Supplier, Product show `merge` (notes + *Merge into…*); category and brand lists row *Merge into…* (`can_merge_record`); forms show `SimilarWarning`; new page `/office/duplicates` (Filament menu entry `PossibleDuplicates`, System group; `office-routes.json` regenerated).
+- **Tests:** `MergeDuplicatesTest` (5: finding, customer merge with points and gift card and blockers, product merge with barcodes and stock blocker, category and brand, the office endpoints and page notes); check:office opens *Merge into…* on a product and the Possible duplicates page.
+- **Next:** part 4, industry branding.
+
+## Form next steps and back links (branch `form-next-steps`, base `main`)
+- **`office/src/list/BackLink.tsx`:** the page back link (`data-back`, align-self/justify-self start, fit-content); 76 pages converted from `<Button appearance="transparent" icon={<ArrowLeftRegular />}>` and the outlined ones in bars. Not converted (not page links): Home's Move left menu item, Report builder's Back to the summary, Setup wizard's step Back.
+- **Probed:** a throw-away script (office-check's sign-in) opened the 182 static `/office` routes and the first record of each list (41): all 44 back links within 24 px of the title's left. The owner's screenshot was of an older build (part 1 already aligned direct children); the shared component covers the nested ones.
+- **`office/src/flash.ts`:** one-time message for the next page (sessionStorage). Adjustment, Transfer and Purchase order pages show it.
+- **Forms:** AdjustmentFormPage (`save('post'|'submit')`, Post confirmed with `Ask`; Submit when the value is above `form.approval_limit`), TransferFormPage (`save(true)` → dispatch, confirmed), PurchaseOrderFormPage (`save(true)` → submit). A failed next step leaves the draft and a warning message on its page.
+- **`SaveBar`:** `hint` beside the buttons; a default "Fill in the boxes marked * to save." when the last button is disabled (not when it reads "…"); Ctrl+S and the leave dialog's Save press `button[data-save]` first (never "Save and post").
+- Not changed: direct purchases, cost runs, counts (their next step depends on a reason or a second person; their pages handle it).
+
+## Industry branding (branch `industry-branding`, base `duplicates-merge`) — part 4 of 4
+- **Migration** `2027_01_16_100001_industry_branding`: industries `trading_name`, `brand_color`, `brand_menu_color`, `brand_receipt_logo` (null = as the company); `brand_assets.industry_id` (FK, cascade, indexed), unique (tenant, kind, coalesce(industry)).
+- **`Branding::forTenant($tenant, ?$industryId)`:** industry image of each kind first, then the company's; colour, menu colour, receipt logo fall back; `company` = trading name or company name, plus `legal_name`, `trading_name`, `industry_id`. Industry images are served at `/brand/{slug}/{kind}?i={industry}`. `logoDataUri(..., industryId)`, `industryOfBranch()`, `nameForBranch()`, `saveIndustry()`; `upload()`/`remove()` take an industry. Company-level image lookups now say `industry_id is null`.
+- **Where it applies:** till bootstrap (`brand` of the device's branch's industry + `trading_name`); `PrintController::companyOf()` adds `industry_id`, `trading_name` (print layout and receipt copy: trading name as title, legal name beneath, industry logo); storefront (shop's branch); `ReceiptSender`, `NotificationRelay` (invoice, payment) `company` var = trading name; office `me` = `IndustryContext::selected()` brand (scope change reloads the page). Supplier-facing documents keep the legal name.
+- **Office:** Branding page *Brand for* (shown with 2+ active industries), trading name, receipt logo *As the company / Printed / Not printed*; `CompanyScreen::branding(?industry)`, endpoints take `industry`.
+- **Till:** `src/tradeName.ts` (`tradeName`, `legalBeneath`) on the screen receipt, ESC/POS receipt (legal name beneath), slips, dosage labels, sign-in side.
+- **Tests:** `IndustryBrandingTest` (2), `escpos.test.ts` (trading name then legal name); branding, print, storefront, messages, receipts, invoice suites pass; check:office opens Branding and picks an industry.
+- **The four parts of the 2026-11-28 plan are done.**
+
+## Lost-till shifts (branch `lost-till-shifts`, base `pay-window-fixes`) — part 2 of 4
+- **Migration** `2027_01_14_100001_shift_taken_over`: `shifts.taken_over_from_device_id` (FK devices, null on delete, indexed).
+- **`ShiftService`:** `leftOpenFor($device)` = open shift on the same till whose device is not active, or silent (`last_seen_at` and `health_at` older than `LEFT_OPEN_SILENT_MINUTES` = 15); only when this device has no shift. `takeOver()` moves `device_id`, keeps the old one in `taken_over_from_device_id`, audit `shift.taken_over` (reason + approving manager). `resolve()` also finds a shift taken over from the device (old device's queued sales). `closeFromOffice()` accepts vault-session shifts and calls `CashControl::countedInOffice()` (session → counted, teller count = manager's, audit `vault.counted_in_office`).
+- **API:** bootstrap `left_open` {id, opened_by, opened_at, sales, device}; `POST pos/shifts/take-over` {shift_id, reason, approval{username,pin}}, permission `cash.setup` at the till (a manager may approve their own; same as till settings).
+- **Office:** `ShiftsScreen` close action on vault shifts too, `expected_now` null and `cash_vault` true for them (blind); `ShiftPage` dialog text for the vault case; `DevicesScreen` row `open_shift`; Devices list link and revoke-dialog warning; Till shifts *close it on the till or here*.
+- **Till:** `Setup.tsx` `LeftOpen` before the open-shift form (offline: shown, Continue disabled until the connection is back); `api.takeOverShift`; after it, `load()` picks the shift up from bootstrap as usual.
+- **Tests:** `LostTillShiftTest` (take-over with PIN checks, old device resolves, close; revoked offered at once, live device never; vault close in office then cashier receives), `e2e/left-open-shift.spec.ts` (continue with wrong then right PIN; open a new one instead).
+- **Next:** part 3, duplicates.
+
+## Payment window and small fixes (branch `pay-window-fixes`, base `main`) — part 1 of 4
+- **Plan (owner 2026-11-28, all free, fixes first):** 1) this; 2) lost-till shifts (vault shifts closable from the back office, a re-added till takes over the open shift with a manager's approval, revoking offers to close the shift); 3) duplicates (merge into…, warn at create, Possible duplicates page; delete never-used, archive used); 4) industry branding (logo, dark logo, icon, colour, optional trading name; till and receipts, back office when the industry is chosen, printed documents, customer screens; legal name and TIN stay).
+- **Probed:** `e2e/till-windows-fit.spec.ts` (from the momo spec's set-up) measures every payment method (with and without a customer: 5 and 7 ways) and the customer, calculator, return and drawer windows at 1366×768, 1280×650, 1024×600; the bottom buttons must be on screen and not covered (`elementFromPoint`). Before: at 1024×600 mobile money's Add and Back were below the window and *Report a problem* sat on it.
+- **`Pay.tsx`:** `.pay-window` (flex column, fixed height `min(700px, 100dvh − 24px)`), `.pay-scroll` (payments, methods, form), `.pay-foot` (Back, Add via `form="pay-add"`, Complete sale). `.pay` stays as it was for the 11 other windows that share it.
+- **`App.css`:** `.modal` z-index 30 (corner chips are 20); `.modal > .card` max-height and scroll; its last `.row` sticky at the bottom.
+- **Office:** `ListParts` page `& > .fui-Button` align-self start; `DataTable`/`ReportTables` `.end .fui-Text` inherits the alignment (Fluent's Text sets `start`).
+- **Server:** `DeviceHealth::record` sets `last_seen_at`; `DevicesScreen` health null for an inactive device. `DeviceHealthTest` covers both.
+- **Found for part 2:** the open shift in the owner's screenshot is on a cash-control vault session: the back office hides *Close shift* (vault shifts close at Cash → Shifts and vaults) and that page waits for the teller's close, so it can never close.
+
+## Desktop till receipts in the screen receipt's layout (branch `receipt-print-layout`, base `main`)
+- **Found:** two receipt layouts. The screen receipt (`Receipt.tsx`, printed by the browser's print window) and the desktop till's silent ESC/POS print (`escpos.ts` via `hardware.printReceipt` → Tauri `print_raw`), used as soon as a receipt printer is chosen in the desktop till's settings. The ESC/POS layout was simpler (name line, "qty x price … total") and filled every line to exactly 48 characters; the client's printer wraps a completely full line, so every amount printed below its label. The company name at double width (24 characters) broke a 25-character name mid-word. Probed: the till's own bytes were exactly 48 per line, each amount beside its label.
+- **`escpos.ts`:** `room` = width − 1 for columns and rules; `wrap()` and `wrapped()` (between words); company name double only when it fits `room / 2`, else bold and wrapped; item table on 80 mm (SN 3, Item, Qty 5, Price 8, Total 9; amounts without the currency, *Amounts in GHS*), names wrapping in the Item column; a unit too wide for Qty goes with the name; a row still too long falls back to name + "qty x price … total"; 58 mm keeps the two-line items.
+- **Tests:** `escpos.test.ts` (10): no line reaches the width on 80 and 58 mm, each amount beside its label, long and short names, the carton unit and huge amounts.
+- **To confirm on the client's printer:** print a sale after the update (the cause was the printer wrapping full lines; the layout now never fills one).
+
+## Till: readability in dark checked; Esc closes its windows (branch `till-contrast`, base `main`)
+- **`e2e/a11y-desktop.spec.ts`:** new test, run in dark and light with the brand on: axe (WCAG 2.2 AA, serious/critical) on Enrol, Sign in, Sell, Payment, Receipt, Drawer and Till settings. Before: dark only on the Receipt. All pass; the brand colour is only the 4 px line at the top (`App.css .app`), the till palette (`App.css :root` / dark) is fixed.
+- **Esc:** 14 till dialogs without it now close on Esc (`onKeyDown`, `stopPropagation` so only the innermost closes; not while saving): CameraScan, Drawer, Electronics repairs, Fashion alterations, ManagerApproval, Restaurant move, RestaurantExtras bookings / waste recorded, ReturnScreen store credit, Sell credit approval, Services appointments, Slip, TillSettings manager approval, Van route. Found because the new test could not close the Drawer.
+- **Docs:** teller card (Esc); installation guide chapter 7 "Finding a page" described the old side-menu search (now the Search box, Ctrl+K).
+
+## Till new look, part 1b: favourite tiles per branch (branch `till-favourites`, base `till-new-look-1`)
+- **Data:** `branches.till_favourites` (jsonb, ordered product ids; migration `2027_01_12_100001`), not `settings` (rewritten on every branch save with the company-setting overrides only).
+- **Domain:** `OrgService::setTillFavourites` (permission `pos.settings` on the branch; active products the branch sells; max `MAX_FAVOURITES` 48; audited `branch.till_favourites_changed`).
+- **Back office:** `TillFavouritesController` (`GET office-api/till-favourites[?branch]`, `GET …/products?branch&q` name/SKU/barcode, `POST …/{branch}`), branches = `Erp::branchIds('pos.settings')` (so the industry/branch picker narrows them too). Page `pages/TillFavouritesPage.tsx` (branch, SearchPicker, ordered list with up/down/remove, SaveBar). Menu entry: `App\Filament\Pages\TillFavourites` (Sales section; view `filament.pages.office-page`), `paths.ts`, `office-routes.json` regenerated.
+- **Till:** `pos/catalog` sends `favourites` (in order, only products sold there); `catalogVersion` includes `branches`. `ProductTiles` puts a **Favourites** tab first and opens on it.
+- **Save bar:** `usePageStyles().page` is a flex column (children do not shrink); `SaveBar` `marginTop: auto`, so it sits at the window's foot on short forms.
+- **Tests:** `OfficeTillFavouritesTest` (3); till e2e favourites tab.
+
+## Till new look, part 1: theme, tiles and the selling screen (branch `till-new-look-1`, base `main`)
+- **Owner decisions (2026-11-28):** tiles + cart by default, with a setting for the old layout in the new look; tiles free; the company colour on Pay and each window's main button; order: 1 shell + selling, 2 payment and receipt, 3 drawer / shifts / cash-up, 4 returns and approvals, 5 sign-in, settings and the industry screens. **Next (part 1b):** choose each branch's favourite tiles in the back office.
+- **Theme:** `src/ui/TillTheme.tsx` wraps the app (main.tsx) in Fluent's `FluentProvider` with `themes()` from `office/src/theme.ts` (one source for brand contrast), light/dark from `<html data-theme>` or the device; `applyBrand()` sends the company colour (`ui/brandEvent.ts`). `App.css .till-root` maps the till's CSS variables (--bg, --panel, --text, --muted, --line, --primary, --accent) to Fluent tokens, so every screen follows; status colours stay the till's.
+- **Catalog:** `GET pos/catalog` sends `categories` (the categories of the products sold there); `catalogVersion` includes the categories table. Till stores them in the cached catalog.
+- **Selling screen:** `screens/ProductTiles.tsx` (category TabList + tile grid, up to 60 per category, accessible names "Name, price[, stock]"); shown while the search box is empty and `prefs.layout === 'tiles'` (prefs.ts, Till settings → Selling screen). Layout: `.sell` flex column, `.work` two-column grid filling the height (the old grid left the panels half-height); `.pay-btn`.
+- **Tests:** a11y e2e catalog has categories; new tests for tiles and the list layout; axe excludes Fluent's Tabster focus sentinels (`[data-tabster-dummy]`). E2E clicks on quick-cash amounts are scoped to the Payment window and cart checks to the Cart (a tile can show the same text). `PosSaleTest`: categories in the catalog and a rename refreshes it.
+- **Size:** Fluent adds ~51 KB gzip to the till (vendor 14 → 65 KB); precache 709 → 904 KB.
+
+## Till new look, part 2: payment and receipt (branch `till-new-look-2`, base `till-favourites`)
+- **Pay.tsx:** `ICON` per way to pay (Fluent icons, aria-hidden, names unchanged), `.pay-totals` (due large, brand foreground), `.pay-methods` grid tiles (role tablist "Ways to pay"), `.quick-cash` group "Cash received: quick amounts".
+- **Receipt.tsx:** `.receipt-paper` (receipt and kitchen ticket, printed as before) + `.done-panel` (region "Sale complete" / "Refund done", no-print): total, *Change to give* (`change_minor`), New sale (autofocus), print buttons, SendReceipt (grid). Print receipt is no longer a primary button (New sale is the one main action). Print CSS: `.till-root` white, no shadow on the receipt.
+- **Tests:** a11y e2e mock computes `change_minor` from the tendered amounts; new test: quick GH₵ 60 → *Change to give* GH₵ 2.00, New sale focused. Axe passes on Payment and Receipt in light and dark.
+- **Next:** part 3, drawer, shifts and cash-up.
+
+## Till new look, part 3: drawer, shifts and cash-up (branch `till-new-look-3`, base `till-new-look-2`)
+- **Drawer.tsx:** actions as `.pay-methods` tiles with icons (tab list unchanged, names unchanged); fields in `.drawer-fields` (two columns from 600 px); `.drawer` 860 px wide.
+- **Setup.tsx CloseShift:** `close-shift` class: 900 px wide, other checks in columns, total counted large (brand), buttons sticky at the bottom.
+- **scanner.ts:** keys timed by `KeyboardEvent.timeStamp` (when pressed) instead of when handled; `SCAN_GAP_MS` 35 → 50. Unit cases: 45 ms (slow till) is a scan, 80 ms (fast typist) is not. Handheld e2e types with no delay, as a scanner.
+- **Local e2e flakes under full-suite load** (handheld scan count, the slow-server receipt without its GRA code): each passes alone and in CI (retries 1); both are the till's own safeguards (scan speed, 4 s sale wait) meeting a loaded test machine.
+- **Next:** part 4, returns and approvals.
+
+## Till new look, part 4: returns and approvals (branch `till-new-look-4`, base `till-new-look-3`)
+- **Sell.tsx:** the customer chip / *Customer (F4)* moved from the top bar to `.cart-customer` at the top of the Cart region (names unchanged): the top bar wrapped to two rows when a customer was chosen.
+- **ReturnScreen.tsx:** `return` class (820 px, full-width table), refund as `.pay-totals` large (same look as Due).
+- Approval windows (ManagerApproval, supervisor credit approval) keep their layout; part 1's theme gives them the new colours and part 3 gave them Esc.
+- **Next:** part 5, sign-in, till settings and the industry screens.
+
+## Till new look, part 5a: sign-in (branch `till-new-look-5a`, base `till-new-look-4`)
+- **`screens/SignInSide.tsx`** wraps `Login` (App.tsx): reads the cached `bootstrap` (company, branch, till, brand, timezone) and the cached logo (`cachedImage`, dark logo first); a till that never started shows the card alone. Region (`aside`) named after the company.
+- **CSS:** `.signin-layout` (two columns, one on a narrow screen), `.signin-brand` on `--colorBrandBackground` with `--colorNeutralForegroundOnBrand` text, all at full strength (dimmed text failed axe).
+- **Tests:** the daily-screens a11y test signs out and checks the sign-in with the company side, light and dark.
+- Till settings, open shift and the lock screen keep their layout (already clear); they have the new colours since part 1.
+- **Next:** part 5b, the industry screens (restaurant, pharmacy, fashion, electronics, services, van, handheld).
+
+## Till new look, part 5b: the industry screens (branch `till-new-look-5b`, base `till-new-look-5a`)
+- **Checked by screenshot (18 windows):** each industry test photographed every window it opens at 1366×768.
+- **ProductTiles:** `hidden` (restaurant `service_charge.product_id`, fashion `alteration_product_id`) never shown; `styles`: one tile per fashion style (first variant stands for it; Sell's `add()` opens the StylePicker), named after the style, no stock note. E2E: fashion (one Kente dress tile, no Alteration), restaurant (no Service charge tile).
+- **Prescription (`.rx`):** rows of fields share the width (`:has(> label)`), the patient line spreads out.
+- **Handheld e2e:** the out-of-box scan is dispatched in the page as one burst (Playwright's keyboard sends each key on its own round trip, ~25 ms apart, more under load; the trace showed 176 ms for 7 keys).
+- **Remaining local flakes under load:** offline-till "sign-in ran out" (the connection check timed out, the till went offline), a11y "prints by itself" (4 s sale wait); both are the till's safeguards, pass alone and in CI.
+- **The till restyle is complete** (parts 1–5b).
+
+## Training guides for the new back office; Ask for access in the new look (branch `training-guides`, base `main`)
+- **Guides:** every "Section → Page" in `docs/training` checked by script against the owner's real menu (`office-api/menu` with all industries and branches), and button names against the new pages. Fixed: supervisor (Expense claims, Till sales, Set till PIN, Retry refused is on the till / Resolve in the review queue), accountant (Import data (CSV / Excel), Bank & cash reconciling), manager/owner (Business Portal, picker section, Insights tabs, Insights → Today), video scripts, stock controller (New purchase request), new-features checklist (search Ctrl+K, picker, unsaved changes). Manual chapters 7, 9, 13 and `docs/admin-manual.md`: Add a user, Register a device, Set till PIN, `/office`.
+- **Ask for access:** `api.ts` `call()` sends `NO_ACCESS` on a refused read (403 on GET); `shell/NoAccessBar.tsx` (keyed by address, above every page) shows why, **Ask for access** (note optional) → `POST /access-request` (now answers JSON `{told}` when asked for JSON), and can be closed. Test in `AccessAndMenuTest`.
+- **Not verified with a low-level account** (none seeded): a page that quietly reads something a role may not see would show the notice too ("or to part of it"); it can be closed.
+
+## Count badges no longer cut (branch `badge-clipping`, base `main`)
+- **Probed:** a throw-away script (office-check's sign-in) answered `/office-api/todo-count` and `/office-api/notifications/count` with 150 and measured each `.fui-CounterBadge` against every ancestor that clips (overflow not visible), in both looks at 1366 and 390 wide. Before: the Fluent Button cut 4–6 px off the right of the To-do and bell badges; the menu band (overflow-x auto) did not cut them.
+- **Fix:** `overflow: visible` on the To-do button (TopLook `badgeHost`) and the bell's button. The side menu's To-do is a plain button and was whole. No other badge sits outside its box (searched for negative offsets).
+
+## Branch branding (branch `branch-branding`, base `guide-new-look`)
+- **Probed (owner's screenshots, production):** logos and colours already followed the chosen industry; the name stayed the group's. `OfficeController::me` used `Branding::forTenant(...)['company']` = trading name ?: tenant name; the classic `PanelBrand::industryCompany()` (owner 2026-10-22) used the industry's legal entity name and was never carried to the new back office. The till already used the branch's legal entity (`PosController` company name).
+- **Migration** `2027_01_18_100001_branch_branding`: branches `trading_name`, `brand_color`, `brand_menu_color`, `brand_receipt_logo`; `brand_assets.branch_id` (FK cascade, indexed); unique (tenant, kind, coalesce(industry), coalesce(branch)) replaces the per-industry index.
+- **`Branding::forTenant($tenant, ?$industry, ?$branch)`:** images branch → industry → company (`assetsFor()`), fields likewise; `company` = trading (branch, industry) ?: legal entity (branch's, else industry's) when a branch or industry is chosen ?: tenant; `legal_name` = that entity ?: tenant; `branch_id` returned. Images at `?b=` (branch) / `?i=` (industry). `nameForBranch()` uses it. `saveIndustry()` takes a Branch too (audit `brand.branch_saved`); `upload()`/`remove()` take a branch.
+- **Callers:** till bootstrap (device branch), `companyOf` (`branch_id`, branch trading name first), print layout and receipt, storefront (shop branch), office `me` (`IndustryContext::selected()`, `BranchContext::selected()`; menu colour when either is chosen).
+- **Office:** Branding page *Brand for* with Industries and Branches groups; level passed as `industry=` / `branch=`; inherited images shown faded; logo colour suggestion only for the company; receipt logo *As its industry / As the company*.
+- **Tests:** `BranchBrandingTest` (3), `IndustryBrandingTest` updated (an industry without a trading name shows its legal entity).
+
+## Customer screen, part 1 of 3 (branch `customer-display-1`, base `main`)
+- **Found:** no customer display existed (the spec lists it); the desktop till opened one window.
+- **`src/customerDisplay.ts`:** `publish(state)` over `BroadcastChannel('zx-customer-display')` + last state in localStorage (a screen opened mid-sale shows it); `subscribe()`; `isCustomerScreen()` (`?display=customer`); `displayBrand(boot)` (trading name via `tradeName`); `openCustomerWindow()` for the browser till (Window Management API `getScreenDetails` when allowed, else a popup to drag).
+- **`screens/CustomerScreen.tsx` + `customerScreen.css`:** stages idle / sale / pay / done (done → idle after 20 s); logo from the till's image cache (offline); vmin-based sizes; stacked layout on portrait/small screens. `main.tsx` renders it instead of the till for `?display=customer`.
+- **Publishing:** Sell (sale or idle; not while paying), Pay `onProgress` (total, paid = applied + change, due, change), Receipt (done: paid = paid_minor + change_minor, what was handed over).
+- **Desktop (pos/src-tauri):** commands `list_monitors`, `open_customer_display(monitor)` (window "customer", no decorations, positioned on the monitor, full screen, not focused, only the till's server), `close_customer_display`; added to build.rs and capabilities/till.json. `cargo check` passes. App opens it once at start when `prefs.customerScreen`; Till settings opens/closes on save.
+- **Prefs:** `customerScreen`, `customerMonitor`; Till settings fieldset *Customer screen*. Also fixed: `changes()` missed `layout` (Selling screen alone did not save).
+- **Tests:** `e2e/customer-screen.spec.ts` (till + customer window in one browser: welcome with the branch's name, item and total, brand colour, part payment *To pay*, thank you with change and *Paid 100*, welcome again); `BranchBrandingTest` adds *starts a till with its branch's brand* (owner's yes, 2026-11-29). Screenshots checked at 1920×1080 and 800×480.
+- **Not covered:** restaurant bill payments (BillView) do not publish yet.
+- **Next:** part 2, idle slideshow and the branch's MoMo/GhQR merchant QR.
+
+## Customer screen, part 2 of 3 (branch `customer-display-2`, base `customer-display-1`)
+- **Migration** `2027_01_20_100001_display_images` (tenant, branch nullable = every branch, kind slide|momo_qr, caption, sort, is_active, base64 data, size, sha256, origin_node, version; FKs indexed). Model `DisplayImage`; replicated in the `org` group (`display_image`).
+- **`App\Domain\Pos\DisplayImages`:** `of(branch)`, `forTill(branch)` (own slides first, then every branch's; own QR else every branch's; `slide_seconds` 8), `upload()` (6 MB in; `Branding::reencode` now public with `slide` 1920 JPEG on white and `qr` 1000 PNG; 900 KB stored; 12 slides max; one QR per place, replaced), `change()` (caption, shown, move up/down), `remove()` (emptied, so it replicates). Permission `pos.settings` at the branch, or anywhere for every branch. Audit `display.image_*`.
+- **Public** `/display/{slug}/{id}?v=` (DisplayImageController, sandboxed, cacheable). **Office** `/office-api/customer-screen` (index, upload, change, remove); page `CustomerScreenPage.tsx`; menu Sales → Customer screen (`Filament/Pages/CustomerScreen`); `office-routes.json` regenerated.
+- **Till:** bootstrap `display` → `boot.display` → `displayBrand().pictures`; CustomerScreen `Slideshow` (cached images, crossfade, reduced motion respected) when idle with slides; `MomoQr` in the pay stage when `method === 'momo'` and a QR exists and something is due (Pay's `onProgress` now sends the method).
+- **Tests:** `CustomerScreenTest` (2), `e2e/customer-screen.spec.ts` + slides and QR test.
+- **Next:** part 3, the pole display (2 lines, USB/serial) on the desktop till.
+
+## Guide in the new look (branch `guide-new-look`, base `main`)
+- **The switchover task of the 2026-11-18 decision:** the screenshot script already used the new back office (part 43); this rewrites the menu paths and retakes the pictures.
+- **Menu paths:** taken from the real menu (`/office-api/menu`, saved to `.local-secrets/office-menu.json` by a throw-away script), mapped by `Look::TABS` (section → tab): System, Company, Messages → Setup; Catalog, Pricing & tax, Maintenance, Sensors → Stock; Cash, CRM, Projects, Service desk, Online → Sales; People & access, HR & payroll → People; Pharmacy, Grocery, Restaurant → Industries → (industry); Services pages → More. Renamed pages: Sales → Till sales, Till shifts, Review queue; Close the day under Sales; Budget vs actual under Finance → Reports; the Insights page's tabs as Insights → Insights → (tab); posting = Finance → Journals → Post now; reconciling = Finance → Bank & cash → Reconcile; Setup → Branding.
+- **Guides:** 232 bold paths + plain and caption mentions in docs/manual and docs/training; Windows' own "Settings → System → …" left as is. **App:** 323 mentions in 244 files (server/app incl. the classic code that still feeds pages, views, tests, office and till sources).
+- **Pictures:** `npm run manual:screens` retook 52; new `duplicates`, `till-favourites`; `import-check` (was a classic picture) now made by the script: a two-row file with an unknown unit, Check file (nothing saved). New section 9.6a (selling screen, favourites, list layout).
+- **Tests:** parallel PHP tests need per-process databases this PC does not have (1238 failed at the database); the suite was run in one process.
+
+## Customer screen, part 3 of 3: pole display (branch `customer-display-3`, base `customer-display-2`)
+- **Rust `src-tauri/src/pole.rs`:** `frame(l1, l2)` = ESC @, FF, then each line ASCII-only (₵ → GHS, accents dropped), cut/padded to 20; `show(port, baud, …)` over `serialport` (already used by the scale). Tests: frame shape, ASCII and cutting. Config/Hardware `pole_port`, `pole_baud` (saved by `set_settings`); commands `pole_show` (no-op without a port), `pole_test`; build.rs, capabilities/till.json, autogenerated permission files.
+- **TS `src/pole.ts`:** `poleLines(state)` per stage (idle name/Welcome; sale last item + TOTAL; pay TOTAL/TO PAY, or PAID/CHANGE once change is due; done CHANGE/Thank you), `spread()` never cuts the amount; `pole.test.ts`. `customerDisplay.publish()` sends to the pole on the desktop till (skips repeats; a failure never blocks a sale). Till settings: *Pole display (2 lines)* with port (not the scale's), speed and Test.
+- **Tests:** cargo test (pole + scale), vitest 117, e2e run one worker at a time (see below).
+- **Environment note (2026-12-01):** this PC's Vite dev server answered too slowly when several test browsers loaded the till at once, so every e2e test timed out in parallel, with or without this change (checked by stashing it); one worker at a time they pass. Also, the dev Redis (Memurai service) was stopped after a restart, making every page take seconds; started as a user process.
+- **The customer display plan (3 parts) is complete.**
+
+## Security updates (on `customer-display-1`, merged up to `-2` and `-3`)
+- CI's `composer audit` and `npm run audit` failed on new advisories (2026-11-28). `composer update "filament/*" --with-dependencies` → Filament 5.12.3 (Livewire and other dependencies moved with it); `npm update cross-spawn` → 7.1.2.
+- Filament 5.12 added `?Model $relatedRecord` to `getTooltip`, `getCharacterLimit`, `getCharacterLimitEnd`, `getCopyableState`: `App\Filament\Support\CleanTextColumn` updated (the only class extending a Filament component). `ListExportsTest` called `resetTable` directly; it now presses *Show all products*.
+- Full PHP suite in one process: 1171 passed, 94 skipped, then the one fixed test passes. Till vitest 115, builds pass.
+
+## Classic removal, part 1: the office's own menu (branch `office-own-menu`)
+- `server/app/Office/MenuRegistry.php`: every menu page (181 rows): label (a closure where it depends on the person: Tickets / My requests), section, sort, registration order, icon, office path, classic path, class, badge, create, model label. Generated once from the classic registrations; edit by hand from now on.
+- `Look::tabs()` / `quickCreate()` read the registry: a page shows when its class's `shouldRegisterNavigation()` and `canAccess()` allow (still the classic classes' rules, until part 3), sorted by sort (none = -1), then order; sections in the classic panel's order. `Look::homeUrl()` is `/office/`.
+- The classic panel's own band, side menu, page icon and Shortcuts widget use `Look::classicTabs()` / `classicQuickCreate()` (the old builders), kept until part 6; `OfficeMenuRegistryTest` proves both menus match (owner, owner before setup, ten roles) and that every classic page is listed.
+- Next: part 2, shared helpers out of `app/Filament/Support` (plan in memory/decisions).
+
+## Classic removal, part 2: shared helpers out of `app/Filament/Support` (branch `office-shared-helpers`, on top of part 1)
+- Moved whole to `App\Support\Ui`: `FinanceUi`, `ServiceUi`, `ProjectUi` (no Filament in them).
+- Split: the plain part moved to a base class and the classic class extends it, keeping only what needs Filament:
+  `App\Support\Erp` (user, actor, can, canForIndustry, canAnywhere, companyWide, branchIds; signs in with the `web` guard, as the panel did) ← classic `Erp` keeps `run`, `askToReconfirm`, `sentForApproval`;
+  `App\Support\Ui\Fields` (unitLabel, stockOf, serialised, warehouses, bins, qty); `CrmUi` (canView, canManage, scope, branches, people); `QuickCreate::existing`; `LocalAvatars` (initials, svgDataUri); `PanelBrand` (all but `colors`).
+- Outside `app/Filament`, only classic-only uses still name the classic helpers: the panel providers (PanelBrand colours, avatar provider), `ReconfirmTest` (`Erp::run`), `IndustryConfinementTest` (`Fields::productUnit`), and tests of ArchiveUi, CashCountForm, CleanTextColumn, TableExport; all go with part 4.
+- Done by a script (split by method, then imports rewritten); pint run on every changed file.
+- Next: part 3, the rules borrowed from classic Resource/Page classes (canAccess, canCreate, reportContent…) moved into the domain or the Office screens; the menu registry then stops asking the classic classes.
+
+# 2026-12-03 — access checked on every request of the new back office
+
+- Branch `office-access-check` (from main). `User::canUseBackOffice()`; `OfficeMfa` signs out an account that may no longer use the
+  back office (switched off, or the support account turned off) on its next request. Test: `OfficeAccessCheckTest`.
+- Same Laravel 13.45 lock as the idle sign-out PR (identical change, merges cleanly).
+- Classic removal part 4 (branch `office-no-classic-screens`) continues; `HealthWatchTest`'s support switch check moves to this behaviour.
+
+## Classic removal, part 4: classic screens removed (branch `office-no-classic-screens`, on top of part 3, PR 310)
+- Deleted:
+  - `app/Filament/Resources`, `Widgets` and `Vendor`;
+  - every classic page except the four that part 5 replaces (ConfirmItsYou, SetupWizard, LicensePage, and Dashboard, which now only opens `/office/`);
+  - `app/Filament/Support` (only Erp, LocalAvatars and PanelBrand remain);
+  - `app/Livewire`, `App\Support\Dashboard\Panels` and `AccessService::updateOwnDashboard`;
+  - `Look::classicTabs`, `classicQuickCreate`, `pageIcon` and `htmlClasses`;
+  - the list macros and bindings in AppServiceProvider (CleanTextColumn, TableExport, asPerson, caps, Create/Edit authorisation);
+  - the classic views (layout, widgets, pages, livewire, banners, progress overlay, connection notices);
+  - `public/css/seslabs/new-look.css`, `public/js/seslabs/hscroll.js` and `public/admin.webmanifest`;
+  - `VendorPanelProvider`.
+- `AdminPanelProvider` is lean. It keeps the sign-in, profile, two-factor and passkey hooks, the tagline and `admin.css`, and it no longer discovers resources, pages or widgets.
+- New, around every page:
+  - `GET /office-api/frame` (`Office\FrameController`): the banners and `powered_by` (also in `office-auth/state`), and `can_let_support_connect`;
+  - `POST /office-api/problems` (throttle 10/10 min);
+  - `pos/office/src/connection.ts`: reach, stall limit, misses and failureText;
+  - `shell/Frame.tsx`: FrameBanners, PoweredBy(Line), ConnectionNotices and ProgressCard;
+  - `shell/ReportProblem.tsx` and `shell/Calculator.tsx`, with `calc.ts`.
+  - `OfficeController::page()` injects the support and licence metas and the ZionEX loader into `#root`.
+- Search: `App\Office\Search` (48 kinds) answers `/office-api/search`. `OfficeSearchTest` checks it against the frozen `tests/fixtures/office-search.json`. That file was compared live with the classic search for 9 roles × 13 searches before the classic pages went; refreeze it with `OFFICE_SEARCH_FREEZE=1`.
+- `Route::fallback` → `ClassicOff@fallback`: a GET to a deleted `/admin/...` page opens its new page. `office-routes.mjs` keeps every mapped classic address, so a regenerated map does not shrink.
+- The licence server loads `routes/vendor.php` and the sync API from AppServiceProvider (when `license.server.enabled`).
+- Left for later:
+  - `User::canAccessPanel`'s `vendor` branch is dead. PR 313 edits the lines beside it, so remove it in part 6.
+  - `PharmacyPanelRules` stays because it is in the frozen rules fixture.
+  - The `users.dashboard` column stays as data.
+- Tests:
+  - deleted: ListLinesTest and NoForbiddenLinksTest;
+  - classic parts moved: BrandingTest, LogoLoaderTest, RemoteAccessTest, SupportConsoleTest, VendorLicensingTest and LicenseSyncTest (`license:sync-device`);
+  - BackOfficeTest, SignInProtectionTest and FirstSignInTest still use the kept classic sign-in pages (part 5).
+- Next: part 5 replaces the classic sign-in, setup wizard, ConfirmItsYou, the licence page and the last Filament/Livewire uses. Part 6 runs `composer remove`.
+
+## Classic removal, part 5: sign-in, setup, Confirm it's you and the licence page (branch `office-no-classic-signin`, on top of part 4, PR 314)
+- **Merged in:** `office-session-guards` (PR 312) and `office-access-check` (PR 313). Both touch files this part edits (`routes/web.php`, `SignOutWhenIdle`, `User`). Merge those two first, or close them as included here.
+- **Deleted:**
+  - all of `app/Filament`: Auth, Pages and Support;
+  - `AdminPanelProvider`, with its line in `bootstrap/providers.php`;
+  - `RedirectToSetupWizard` and `HomeLoginResponse`;
+  - the views `filament/*`, `vendor/passkeys/livewire` and `access/idle`, and `public/css/seslabs/admin.css`;
+  - `UserPrefs::homeUrl`;
+  - `SignOutWhenIdle::isActivity` (Livewire refreshes);
+  - the `erp.classic_back_office` switch, with `ERP_CLASSIC_BACK_OFFICE` in phpunit.xml.
+- **New:**
+  - `App\Security\AuthenticatorApp`: the authenticator app (secret, QR, codes, recovery codes). It does what Filament's AppAuthentication did, with the same cache keys and lock, so a code used just before the update cannot be used again after it.
+  - `App\Security\TwoFactor`: which second steps a person has, starting the challenge, and the 5-tries limit.
+  - `App\Notifications\BellNotice::send()`: a notice on the bell, stored in the shape Filament used, so old and new notices read alike. It replaced `Filament\Notifications\Notification` in 13 places.
+- **Changed:**
+  - `User` implements only `HasPasskeys`. `canAccessPanel` is gone (the vendor branch was dead since part 4); `canUseBackOffice()` is the check. `getFilamentAvatarUrl` is now `avatarUrl`.
+  - `EnsureMfaForLevel` sends people to `/office/two-factor-setup`.
+  - `EnforceLicense` keeps only `license:output`; the back office sends unlicensed servers to its licence page itself.
+  - `ClassicOff` is just the route fallback for old `/admin/...` links.
+  - The idle sign-out answers JSON 401 or sends people to `/office/sign-in`.
+  - `ReleaseManifest::PROTECTED` lists `OfficeController.php` in place of the panel provider.
+- **Tests:**
+  - Rewritten against the new back office: BackOfficeTest, FirstSignInTest, SignInOptionsTest, SignInProtectionTest (idle rule with the input-age header), PasskeyTest, OfficeShellTest, PreferencesNotificationsTest and PlainErrorTest.
+  - ReconfirmTest lost its two classic-page checks; OfficeReconfirmTest covers the new page.
+  - OfficeReportsTest now fails if any `use Filament\`, `Livewire\` or `App\Filament\` comes back into `app/`.
+  - The classic table-filter check went with the tables.
+- **Next (part 6):** `composer remove filament/filament` (Livewire goes with it), drop `filament:upgrade` from composer.json's scripts, and the `livewire` skips in RouteLimitsTest. The bell's stored `format: 'filament'` stays, because it is data.
+
+## Classic removal, part 6: Filament and Livewire uninstalled (branch `office-no-filament`, on top of part 5, PR 315)
+- `composer remove filament/filament` dropped 20 packages: all of Filament, Livewire, blade-icons/heroicons, openspout, league/csv and the rest. The app used none of them directly. `bacon/bacon-qr-code` and `pragmarx/google2fa-qrcode` were already required directly; `dasprid/enum` and `composer/pcre` stay as their dependencies.
+- `composer.json`: the `filament:upgrade` post-autoload script is gone.
+- **Installers:** the Docker entrypoint, the Ubuntu install.sh and the Windows install.ps1 no longer run `filament:optimize`, which would now fail. Chapter 12's by-hand update says to leave it out.
+- **Updates are safe:** `composer install` runs Laravel's post-autoload step, which deletes `bootstrap/cache/packages.php`, `services.php` and `config.php` before package discovery. A server's cached list of Filament providers cannot stop artisan.
+- **Left on servers, harmless:** the published assets in `public/{css,js,fonts}/filament` and `bootstrap/cache/filament`. They are no longer gitignored or created. Removed on this dev machine.
+- **Also:**
+  - RouteLimitsTest has no Livewire skip.
+  - The office dev proxy has no `/livewire`.
+  - README and CLAUDE.md describe the layout without Filament. ERP-POS-MASTER-PROMPT.md still names Filament as the back-office UI; it is the owner's spec and was not edited.
+- **Kept on purpose:**
+  - The bell's stored `format: 'filament'` and the old notifications' `type`: data.
+  - AuthenticatorApp's `filament:` cache keys: the one-time-code memory from before the update.
+- The classic removal (6 parts) is complete.
+
+## Classic removal, part 3 second half: the office's own report figures (branch `office-own-reports`, on top of part 3)
+- `server/app/Office/Reports/<Page>Data.php` (traits) hold the figures and filters the new back office used from classic report pages: BatchesExpiry, GroceryMarkdowns, ScaleItems, StyleReport, ProductionPlanning, RestaurantReport, TemperatureLog, ShrinkReport, SlowStock, LicensePage. Generated once by a script (members the office calls plus what they need), hand-edited from now on.
+- `server/app/Office/Reports/<Page>.php`: plain classes using those traits, same short names as the classic pages, so the office screens only changed their import. Chain kept: `BatchesExpiry` ← `GroceryMarkdowns` ← `PharmacyMarkdowns`; `$markdownsOnly` and the pharmacy `$module` are declared on the classes (a trait may not change a property its class inherits).
+- The classic pages `use` the same traits; their Livewire properties with `#[Url]` stay declared on the page too (identical declaration, so PHP accepts it).
+- `EstimatedCostsRules::summary()` (was the classic page's subheading); `MyApprovalsRules::items()` (Home counts, office links from `MenuRegistry`); the classic widget keeps its own copy until part 4.
+- `OfficeReportsTest`: Home approvals equal the classic widget's (links mapped) for 9 roles; no file outside `app/Filament` imports classic pages or widgets except the part 4–5 list (EnforceLicense, RedirectToSetupWizard, AdminPanelProvider, Support/Dashboard/Panels).
+- Next: part 4 (classic screens, views and tests removed).
+
+## Classic removal, part 3: the office's own page rules (branch `office-own-rules`, on top of part 2)
+- `server/app/Office/Rules/<Name>Rules.php` (190 classes, generated once by a script, edit by hand from now on): each classic page's rule methods (canAccess, canViewAny, canCreate, canEdit, canDelete, canView, shouldRegisterNavigation, getNavigationBadge, getEloquentQuery) and the helpers, constants and static properties they read; undeclared rules carry the classic framework's default (allow; resources: canAccess = canViewAny; the model's query). Inheritance kept: `SimpleCatalogRules` (abstract) ← Brand/Category/Uom/TaxRate/TaxGroup/PriceList/PricingRule; `BatchesExpiryRules` ← `GroceryMarkdownsRules` ← `PharmacyMarkdownsRules`.
+- The classic classes hand those methods over (`return XRules::m(...)`; inside a chain `static::rules()::m(...)` so a subclass's settings apply); moved constants are aliases. Exception: `StockAdjustmentResource::voucher` keeps its classic copy (notifications); `StockAdjustmentRules::voucher` returns null on a refusal for the new back office.
+- Outside `app/Filament` everything asks the rules classes; `MenuRegistry` rows name them (`class`). `IndustryScope` moved whole to `App\Support\Ui`.
+- `OfficeRulesTest`: every rules class against its classic class (before the hand-over), 14 roles: all equal. `OfficeMenuRegistryTest` now finds classic pages by address and checks every row names a rules class.
+- Still borrowed from classic pages (part 3, second half): report pages instantiated for their figures: BatchesExpiry/Grocery/PharmacyMarkdowns (BatchesScreen), EstimatedCosts, ScaleItems, StyleReport, ProductionPlanning, RestaurantReport, TemperatureLog, ShrinkReport, SlowStock, LicensePage (SystemScreen), the MyApprovals widget (HomeData). Classic-only and for parts 4–5: the panel's Dashboard widgets list (`Support/Dashboard/Panels.php`), the licence and setup-wizard redirects, the support banner link, the classic views.
+
+## Office product pickers follow the industry in view (branch `office-pickers-industry`, from main)
+- Found while moving the classic tests (classic removal part 4): the classic product picker used `IndustryContext::productScope`; 13 search pickers of the new back office and the recipe ingredient picker did not.
+- Each now starts from `IndustryContext::productScope(Product::query())` (ingredients: inside its `whereHas`). Till favourites was already narrowed by the branch's industry.
+- `OfficePickersIndustryTest`: Grocery in view, 7 pickers offer the grocery product and not the pharmacy one (all 7 failed before the change).
+
+# 2026-12-03 — office session guards
+
+- Branch `office-session-guards` (from main). `SignOutWhenIdle` and `TrackComputer` now run on `/office`, `/office/sign-in`, `office-auth` and both `office-api` groups (routes/web.php).
+- The office sends `X-Zx-Input-Age` (seconds since the last click or key, from localStorage `zx-last-input`, pos/office/src/idle.ts) with every request. The middleware takes last use = max(session, now − age). On time-out it answers `office-api` calls with 401 `signed_out_idle` and redirects office pages to `/office/sign-in`. `me.idle_minutes` (15 for IT/support, otherwise null) starts the page's own timer, which calls `api.signOut()`.
+- Tests: tests/Feature/OfficeSessionGuardsTest.php (3 of 4 failed before the change).
+- Laravel 13.45 for the advisory that failed `composer audit` in CI.

@@ -1433,3 +1433,844 @@ Design:
   - A card-only sign-in does not replace the till's offline grant: the grant holds the PIN hash that offline approvals need.
   - Offline, the card alone works only if the grant was issued while the company allowed it (signed `card_only` flag).
 - **Sign-in screen fix:** the screen used to swap the username box for "Staff card scanned" as soon as `SLB1-` arrived, so a scanner's later characters and its Enter could be lost. It now waits for the Enter. Found by the new end-to-end test; not confirmed on a real scanner.
+
+## The product form in the new back office
+- **Saved by the same service, through one translation layer.** `ProductForm::save` turns the form's values into exactly what the current form sends to `CatalogService::saveProduct`. All rules (SKU, PLU, medicines need batches, serials versus batches, packs without stock, recipes, the buying unit) stay in one place.
+- **Hidden sections are not sent.**
+  - Found: sending empty values for a module the company does not use would clear data a product may still hold (for example from an import).
+  - Decided: only the sections shown are sent.
+- **The base unit is not sent once stock has moved.** The service would refuse it. The form shows it locked with the way to change it (Change the unit on the product page), so a stray pick cannot block the save.
+- **Prices need the pricing permission for the product's industry**, as on the current form. Without it they are neither shown nor sent, so they are never wiped.
+- **Quick add picks an existing entry** with the same name (or unit code) instead of making a second one, as the current form's "+" does.
+- **Form fields live outside the page component**, so typing never rebuilds them. The browser check types into a field to prove it.
+
+## Products in the new back office
+- **Split:** release 3 (products and stock) is too large for one change. Products (list and product page) come first, then the product form, then the stock screens. Release 2 was split the same way.
+- **The product form stays classic for now.**
+  - Found: it has ten module sections (medicine, serials, containers, consignment, health check, services and packs, restaurant recipes, units, prices) and the AI description.
+  - Decided: rebuilding it properly is its own change. Until then New product and Edit open it framed, as other pages not yet rebuilt do.
+- **Every action of the current list is kept, through the same code.** Labels, the bulk changes and Switch on batches for all call the same services (CatalogService, Labels, UnitChangeService via `ProductResource::changeUnit`). Export prices and the cost run hand the ticked products over through the same session keys, so the two screens cannot drift apart.
+- **"Every product that matches" is sent as the filters, not as ids,** so ticking 1,500 products does not mean sending 1,500 ids. The server picks them again with the same filters, inside the person's industries, capped at 5,000.
+- **Stock on hand follows stock permissions.**
+  - Found: the current list sums stock in every warehouse, even for someone who may see only one branch's stock.
+  - Decided: the new screen shows only the warehouses whose stock the person may see, and no stock figure at all without `stock.view`.
+  - Likewise, the pricing note (it shows the latest cost) needs `pricing.manage`, as the Prices section of the form does.
+- **A link to the old list with a search** (`/admin/products?tableSearch=…`) opens the new list with the same search.
+
+## Till sales rebuilt; every request limit on its own counter (2026-11-16)
+- **The first rebuilt list sets the pattern for the others.**
+  - The server keeps the current screen's rules: who sees which branches, the same filters, the same detail.
+  - The list's state lives in the address, so Back, reload and links work.
+  - A reusable Fluent table with sortable headings and page controls.
+  - "Classic version" stays one click away until the old screens are retired.
+- **Rebuilt pages are listed in one place (`REBUILT`).** A menu link, a search result or a To-do item for that page opens the new screen; nothing else changes. Each later screen is added there.
+- **Request limits.**
+  - The new back office's checks found the favourite star refused after two changes. The cause, confirmed in Laravel's own code and reproduced in a test: a plain `throttle:N,M` is counted per person (or per address), not per route, so every limited route shared one counter. The same applied to the online shop's cart and checkout.
+  - **Why fix all of them now:** it was a fault for every install; the new back office only made it visible.
+
+## The vault count in the new back office
+- **Found:**
+  - The vault count was the last part of release 2 still on the classic screen.
+  - The rule itself (blind count, one recount on the first mismatch, the second count booked) already lives in `TellerVaults::check`.
+- **Decided:**
+  - The new form calls that same service, so both screens follow one rule.
+  - The form shows the running total of what the manager typed (it helps them catch a typo), but never the teller's or the expected figure, because the count must stay blind.
+  - After a mismatch the boxes are cleared, not kept, so the recount really starts from the tray.
+- **Found while checking:** a reload of a deep `/office/…` address 404s under `php artisan serve`.
+  - Proven with a request-echo router: SCRIPT_NAME was `/office/index.html` and PATH_INFO was `/shifts`.
+  - This is the PHP built-in server, not the app. In Pest the same addresses answer normally, and the installed web servers use try_files.
+  - Not worked around in the app. The browser check now reaches the shift by clicking, as a person does.
+
+## A dated waiver for one npm advisory with no fix yet
+- **Found:** CI's `npm audit --audit-level=high` began failing on every PR because of GHSA-fc5q-39xc-vjpf: picomatch ReDoS, every release up to 4.0.7.
+  - 4.0.7 is the newest picomatch, so no update can fix it.
+  - It reaches only build tools: vite, vitest and vite-plugin-pwa (via tinyglobby, fdir and workbox-build), all devDependencies, matching our own file patterns at build time.
+  - `npm audit --omit=dev` finds nothing: the till and the browser never run it.
+- **Decided (owner, 2026-11-17):** waive exactly this advisory until 2026-12-31 rather than stop auditing build tools.
+  - `pos/scripts/audit.mjs` (`npm run audit`, used by CI) still fails on any other high or critical advisory, and on this one once its waiver has ended. This was checked both ways.
+  - When picomatch ships a fixed release: update it (`npm update picomatch`) and remove the waiver.
+
+## Stock adjustments in the new back office
+- **Every rule stays in StockAdjustmentService.** The form saves through `saveDraft`, which replaces the lines in order, and the actions call `submit`, `post`, `reopen` and `cancel`. Approval above the limit by someone else, photos of losses, batch and serial rules and disposals by a second person therefore behave exactly as before. A refused line says its number ("Line 2: …").
+- **The approval warning uses the gross value**, as posting does, not the net value shown (a decrease shows as negative).
+- **Live figures on each line** (Available, After, Value) come from a small shared endpoint over `Fields::stockOf`, limited to warehouses the person may see. Transfers, counts and requests will use the same endpoint and `UnitPicker`.
+- **Photos** are uploaded when chosen (validated as an image, at most 5 MB) and kept on the private disk under `stock-photos/`. The service only accepts a path there, as before.
+- **Found:** the current form warns when the same product (and batch) is on two lines. The new form now does too (`alsoOn`).
+- **Checked without touching the dev data:** the browser check opens the form but saves nothing, and draws one adjustment from an answer made up in the browser. Posting is proven by the server tests.
+
+## Stock counts in the new back office
+- **StockCountService decides everything:** start, record, submit, post and cancel. A blind count's expected figures are hidden by the current screen's own rule (`StockCountResource::showsExpected`), applied on the server, so a counter never receives them.
+- **Found: a product counted again replaces its earlier count** (StockCountService::record: "replaces an earlier entry for the same product and bin"). That is deliberate, because a recount corrects. My first test assumed counts add up; the test now proves the replacement instead. Because the classic form says nothing about it, two lines naming the same product in one entry would silently keep only the later one. The new Enter counts dialog therefore names those lines and does not save until they are combined, and the guide says to add them up.
+- **Found: the person who submitted a count may not approve it** (`own_document`). The test proves this, and a second person posts.
+- **Lines are shown in the order they were counted** (their UUIDv7 id); count lines have no `created_at`.
+
+## Export on the rebuilt lists
+- **Found:** every classic table gets Export (Excel, CSV, PDF) from `TableExport::group()`. The rebuilt lists of releases 2 and 3 had none, which is a feature the new back office had quietly lost.
+- **One export for all of them, from the screens' own queries.**
+  - Each screen's list is now split into filtered query, order and row. Both the list and `ListExport` use them, so a file always matches the screen: same search, filters, order and branch or warehouse scope.
+  - A separate export query per list would drift.
+- **The same Exporter as the classic back office:** licence check, audit row, CSV-injection guard, the 800-row PDF limit, and file names and layout identical to today's exports.
+- **The browser fetches the file instead of following a link,** so a refusal (too many rows, or a licence without output) is shown as a message and not as a page of raw JSON.
+- **Every list rebuilt from now on adds its export case** (state note).
+
+## Stock requests in the new back office
+- **StockRequestService decides everything:**
+  - who may approve, and that the person who asked cannot approve;
+  - the order of approvals between industries;
+  - the own-product rule and the serial-number refusal when sending;
+  - the reasons.
+  The screens only gather what the person types and show what the service allows.
+- **"Waiting on you" in SQL.** The current menu badge loads every open request and filters in PHP.
+  - The new list needs the same rule as a filter that can be paged, so `RequestsScreen::waitingOnMe()` writes it as a query.
+  - Rows still show the current list's wording ("Awaiting approval (asking side)").
+- **"They have" shows any warehouse's stock,** as the current form does. A branch needs to see what it is asking for. The shared `stock/unit-stock` endpoint is limited to warehouses the person may see, so requests have their own endpoint.
+- **The own-product search** between industries is open only to someone who may send that request now. It searches the supplier's industry, plus products with no industry.
+- **The Send dialog asks for an own product only on lines with a quantity above 0.** The service needs one only for lines actually sent.
+- **The framed example in the office check** moved to Waybills, which is not rebuilt yet.
+
+## Stock on hand and the stock ledger in the new back office
+- **The current screens' own queries.** `StockScreen` starts from `StockLevelResource::getEloquentQuery()` and `StockMovementResource::getEloquentQuery()`, not copies of them. Which warehouses and industries a person sees therefore cannot drift between the two back offices.
+- **Search also finds a scanned barcode** (exact match), as the products list does. The current Stock on hand searches only SKU and name.
+- **The adjustment form finds products as you type** (SKU, name or barcode, products that track stock in the person's industries) and offers the product's units. The service (`InventoryService::adjust`) checks `stock.adjust` for the warehouse, as before.
+- **The stock sheet is the same code**, moved from the current page's action into the controller, so the PDF and CSV are identical.
+- **Found: no export on the rebuilt lists.** Every current table gets Export (Excel, CSV, PDF) from `TableExport::group()`. The rebuilt lists of releases 2 and 3 have none. Decided: add one shared export to all rebuilt lists in its own change, rather than piecemeal.
+
+## Transfers in the new back office
+- **TransferService decides everything:** the same-warehouse refusal, transfers between industries (stock requests only), catalogue and serial rules, dispatch, receive and the difference on arrival. The new screens only gather what the person types.
+- **Receive starts filled in with what was sent.** Usually everything arrives, so the receiver changes only the lines that differ. A difference is pointed out in the dialog, and the guide says to explain it in the note, because it goes to the review queue.
+- **"Yours to receive" is the current menu badge's count** (in transit to the person's branches with `stock.transfer`), shown as a card.
+- **Filter keys `from_wh` and `to_wh`:** `from` and `to` already mean dates elsewhere (sales, the ledger) and in the export's filter description.
+- **The available-to-send figure** uses the same shared endpoint as adjustments (`stock/unit-stock`, limited to warehouses the person may see).
+- **Found while testing: a test run could stop with "Maximum execution time of 600 seconds exceeded".**
+  - Long exports and bulk changes call `set_time_limit()`. The whole test run is one PHP process, and on Windows the limit counts clock time, so a limit set by one test stopped the run once the tests after it took longer than that.
+  - Earlier runs passed only because they were faster; this one was slower because the dev server and browser checks were running at the same time.
+  - Decided: `Tests\TestCase::tearDown()` lifts the limit after each test. The live code keeps its limits.
+
+## An update keeps the internet name it was installed with
+- **Found:** a client server updated with `install.sh --zip …` and no `--domain` stopped answering on its internet name (ERR_SSL_PROTOCOL_ERROR). Confirmed on the server: the Caddy site listed only the IP address and host name with Caddy's own certificate, so the internet name had no site and Caddy refused the handshake. The installer rebuilds the site file from its options on every run, and the release instructions gave the update command without `--domain`.
+- **Decided:** the installer remembers. Without `--domain` it takes the name from `APP_URL` in the existing `.env` (the installer wrote it the last time), and the certificate email from the Caddyfile; it says so on screen. Leaving an option out of an update must not take the site down.
+- **`--no-domain`** for the rare deliberate move back to the network address, so the old behaviour stays possible but never happens by accident.
+- **Not remembered:** an IP or localhost in `APP_URL` (that is the no-domain set-up anyway), and shared-server copies, which already require `--domain`.
+
+## Customers in the new back office
+- **Same services, same rules.** Saving goes through `CustomerService::save`, credit through `setCredit`, the opening balance through `openingBalance`, payments through `ReceivablesService::recordPayment`, patient details through `PharmacyService::savePatient`, follow-ups through `Crm::logActivity`, archive and restore through `ArchiveService`. The screens only gather what the person types and show what the services allow.
+- **Credit stays out of the edit form**, as on the current screen: it is set when adding at head office, and afterwards only with **Credit** and a reason.
+- **Patient details were refused to branch pharmacists.** Found while testing: `savePatient` asked for `pharmacy.patients` company-wide, while the button showed for the permission held anywhere. A pharmacist given the role at one branch saw the button and was refused, on the current screen too. Customers are shared by every branch, so the service now accepts the permission held at any branch, the same rule as the button and the till's health checks.
+- **The list's search also matches the contact person,** and the phone written the stored way (+233…) when typed as 024…, as the current global search does.
+- **Statement, Follow-up and New deal:** the statement opens the existing print page with the chosen dates; New deal opens the current CRM form, which is not rebuilt yet.
+- **Save on the form waits for the industry** when the person works in more than one, as the current form requires it. Otherwise the service would file the customer under the home branch's industry, or none.
+
+## Direct purchases in the new back office
+- **Same service, same rules.** Saving, sending for approval, posting and cancelling go through `DirectPurchases` (duplicate invoice numbers, batches on medicines, expired stock, the approval limit and "nobody approves their own" checked there); the scan through `InvoiceScanner::scanPurchase`; a product added from a line through `CatalogService::saveProduct` with the same fields as the current form.
+- **Invoice pages are uploaded first, then attached.** The form uploads each page and keeps its path; saving accepts only paths of the purchase's own pages or pages this person uploaded in this sign-in, so a form cannot attach another invoice's file.
+- **The margin and short-dated note is worked out on the page** from the unit's factor, as the current form works it out on the server; the posting checks (`warnings`) remain the server's.
+- **Found while checking:** the product search answered, but the browser check typed without opening the list; it now clicks the box first, as a person does. Nothing in the screen changed.
+
+## Expense claims in the new back office
+- **Same service, same rules.** New claim, Approve, Reject and Pay go through `ExpenseService` (approval limits, "never your own", the expense accounts) as on the current screen.
+- **The receipt goes with the claim in one request** and is kept only if the claim is saved; a refused claim deletes the file again.
+- **Pay asks to confirm it's you above the company's limit** (`Reconfirm`), inside the back office, as supplier bank details and credit notes do.
+- **Release 6 is the spending side of Finance:** expense claims, supplier bills, supplier payments and aged payables, withholding tax. Journals, budgets, month-end, the chart of accounts, bank and cash, money moved, fixed assets and the exports follow with reports and settings, where they are used.
+
+## Goods received in the new back office
+- **Same service, same rules.** Accept, refuse and reverse go through `GoodsReceiptService`; notes are still made only by receiving an order (or on the handheld), as now.
+- **Labels reuse the Products dialog** (the same choices and the same label service), given the products on the note, so labels look the same wherever they are printed.
+- **Supplier waybill** opens the current waybill page (not rebuilt yet): the note's waybill if there is one, else a new inbound waybill for it.
+- **The address is `/office/goods-received`**, the words on the menu, rather than the classic `goods-receipts`.
+
+## Invoices in the new back office
+- **Same service, same rule.** Credit note goes through `ReceivablesService::creditNote`; invoices are never edited or deleted, as on the current screen. Invoices are still raised only by deliveries.
+- **What is still owed comes from one query.** The current list asked the ledger once per row. The new list works out each invoice's open amount in the same query (its ledger entry less what was matched to it, the same sum as `CustomerLedger::openItems`), so it can also filter **Still owed**, sort by it and total it on the cards.
+- **Confirm it's you in the back office.** A write-off always asks the person to confirm it is them (`Reconfirm`, `always`). The server answers 428 with the confirm page's address and the page opens in a dialog, as To-do does for till approvals; the dialog is now one shared component (`ConfirmItsYou`) for the screens still to come that pay money out (expenses, suppliers, payroll).
+- **Added, not in the current page:** "Settled by" (which payments, credit notes or till returns paid the invoice) and the invoice's credit notes. They are read from the ledger, so nothing new is stored.
+- **The warehouse for returned goods** must be one the current list offers (active, a branch where the person may deliver); anything else is refused.
+
+## Purchase orders in the new back office
+- **Same services, same rules.** Drafts through `PurchaseOrderService::saveDraft` (pack rules, blocked or unapproved suppliers, agreements and budgets checked there), the buttons through `PurchaseOrderService`, `OrderSender` and `GoodsReceiptService::receive`, Order from a file through `OrderImporter`.
+- **Approve is hidden on one's own order.** The service refuses it ("someone else must approve it"); the current page showed the button anyway. The new page shows it only to someone else who may approve.
+- **Receive goods stays on the order**, as on the current page, with the same fields; the goods received list itself is rebuilt next (part 3).
+- **The pack code is read on the server** (`Gs1::parse`, the same reader the current form uses), so both screens understand the same codes.
+- **Adding a supplier from the order** uses the current quick-create rule: one already there under that name or code is chosen instead of making a second.
+- **Branch built on top of suppliers** so the two PRs do not change the same lines twice; it merges after PR 211.
+
+## Reorder levels, what to order and suggested levels in the new back office
+- **Same services, same rules.** Levels through `ReorderService::saveRule` and `useDefault`; what to order from `ReorderService::suggestions`, with the buyer's changes applied by `ReorderService::change` and orders made by `createDrafts`; moves by `requestMoves`; suggested levels by `SmartReorderLevels`.
+- **The buyer's changes stay in the page** (as the current page keeps them in its session) and go with each refresh and with Create draft purchase orders; nothing is saved until the orders are made, except the levels, which save at once as now.
+- **One dialog per line instead of four pencils.** The current page opens a small window per value (supplier, quantity, cost, levels); the new one opens one dialog with all of them and Undo, and the levels on a second step.
+- **Found while testing:** `Fields::qty` refused unit factors stored with six decimals ("24.000000"), so the current Reorder levels form's unit list failed for every product bought in packs. Fixed in the helper (zeros beyond three decimals dropped, a true fraction shown as is), so both screens work.
+
+## Supplier bills in the new back office
+- **Same services, same rules.** Bills through `BillService` (never more than received, the price tolerance, approval by someone else), scans through `InvoiceScanner`, the supplier's own invoice marked entered through `SupplierPortal`, as the current create page does after saving.
+- **The form takes a scan or a sent invoice from the address** (`?scan=` / `?invoice=`), as the current one; the classic address carries them over, so Invoices from suppliers' buttons open the rebuilt form.
+- **Add a supplier from the bill** has its own endpoint: the purchase order one needs purchasing rights accountants may not have. It keeps the current rule (only people who manage suppliers, and an existing supplier of that name or code is chosen instead).
+- **Choosing another supplier clears the received and order lines**, as now (they belong to the supplier); other charges stay.
+
+## Invoices from suppliers and consignment to pay in the new back office
+- **Same services, same rules.** Mark entered and Turn back through `SupplierPortal`, Read with AI through `InvoiceScanner::scan`, Settle through `ConsignmentService::settle`.
+- **Entering the bill stays on the current form.** Enter as bill and Read with AI open the current supplier bill form (Finance, rebuilt later), as the current buttons do.
+- **No page per invoice.** The current screen has none; a row opens a dialog with its facts and buttons, which keeps the list the place to work from.
+- **Export on Invoices from suppliers**, as on every current list; Consignment to pay is a small table on the current screen too, without one.
+
+## Supplier payments and aged payables in the new back office
+- **Same service, same rules.** Pay a supplier goes through `SupplierPaymentService::pay` (oldest bills first, withholding tax, verified bank or MoMo details, confirm it's you above the limit), as the current dialog.
+- **The withholding tax preview is the server's**, worked out by `WithholdingTax::compute` on the bills the amount would settle, as the current dialog does, so what the person sees is what is kept back.
+- **One Pay dialog for both pages**, and a Pay button on each row of Aged payables with the supplier chosen (the current page has only the one at the top).
+- **A payment row opens its supplier**; the current list has no page per payment.
+
+## Suppliers in the new back office
+- **Same services, same rules.** Saving goes through `SupplierService::save` (with the products), approve, block, unblock, verify bank details and the documents through `SupplierOnboarding`, the portal link through `SupplierPortal`, the opening balance through `SupplierPaymentService::opening`, archive and restore through `ArchiveService`.
+- **One page per supplier.** The current screen has only a list (with the actions on each row) and the edit form with a Documents tab. The new back office gives each supplier a page, like customers; the classic edit address opens it.
+- **Bank details are shown only to the people who keep or check them** (manage or approve suppliers). Others see that details are on file. Before, anyone who could open the edit form saw them, and only managers could open it, so nothing changes for them.
+- **Opening balance follows the service's own check.** The current button shows for `finance.journal` held anywhere, while the service asks for it company-wide; the new button asks what the service asks, so nobody sees a button that refuses them.
+- **Products supplied search** offers buying units of every active product (as the current form), not only stocked ones as the stock screens do.
+- **A document's file is kept only if the document is saved;** a refused upload removes the file again.
+
+## Redirects to an address ending in "/"
+- **Found:** on a client server, `https://<domain>/office` answered 302 to `/office` itself (checked with curl on the server); `/office/` served the page. `redirect('/office/')` goes through Laravel's URL generator, which trims a final slash. The dev server never showed it because the check always opens `/office/`, and the web server (Caddy) only serves the app under `/office/*`, so the bare `/office` always reaches Laravel.
+- **Decided:** build the full address and use `redirect()->away(...)`, which keeps it exactly, in the three places that send people to such an address (`/office`, `/pos`, sign-in back to the new back office). A test checks each.
+
+## Deep links on the dev preview
+- **Found:** on `php artisan serve`, `/office/sales` reached Laravel with `SCRIPT_NAME=/office/index.html` and `PATH_INFO=/sales` (proved with a router that printed `$_SERVER`). PHP's built-in server does that when a folder on the way (`public/office/`, `public/pos/`) holds an index file. Laravel then took `/office` as its own address and looked for a page `/sales`: "Not Found". The same request through the HTTP kernel gave the expected sign-in redirect, so the routes were fine.
+- **Decided:** a project `server/server.php` that resets the script to `/index.php` for anything that is not a real file, then runs Laravel's router unchanged. Real files (`/office/assets/…`) and folders are served as before.
+- **Why not elsewhere:** installs use Caddy, nginx or IIS, which never load this file; no installer runs `artisan serve`.
+- **Proved:** before, `/office/sales`, `/office/todo`, `/office/a/products` and `/pos/sale/x` gave 404 on 8010. After, the `/office` addresses redirect to sign-in (302) like an install, `/pos/…` opens the till, unknown addresses still give 404 and asset files load. `check:office` and `check:layout` pass.
+
+## Bank & cash in the new back office
+- **Same service, same rules:** every step through `BankingService` (permission `banking.manage`, matching rules, suggestions only when there is exactly one candidate both ways), so the classic and new pages cannot reconcile differently.
+- **The reconciliation keeps its two lists side by side** with the running total of what is ticked, and each button is only on when its step can work (one statement line and an account to post; a reason to ignore), so a step is not pressed only to be refused.
+- **Archiving asks for the reason** as everywhere else; it is kept in the audit log.
+
+## Batches & expiry in the new back office
+- **Same queries and services as the current page,** so the suggestions, markdown prices and corrections cannot differ between the two while both exist.
+- **Add or move a batch stays a draft adjustment** opened next for checking and posting, so the usual approval above the limit still applies.
+- **The store is checked on every action,** not only on the page: a changed request cannot reach another branch's batches.
+- **The "all batches" list keeps the current limit of 500** (earliest expiry first) and says so when it is reached.
+
+## Chart of accounts, month-end and budgets in the new back office
+- **Same services and rules as now:** accounts through `AccountService` (codes, types, purposes, control accounts protected), archive instead of delete, closing through `PeriodService` (refused while anything is unposted or the ledger does not tie; the page shows why before you press), reopening with its own permission and a reason.
+- **The budget grid scrolls sideways** with fixed column widths rather than squeezing twelve months into the screen, so account names and amounts stay readable.
+- **Spread uses the server's rounding** (the same as the current page), so the months always add up to the yearly figure.
+
+## Financial reports in the new back office
+- **One page, eight reports, as now**, with the same filters, so the accountant's way of working does not change.
+- **The server writes the cells** (amounts formatted, links, red/green) and the page draws them as they come. The screen and the export then cannot disagree, and the report logic stays in one place (`FinancialReports`), as the classic page's "export what is shown" did.
+- **Links stay inside the reports:** an account opens its ledger with the same dates; a journal opens the classic journal page inside the new back office until journals are rebuilt.
+
+## Insights in the new back office
+- **Same analytics, same tabs, same rules:** company-wide money and customer figures (cash, customers, pricing) only with company-wide access; loss prevention only with its own permission. The server leaves out the tabs a person may not open.
+- **Built on the report tables of the financial reports:** one way to draw and export a report in the new back office, so later reports (stock reports, the report builder) reuse it.
+
+## Journals in the new back office
+- **Posted journals stay immutable:** the page offers Reverse (journals typed by hand and opening balances), never edit; automatic journals are corrected at their source document, as now.
+- **The form checks the balance as you type** (debits against credits) and only sends filled lines; the journal service still refuses an unbalanced journal, so the rule holds whatever sends it.
+- **Control accounts are not offered** on a journal (as now): customers, suppliers and stock are posted by their own screens so the sub-ledgers stay tied to the ledger.
+
+## Report builder in the new back office
+- **Same engine, same rules:** runs through `ReportEngine` (permissions, branch scope, company-wide datasets) and saves through `ReportService` (only who saved a report changes, sends or deletes it; a schedule needs a recipient and its own permission).
+- **The builder's choices stay on the page, not in the address;** a saved report has its own address (`?report=…`) to bookmark or share. Export sends the choices with the request so the file is exactly the report shown, with the "Open" column left out.
+- **Runs as choices change** (the text filter after a pause), as the current page does, so there is no separate Run step to forget.
+
+## Returns in the new back office
+- **Built on the till sales list's filters,** so a return is found the same way as a sale (period, person, search) and branch access is the same.
+- **The return slip is one method used by both back offices** (`ReturnsReport::slipPdf`), so the slip cannot differ between them; the new back office calls it without the classic page's on-screen notices.
+- **The 30-day summary keeps the current rule:** one person is named when they did more than half of the returns and at least five.
+
+## Stock reports in the new back office
+- **The current pages' queries are reused, not copied:** the screen sets the classic page's filters and calls its methods, so the old and new pages cannot drift apart while both exist.
+- **Move asks first, then opens the draft transfer** to check and dispatch, as the current page does; nothing leaves the store until it is dispatched.
+- **Part 4 split in three PRs** (shrink and slow stock; batches and expiry; returns): batches and returns each carry their own actions and are easier to check alone.
+
+## Withholding tax in the new back office
+- **Same figures, same CSV.** The month's payments that kept tax back, the due date (the 15th of the next month) and the CSV with the current page's columns, so the GRA schedule and the accountant's file do not change.
+- **A missing TIN is said at the top** as well as on the row, because a return cannot be filed without it.
+- **Kept on the payments controller**: it is the same data (supplier payments) and the same access as Aged payables.
+
+## A till never waits silently at start-up
+- **Found:** the product-list download was the only start-up request without a time limit; a slow or stalled answer left the till on "Starting the till…" for good, with no message and no button.
+- **Decided:** a time limit on that download long enough for a large shop's list (2 minutes, against 20 s for the other calls), after which the saved product list is used, as for any network failure; and a start-up watchdog that names the step it is on.
+- **Why not more:** the cause at the supermarket is not confirmed (the owner was away). This makes the till say where it stops instead of guessing; a server-side fix to the product list follows only if the screen or the slow-pages list shows that is where it stops.
+
+## The other People & access pages in the new back office
+- **An IT Admin's "Give a branch" was rolled back.** Found by test: narrowing grants the branch and revokes the company-wide access inside one transaction; for IT the grant saved an approval request and then raised "sent for approval", which rolled the transaction back, request included. The screen still said "sent for approval". Fixed in AccessService for both the current and the new screen: IT's request is submitted first, outside that transaction, as one request for the whole change ("Limit company-wide access"); approving it runs the narrowing as a whole. The owner and SyncLytics support narrow at once, as before.
+- **Staff cards showed every company's people.** Found by test: users carry no company scope of their own, and the current page did not filter by company, so a second company on the same server (such as a practice company) showed up. Both pages now filter by company. Printing for someone of another company was already refused by AccessService.
+- **IT activity keeps the current list of what counts as technical,** including a person's own look changes logged as profile updates; it is the same audit query as now.
+- **Who can do what** is the same review as now (risky combinations, notes, everyone's access, CSV), with names opening the user's page when you may see users.
+
+## GRA E-VAT and accounting export in the new back office
+- **Sending to GRA is not wrapped in a database transaction.** It is a call to GRA's server; FiscalService already records the result, or the error and the next try, on the report itself, as the current screen does. Holding a transaction open across a slow network call would block other writers.
+- **Send again refuses a report GRA already accepted** on the server (the current screen only hid the button), and needs `finance.journal`, as the current button did.
+- **Send the waiting sales now is refused unless the mode is the daily batch,** as the current button was only shown then.
+- **Branch scope for GRA reports.** The current list showed every branch's reports to anyone with finance.view anywhere. The new one limits a branch-scoped finance role to its branches (missing scope is not global scope). Company-wide roles see the same as before.
+- **One report opens as its own page** (with an address that can be shared), instead of the current pop-up, so what was sent and what GRA answered have room.
+- **The export keeps its rules in AccountingExport:** a company-wide finance role only, start not after end, and a clear message when the period has no journals. The page reuses the list download helper, so a refusal shows as a message, not a broken file.
+
+## Fixed assets in the new back office
+- **Registering still does not post the cost,** as now: the purchase is a supplier bill (or the opening balances), so the cost is never in the books twice. The form says so.
+- **Disposing asks where the money went only when money was received,** and the server refuses proceeds without an account, so the gain or loss always has its other side.
+- **Kinds of asset sit with the register** (a button on it), not as a menu item of their own, as on the current screen.
+
+## Devices and computers in the new back office
+- **The enrolment code is shown once,** in a dialog after Register or New code, and is not in the list afterwards (a test checks it). Losing it means giving a new code, as now.
+- **Remote support stays a link** to the relay (View screen, Take control), opened in a new tab; the relay route checks and audits again, as now.
+- **Send a fix keeps its rule:** only with the Remote access add-on and the control level at that branch (DeviceHealth); the server refuses otherwise.
+- **Actions sit in a menu on each row,** since a device can have up to eight of them.
+- **What it did** still opens the audit log filtered to that computer; the audit log is not rebuilt yet, so it opens the current page inside the new back office.
+
+## Messaging in the new back office
+- **Saved credentials never leave the server.** The set-up answer carries, for each credential box, only whether one is saved; an empty box keeps it (ProviderSetup, as now). A test checks that saved keys and tokens do not appear anywhere in the answer. The WhatsApp verify token and callback address are shown, as now, because they are typed at Meta.
+- **Try again stays as it is:** whoever may see the message log can queue a failed or not-sent message again (the relay sends it). The server now refuses one that is not failed or not sent.
+- **Templates open in a dialog** with the same fields as now; archiving asks why, as on the other lists.
+
+## Pricing rules and prices to review in the new back office
+- **Every rule stays in PricingRules:** the value ranges (× at least 1, markup, margin below 95 %), one active rule per place and price list, who may price which industry. The screen only collects the choices and shows PricingRules' message.
+- **Approve and Keep current work on what was ticked,** but only among the prices this person may see (their industries; all for company-wide pricing), as now.
+- **The worked example** ("a cost of 10.00 gives 14.00, before rounding") is shown as the rule is typed, as on the current form.
+
+## Catalogue and pricing reference lists in the new back office
+- **One screen and one page for six lists.** They are the same shape (a short list, a small form, a few actions), so one server screen and one page, configured per kind, replace six copies. Who may see and change each list is still that list's current rule (its Resource): catalogue lists for stock people of any branch, tax and price lists for people who hold pricing for the whole company or, for price lists, for that industry.
+- **Each kind saves only its own form's fields** (a whitelist), so the screen can never set anything else on the record. The rules stay in CatalogService: names once (per industry and parent), unit codes, a tax rate's code fixed once added (the server refuses a change), price lists that already have prices.
+- **Which lists archive and which delete is unchanged:** categories, tax rates and price lists archive; categories, brands and units delete only when unused; brands and units do not archive.
+- **Actions sit in a menu on each row;** clicking a row opens Change.
+
+## Roles and access requests in the new back office
+- **A role is changed on its own page,** not in a pop-up: with about 160 permissions the list needs room, a search box and an "only the ones it has" switch. Save sends the whole set; AccessService still refuses permissions you do not hold company-wide, business permissions on a technical role, and levels above your own.
+- **Technical or not is chosen when a role is added and then fixed,** as on the current form (it was disabled when editing). The server refuses a change to it.
+- **Approving your own request is refused with "not allowed"** (AccessRequests decides who may decide; only the owner or SyncLytics support, never the asker).
+- **An approved change that cannot be done is shown as such,** with the reason, as on the current screen ("Approved, but it could not be done").
+- **The users and roles controllers share one way of answering** (the approval-aware transaction), so an IT Admin's request is never rolled back by either.
+
+## Settings and modules in the new back office
+- **The server checks who may change each setting.** The current page greyed them out; the new one does too, and the server refuses a change to a setting this person may not change (for example one only SyncLytics support changes), naming it. Settings in hidden groups (an industry not running here, an add-on not licensed) and unknown keys are ignored, as before.
+- **Only what changed is sent and saved,** one audit entry per setting, with the reason. Each value is still checked by Settings (type, minimum, maximum, choices).
+- **Changing when payments need "confirm it's you" asks for it first,** as now.
+- **Modules: the rules stay in ModuleService** (for example a branch runs one industry); the screen shows its message. Changes are applied enabling first, then turning off, as now.
+- **Searching opens the matching groups,** as on the current page.
+
+## Users in the new back office
+- **An IT Admin's change is kept as a request, not lost.** AccessService raises "sent for approval" after saving the request. The new controller catches it inside the database transaction, so the request is committed and the screen says it waits for the owner or SyncLytics support. Catching it outside would have rolled the request back.
+- **Who may do what is unchanged:** the list follows the current screen's company and industry filter; Change, PIN, card and two-step reset need `admin.users.manage` and a person at or below your level; Grant and Revoke need `admin.roles.manage`. AccessService still decides every rule (no access to yourself, levels, technical roles, approvals).
+- **Levels offered stop at your own (never the SyncLytics level),** as on the current form; the server refuses a higher one too.
+- **Passwords and PINs are typed in masked boxes** and never sent back by the server.
+- **Grant limits use the company currency's decimals** (the current screen multiplied by 100, which is the same for cedis).
+- **One user opens as a page** with Change and the other actions on it, instead of the current edit form with buttons in its header; the access list shows current access, with a switch for ended ones (the current filter).
+
+## Sample records for every screen
+- **Through the services, not inserted rows**, so the samples obey the same rules, numbering, audit and outbox as real ones, and stay right as the rules change.
+- **Only kinds that have no record yet**, so it can run on a demo that already has data and run again safely ("seeders only add missing rows").
+- **A sample pharmacist, not the owner, sells at the pharmacy till:** with cash control on nobody may issue a float to themselves, and a pharmacist's sale is what makes a prescription and the controlled-drug register. The account never signs in; its password is random and not kept.
+- **Not made:** GRA E-VAT submissions (the feature stays off until it is set up) and access requests (they only exist once an IT Admin does, and adding one would take user management from the owner). The message is logged as "not set up", as a real one would be without a provider.
+- **The browser check matches menu links with or without their count badge.** With the samples in place, a menu item's red count (e.g. one invoice from a supplier waiting) became part of the link's name, and the exact-name match failed: a check that passed only because the demo had nothing waiting.
+- **The controlled-drug register offers only pharmacy stores.** With samples in a multi-industry demo it opened on Branch A's grocery store (the first by code) and looked empty, though the controlled medicine had moved in the pharmacy's store.
+
+## HIV, typhoid, HB and wound dressing as health checks
+- **Owner's choices (2026-11-21):** free for every client; the receipt says only "HIV test done"; a wound dressing is recorded with a note of what was done.
+- **An HIV result is kept out of the audit log**, not only off the receipt: every reading was written to the audit log with its values, which more people may read (auditors, managers) than may see patients. The audit row keeps who recorded which kind of test, when and where, and marks the result, flag and note `[redacted]`. Other readings are logged as before.
+- **The server enforces the receipt rule** (the sale line's note for an HIV test is always "HIV test done"), so an older till or a mistake cannot print a result.
+- **Limits are screening prompts, not a diagnosis:** HB below 12 g/dL low, below 7 refer now, 18 or more high (one limit for everyone, as the till does not know sex or pregnancy); reactive HIV refer now (counselling and a confirmatory test); positive typhoid see a clinic; invalid, test again. The pharmacist should agree them.
+- **Rapid-test results are stored as a result** (`result` column) rather than a number, so they are never mistaken for a measurement.
+
+## Installer carries on when only PHP's package source is mid-update
+- **Found (probed with curl):** packages.sury.org republishes about hourly (05:16, 06:21 GMT on 2026-11-21); its network keeps `InRelease` up to an hour (`max-age=3600`, ignores `no-cache`) but serves the new `Packages.xz` sooner, so apt sees a size mismatch for up to an hour after each publish. The repository has no by-hash files, so apt cannot avoid it. Retrying for two minutes is not enough.
+- **Decided:** on an update, a failed PHP index is not a reason to stop when PHP is already installed: the server keeps its PHP and gets PHP's updates next time. Only when every error is about packages.sury.org; any other source failing still stops, and a first install (no PHP yet) still stops with "wait a few minutes".
+
+## PHP package source moved to packages.sury.org
+- **Found:** a client server re-install stopped at step 1: apt refused `ppa:ondrej/php` because its Label changed to "PPA for PHP (deprecated)". The Launchpad page says the PPA is frozen and Ubuntu PHP packages are now published at packages.sury.org/php.
+- **Decided:** use packages.sury.org with its keyring package, as its README says, rather than `--allow-releaseinfo-change` (that only silences apt and leaves the server on a source that gets no PHP security updates).
+- **Existing servers:** the old PPA entry is removed before apt reads it, so a re-run of the installer is the whole fix; the same package names come from the new source.
+
+## The Cash area in the new back office
+- **The handover's "count again" is remembered by the server** (in the person's sign-in), not sent by the page: the first blind count that differs from the cashier's asks for a recount, and only the second stands. The current page kept it in page state, which a person could change; the till vault's recount was already stored on the record.
+- **Income control lists the branches of "view cash" and "income control" together.** The current page used the "view cash" branches and fell back to the other only when the first was missing, so someone with income control at a branch they could not view saw nothing there. Every role in the catalogue has both, so no install changes today.
+- **Records are looked up within the person's branches** before the service runs (a vault, tray, handover or difference elsewhere is "not found"); a teller's own vault can be changed only within the branches the person sets up, as moving one in from another branch was not checked by the service.
+- **One blind-count dialog** (`BlindCount`) for the manager's vault count, the cashier's tray and the income controller's bundle, so the three cannot drift apart.
+
+## Price list and shared products in the new back office
+- **The ticked products stay in the session, not the address:** hundreds may be ticked. The new page reads them (without removing them) while `only=1` is in the address, so paging and Export see the same products.
+- **Export takes every column this person may see,** including stock (and cost and margin for people who set prices), whatever is switched on screen. The classic export followed the columns shown; a customer copy still never carries cost, because that depends on the person, not the switch.
+- **The product filter keeps names only for products picked on this visit;** after a reload a picked product shows as "Chosen product" (the filter still applies).
+- **Moving shared products stays in SharedProducts:** the ticked ones go to their single suggested industry and the rest stay; Move all only to a licensed industry.
+
+## Company setup, health checks and scale items in the new back office
+- **A branch is one page**, new or existing: its details and the settings it may set for itself on top, its stores and tills below, instead of the current page's form plus two separate tables. A setting left empty follows the company, as now; one in a section not shown (Pharmacy off) keeps what the branch had.
+- **One archive endpoint for the five kinds** (branch, store, till, industry, legal entity), through `ArchiveService` as the current buttons; a branch's stores and tills are found only within the branches the person may manage.
+- **A brand colour suggested from a new logo is only offered**, saved with "Save colour and receipts", as now.
+- **Health checks keep the current page's rule**: only people who may see patients, and the patient's name in a row filters to their history.
+
+## Landed costs, cost runs, estimated costs and spend analytics in the new back office
+- **One screen class for the four**, as they are all about what stock and buying really cost; the services are unchanged (`LandedCostService`, `StockCostRuns`, `SpendAnalytics`).
+- **A run's products come a page at a time** with the same filter as the current page (what happens) plus a search, because a run can cover the whole catalogue.
+- **After Undo the page stays on the run**, now marked undone, with a link to the run that undid it (and that run links back), as the current page stays on the record.
+- **Spend analytics exports its own tables** (summary, month, supplier, category, how it was bought, department) instead of reading them back from the page's HTML, which the new page does not draw on the server.
+- **office-check's "old page inside" step moved to Sales → Leads**, the next page not rebuilt, since Cost runs now opens the new screen.
+
+## Markdowns and expiry returns in the new back office
+- **The markdown pages reuse the rebuilt Batches & expiry page** with an industry, as the classic pages extend BatchesExpiry: one set of code, the industry's stores and access rule, and no full batch list.
+- **Disposal certificates go up as a form** (like supplier documents), stored before the disposal is prepared, as the current form does.
+- **With no store to handle expiry in, the list is empty**, not every store: an empty store list would have meant "no filter" to `ExpiryService::batches` (missing scope is not global scope).
+- **Returns to suppliers stay on the current screens** for now; Expiry & returns links there and a prepared return opens there.
+
+## NHIS claims and sales to sign off in the new back office
+- **Found while rebuilding:** the classic NHIS claim page crashed for any claim with sales ("undefined relationship [customer] on model Sale"); its test only opened the page, not the sales list, and an empty claim never loads it. Proved with a test that renders the list for a real claim (failed before, passes after adding `Sale::customer()`).
+- **A claim gets its own page** (not a dialog): it has several steps over weeks and a long list of sales.
+- **Temperature log is not part of pharmacy:** it sits under Sensors in the menu and is rebuilt with the sensors screens. **Markdowns** are shared with grocery, so pharmacy and grocery markdowns are rebuilt together in part 13 with expiry returns.
+
+## Pharmacy records in the new back office
+- **Split in two parts:** the records (prescriptions, refill reminders, interactions, controlled-drug register) first; the claim and compliance screens (NHIS claims, sign-offs, temperature log, markdowns, expiry returns) next, so each PR stays reviewable.
+- **A prescription opens in a dialog, not a page:** it is read only and short; the address keeps `?open=id` so a link from the classic screen or global search lands on it.
+- **Refill reminder Send now and Cancel check `customers.manage` in the controller,** because `RefillReminders::sendNow` itself does not (the classic screen hid the buttons); a nurse (customers.view only) still sees the list, as before.
+- **Print register and NHIS claims stay the existing print routes;** the page links to them with the chosen warehouse and period.
+
+## Purchase requests, RFQs and contracts in the new back office
+- **One screen class for the three**, as they share the buying line (a product unit, or a service with its kind of spending) and the lists' shape; one `ProcList` on the client for the three lists.
+- **A request for quotation's prices stay sealed** exactly as the current page: the comparison and totals are only sent once the closing time passed or the buyer closed it (`Rfq::isUnsealed`), so a person cannot read them from the page's data early.
+- **The signed agreement goes up with the form** (multipart, lines as JSON), stored like the current form's upload; replacing it is optional when editing.
+
+## Promotions in the new back office
+- **Every rule stays in PromotionService:** the numbers each kind needs, unique coupon codes, both happy-hour times or neither, the end after the start. Percentages and money go through `PromotionResource::toDomain`, so the new and classic forms store the same values.
+- **Only the fields a kind asks for are sent.** The current form hides the others and does not save them; the server drops them too, so an amount typed before switching to Buy X get Y is not kept.
+- **Who sees what is unchanged:** people with catalog access see the list without New or Change; changing needs promotions.manage on head office (branch servers only receive promotions).
+- **Archived branches already chosen stay on the promotion** and show as "(archived)", as now.
+
+## The rest of Sales in the new back office
+- **Phone notifications on Windows:** probed on a Windows PC: making the notification key and encrypting a message both failed ("Unable to create the key" / "Unable to create the local key"), in the app and in tests, because PHP on Windows has no OpenSSL configuration. The library makes its per-message key in a private method, so the app cannot pass a configuration there; PHP reads `OPENSSL_CONF` only when it starts. So: the company key is made by the app with a shipped configuration file (`PhonePush::newKeys`, same format as the library's), and the Windows installer sets `OPENSSL_CONF` for every PHP it starts. With it set, encrypting a message was proved to work. Every Windows install gets this on its next update.
+- **Back-office returns are listed by branch** (where the person enters or approves returns), not company-wide: missing scope is not global scope.
+- **Return goods lives on the rebuilt sale page**, as on the current one, so a return can be started without leaving the new back office.
+- **Approving a till request keeps one endpoint** (the To-do's), so the To-do and Till requests cannot behave differently.
+
+## Quotes & orders and receivables in the new back office
+- **Part 15 is the receivables half of Sales** (quotes and orders, payments received, aged receivables); till requests, back-office returns, the review queue and gift cards follow in part 16, to keep each part reviewable.
+- **Release credit hold is hidden from the person who entered the order**, as Approve is on the rebuilt purchase orders: `CustomerOrderService::release` already refuses one's own order, so the button only led to an error.
+- **A customer is chosen by typing** (name, code or phone), not from a full list: a wholesale business can have thousands. A missing customer is added from the form as the current quick-create does (one with the same phone is chosen instead).
+- **Aged receivables stays company-wide**, as the current page: customer balances are not kept per branch.
+
+## The stock floor in the new back office
+- **The remaining Stock and Purchasing screens come in three parts** (17: returns to suppliers, waybills, bins, My day; 18: purchase requests, RFQs, contracts; 19: landed costs, cost runs, estimated costs, spend analytics), each small enough to review.
+- **New waybill lists only documents from branches where the person may make that kind of waybill** (deliveries: sales.deliver; transfers: stock.transfer from their stores; returns: stock.expiry; goods received: stock.receive). The service already refused the rest; the list no longer shows other branches' documents.
+- **My day links to the rebuilt screens** (What to order on that store, Expiry & returns, Stock on hand, Adjustments, Transfers, Purchase orders, the count), and starts the cycle count only in a store the person may see.
+
+## Recent bank matches: newest first, truly
+- **Found:** `OfficeBankingTest` failed once in a full `--filter=Office` run (the undone match put no statement line back) and passed alone (10 of 10). A probe showed the test's three matches (automatic, bank charge, matched earlier) share one `created_at`: the column is stored to the second, and the list was ordered by it alone, so Postgres returned them in storage order. The newest, "matched earlier", has no statement line; when the three straddled a second it came first, and undoing it left the statement list empty.
+- **Decided:** order by `created_at` then the uuid7 `id` (time-ordered to the millisecond) on both pages, rather than widening the column (a migration for every install) or only changing the test. The test now undoes the deposit's match by what it is and checks the order.
+
+## API clients, mobile money, support access and sync in the new back office
+- **A key or secret is answered once and never listed again** (an API key, a webhook signing secret, a branch server's join secret), shown in one dialog with Copy and a warning, as the current page's notification.
+- **Saved payment provider secrets never leave the server**: their boxes come back empty with "Saved — leave empty to keep"; an empty box keeps the saved one (`MomoCollections::saveGateway`).
+- **Go-live and Import data are a part of their own (24)**: together they are about 1,070 lines of current pages.
+
+## CRM in the new back office
+- **The pipeline keeps drag and drop**, and adds "Move to…" on each card for a phone or a keyboard, where dragging is awkward; dropping on Lost asks why, as now.
+- **A campaign is saved as a draft and sent from the list**, after a last look at how many it reaches, as the current page (no "send" from the form).
+- **office-check's "old page inside" step moved to Kitchen stations** (Restaurant), the next page not rebuilt that the dev company has switched on.
+
+## Go-live and Import data in the new back office
+- **An uploaded import file stays on the server under a token for the person who uploaded it** (cache, one day), so Check and Import use the same file without sending it again, and nobody else can run it; the duplicate check uses its fingerprint taken at upload.
+- **Going live is refused until the go-live backup exists**, as before (GoLiveService); with required steps still open, the page asks for the reason first.
+- **Every "Import" link now opens the new page**: `/admin/import-data?…` maps to `/office/import?…` with its type, count or adjustment, and the import to show.
+
+## HR & payroll in the new back office
+- **Pay and bank details only reach HR**: the employee form (and its data) opens only for people who manage HR, as the current page; others see the list.
+- **A payslip's name and pay method come from its snapshot**, taken when the payroll was worked out, so a later change to the employee does not rewrite an old payroll.
+- **Bank details stay when the pay method changes**, as on the current form (the hidden fields are not cleared).
+- **Leave requests go up as a form** so the doctor's note can go with them; a person may only cancel their own request from My leave & payslips.
+
+## Ask your business, Alerts and the AI usage log in the new back office
+- **The chat lives in the page, not on the server:** as the current page, each question is sent with the chat so far, and New chat (or leaving the page) starts again. Nothing about the conversation is stored except the AI usage log row the gateway already writes.
+- **An answer that cannot be given is a note in the chat, not an error:** AI off or over budget, or a question it cannot answer, comes back as the same note as now, pointing to the quick questions.
+- **Refresh now stays company-wide only**, checked on the server, as the current button.
+- **office-check finds menu links with a "99+" badge** (Alerts showed "Alerts 99+", which the link matcher did not allow, so the step was skipped).
+
+## Maintenance in the new back office
+- **Equipment and work orders are pages, not dialogs,** like the current ones: each has many fields, a history (plans, work orders, parts) and several actions.
+- **A blank checklist step is dropped, not refused:** the current form's tag field never sends one; the new form's list could, so the server treats it as nothing typed.
+- **Archive shows only when ArchiveService allows it,** with its blockers (an open work order) shown in the dialog; an archived item shows why and offers Restore.
+- **A ticket's Work order now opens the new work order page** (part 28 sent it to the current page while Maintenance was not rebuilt; the same address now maps to the new one).
+- **office-check's "old page inside" step moved to Stock → Sensors**, the next page not rebuilt that the dev company has switched on.
+
+## Online in the new back office
+- **A channel's secrets never come back to the page:** the form gets, for each secret the kind of channel needs, only whether one is saved; a blank field keeps it (ChannelAdmin already keeps a blank one).
+- **Hand over asks how it was paid only when not paid online,** as the current button.
+- **WhatsApp photos open through the existing protected file address** (signed in only), as on the current page.
+- **office-check's "old page inside" step moved to Insights → Today:** with Online rebuilt, Today is the page not rebuilt that the dev company always has. It is a dashboard, so the step checks its heading instead of a list.
+
+## Projects in the new back office
+- **Projects first, Service desk next:** the two were planned as one part; Projects alone is a full part (a project page with tasks, milestones, costs and stock), so the Service desk is part 28.
+- **"Invoice the selected" became ticking costs on the project page:** the same rule (only costs not yet invoiced can be ticked), with the button showing how many are ticked.
+- **Time to approve keeps the grouping by person** as one panel per person, each with its total, and approve / send back works on one entry or on everything ticked across people.
+- **Every action goes through the Projects and Timesheets services**, so the rules (closed projects, 24 hours a day, milestones not above the agreed price, own time approved by someone else) are the same as on the current pages.
+
+## The restaurant in the new back office
+- **One bill opens in a dialog, not its own page:** a bill is read-only (it is worked at the till) and short; the bill shown lives in the address (`?bill=`), so the current page's links to a bill still land on it.
+- **Tips & voids uses the current page's own queries** (its period and branches), so both always show the same figures.
+- **One archive endpoint for the restaurant's tables, stations and modifier groups**, each checked against its own list and ArchiveService's rules (a table with an open order cannot be archived).
+- **office-check's "old page inside" step moved to Stock → Equipment** (Maintenance), the next page not rebuilt that the dev company has switched on.
+
+## Sensors in the new back office
+- **The sensor address is its own request, for people who manage sensors only:** it is a secret (anyone with it can send readings), so it is not part of the sensor's page data.
+- **Cloud passwords and secrets never come back to the page:** the form shows them empty, and empty keeps the saved one, as the current form.
+- **The 24-hour chart is drawn in the page** from the readings the server sends (the current page draws the same on the server).
+- **Printing the temperature log prints only the log:** a print style hides the menus and filters, as the current page's print does.
+- **office-check's "old page inside" step moved to Sales → Online orders**, the next page not rebuilt that the dev company has switched on.
+
+## Service desk in the new back office
+- **New ticket is a page, not a dialog,** like the current form: it has three parts (the ticket, who it is for, where and who) and enough fields that a dialog would scroll.
+- **Someone who may only ask for help is held to it on the server,** not only in the form: whatever they send is opened as their own staff request, with nobody assigned, as the current rule in ServiceDesk::open.
+- **Work order still opens the current maintenance page** (Maintenance is not rebuilt yet); the address follows it inside the new back office.
+- **The conversation keeps its three looks:** theirs on the left, ours on the right, staff notes across the full width.
+
+## Services in the new back office
+- **Every action reuses the current domain services** (appointments, passes, memberships, licence keys), so the rules, audit rows and events are the same as on the current pages.
+- **Show key goes through its own request** and appears in the shown-once dialog; the list only ever carries a key's last characters, as now.
+- **Pause and Cancel ask for a reason** (on a membership, as on a pass Void), so the history says why.
+- **office-check skips Services pages missing from the menu**, because the services module is an industry switch that a company may have off.
+- **Services stays under More**, as in the current menu (it is not one of the named tabs; a More holding only Services is named Services). Moving it to a named tab is a menu change for the owner to decide, not part of the rebuild.
+- **office-check waits for a closed dialog to be gone** before using the menu again: while a dialog fades out, the page behind it is hidden from the accessibility tree, and an immediate count found no menu button.
+- **Verified with the module on:** the dev company has services off, so the check was run once with it switched on for HQ (every page and its dialog opened), then switched off again.
+
+## System pages in the new back office (first half)
+- **System is rebuilt in two parts**: about 2,000 lines of current pages; this half is what is opened most (health, backups, licence, audit, problem reports, integrations); Go-live, Import data, API clients, Mobile money, Support access and Sync Center follow.
+- **Backup destination secrets never leave the server**: their boxes come back empty and an empty box keeps the saved one, as the current form; every save is tested with a copy first.
+- **The installation code and its QR only reach the owner or general manager**; everyone else still sees the licence state, so they know why the system is locked.
+- **Back up now and Check the newest backup answer when done** (they may take minutes), as the current buttons.
+
+## Every address in the new look, from one map
+- **The client's address map is the source; the server's is generated from it** (`office-routes.json`), not copied by hand: two hand-kept lists of ~300 pages would drift. Both sides test that the file is current.
+- **Call sites write the new address itself** (owner 2026-11-26: "clear every classic address"), with the query names the new pages read; only links whose page is known at run time are converted.
+- **Query strings:** the new pages read the same names (kind, source, customer, scan, invoice, id, type), and a search is `q`; the computer filter of the audit log is `computer` (it was dropped before: fixed).
+- **Saved addresses moved once by a migration,** and kept as new-look addresses from now on; the client still reads old ones (Recent in the browser, anything not yet migrated) through `appPathFor`.
+- **Found: the new back office has no notifications bell;** notifications show only in the classic back office. It must be rebuilt before the classic back office is switched off (part 43).
+
+## The industry and branch picker
+- **Owner 2026-11-26: free; a chosen branch filters every page and fills in new documents.** 2026-11-27: choose an industry, then all of its branches or one; only people with access to them see them.
+- **One picker instead of two boxes (owner's choice),** after Dynamics 365's company switcher and Fiori's context selector: one press reaches *Grocery › Spintex*; search and recent places for people with many branches.
+- **Shown to anyone whose access covers two or more branches (owner);** someone in one branch has nothing to choose. **An industry with one of the person's branches shows no branch list (owner):** the industry is enough.
+- **Remembered per person (owner),** in the audited preferences, and read at the start of each session; checked against access every time, so a saved place never widens what anyone sees.
+- **One chokepoint:** `Erp::branchIds` already narrowed by industry for 172 call sites; the branch joins it there, so no screen needed its own change.
+- **Found:** the first version hid the branch box whenever the chosen industry had one branch, which is every industry in the demo data, so it looked missing once an industry was chosen.
+- **Rights are not the view.** 21 checks used "`Erp::branchIds(x) === null`" to mean "company-wide". With an industry or branch chosen that is never true, so choosing a place hid the owner's *Export to QuickBooks / Xero / Sage* (already so with the industry box of part 43). Pages and actions that need company-wide rights now ask `Erp::companyWide()` (the grant, not the view): Accounting export, refreshing AI insights, the AI alerts action. Figures with no branch (*Customers owe*, *We owe suppliers*, the Insights cash/customers/pricing tabs, company-wide report types, To-do items without a branch) still show only under *All industries › All branches*, so a branch view never shows company totals as if they were the branch's.
+
+## Switching the classic back office off
+- **Owner decision 2026-11-26: "Switch it off".** Every classic address redirects to its new page; the classic look choice and links are removed. Done by a config switch (`ERP_CLASSIC_BACK_OFFICE`, off) rather than deleting the panel: the new screens reuse the classic resources' queries, permissions and forms, and their tests keep running with the switch on. Support can switch it back on one server if a page turns out to be missing, without a release.
+- **Only safe requests are redirected.** A POST from a classic page left open in a browser is not turned into a GET elsewhere; it fails, and the next page opened is the new one.
+- **Found while switching off: three things lived only in the classic shell** — the notifications bell, the licence gate and the industry switch (people covering several industries would have lost "All industries / Pharmacy / …"). All three are rebuilt in the new look before the switch, so nothing is lost.
+- **Production serves `/office` as static files,** so the licence and setup gates are enforced by the client from `me` (and by the server for the API); the server-side redirect in `OfficeController::index` covers development and the PHP-served case.
+- **The layout check moved to the new look,** since the classic pages it opened now redirect; the rule (never ship a layout change it fails) is unchanged.
+- **`erp:page-timings` times the data calls,** not HTML pages: the new back office's pages are static and wait for their data, so the data calls are what people wait for.
+
+## "Confirm it's you" in the new back office
+- **A passkey confirms without signing in again:** the current page ran a full passkey sign-in and came back; here the passkey's answer is checked against a challenge made for confirming (user verification required, used once), and it must be one of the signed-in person's own passkeys. A sign-in is not repeated, so the session and the passkey-verified flag stay as they were.
+- **Same rules as the current page:** the code from the app; a sent code only after one was sent; the password only for someone with neither an app nor a passkey; five tries a minute; it lasts five minutes and is audited.
+- **The dialog keeps its props:** the seven pages that ask for it are unchanged; its button turns on once confirmed, so the step is not tried again before.
+- **The classic page stays** for the classic look and its "Confirm it's you" note; the server's answer still carries its address, which the new look now opens as the new page.
+
+## Sales & distribution in the new back office
+- **The industry pages are split into three parts** (Distribution, Manufacturing, Fashion with Electronics): fifteen pages in one part would be too much to check.
+- **A settlement is approved by someone other than who submitted it,** as the current rule; the storekeeper who counts and submits gets a refusal, and a manager settles.
+- **Route stops are reordered with up and down buttons** instead of dragging, so it works on a phone and with the keyboard.
+- **A van's own page stays the list's dialog:** the current page has only its form (no history), so a dialog is enough; its old edit address opens the vans list.
+- **Verified with the module on:** the dev company has Distribution off, so check:office was run once with it switched on for HQ, then off again.
+- **Distribution stays under More,** as in the current menu (it is not one of the named tabs); office-check looks for it there.
+
+## Fashion and Electronics in the new back office
+- **Style form is its own page** (the current one is a dialog): sizes and colours with a reason line, and a page holds them better on a phone. "Classic version" from the form opens the style, where the current dialog is.
+- **Alterations and New repair job stay dialogs,** as the current pages; a new repair job opens its page at once, so parts can be added.
+- **Settling a consignor stays on the report,** as the current page, with a link to the bill it raised.
+- **Serial numbers do not list their repairs:** the current page does not, and people who see stock may not see repairs.
+- **Verified with each module on:** Fashion and Electronics are industry modules and a branch runs one industry, so check:office ran twice, with each module on for the dev HQ in turn; HQ was put back to company level each time.
+
+## Departments, Tax and SSNIT rules and the setup wizard in the new back office
+- **My profile is a part of its own (39):** it holds two-factor sign-in (the authenticator app set-up and recovery codes) and passkeys, security flows that need their own care and checks; the other three pages are plain forms.
+- **The wizard's brand is sent with the form** (the logo and icon as files) and saved after the company, exactly as the current wizard: a logo problem is reported and never undoes the setup.
+- **Not set up yet opens the wizard first,** as the current back office's redirect, but only for someone who may set the company up; the licence page stays reachable so a licence can be activated first.
+- **The "page inside" check moved to My profile,** the last current page reached from the menus.
+
+## Manufacturing in the new back office
+- **New work order stays a dialog,** as on the current list (its own page would add nothing); it is shared by the list and offered from a BOM's Make… and from planning's Raise.
+- **Issue and Return show one quantity box per material line,** the same lines the current modals list, so materials by hand and returns need no product search.
+- **A BOM in use cannot open its form:** the server refuses with "Start a new revision", as the current page hides Edit; New revision opens the draft's form at once.
+- **Planning uses the current page's own plan** (`ProductionPlanning::plan()`), so its suggestions and "Raise" give exactly what the current page gives.
+- **Whole-number fix in four earlier screens:** found by this part's test (run minutes "30" came back "3"); it would have shown wrong numbers wherever a value is stored without decimals, so it is fixed for every install.
+- **Verified with the module on:** the dev company has Manufacturing off. Manufacturing is an industry module, so HQ was put back to company level (no industry) before and after one check:office run. This also undid HQ being left as a Services branch by the part 26 check: switching an industry module off leaves the branch in that industry.
+
+## Business Portal, the save bar and unsaved work
+- **"Business Portal" everywhere (owner 2026-11-26),** including the My profile setting; the side rail keeps a short label ("Portal") with the full name as its spoken name and tooltip, like the other rail items (owner).
+- **The bar hung because a sticky element stops at its scroll box's padding;** the fix takes the page's padding back (CSS variables set by the page) instead of removing the padding, so the pages' spacing is unchanged. Found the same on the Settings bar (top) and fixed it there.
+- **One shared save bar** instead of 31 copies: the look, the unsaved note and Ctrl+S stay the same on every form. Ctrl+S presses the visible save button rather than calling the page's save, so a save not allowed yet or already running is never sent twice.
+- **Unsaved changes are judged by the values, after the person's own input,** so a form filling itself while it loads is never "unsaved", and undoing a change clears it. A save is known to have worked when the server accepts the change sent after the person asked to save; no page needed its own wiring.
+- **The browser's own box on tab close/reload** (a page may not show its own there); the in-app box everywhere else, with *Save and leave* (owner's choice).
+- **Phones always use the side menu,** as the guide already said; the layout check now includes a phone size, which found the side panels overflowing.
+
+## My profile in the new back office
+- **Two-factor and passkeys through the same providers:** Filament's `AppAuthentication` (secret, QR code, code window, hashed recovery codes, one-use codes) and spatie's passkey actions, so the sign-in side and the audit trail stay exactly as they were.
+- **Recovery codes are shown only after the code and password are confirmed** (the current page reveals them one step earlier, inside the sealed set-up); they are shown once, with Copy and Download.
+- **The set-up is sealed for the person and 15 minutes:** a set-up started by one person, or an old one, cannot be finished.
+- **Found and fixed: the new back office did not ask for two-factor set-up.** The "needs two-factor" rule ran only on the classic pages; now `/office` and its API run the same rule. Without it, turning two-factor off on the new page would have left someone who needs it using the back office without it.
+- **Both looks on one page:** the new back office's menu (across the top or the side) and the classic back office's look are both personal choices, so both are on the profile.
+- **Sign-in pages stay as they are:** signing in and the two-factor challenge and set-up come before the back office opens. "Confirm it's you" is rebuilt next (part 40, owner 2026-11-26).
+- **Found and fixed: Recent listed only pages still on the current look,** so with every page rebuilt it would have stayed empty; every page with a title is now recorded.
+
+## Signing in to the new back office
+- **The same steps and guards as the current sign-in,** written out on the server rather than calling Filament's page: Timebox on every failure (no telling a wrong password from an account that may not sign in), five tries a minute, the challenge with its own limit, the password and access checked again after the challenge, and the session regenerated. Signing in through `Auth::login` keeps the audit trail, the new-computer warning and the support-account notice, which listen to the sign-in events.
+- **The challenge is kept on the server** (the session, 10 minutes, with a fingerprint of the password) rather than in the page, so the password is not carried to the second step.
+- **Passkeys sign in through the package's own routes,** unchanged, so the checks there (inactive accounts refused, passkey-verified flag, audit) stay exactly as they are.
+- **Found and fixed: recovery codes all used gave a server error** in Filament's provider; the new sign-in and My profile check first and answer "not right".
+- **Staged switch-off (owner 2026-11-26):** sign-in first (this part); every address the server sends (part 42); then the classic back office off (part 43). `/admin/login` keeps working until part 43, for the layout check of the classic looks.
+
+## Today in the new back office
+- **Same figures, one endpoint:** the page reads `OwnerToday::build` as the current page does, so the daily WhatsApp summary, the current page and the new one can never disagree.
+- **Kept "Add to Home screen":** the current page had a web manifest; without one the new Today would open as a browser tab. `office.webmanifest` starts at `/office/today`; phones that saved the old shortcut keep working, as `/admin/today` still opens.
+- **Yesterday is in the address** (`?yesterday=1`), as the current page, so a saved link opens the same day view.
+- **The "page inside" check moved to Departments:** with Today rebuilt, Departments (opened from Employees) is a current page still shown inside the new look.
+- **Not every old page is rebuilt yet:** part 36 called Today the last one; Departments, Tax and SSNIT rules, My profile and the Setup wizard still open as current pages. The owner decides whether they are rebuilt next.
+
+## Brand colours: contrast is computed, not assumed
+- **Found (owner screenshot, dark mode):** brand-coloured words used fixed ramp shades (Fluent's 100/110), fine for a bright colour but 2.6–3.3:1 for dark ones (navy, slate, dark green) on #292929; even the demo orange was 4.3:1. Filled controls used the brand itself: a navy Create button was 1.1:1 against the dark page.
+- **Decided:** pick shades by measured WCAG contrast for each theme (4.5:1 text, 3:1 controls), rather than per-brand exceptions or a "too dark" warning on the brand page: every company's colour works without anyone having to know about contrast, and the company's own colour is kept wherever it already reads.
+- **Text on filled controls** is white or black, whichever reads on all its states, not the fixed luminance threshold used for the menu band, which picked wrongly for mid-tones.
+
+## Duplicates: merge without rewriting history
+- **Posted documents never change** (the project's rule), so a merge does not re-point past sales, invoices, bills, payments, stock movements or ledger entries (31 tables refer to customers, 16 to suppliers, 61 to products). What is *current* moves; the copy is archived with `merged_into_id`, and each page links the two, so the history is one click away.
+- **Money and stock are settled before, not moved by the merge:** moving a balance between two customers or stock between two products is a posting with its own document (payment, credit note, adjustment, transfer) that the accountant can see; the merge says what to do. Loyalty points, gift cards and memberships move because they are the customer's, not a posting of the business.
+- **Warn, never block, at creation:** two genuinely different customers may share a name; the warning links the existing record. (Customers already cannot share a phone number.)
+- **Possible duplicates** groups by normalised name (company words like Ltd, Company, Limited ignored), phone (last 9 digits), e-mail and TIN, within an industry.
+- **Free** (owner, 2026-11-28).
+
+## Forms offer their next step
+- **Save draft + the next step on the form** (common ERP practice): the person who fills the form usually does the next step; sending them to another page to find it read as "no buttons".
+- **Irreversible steps ask first** (post, dispatch); reversible ones do not (submit for approval can be sent back).
+- **The server stays the judge:** the form saves, then asks for the step; if refused (limit, rights), the draft is kept and the reason shown. No rules are duplicated in the form except choosing Submit above the approval limit, which the form already showed.
+- **Ctrl+S never does more than save:** a shortcut must not post stock or submit an order.
+- **One back link component** rather than a layout rule: it places itself whatever box it is in.
+
+## Industry branding
+- **Owner 2026-11-28:** each industry's brand shows on tills and receipts, the back office (when that industry is chosen), printed documents and customer screens; an optional trading name; free.
+- **Fallback per field, not all-or-nothing:** an industry that only changes its colour keeps the company's logo; one page with *Brand for* rather than a second branding page, so the two never drift apart.
+- **The legal name and TIN stay on receipts and invoices** beneath the trading name (Ghana: the registered name and TIN on tax invoices); the industry's legal entity, where set, already gives the legal name.
+- **Supplier-facing documents keep the legal name** (purchase orders, RFQs): suppliers contract with the legal entity.
+- **Images per industry share the company's checks** (re-encoding, SVG cleaning, size caps) and are served by the same public address with `?i=`, so caches and receipts work offline as before.
+
+## A shift left open by a lost till
+- **Both ways (owner 2026-11-28):** continue it on the replacement till with a manager's PIN, or close it in the back office.
+- **Continue = move the shift to the new device**, not a new shift: the drawer's cash belongs to that shift; one count for one drawer. The old device id is kept so its queued sales still land in it.
+- **Only from a till that is gone:** revoked, or silent for 15 minutes (no request and no health report). A till still in use never loses its shift to another device.
+- **Manager approval by PIN with `cash.setup`,** the permission that already closes shifts in the back office; no new permission. The manager may approve their own shift (as for till settings): one-person shops.
+- **Vault shifts close in the back office with a blind count** that stands for the teller's; the cashier's receive (blind, with recount) and the variance flow stay unchanged, so the cash-control chain is not bypassed.
+- **Revoking does not close the shift by itself:** the cash must be counted; revoking points to the two ways out.
+
+## Till windows keep their buttons in view
+- **One height for the payment window:** switching the way to pay no longer moves the buttons under the cashier's hand; what is due never scrolls away.
+- **Fixed in the shared window style, not window by window:** every till window scrolls inside itself with its bottom buttons kept in view, so a new window gets it too. The 11 windows sharing the payment window's class keep their own layout.
+- **A test holds it:** every way to pay and the daily windows at three screen sizes, buttons on screen and not covered.
+- **Last seen = any contact:** a health report is contact from the till; showing it as older than the health report confused the owner.
+
+## Desktop till receipts follow the screen receipt
+- **Owner 2026-11-28: the screen receipt's format is preferred.** The silent printout now mirrors it part for part, rather than printing the screen receipt as a picture: printer text stays fast, sharp and small on thermal printers, and the screen receipt is itself a monospaced 80 mm layout, so it maps to columns one-to-one.
+- **One character spare on every line,** for printers and drivers that start a new line when a line is completely full (the cause of the amounts printing below their labels). It costs nothing on printers that do not.
+- **Words are never broken:** long names and lines wrap between words, in their column for items.
+- **Not caused by the till new look work:** the desktop print layout predates it and was not part of the restyle.
+
+## Till readability and Esc
+- **Measured, not assumed:** the same automated WCAG check the till already used in light now runs in dark with the company's brand on, on every daily screen. The till passed: unlike the back office, its colours do not come from the brand, so the back office's problem (part 47) did not apply.
+- **Esc on every till window (WAI-ARIA dialog pattern):** most till windows closed on Esc, 14 did not; keyboard tills and fast cashiers use it. Only the innermost window closes, and never while it is saving, so an approval opened from the Drawer does not close the Drawer.
+
+## Favourite tiles per branch
+- **Who sets them: whoever may change the branch's till settings (`pos.settings`).** A branch manager has it for their branch; the owner everywhere. Choosing what sells fastest at a shop is a shop decision, not company setup (Company → Branches is for setup rights only), so it is its own page under Sales.
+- **A column of its own, not `branches.settings`:** that field holds only branch overrides of company settings and is rewritten whole on each branch save.
+- **Order is the owner's:** the till shows them exactly in the order set; products no longer sold there drop out by themselves.
+- **48 at most:** one screen of tiles; more belongs in categories.
+- **Found while testing:** a short form's save bar floated half-way up; pages are now a column and the bar takes the space above it.
+
+## The till's new look, part 1
+- **Owner 2026-11-28:** tiles + cart (with a setting to keep the plain list in the new look), tiles free, the brand on Pay and main buttons, selling screen first.
+- **Fluent around the whole till at once, with a CSS bridge:** the till's stylesheet variables point at Fluent's theme tokens, so all 26 screens take the new colours (and the brand contrast rules) in part 1, while their layouts are rebuilt part by part. No screen keeps the old colours meanwhile, and each part stays a reviewable size.
+- **One brand theme for both apps:** the till imports the back office's `themes()`, so the contrast rules (part 47) apply to both from one place.
+- **Tiles from the catalogue's categories** need no setup: every till has them on day one; choosing favourites per branch (part 1b) adds to them.
+- **Every button kept its name,** so the 30 till browser tests guarded the change; tests that matched text a tile can also show were scoped to the Payment window and the Cart.
+- **Fluent's focus sentinels are left out of the axe check** (`[data-tabster-dummy]`): hidden, without content, and moving focus on at once; the arrow-key navigation they serve is worth more than the warning.
+- **Size:** +51 KB gzip, downloaded once per update and kept offline.
+
+## Till new look, part 2: payment and receipt
+- **The amount due and the change are the largest things on screen:** they are what the cashier collects and hands back; mistakes there cost money.
+- **One main action per screen:** on the receipt screen it is New sale (focused, so Enter starts the next customer); printing is secondary because the desktop till prints by itself.
+- **The receipt keeps its printed form** on screen (left): what the customer gets is what the cashier sees; the new look only frames it.
+- **Every control kept its name** (the ways to pay stay a tab list with the same names), so the existing tests and screen readers are unaffected.
+
+## Till new look, part 3: drawer, close shift, and scan timing
+- **The Drawer reuses the payment window's tiles,** so the till has one way of choosing "what kind of money movement" everywhere.
+- **Close shift fits one till screen** at 1366 × 768: nothing to scroll past at the end of a long day, and Close shift is always in reach.
+- **Scan timing (found by the handheld test):** a scan typed while the cursor was not in a box was told apart from a person by the gaps between keys, measured when the page handled them; on a busy or slow till that is late, and a scan could be missed. Now measured when the key was pressed (`event.timeStamp`), with up to 50 ms between keys (scanners send 1–5 ms; people 70–80 ms or more).
+
+## Till new look, part 4: returns and the customer
+- **The customer moved to the cart:** found while photographing an approval, the top row wrapped onto two lines when a customer was chosen (name, credit, Take payment). The customer belongs to the sale, so it sits with the cart; the top row keeps to one line on a 1366 px till.
+- **The refund is shown like the amount due:** large, because it is money going back out of the drawer.
+
+## Till new look, part 5a: sign-in
+- **The company's side comes from the till's own copy** of the last start (bootstrap and logo cached), so it shows offline; nothing new is asked of the server before sign-in.
+- **No dimmed text on the brand colour:** the first version faded the smaller lines and axe failed them (below 4.5:1); they are full strength and smaller instead.
+- Till settings and opening the shift were left as they are: already clear, and they took the new colours in part 1.
+
+## Till new look, part 5b: industry screens
+- **Fixed what the screenshots showed, kept what worked:** the industry windows were already laid out for their work (two columns, grids); part 1's colours carry them. The tiles from part 1 were wrong for two industries and the prescription window had gaps.
+- **One tile per fashion style:** sizes and colours are chosen in the grid, as when scanning the style; nine variant tiles of one dress helped nobody.
+- **What the till adds itself is never a tile** (service charge, alteration charge): pressing one would only add an unpriced line.
+- **The handheld scan test sends the scanner's burst inside the page:** the trace proved the miss was Playwright's per-key round trips, not the till; the till's own scan timing was improved in part 3 for real slow tills.
+
+## Training guides and Ask for access
+- **Checked by script, not by eye:** the guides' menu paths were compared with the real menu read from the server (all industries and branches), so every path a member of staff reads exists. Paths keep the guides' "Section → Page" convention (as the installation guide).
+- **Found: Ask for access was lost in part 43.** It lived only on the old back office's no-access page; the new look showed "You cannot see this." with no way to ask, while the new-features checklist promised the button. Restored in the new look on the existing request flow (bell to the people who give roles, audit row), instead of a new mechanism.
+- **A notice, not a replacement page:** a refused read can be the whole page or one part of it; the notice says "this page, or part of it" and leaves what the person may see on screen. It can be closed, in case a role is refused a minor part on purpose.
+
+## Count badges over the icon's corner
+- **Kept the badge over the corner** (the common pattern for unread counts) and let its button show it, rather than moving it inside the icon, where a three-character "99+" would cover the symbol.
+
+## Branch branding and the name at the top
+- **Owner 2026-11-29:** branches may have their own brand (free); the name beside the logo is the trading name, else the legal entity's.
+- **Three levels, per field:** branch → industry → company, so a branch changes only what differs (say its name) and keeps the rest.
+- **Legal entity as the fallback name** restores the owner's 2026-10-22 rule (the company one trades as, not the group) that the classic back office had; it matches what tills and receipts already print.
+- **A branch's images belong to the branch only** (`branch_id`, no industry), so moving a branch to another industry keeps its own logo.
+
+## Customer screen
+- **Same app, second window** (`?display=customer`) rather than a separate program: it gets the till's brand and image cache, works offline, and updates with every till release.
+- **Local channel only** (BroadcastChannel + localStorage): nothing goes through the server; the screen cannot show another till's sale.
+- **"Paid" is what the customer handed over** (applied + change), as customers count it; the till's own figures are unchanged.
+- **Desktop till opens it itself** on the chosen monitor at start; the browser till needs a click (browsers block self-opened windows) and F11.
+- **Free** (owner).
+
+## Slides and the mobile money QR code
+- **The merchant's own static QR** (the network's sticker), not a generated payment QR: Ghana's networks give merchants a printed code; a dynamic QR needs a payment provider's API per network. The screen shows the amount beside it so the customer types the right one.
+- **Every branch or one branch,** with the branch's own first: head office sets the group's promotions, a branch adds its own.
+- **Stored in the database like the brand images** (cleaned, resized, capped), so branch servers and backups carry them without a file store.
+- **Shown only when mobile money is chosen** and something is due, so cash customers are not confused.
+
+## Menu paths in the guide and the app
+- **Written as the menu shows them across the top: Tab → Page**, adding the section only where it helps (industries: Industries → Pharmacy → …); the side menu shows the same tabs.
+- **Derived from the real menu, not by hand,** and the app's own messages changed by the same rules, so the guide and the screens never disagree.
+- **Pictures stay in the light look** at 1280 wide (the script forces light for its own browser only).
+
+## Pole display
+- **Epson/CD5220 command set** (reset, clear, 40 characters across two lines): the one most 2×20 pole displays sold locally speak; no driver needed.
+- **The till formats the lines, the desktop app only writes bytes:** the wording follows the customer screen's moments and is tested in TypeScript; the Rust side stays a thin, tested byte writer.
+- **Independent of the customer screen:** a shop may have a pole display, a monitor, or both.
+- **ASCII only, GHS for ₵:** these displays have no cedi sign.
+
+## Security updates
+- **Updated, not waived:** the advisories affect authorization in Filament actions and tables, which the menu and classic pages still use; staying on 5.9 would leave them open.
+- **Within the major version** (5.x) so nothing else changes; the one breaking change (method signatures) is fixed in code and covered by the full suite.
+
+## The new back office's own menu (classic removal, part 1)
+- **Found:** the new back office's menu was built from the classic panel's navigation (Filament), so the classic panel could not be removed. 179 pages came from one dump; two (Licence, Set up your company) were missing because they show only to some people, so the test also checks every classic page is listed.
+- **Decided:** a plain list of pages in the new back office (`App\Office\MenuRegistry`), generated once and edited by hand afterwards. Who may see a page is still asked of its classic class for now: moving those rules is part 3, and doing it here would mix two risky changes.
+- **Why a side-by-side test:** the menu decides what each person can reach; the classic builder is kept only to prove, for many roles, that nothing appears or disappears. Both go in part 6.
+
+## Shared helpers out of the classic back office (classic removal, part 2)
+- **Found:** 23 helper classes in `app/Filament/Support`; 13 were used outside the classic screens (`Erp` alone in 103 places). Several mix plain lookups with Filament form parts.
+- **Decided:** split by method instead of copying: the plain part becomes a base class in `App\Support` (`Erp`) or `App\Support\Ui` (the rest), and the classic class extends it. One copy of each rule, the classic screens keep working unchanged, and part 4 deletes the classic classes without touching the new back office.
+- **Same names kept** (`Erp`, `Fields`, `FinanceUi`…), so only import lines changed in 250 files; renaming would hide the move in a much larger diff.
+- `App\Support\Erp::user()` reads the `web` guard directly: that is the guard the panel used, so nothing changes for anyone signed in.
+
+# 2026-12-03 — the new back office checks access on every request
+
+**Found:** while moving the classic tests to the new back office (classic removal part 4), `HealthWatchTest` checks that switching the
+SyncLytics support account off locks it out, through the classic panel's `canAccessPanel`. The classic panel asked that on every request.
+The new back office asked it only at sign-in (`Office\SignInController`, the passkey sign-in). A probe proved the gap: with a support
+session open, the company switched the support account off; `/office-api/me`, `/office-api/users` and `/office/sales` still answered
+200, while `/admin/users` answered 403. The same held for an account switched off (`is_active` false). Production runs the new back
+office only, so this was live.
+
+**Decided:**
+- `User::canUseBackOffice()` holds the rule (active, above L0, not the support account the company switched off). `canAccessPanel`
+  uses it, so sign-in and every request apply the same rule.
+- `OfficeMfa` checks it first on every request, signs the account out, records `auth.signed_out_no_access` and answers 401 to the
+  app (which opens sign-in) or redirects the page to sign-in. `OfficeMfa` already guards the `/office` page and every business endpoint.
+  A new middleware on the route lines would collide with the open idle sign-out PR, which edits the same lines.
+- The few endpoints before the two-factor step (sign out, set up two-factor) are not covered: they only end the session or set up the
+  account's own two-factor sign-in.
+- A small PR from main, ahead of the classic removal, because production is affected. Free: it restores what the classic panel did.
+
+**Proof:** `OfficeAccessCheckTest`: both tests fail without the change and pass with it.
+
+## The classic back office's screens removed (classic removal, part 4)
+- **Found:** besides its pages, the classic panel did work around every page that the new back office did not do yet:
+  - the licence, practice, support and owner-technical banners;
+  - "Powered by";
+  - Report a problem, the calculator and the connection notices;
+  - the progress overlay and the page loader;
+  - the global search.
+  
+  Tests of those lived on classic pages.
+- **Decided:** move each to the new back office before deleting, and prove each the same way:
+  - The banners and "Powered by" come from one endpoint (`/office-api/frame`), so the rules for showing them stay on the server.
+  - The connection notices keep the classic wording and behaviour. One missed background refresh stays quiet; a failed click always says so; the page stops waiting after 60 s unless long work is reporting progress.
+- **Search:** a new search class repeats the classic search's choices: which kinds, which columns, who may see them, the title and two details, and which page each result opens.
+  - **Proved:** it was compared with the live classic search for 9 roles × 13 searches until both answered the same. The answers were then frozen, because the classic search is gone.
+  - **One deliberate difference:** the classic customer search failed on a number too short for a phone number (*00*, *100%*), and for anyone who may see customers the whole search showed nothing. Its phone match also sat outside the list's own limits. The new search keeps the match inside them and finds the records.
+- **Lost on purpose:**
+  - The hint on a renamed person ("Account now named X") was in 37 classic list columns. The new back office's lists show the name as recorded; People → Users → Name history still lists every rename. A follow-up can add the hint to the new lists.
+  - Sorting the sales list by *paid by* is not offered.
+  - The classic dashboard's panels went: Home has its own figures.
+- **/vendor screens dropped (owner 2026-12-03):** the SES Licensing desktop app issues and tracks licences. The licence server keeps:
+  - the check-ins;
+  - the printouts;
+  - the app's sync, with devices handled by `license:sync-device`.
+
+  The support console went with them. Health reports still arrive and are kept, but nothing shows them until a new reader is added.
+- **Old links:** a deleted classic page's address opens its new page through a route fallback, as when the pages were only switched off. The address map keeps every classic address it ever had.
+- **Kept until part 5:** the classic sign-in, profile, setup wizard, ConfirmItsYou and licence pages, with `admin.css`. They are still the only way through some sign-in steps.
+
+## The classic sign-in, setup, Confirm it's you and licence pages removed (classic removal, part 5)
+- **Found:** besides the five pages, the new back office still used parts of Filament:
+  - its authenticator-app code (secrets, codes, recovery codes, the one-time use of a code);
+  - the "sign-in code" provider's interface;
+  - its notifications, for every bell notice;
+  - the panel's sign-in check (`canAccessPanel`) and its URLs;
+  - the Livewire header in the idle sign-out and the error handler.
+- **Decided:**
+  - **Our own authenticator-app class**, doing the same work the same way. It uses the same code window and the same cache keys and lock to stop a code being used twice, and stores recovery codes hashed as before. A code entered just before the update can't be replayed after it, and every authenticator and recovery code already set up keeps working.
+  - **Our own bell notice**, stored in Filament's shape. The bell reads old notices (type `Filament\Notifications\DatabaseNotification`) and new ones (`App\Notifications\BellNotice`) the same way, so nothing is migrated. Like Filament's, it is queued.
+  - **No classic switch left:** `erp.classic_back_office` turned the old pages back on. With the pages gone it has nothing to turn on, so the setting goes (no orphan settings).
+  - **Old links:** `/admin/...` addresses still open their new pages through the route fallback.
+- **Proved:**
+  - The sign-in, two-factor, recovery-code, passkey, idle, Confirm it's you, licence-first and setup-wizard checks now run against the new back office's own pages and endpoints.
+  - A guard test fails if Filament or Livewire is used anywhere in `app/` again.
+- **Merged in:** PRs 312 and 313. They edit the same lines (idle sign-out, routes, `User`); without them this part would conflict with both.
+
+## Filament and Livewire uninstalled (classic removal, part 6)
+- **Found:**
+  - After part 5, nothing in `app/` used Filament or Livewire; a test guards that.
+  - The three installers and Chapter 12's by-hand update still ran `php artisan filament:optimize`. Once the package is gone, that command does not exist, so every install and update would have stopped there.
+- **Decided:**
+  - Remove the package, and remove the command from every installer and from the manual, in the same change.
+  - Checked how updates treat the cached package list. Laravel's `composer install` step deletes it before rebuilding it, so an updated server cannot fail on a cached Filament provider.
+- **Not cleaned on servers:** the old published Filament files under `public/` and `bootstrap/cache/filament` stay where they are until a fresh install. They are static and unused, and deleting files on customers' servers from an installer was not worth the risk.
+- **Queued work at update time:** a bell notice queued by the old code just before an update (stored as a Filament class) fails to run after it. Part 5 already queues our own class, so this affects only notices waiting in the queue during that one update.
+- **Proved:**
+  - The app boots, `php artisan optimize` runs as the installers run it, and no Filament or Livewire route is left.
+  - The full test suite passes, and so do the office's type check and tests.
+
+## The new back office's own report figures (classic removal, part 3, second half)
+- **Found:** eleven new-back-office screens created classic report pages (Livewire components) just to call their figure methods, and the Home used the classic dashboard widget for its approval counts. Three screens imported classic pages they no longer used.
+- **Decided:** move only what the new back office calls (and what those members need) into traits under `App\Office\Reports`; the classic pages use the same traits, so the figures exist once and part 4 deletes the pages without touching the office. Plain classes keep the classic short names so the office screens changed one import line each.
+- **Why traits, not services:** the office screens set the page's filters as properties and call methods on it; a trait keeps that shape, so nothing in the screens' logic changed and the risk stays in one mechanical move.
+- **Home approvals:** written new in `MyApprovalsRules::items()` with the new back office's links rather than moved, because the classic copy builds classic addresses; a test proves the counts and (mapped) links equal the classic widget's.
+- **Unused imports** of FinancialReports, Insights and ReportBuilder removed.
+
+## The new back office's own page rules (classic removal, part 3)
+- **Found:** 206 classic classes were asked for rules from outside the classic screens (800+ calls), mostly canViewAny / canCreate / canAccess / canEdit / getEloquentQuery; the menu registry asked all 181 menu pages. Some pages relied on the classic framework's defaults (no policy: allowed), some on inheritance (catalogue lists, near-expiry markdowns).
+- **Decided:** one rules class per page in `App\Office\Rules`, moved by a script, with the classic class handing over to it, so each rule exists once and part 4 can delete the classic classes. The defaults are written out in the rules classes, so the new back office no longer depends on the framework for them.
+- **Proved before switching:** the rules classes were generated first and compared with the untouched classic classes for 14 roles (each answer, and each list's SQL); three differences found that way were generator gaps (an overridden static property, a subclass default, a comment that confused the parser), fixed in the generator, not by hand.
+- **Names:** `<Page>Rules` (StyleResource → StyleRules) so the new back office reads naturally; call sites changed from the classic name to the rules name.
+- **Report pages split off** into the second half of part 3: they need their figures moved into the domain, not just rules, and keeping them apart keeps this change reviewable.
+
+## Office product pickers follow the industry in view
+- **Found:** a classic test (another industry's product is not offered in pickers) had no new-back-office counterpart; moving it showed 14 office search pickers offering every industry's products. Single-industry installs were not affected; companies running several industries were, since the classic back office is off in production.
+- **Decided:** fix it on its own from main (not inside the classic-removal chain) so it can ship without waiting for that chain; the same `IndustryContext::productScope` the classic picker and the office's main pickers already use, so behaviour matches: company-wide people under All industries still see everything, shared products show everywhere.
+- **Proved:** the new test fails on every picker before the change and passes after; the affected screens' tests pass.
+
+# 2026-12-03 — idle sign-out and computer ID in the new back office
+
+**Found:** while moving the classic tests to the new back office, two classic-only safeguards came to light. They never ran in the new back office, which is the only one in production:
+- `SignOutWhenIdle` (owner decision 2026-11-13: IT and support signed out after 15 idle minutes);
+- `TrackComputer` (Setup → Computers, the audit log's computer).
+
+**Decided:** apply both middlewares to the office routes, in a small PR from main ahead of the rest of the classic removal, because production is affected today.
+
+**How idle is judged:** the new back office refreshes itself in the background (the to-do count every 30 s), so requests alone would keep the session alive forever. The page reports how long ago the person last clicked or typed. That moment is the last use, so the page's own refreshes keep nobody signed in. A request without the header (a page opened) counts as use, as before. Someone with the session could send a false age, but they could equally click, so this weakens nothing.

@@ -1,3 +1,0 @@
-### Changed
-- **The installation guide and the training guides follow the new back office:** every menu path is written as the new menu shows it (*Tab → Page*, e.g. **Setup → Devices**; industry pages keep their industry: **Industries → Pharmacy → NHIS claims**), and the pictures are retaken from the new screens, with new ones for **Setup → Possible duplicates** and **Sales → Till favourites** and a real error in the import check. A new section (9.6a) explains the till's tiles and favourites.
-- **The app's own messages, hints and notes name the new menu too** (e.g. "Unknown unit … (Stock → Units of measure)", "Post to the accounts first (Finance → Journals → Post now)").
