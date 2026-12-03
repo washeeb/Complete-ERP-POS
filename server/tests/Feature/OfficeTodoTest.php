@@ -4,11 +4,19 @@ use App\Domain\Access\AccessService;
 use App\Domain\Devices\DeviceService;
 use App\Domain\Expenses\ExpenseService;
 use App\Domain\Pos\TillApprovals;
+use App\Domain\Purchasing\PurchaseOrderService;
 use App\Models\Account;
+use App\Models\PurchaseOrder;
+use App\Models\Supplier;
+use App\Models\SupplierProduct;
 use App\Models\Till;
 use App\Models\TillApproval;
+use App\Models\Warehouse;
+use App\Office\Rules\MyApprovalsRules;
 use App\Security\Reconfirm;
 use App\Security\ScopeType;
+use App\Support\RequestMemo;
+use Illuminate\Support\Facades\Artisan;
 
 // To-do in the new back office (release 1): everything waiting for the person's decision, item by item; till requests
 // answered right there.
@@ -72,4 +80,23 @@ it('lists the documents waiting for approval, with their number, who asked and t
     expect($claims)->not->toBeNull()
         ->and($claims['items'][0])->toMatchArray(['id' => $claim->id, 'title' => $claim->number, 'amount' => 4500])
         ->and($claims['items'][0]['url'])->toStartWith('/office/expense-claims/');
+});
+
+it('counts on Home only the kinds of document a person may approve', function () {
+    Artisan::call('erp:demo-catalog', ['--as' => $this->owner->email]);
+    Artisan::call('erp:demo-purchasing', ['--as' => $this->owner->email]);
+    $hq = Warehouse::where('branch_id', $this->branches['HQ']->id)->first();
+    $supplier = Supplier::first();
+    $unit = SupplierProduct::where('supplier_id', $supplier->id)->value('product_uom_id');
+    $buyer = staff($this->owner, 'abena', 2, 'purchasing_officer');
+    $orders = app(PurchaseOrderService::class);
+    $po = $orders->saveDraft(actorFor($buyer), new PurchaseOrder, ['supplier_id' => $supplier->id, 'warehouse_id' => $hq->id, 'lines' => [['product_uom_id' => $unit, 'qty' => '5', 'unit_cost' => '10.00']]]);
+    $orders->submit(actorFor($buyer), $po);
+
+    $this->actingAs(withMfa($this->owner->fresh()), 'web');
+    expect(collect(MyApprovalsRules::items())->keyBy('label')['Purchase orders']['count'])->toBe(1);
+
+    $this->actingAs(withMfa(staff($this->owner, 'kofi', 4, 'purchase_approver')), 'web');
+    app()->forgetInstance(RequestMemo::class);
+    expect(collect(MyApprovalsRules::items())->pluck('label')->all())->toBe(['Purchase orders']); // only kinds they may approve
 });
