@@ -89,7 +89,7 @@ export type DrawerList = { currency: string; exponent: number; total: number; pa
   kinds: { id: string; label: string; count: number; amount: number }[]; rows: DrawerRow[] }
 export type ProductRow = {
   id: string; sku: string; name: string; category: string | null; location: string | null; schedule: string | null; industry: string | null
-  active: boolean; batches: boolean; price: number | null; on_hand: string | null; unit: string | null; tracked: boolean
+  active: boolean; batches: boolean; price: number | null; on_hand: string | null; unit: string | null; tracked: boolean; archived: boolean
 }
 export type ProductsList = {
   currency: string; exponent: number; price_list: string | null; stock_shown: boolean; total: number; active: number; out: number | null
@@ -113,7 +113,8 @@ export type ProductDetail = {
   stock_shown: boolean; stock: { where: string; on_hand: string; low: boolean }[]; stock_total: string | null
   batches: { batch: string; expires: string | null; on_hand: string; expired: boolean }[]
   movements: { at: string | null; type: string; qty: string; in: boolean; where: string | null; reason: string | null; by: string | null }[]
-  actions: { edit: string | null; labels: boolean; change_unit: boolean }
+  archived: boolean; archive_note: string | null
+  actions: { edit: string | null; labels: boolean; change_unit: boolean; archive: { blockers: string[] } | null; restore: boolean }
   change_unit_note: string | null
 }
 export type UnitRow = { uom_id: string; factor: string; is_sellable: boolean; is_purchasable: boolean; barcodes: string[] }
@@ -1400,6 +1401,8 @@ export const api = {
     call<{ id: string; label: string; existed: boolean }>('/office-api/products/quick-add', { method: 'POST', body: JSON.stringify({ kind, ...form }) }),
   ingredients: (q: string, signal?: AbortSignal) => call<{ results: Option[] }>(`/office-api/products/ingredients?q=${encodeURIComponent(q)}`, { signal }),
   describeProduct: (id: string, tone: string) => call<{ description: string }>(`/office-api/products/${id}/describe`, { method: 'POST', body: JSON.stringify({ tone }) }),
+  productArchive: (id: string, action: 'archive' | 'restore', reason = '') =>
+    call<ProductDetail>(`/office-api/products/${id}/archive`, { method: 'POST', body: JSON.stringify({ action, reason }) }),
   stock: (query: string, signal?: AbortSignal) => call<StockList>(`/office-api/stock?${query}`, { signal }),
   stockOptions: () => call<StockOptions>('/office-api/stock/options'),
   stockFind: (q: string, signal?: AbortSignal) => call<{ results: StockFind[] }>(`/office-api/stock/find?q=${encodeURIComponent(q)}`, { signal }),

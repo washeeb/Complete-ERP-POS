@@ -8,11 +8,6 @@ use App\Domain\Org\ArchiveRules;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Customers\Pages\ListCustomers;
-use App\Filament\Resources\Devices\Pages\ListDevices;
-use App\Filament\Resources\Products\Pages\ListProducts;
-use App\Filament\Resources\Users\Pages\ListUsers;
-use App\Filament\Support\ArchiveUi;
 use App\Models\Category;
 use App\Models\Concerns\Archivable;
 use App\Models\Customer;
@@ -20,9 +15,7 @@ use App\Models\Device;
 use App\Models\Role;
 use App\Models\Till;
 use App\Models\Warehouse;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Schema;
-use Livewire\Livewire;
 
 /** Owner 2026-11-09: everything that cannot be deleted for record keeping can be archived, so it does not get in the way. */
 beforeEach(function () {
@@ -75,9 +68,9 @@ it('archives a device only once it is revoked', function () {
     $this->archive->archive($this->a, $d->fresh(), 'Replaced by the new PC');
     expect($d->fresh()->archived_at)->not->toBeNull();
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(ListDevices::class)->assertCanNotSeeTableRecords([$d])->filterTable('archived', true)->assertCanSeeTableRecords([$d]);
+    $ids = fn (string $show = '') => collect($this->getJson('/office-api/devices?show='.$show)->assertOk()->json('rows'))->pluck('id');
+    expect($ids())->not->toContain($d->id)->and($ids('archived'))->toContain($d->id);
 });
 
 it('never archives yourself or the only owner, and signs an archived person out', function () {
@@ -102,26 +95,27 @@ it('needs the permission for that kind of record', function () {
     expect(fn () => $this->archive->archive(actorFor($cashier), $c, 'Not needed'))->toThrow(AccessDenied::class);
 });
 
-it('lists only those in use unless asked, with Archive and Restore on the row', function () {
+it('lists only those in use unless asked, with Archive and Restore on the record', function () {
     $p = makeProduct($this->owner, 'SALT', 'Salt 500g', '5');
     $c = app(CustomerService::class)->save($this->a, new Customer, ['name' => 'Esi', 'phone' => '0201112223']);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
 
-    Livewire::test(ListProducts::class)->callTableAction('archive', $p, data: ['reason' => 'Typed by mistake'])->assertHasNoTableActionErrors()
-        ->assertCanNotSeeTableRecords([$p])->filterTable('archived', true)->assertCanSeeTableRecords([$p]);
-    Livewire::test(ListCustomers::class)->callTableAction('archive', $c, data: ['reason' => 'Moved away'])
-        ->filterTable('archived', true)->callTableAction('restore', $c);
-    expect($c->fresh()->archived_at)->toBeNull();
-    Livewire::test(ListUsers::class)->assertSuccessful();
+    // Products: Archive needs a reason; then the product leaves the list (and is off for sale) until asked for.
+    expect($this->getJson("/office-api/products/{$p->id}")->assertOk()->json('actions.archive'))->toBe(['blockers' => []]);
+    $this->postJson("/office-api/products/{$p->id}/archive", ['action' => 'archive', 'reason' => ''])->assertStatus(422);
+    $done = $this->postJson("/office-api/products/{$p->id}/archive", ['action' => 'archive', 'reason' => 'Typed by mistake'])->assertOk()->json();
+    expect($done)->toMatchArray(['archived' => true, 'active' => false])->and($done['archive_note'])->toContain('Typed by mistake')
+        ->and($done['actions'])->toMatchArray(['archive' => null, 'restore' => true]);
+    $products = fn (string $show = '') => collect($this->getJson('/office-api/products?show='.$show)->assertOk()->json('rows'))->pluck('id');
+    expect($products())->not->toContain($p->id)->and($products('archived'))->toContain($p->id)->and($products('all'))->toContain($p->id);
     expect(fn () => $this->archive->archive($this->a, $p->fresh(), 'Again'))->toThrow(DomainException::class, 'already archived');
-});
+    $this->postJson("/office-api/products/{$p->id}/archive", ['action' => 'restore'])->assertOk()->assertJsonPath('archived', false);
+    expect($products())->toContain($p->id);
 
-it('gives the Archive dialog its own Archive button, not a copy of the row button', function () {
-    // Owner 2026-11-09: pressing Archive in the dialog did nothing; the dialog's button was the row action itself.
-    $c = app(CustomerService::class)->save($this->a, new Customer, ['name' => 'Kwesi', 'phone' => '0203334445']);
-    $this->actingAs(withMfa($this->owner), 'web');
-    $action = ArchiveUi::archive()->record($c);
-    $submit = $action->getModalSubmitAction();
-    expect($submit->getName())->not->toBe('archive')->and($submit->getLabel())->toBe('Archive')->and($submit->isDisabled())->toBeFalse();
+    // Customers.
+    $this->postJson("/office-api/customers/{$c->id}/action", ['action' => 'archive', 'reason' => 'Moved away'])->assertOk();
+    expect(collect($this->getJson('/office-api/customers?show=archived')->json('rows'))->pluck('id'))->toContain($c->id);
+    $this->postJson("/office-api/customers/{$c->id}/action", ['action' => 'restore'])->assertOk();
+    expect($c->fresh()->archived_at)->toBeNull();
+    $this->getJson('/office-api/users')->assertOk();
 });

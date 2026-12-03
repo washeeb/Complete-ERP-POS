@@ -7,6 +7,7 @@ use App\Domain\Catalog\CatalogService;
 use App\Domain\Catalog\Labels;
 use App\Domain\Office\ProductForm;
 use App\Domain\Office\ProductsScreen;
+use App\Domain\Org\ArchiveService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -57,6 +58,24 @@ class ProductsController extends Controller
         $this->allowed();
 
         return response()->json((new ProductsScreen($request->user()))->show($this->product($request, $id)));
+    }
+
+    /**
+     * Archive a product no longer used (with the reason), or restore it, through ArchiveService: its checks (no stock left,
+     * nothing open), permission, audit row and outbox event, as on every other list. Answers with the product again.
+     */
+    public function archive(Request $request, string $id, ArchiveService $archive): JsonResponse
+    {
+        $this->allowed();
+        $d = $request->validate(['action' => ['required', Rule::in(['archive', 'restore'])], 'reason' => ['required_if:action,archive', 'nullable', 'string', 'min:3', 'max:255']],
+            ['reason.*' => 'Say why (at least 3 letters).']);
+        $product = $this->product($request, $id);
+        $answer = $this->act($request, fn (Actor $actor) => $d['action'] === 'archive' ? $archive->archive($actor, $product, $d['reason']) : $archive->restore($actor, $product));
+        if ($answer->getStatusCode() !== 200) {
+            return $answer;
+        }
+
+        return response()->json((new ProductsScreen($request->user()))->show($product->fresh()));
     }
 
     /** Print labels for the ticked products (or one): the labels open in a new tab, ready to print. */

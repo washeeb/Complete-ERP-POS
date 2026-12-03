@@ -3,10 +3,12 @@ import {
 } from '@fluentui/react-components'
 import { MergeDialog, MergeNotes } from '../form/Merge'
 import {
-  CheckmarkRegular, EditRegular, MergeRegular, QrCodeRegular, ScalesRegular,
+  ArchiveRegular, ArrowUndoRegular, CheckmarkRegular, EditRegular, MergeRegular, QrCodeRegular, ScalesRegular,
 } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type ProductDetail, type ProductsOptions } from '../api'
+import { Ask } from '../form/Ask'
+import { TextField } from '../form/Fields'
 import { money } from '../home/format'
 import { usePageStyles, when } from '../list/ListParts'
 import { navigate } from '../nav'
@@ -47,6 +49,8 @@ export function ProductPage({ id, onTitle }: { id: string; onTitle: (t: string) 
   const [error, setError] = useState('')
   const [merging, setMerging] = useState(false)
   const [action, setAction] = useState<ProductActionKind | null>(null)
+  const [archiving, setArchiving] = useState<'archive' | 'restore' | null>(null)
+  const [done, setDone] = useState('')
 
   const load = useCallback(() => {
     api.product(id).then((x) => { setP(x); onTitle(x.name) }).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
@@ -66,7 +70,8 @@ export function ProductPage({ id, onTitle }: { id: string; onTitle: (t: string) 
       <div className={s.head}>
         <h1 className={s.title}>
           {p.name}
-          {p.active ? <Badge appearance="tint" color="success">For sale</Badge> : <Badge appearance="tint" color="subtle">Not for sale</Badge>}
+          {p.archived ? <Badge appearance="tint" color="subtle">Archived</Badge>
+            : p.active ? <Badge appearance="tint" color="success">For sale</Badge> : <Badge appearance="tint" color="subtle">Not for sale</Badge>}
           {p.schedule && SCHEDULE[p.schedule] && <Badge appearance="tint" color={SCHEDULE[p.schedule][1]}>{SCHEDULE[p.schedule][0]}</Badge>}
         </h1>
         <div className={s.actions}>
@@ -74,9 +79,23 @@ export function ProductPage({ id, onTitle }: { id: string; onTitle: (t: string) 
           {p.actions.labels && <Button icon={<QrCodeRegular />} disabled={!options} onClick={() => setAction('labels')}>Print labels</Button>}
           {p.actions.change_unit && <Button icon={<ScalesRegular />} disabled={!options} onClick={() => setAction('unit')}>Change the unit</Button>}
           {p.merge?.can && <Button icon={<MergeRegular />} onClick={() => setMerging(true)}>Merge into…</Button>}
+          {p.actions.archive && <Button icon={<ArchiveRegular />} onClick={() => setArchiving('archive')}>Archive</Button>}
+          {p.actions.restore && <Button icon={<ArrowUndoRegular />} onClick={() => setArchiving('restore')}>Restore</Button>}
         </div>
       </div>
       <Text className={s.muted}>SKU {p.sku}{p.description ? ` · ${p.description}` : ''}</Text>
+      {done && <MessageBar intent="success" style={{ marginTop: 8 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
+      {p.archive_note && <MessageBar intent="info" style={{ marginTop: 8 }}><MessageBarBody>{p.archive_note}. Restore it to sell, buy or count it again.</MessageBarBody></MessageBar>}
+      {archiving === 'archive' && p.actions.archive && (
+        <ArchiveDialog name={p.name} blockers={p.actions.archive.blockers} onClose={() => setArchiving(null)}
+          run={(reason) => api.productArchive(p.id, 'archive', reason).then((x) => { setP(x); setArchiving(null); setDone('Archived.') })} />
+      )}
+      {archiving === 'restore' && (
+        <Ask title={`Restore ${p.name}?`} go="Restore" ready onClose={() => setArchiving(null)}
+          run={() => api.productArchive(p.id, 'restore').then((x) => { setP(x); setArchiving(null); setDone('Restored. It is not for sale until you switch it on in Edit.') })}>
+          <Text block>It comes back to the lists people choose from. Whether it is for sale stays off until you switch it on (Edit).</Text>
+        </Ask>
+      )}
       <div style={{ marginTop: 8 }}><MergeNotes kind="product" block={p.merge} /></div>
       {merging && <MergeDialog kind="product" record={p} onClose={() => setMerging(false)} onDone={(k) => { setMerging(false); navigate(`/office/products/${k.id}`) }} />}
 
@@ -187,4 +206,22 @@ export function ProductPage({ id, onTitle }: { id: string; onTitle: (t: string) 
   function Tile({ label, value, tone }: { label: string; value: string; tone?: string }) {
     return <div className={s.tile}><Text size={200} className={s.muted}>{label}</Text><span className={s.tileValue} style={tone ? { color: tone } : undefined}>{value}</span></div>
   }
+}
+
+/** Archive: why (needed), or what to do first when it cannot be archived yet (stock left, open documents). */
+function ArchiveDialog({ name, blockers, onClose, run }: { name: string; blockers: string[]; onClose: () => void; run: (reason: string) => Promise<unknown> }) {
+  const [reason, setReason] = useState('')
+  return (
+    <Ask title={`Archive ${name}?`} go="Archive" ready={!blockers.length && reason.trim().length >= 3} onClose={onClose} run={() => run(reason.trim())}>
+      {blockers.length ? <Text block>It cannot be archived yet. {blockers.join(' ')}</Text> : (
+        <>
+          <Text block style={{ marginBottom: 8 }}>
+            It leaves every list people choose from and is no longer for sale. Its history stays: past sales, receipts, stock movements and the audit log keep
+            showing it. You can restore it at any time.
+          </Text>
+          <TextField label="Why" required maxLength={255} placeholder="e.g. typed twice, no longer stocked" value={reason} onChange={setReason} />
+        </>
+      )}
+    </Ask>
+  )
 }

@@ -182,6 +182,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', Office
     Route::post('products/quick-add', [OfficeProductsController::class, 'quickAdd']);
     Route::get('products/ingredients', [OfficeProductsController::class, 'ingredients']);
     Route::post('products/{id}/describe', [OfficeProductsController::class, 'describe'])->whereUuid('id');
+    Route::post('products/{id}/archive', [OfficeProductsController::class, 'archive'])->whereUuid('id');
     Route::get('stock', [OfficeStockController::class, 'levels']);
     Route::get('stock/options', [OfficeStockController::class, 'levelsOptions']);
     Route::get('stock/find', [OfficeStockController::class, 'find']);

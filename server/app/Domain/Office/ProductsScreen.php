@@ -4,6 +4,7 @@ namespace App\Domain\Office;
 
 use App\Domain\Catalog\Labels;
 use App\Domain\Modules\ModuleService;
+use App\Domain\Org\ArchiveService;
 use App\Domain\Org\MergeService;
 use App\Models\Brand;
 use App\Models\Category;
@@ -88,6 +89,11 @@ final class ProductsScreen
         if (in_array($p['active'] ?? null, ['1', '0'], true)) {
             $q->where('is_active', $p['active'] === '1');
         }
+        match ($p['show'] ?? '') { // in use (the default), archived only, or both, as the other lists
+            'archived' => $q->whereNotNull('products.archived_at'),
+            'all' => null,
+            default => $q->whereNull('products.archived_at'),
+        };
         $schedule = (string) ($p['schedule'] ?? '');
         if ($schedule === 'none') {
             $q->whereNull('drug_schedule');
@@ -102,7 +108,7 @@ final class ProductsScreen
         return $q;
     }
 
-    /** @param  array<string, mixed>  $p  q, industry, category, active (1|0), schedule, stock (out), sort, dir, page, per */
+    /** @param  array<string, mixed>  $p  q, industry, category, active (1|0), show (archived|all), schedule, stock (out), sort, dir, page, per */
     public function list(array $p): array
     {
         $q = $this->filtered($p);
@@ -154,7 +160,7 @@ final class ProductsScreen
             'schedule' => $r->drug_schedule, 'industry' => $r->industry?->name, 'active' => (bool) $r->is_active, 'batches' => (bool) $r->track_batches,
             'price' => $this->basePrice($r, $default),
             'on_hand' => $stockShown && $r->track_stock ? self::qty((string) $r->on_hand_sum) : null,
-            'unit' => $r->baseUom?->code, 'tracked' => (bool) $r->track_stock,
+            'unit' => $r->baseUom?->code, 'tracked' => (bool) $r->track_stock, 'archived' => $r->archived_at !== null,
         ];
     }
 
@@ -261,6 +267,8 @@ final class ProductsScreen
                 'qty' => self::qty((string) $m->qty_base), 'in' => (float) $m->qty_base >= 0, 'where' => $m->warehouse?->code, 'reason' => $m->reason, 'by' => $m->actor_name])->all() : [];
 
         $manage = Erp::canAnywhere('catalog.manage');
+        $archive = app(ArchiveService::class);
+        $mayArchive = $archive->allowed($this->user, $p);
 
         return [
             'currency' => $currency, 'exponent' => Money::exponent($currency),
@@ -277,7 +285,12 @@ final class ProductsScreen
             'pricing_note' => $canPrices ? ProductRules::pricingNote($p) : null,
             'below_cost' => $canPrices && ProductRules::belowCost($p),
             'stock_shown' => $stockShown, 'stock' => $stock, 'stock_total' => $total, 'batches' => $batches, 'movements' => $movements,
-            'actions' => ['edit' => $manage ? '/office/products/'.$p->id.'/edit' : null, 'labels' => true, 'change_unit' => $manage],
+            'archived' => $p->archived_at !== null,
+            'archive_note' => $p->archived_at ? trim('Archived '.$p->archived_at->format('j M Y').(($by = User::find($p->archived_by)?->name) ? " by {$by}" : '')
+                .($p->archive_reason ? ": {$p->archive_reason}" : '')) : null,
+            'actions' => ['edit' => $manage ? '/office/products/'.$p->id.'/edit' : null, 'labels' => true, 'change_unit' => $manage,
+                'archive' => $mayArchive && ! $p->archived_at ? ['blockers' => array_values($archive->blockers($p))] : null,
+                'restore' => $mayArchive && (bool) $p->archived_at],
             'merge' => app(MergeService::class)->block('product', $p, Erp::user()),
             'change_unit_note' => $manage ? 'Counted in '.$p->baseUom?->code.' now, '.($total ?? self::qty((string) DB::table('stock_levels')->where('product_id', $p->id)->sum('on_hand')))
                 .' in stock. Past receipts and documents keep what they showed.' : null,
