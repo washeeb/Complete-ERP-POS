@@ -88,6 +88,15 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             return VendorLicensing::allowed($this);
         }
 
+        return $this->canUseBackOffice();
+    }
+
+    /**
+     * May use the back office: an active account above L0, and not the SyncLytics support account the company switched
+     * off. Checked at sign-in, and on every request of the new back office (OfficeMfa), so a session already open stops too.
+     */
+    public function canUseBackOffice(): bool
+    {
         // The company can switch the SyncLytics support account off (Setup → Settings → Security).
         if ($this->isSupport() && ! app(Settings::class)->get('security.support_account', $this->tenant_id)) {
             return false;
