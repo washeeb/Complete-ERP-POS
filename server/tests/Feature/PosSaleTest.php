@@ -10,15 +10,6 @@ use App\Domain\Pos\ReturnService;
 use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\TaxCalculator;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Devices\DeviceResource;
-use App\Filament\Resources\Roles\RoleResource;
-use App\Filament\Resources\Sales\Pages\ListSales;
-use App\Filament\Resources\Sales\SaleResource;
-use App\Filament\Resources\Shifts\Pages\ListShifts;
-use App\Filament\Resources\Shifts\ShiftResource;
-use App\Filament\Resources\StockLevels\StockLevelResource;
-use App\Filament\Resources\StockMovements\StockMovementResource;
-use App\Filament\Resources\TaxRates\TaxRateResource;
 use App\Models\AuditEvent;
 use App\Models\Category;
 use App\Models\Customer;
@@ -251,21 +242,15 @@ it('refuses selling for someone without till access there', function () {
 it('shows the sale, its ledger lines and its figures in the back office', function () {
     $r = $this->withToken($this->token)->postJson('/api/v1/pos/sales', cart($this, [[$this->milo, true, '2']]))->assertCreated()->json('sale');
     app('auth')->forgetGuards();
-    Filament\Facades\Filament::setCurrentPanel(Filament\Facades\Filament::getPanel('admin'));
     // The API calls above switched the default guard to sanctum; the back office uses web.
     $this->withoutToken()->actingAs(withMfa($this->owner), 'web');
-
-    // Values must be rendered, not just the page: catches display callbacks that receive null.
-    $this->get(StockMovementResource::getUrl())->assertOk()
-        ->assertSee('Sale HQ-T01A-000001')->assertSee('-2');
-    $this->get(SaleResource::getUrl('view', ['record' => $r['id']]))->assertOk()
-        ->assertSee('GH₵ 90.00')->assertSee('MILO 400G')->assertSee('Cash');
-    $this->get(SaleResource::getUrl())->assertOk()->assertSee('GH₵ 90.00');
-    $this->get(ShiftResource::getUrl())->assertOk()->assertSee('GH₵ 200.00');
-    $this->get(TaxRateResource::getUrl())->assertOk()->assertSee('15.00%');
-    $this->get(RoleResource::getUrl())->assertOk()->assertSee('L6');
-    $this->get(DeviceResource::getUrl())->assertOk()->assertSee('POS till');
-    $this->get(StockLevelResource::getUrl())->assertOk()->assertSee('98 PC');
+    $text = fn (string $url) => json_encode($this->getJson($url)->assertOk()->json(), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    expect($text('/office-api/stock/movements'))->toContain('HQ-T01A-000001')
+        ->and($text("/office-api/sales/{$r['id']}"))->toContain('MILO 400G')->toContain('Cash')->toContain('9000')
+        ->and($text('/office-api/sales'))->toContain('"total":9000')
+        ->and($text('/office-api/shifts'))->toContain('20000')
+        ->and($text('/office-api/devices'))->toContain('POS till')
+        ->and($text('/office-api/stock'))->toContain('98');
 });
 
 it('keeps posted sale lines immutable at the database', function () {
@@ -320,12 +305,12 @@ it('checks mobile money per network and the card terminal at the close, and show
 
     $shift = Shift::find($this->shiftId);
     expect(ShiftRules::otherSummary($shift))->toBe('MTN MoMo short GH₵ 37.00');
-    Filament\Facades\Filament::setCurrentPanel(Filament\Facades\Filament::getPanel('admin'));
     app('auth')->forgetGuards(); // the till's token, not the back-office user
-    $this->actingAs(withMfa($this->owner), 'web');
+    $this->withoutToken()->actingAs(withMfa($this->owner), 'web');
     expect(ShiftRules::takings($shift)['total'])->toBe('GH₵ 148.00');
-    Livewire\Livewire::test(ListShifts::class)->assertSee('MTN MoMo short')->assertSee('GH₵ 148.00')
-        ->callTableAction('report', $shift->id)->assertFileDownloaded();
+    $row = collect($this->getJson('/office-api/shifts')->assertOk()->json('rows'))->firstWhere('id', $shift->id);
+    expect($row)->toMatchArray(['checks' => 'MTN MoMo short GH₵ 37.00', 'takings' => 14800]);
+    $this->get("/office-api/shifts/{$shift->id}/report")->assertOk();
     // The shift report leads with the grand total sold (every payment method), with the total row under the methods.
     $report = ShiftRules::reportContent($shift->fresh());
     expect($report['intro']['tiles'][0])->toBe(['label' => 'Grand total sold', 'value' => 'GH₵ 148.00'])
@@ -419,17 +404,13 @@ it('filters and sorts till sales by teller, total and how they were paid', funct
     $card = $this->withToken($this->token)->postJson('/api/v1/pos/sales', cart($this, [[$this->bread, true, '1']],
         [['method' => 'card', 'amount_minor' => 1850, 'tendered_minor' => 1850, 'reference' => 'APPROVAL-1']]))->assertCreated()->json('sale.id');
     app('auth')->forgetGuards();
-    Filament\Facades\Filament::setCurrentPanel(Filament\Facades\Filament::getPanel('admin'));
     $this->withoutToken()->actingAs(withMfa($this->owner), 'web');
-    [$cash, $card] = [Sale::find($cash), Sale::find($card)];
-
-    $list = fn () => Livewire\Livewire::test(ListSales::class);
-    $list()->filterTable('payment_method', ['card'])->assertCanSeeTableRecords([$card])->assertCanNotSeeTableRecords([$cash]);
-    $list()->filterTable('total_minor_range', ['from' => '50'])->assertCanSeeTableRecords([$cash])->assertCanNotSeeTableRecords([$card]);
-    $list()->filterTable('cashier_id', [$this->cashier->id])->assertCanSeeTableRecords([$cash, $card]);
-    $list()->sortTable('total_minor')->assertCanSeeTableRecords([$card, $cash], inOrder: true);
-    $list()->sortTable('paid_by')->assertCanSeeTableRecords([$card, $cash], inOrder: true); // "card" before "cash"
-    $list()->sortTable('cashier_name')->assertSuccessful();
+    $ids = fn (string $query) => collect($this->getJson('/office-api/sales?'.$query)->assertOk()->json('rows'))->pluck('id')->all();
+    expect($ids('methods[]=card'))->toBe([$card])
+        ->and($ids('min=50'))->toBe([$cash])
+        ->and($ids('teller='.$this->cashier->id))->toEqualCanonicalizing([$cash, $card])
+        ->and($ids('sort=total_minor&dir=asc'))->toBe([$card, $cash])
+        ->and($ids('sort=cashier_name'))->toHaveCount(2);
 });
 
 it('needs a manager for a return when required, takes the reason, and leaves it for review when only allowed', function () {
