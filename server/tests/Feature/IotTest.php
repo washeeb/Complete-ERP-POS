@@ -5,11 +5,6 @@ use App\Domain\Iot\Sensors;
 use App\Domain\Service\Maintenance;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\IotAlarms;
-use App\Filament\Pages\IotClouds;
-use App\Filament\Pages\TemperatureLog;
-use App\Filament\Resources\IotSensors\IotSensorResource;
-use App\Filament\Widgets\Panels\IotPanel;
 use App\Models\IotAlarm;
 use App\Models\IotConnection;
 use App\Models\IotDay;
@@ -21,7 +16,6 @@ use App\Models\Message;
 use App\Models\MessageProvider;
 use App\Security\ScopeType;
 use Illuminate\Support\Facades\Http;
-use Livewire\Livewire;
 
 beforeEach(function () {
     // Mid-day and before anything is created: tests move the clock on by up to an hour and
@@ -50,9 +44,8 @@ function send($t, IotSensor $s, array $payload, string $method = 'post')
 
 it('is a paid add-on', function () {
     activateTestLicense(['features' => ['finance', 'hr']]);
-
     expect(fn () => fridge($this))->toThrow(DomainException::class, 'paid add-on');
-    $this->actingAs(withMfa($this->owner), 'web')->get(IotSensorResource::getUrl())->assertForbidden();
+    $this->actingAs(withMfa($this->owner), 'web')->getJson('/office-api/sensors')->assertForbidden();
 });
 
 it('sets up a sensor with its kind’s range and its own secret address', function () {
@@ -161,14 +154,12 @@ it('keeps signed checks and the monthly temperature log for inspections', functi
     send($this, $s, ['temperature' => 4.2]);
     $this->sensors->check(actorFor($this->pharmacist), $s, 4.0, true);
     expect(fn () => $this->sensors->check(actorFor($this->pharmacist), $s, 9.0, false))->toThrow(DomainException::class, 'what is wrong');
-    $owner = withMfa($this->owner);
-
-    $this->actingAs($owner, 'web')->get(TemperatureLog::getUrl().'?sensor='.$s->id)->assertOk()->assertSee('temperature log')->assertSee('Abena')->assertSee('4.2 °C');
-    $this->actingAs($owner, 'web')->get(IotSensorResource::getUrl())->assertOk()->assertSee('Vaccine fridge')->assertSee('4.2 °C');
-    $this->actingAs($owner, 'web')->get(IotSensorResource::getUrl('edit', ['record' => $s]))->assertOk()->assertSee('Last 24 hours')->assertSee('Record a check');
-    $this->actingAs($owner, 'web')->get(IotAlarms::getUrl())->assertOk();
-    $this->actingAs($owner, 'web')->get(IotClouds::getUrl())->assertOk();
-    Livewire::actingAs($owner)->test(IotPanel::class)->assertSee('Fridges checked today')->assertSee('1 of 1');
+    $this->actingAs(withMfa($this->owner), 'web');
+    expect(json_encode($this->getJson('/office-api/sensors/log?sensor='.$s->id)->assertOk()->json(), JSON_UNESCAPED_UNICODE))->toContain('Abena')->toContain('4.2 °C');
+    expect(json_encode($this->getJson('/office-api/sensors')->assertOk()->json(), JSON_UNESCAPED_UNICODE))->toContain('Vaccine fridge')->toContain('4.2 °C');
+    $this->getJson("/office-api/sensors/{$s->id}")->assertOk();
+    $this->getJson('/office-api/sensors/alarms')->assertOk();
+    $this->getJson('/office-api/sensors/clouds')->assertOk();
 });
 
 it('keeps readings once and from the future at now', function () {

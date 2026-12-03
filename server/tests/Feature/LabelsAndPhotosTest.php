@@ -4,15 +4,12 @@ use App\Domain\Catalog\Labels;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockAdjustmentService;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Models\StockAdjustment;
 use App\Models\Warehouse;
 use App\Support\Ean13;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -23,7 +20,6 @@ beforeEach(function () {
     $this->gari = makeProduct($this->owner, 'GARI', 'Gari 1kg', retail: '18.00');
     $this->rice = makeProduct($this->owner, 'RICE', 'Rice 5kg', retail: '145.00');
     DB::table('barcodes')->whereIn('product_id', [$this->gari->id, $this->rice->id])->delete(); // no barcode yet
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
 });
 
 it('gives products without a barcode an in-store EAN-13 and prints shelf labels on an A4 sheet', function () {
@@ -41,9 +37,7 @@ it('gives products without a barcode an in-store EAN-13 and prints shelf labels 
 
 it('prints labels for the ticked products from the products list', function () {
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(ListProducts::class)
-        ->callTableBulkAction('labels', [$this->gari->id], ['kind' => 'barcode', 'layout' => 'roll_50x25', 'copies' => 1, 'give' => true])
-        ->assertNotified('Labels ready');
+    $this->postJson('/office-api/products/labels', ['ids' => [$this->gari->id], 'kind' => 'barcode', 'layout' => 'roll_50x25', 'copies' => 1, 'give' => true])->assertOk();
     expect($this->gari->fresh('units.barcodes')->units->first()->barcodes)->toHaveCount(1);
 });
 
