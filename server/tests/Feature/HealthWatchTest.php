@@ -5,7 +5,6 @@ use App\Domain\Support\SystemHealth;
 use App\Mail\PlainMessage;
 use App\Models\BackupRun;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Mail;
 
 beforeEach(function () {
@@ -31,9 +30,12 @@ it('lists load and memory on Linux servers, and nothing about them elsewhere', f
 });
 
 it('lets the company switch the SyncLytics support account off and on', function () {
-    [$support] = app(SupportAccount::class)->ensure($this->tenant, 'support@synclytics.test', 'SyncLytics Support', 'a-long-support-password');
-    $panel = Filament::getPanel('admin');
-    expect($support->canAccessPanel($panel))->toBeTrue();
+    app(SupportAccount::class)->ensure($this->tenant, 'support@synclytics.test', 'SyncLytics Support', 'a-long-support-password');
+    $signIn = fn () => $this->postJson('/office-auth/sign-in', ['login' => 'support@synclytics.test', 'password' => 'a-long-support-password']);
+    $signIn()->assertOk();
+    $this->postJson('/office-api/sign-out')->assertOk();
     app(Settings::class)->set(actorFor($this->owner), 'security.support_account', false);
-    expect($support->fresh()->canAccessPanel($panel))->toBeFalse()->and($this->owner->canAccessPanel($panel))->toBeTrue();
+    $signIn()->assertStatus(422); // the new back office refuses it at sign-in (an open session: OfficeAccessCheckTest)
+    app(Settings::class)->set(actorFor($this->owner), 'security.support_account', true);
+    $signIn()->assertOk();
 });

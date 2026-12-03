@@ -12,7 +12,6 @@ use App\Office\Rules\TaxRateRules;
 use App\Security\Authorizer;
 use App\Security\ScopeType;
 use App\Support\Plain;
-use Filament\Facades\Filament;
 
 /** Owner 2026-11-09: a price manager for the supermarket branch could not price; they price their own industry. */
 beforeEach(function () {
@@ -49,7 +48,6 @@ it('lets them keep their industry\'s price lists, while company lists and tax st
 
     expect(fn () => app(CatalogService::class)->savePriceList(actorFor($this->gm), new PriceList, ['name' => 'For everyone']))->toThrow(AccessDenied::class);
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->gm), 'web');
     expect(PriceListRules::canViewAny())->toBeTrue()->and(PriceListRules::canEdit($mine))->toBeTrue()
         ->and(PriceListRules::canEdit(PriceList::where('code', 'RETAIL')->first()))->toBeFalse()
