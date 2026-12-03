@@ -2,32 +2,17 @@
 
 use App\Domain\Access\AccessService;
 use App\Domain\Devices\DeviceService;
-use App\Filament\Resources\Users\UserResource;
 use App\Models\AuditEvent;
 use App\Models\Industry;
 use App\Models\LegalEntity;
 use App\Models\Till;
 use App\Security\ScopeType;
+use App\Support\Look;
 use App\Support\Ui\PanelBrand;
-use Filament\Facades\Filament;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
     $this->branches = setUpBranches($this->owner);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-});
-
-it('says why a page cannot be opened, who can give access, and sends an access request to them', function () {
-    $clerk = staff($this->owner, 'clerk', 2);
-    $page = $this->actingAs($clerk, 'web')->get(UserResource::getUrl());
-    $page->assertForbidden()->assertSee('You can’t open this page', false)->assertSee('View users and their access')->assertSee($this->owner->name)
-        ->assertSee('Ask for access');
-
-    $this->from(UserResource::getUrl())->post(route('access.request'), ['path' => '/admin/users', 'permission' => 'admin.users.view', 'note' => 'For the new staff'])
-        ->assertRedirect();
-    $n = $this->owner->notifications()->sole();
-    expect($n->data['title'])->toBe('Clerk asks for access')->and($n->data['body'])->toContain('View users and their access')->toContain('For the new staff')
-        ->and(AuditEvent::where('action', 'access.requested')->exists())->toBeTrue();
 });
 
 it('lets the new back office ask for access when a page is refused (part 46)', function () {
@@ -38,10 +23,6 @@ it('lets the new back office ask for access when a page is refused (part 46)', f
     $n = $this->owner->notifications()->sole();
     expect($n->data['title'])->toBe('Clerk asks for access')->and($n->data['body'])->toContain('/office/users')->toContain('For the new staff')
         ->and(AuditEvent::where('action', 'access.requested')->exists())->toBeTrue();
-});
-
-it('puts a menu search at the top of the side menu', function () {
-    $this->actingAs(withMfa($this->owner), 'web')->get('/admin/sales')->assertOk()->assertSee('id="ses-menu-q"', false)->assertSee('Search the menu');
 });
 
 it('shows the company of the industry, not the group, on the till and in the back office', function () {
@@ -70,11 +51,13 @@ it('shows the company of the industry, not the group, on the till and in the bac
 
 it('shows New and Edit buttons only to people allowed to use them', function () {
     $keeper = withMfa(staff($this->owner, 'yaw', 2, 'storekeeper', ScopeType::Branch, $this->branches['HQ']->id));
-    $this->actingAs($keeper, 'web')->get('/admin/customer-orders')->assertDontSee('/admin/customer-orders/create', false);
-    $this->actingAs($keeper, 'web')->get('/admin/customer-orders/create')->assertForbidden();
-
+    $this->actingAs($keeper, 'web');
+    expect(json_encode(Look::quickCreate()))->not->toContain('customer-orders');
+    $this->getJson('/office-api/customer-orders/form')->assertForbidden();
 });
 
 it('still shows the New button to people who may create', function () {
-    $this->actingAs(withMfa($this->owner), 'web')->get('/admin/customer-orders')->assertOk()->assertSee('/admin/customer-orders/create', false);
+    $this->actingAs(withMfa($this->owner), 'web');
+    expect(json_encode(Look::quickCreate(), JSON_UNESCAPED_SLASHES))->toContain('customer-orders');
+    $this->getJson('/office-api/customer-orders/form')->assertOk();
 });
