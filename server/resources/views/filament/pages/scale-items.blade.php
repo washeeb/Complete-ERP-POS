@@ -6,7 +6,7 @@
             <tbody>
             @forelse ($this->items() as $i)
                 <tr><td class="mono">{{ str_pad($i->plu, 5, '0', STR_PAD_LEFT) }}</td><td>{{ $i->sku }}</td><td>{{ $i->name }}</td><td>{{ $i->unit }}</td>
-                    <td class="num">{{ $i->amount_minor !== null ? \App\Filament\Support\FinanceUi::money((int) $i->amount_minor) : 'No retail price' }}</td></tr>
+                    <td class="num">{{ $i->amount_minor !== null ? \App\Support\Ui\FinanceUi::money((int) $i->amount_minor) : 'No retail price' }}</td></tr>
             @empty
                 <tr><td colspan="5">No product has a scale code yet.</td></tr>
             @endforelse

@@ -3,9 +3,9 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
+use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;

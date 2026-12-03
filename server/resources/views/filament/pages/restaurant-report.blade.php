@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    @php($money = fn ($v) => \App\Filament\Support\FinanceUi::money((int) $v))
+    @php($money = fn ($v) => \App\Support\Ui\FinanceUi::money((int) $v))
     <div class="rr-filters">
         <label>From <x-filament::input.wrapper><x-filament::input type="date" wire:model.live="from" /></x-filament::input.wrapper></label>
         <label>To <x-filament::input.wrapper><x-filament::input type="date" wire:model.live="to" /></x-filament::input.wrapper></label>

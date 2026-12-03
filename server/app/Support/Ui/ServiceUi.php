@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Filament\Support;
+namespace App\Support\Ui;
 
 use App\Domain\Service\ServiceDesk;
 use App\Models\User;
 use App\Security\Authorizer;
+use App\Support\Erp;
 use Illuminate\Database\Eloquent\Builder;
 
 /** What the service desk and maintenance pages share: the add-on, the rights, the branches and people shown. */

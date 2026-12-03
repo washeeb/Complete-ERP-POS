@@ -11,7 +11,7 @@
     @endphp
     <div role="status" style="padding:6px 16px;font-size:14px;font-weight:600;text-align:center;background:#0e7490;color:#fff">
         SyncLytics support can {{ $grant->level === 'control' ? 'see and control' : 'see' }} {{ $grant->branch?->name ?? 'all' }} devices {{ $until }} ({{ $grant->reason }}).
-        @if (\App\Filament\Support\Erp::can('support.access.grant'))
+        @if (\App\Support\Erp::can('support.access.grant'))
             <a href="{{ \App\Filament\Resources\SupportAccessGrants\SupportAccessGrantResource::getUrl('index') }}" style="color:#fff;text-decoration:underline;margin-left:8px">Withdraw or change</a>
         @endif
     </div>

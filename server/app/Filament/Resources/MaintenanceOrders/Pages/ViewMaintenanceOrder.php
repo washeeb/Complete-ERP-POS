@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\MaintenanceOrders\Pages;
 
 use App\Filament\Resources\MaintenanceOrders\MaintenanceOrderResource;
-use App\Filament\Support\FinanceUi;
 use App\Models\MaintenanceOrder;
+use App\Support\Ui\FinanceUi;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Pages\ViewRecord;

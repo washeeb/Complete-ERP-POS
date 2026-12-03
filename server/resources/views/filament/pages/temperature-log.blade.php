@@ -16,7 +16,7 @@
     @else
         <div class="zx-log">
             <header>
-                <h2>{{ \App\Filament\Support\Erp::user()?->tenant?->name }} — temperature log</h2>
+                <h2>{{ \App\Support\Erp::user()?->tenant?->name }} — temperature log</h2>
                 <p><b>{{ $d['sensor']->name }}</b> ({{ $d['sensor']->number }}), {{ $d['sensor']->branch?->name }} · {{ $d['from']->format('F Y') }} · acceptable range {{ $d['sensor']->range() }}</p>
                 <p>Lowest {{ $d['min'] !== null ? (float) $d['min'].' °C' : '—' }}, highest {{ $d['max'] !== null ? (float) $d['max'].' °C' : '—' }},
                     out of range {{ intdiv($d['out'], 60) }} h {{ $d['out'] % 60 }} min this month · {{ $d['alarms']->count() }} alarm(s).</p>

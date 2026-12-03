@@ -5,7 +5,7 @@ namespace App\Filament\Pages;
 use App\Domain\Purchasing\SpendAnalytics;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
-use App\Filament\Support\FinanceUi;
+use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;

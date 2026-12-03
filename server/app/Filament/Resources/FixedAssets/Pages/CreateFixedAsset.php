@@ -5,7 +5,7 @@ namespace App\Filament\Resources\FixedAssets\Pages;
 use App\Domain\Assets\AssetService;
 use App\Filament\Resources\FixedAssets\FixedAssetResource;
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
+use App\Support\Ui\FinanceUi;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 

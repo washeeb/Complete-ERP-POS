@@ -1,6 +1,6 @@
 <x-filament-panels::page>
-    @php($money = fn ($v) => \App\Filament\Support\FinanceUi::money((int) $v))
-    @php($qty = fn ($v) => \App\Filament\Support\Fields::qty($v))
+    @php($money = fn ($v) => \App\Support\Ui\FinanceUi::money((int) $v))
+    @php($qty = fn ($v) => \App\Support\Ui\Fields::qty($v))
     <div class="be-filters">
         <label>Warehouse <x-filament::input.wrapper><x-filament::input.select wire:model.live="warehouse">
             @foreach ($this->warehouses() as $id => $label)<option value="{{ $id }}">{{ $label }}</option>@endforeach

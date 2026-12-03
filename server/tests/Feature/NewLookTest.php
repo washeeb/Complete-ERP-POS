@@ -4,9 +4,9 @@ use App\Domain\Access\AccessService;
 use App\Domain\Access\ProfilePhoto;
 use App\Domain\Branding\Branding;
 use App\Domain\Support\DomainException;
-use App\Filament\Support\LocalAvatars;
 use App\Support\Look;
 use App\Support\Settings;
+use App\Support\Ui\LocalAvatars;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 

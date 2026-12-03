@@ -8,12 +8,12 @@ use App\Filament\Pages\MedicineSignoffs;
 use App\Filament\Resources\NhisClaims\NhisClaimResource;
 use App\Filament\Resources\Prescriptions\PrescriptionResource;
 use App\Filament\Resources\Sales\SaleResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\Branch;
 use App\Models\NhisClaim;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 

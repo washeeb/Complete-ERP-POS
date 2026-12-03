@@ -4,10 +4,10 @@ namespace App\Filament\Resources\MoneyTransfers;
 
 use App\Filament\Resources\MoneyTransfers\Pages\ListMoneyTransfers;
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Filament\Support\GlobalSearch;
 use App\Filament\Support\IndustryScope;
 use App\Models\MoneyTransfer;
+use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;

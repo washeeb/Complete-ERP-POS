@@ -3,9 +3,9 @@
 namespace App\Filament\Widgets;
 
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\Industry;
 use App\Support\IndustryContext;
+use App\Support\Ui\FinanceUi;
 use Carbon\CarbonImmutable;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;

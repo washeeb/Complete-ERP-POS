@@ -4,7 +4,7 @@ namespace App\Filament\Widgets\Panels;
 
 use App\Filament\Resources\PurchaseOrders\PurchaseOrderResource;
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
+use App\Support\Ui\FinanceUi;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\DB;

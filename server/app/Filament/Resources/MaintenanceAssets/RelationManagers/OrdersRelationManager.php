@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\MaintenanceAssets\RelationManagers;
 
 use App\Filament\Resources\MaintenanceOrders\MaintenanceOrderResource;
-use App\Filament\Support\FinanceUi;
 use App\Models\MaintenanceOrder;
+use App\Support\Ui\FinanceUi;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;

@@ -5,8 +5,6 @@ namespace App\Domain\Office;
 use App\Domain\Inventory\InventoryService;
 use App\Filament\Resources\StockLevels\StockLevelResource;
 use App\Filament\Resources\StockMovements\StockMovementResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -14,7 +12,9 @@ use App\Models\ProductUom;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\IndustryContext;
+use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 

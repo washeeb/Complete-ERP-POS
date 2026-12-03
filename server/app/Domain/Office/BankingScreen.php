@@ -8,13 +8,13 @@ use App\Domain\Org\ArchiveService;
 use App\Filament\Pages\BankReconciliation;
 use App\Filament\Resources\BankAccounts\BankAccountResource;
 use App\Filament\Resources\MoneyTransfers\MoneyTransferResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\BankAccount;
 use App\Models\BankStatementLine;
 use App\Models\MoneyTransfer;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 

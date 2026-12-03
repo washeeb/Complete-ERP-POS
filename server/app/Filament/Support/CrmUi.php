@@ -3,11 +3,8 @@
 namespace App\Filament\Support;
 
 use App\Domain\Crm\Crm;
-use App\Models\Branch;
 use App\Models\CrmActivity;
-use App\Models\User;
-use App\Security\Authorizer;
-use App\Support\IndustryContext;
+use App\Support\Ui\CrmUi as BaseCrmUi;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DateTimePicker;
 use Filament\Forms\Components\Select;
@@ -15,46 +12,11 @@ use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /** What the CRM pages share: who may see them (the add-on and the rights), the branches shown, the follow-up action. */
-final class CrmUi
+final class CrmUi extends BaseCrmUi
 {
-    public static function canView(): bool
-    {
-        return Crm::enabled() && Erp::canAnywhere('crm.view');
-    }
-
-    public static function canManage(): bool
-    {
-        return Crm::enabled() && Erp::canAnywhere('crm.manage');
-    }
-
-    /** Only records of the branches the person sees CRM records for. */
-    public static function scope(Builder $q, string $column = 'branch_id'): Builder
-    {
-        $b = Erp::branchIds('crm.view');
-
-        return $b === null ? $q : $q->whereIn($column, $b);
-    }
-
-    /** @return array<string, string> branches the person may put CRM records in */
-    public static function branches(): array
-    {
-        $b = Erp::branchIds('crm.manage');
-
-        return Branch::where('is_active', true)->when($b !== null, fn ($q) => $q->whereIn('id', $b))->orderBy('code')->pluck('name', 'id')->all();
-    }
-
-    /** @return array<string, string> people who work CRM records (all branches the person sees) */
-    public static function people(): array
-    {
-        $authz = app(Authorizer::class);
-
-        return IndustryContext::userScope(User::where('is_active', true))->orderBy('name')->get()->filter(fn (User $u) => $authz->allowsAnywhere($u, 'crm.manage'))->pluck('name', 'id')->all();
-    }
-
     /** "Follow-up" on a lead, deal or customer row: something to do later, or a note of what just happened. */
     public static function followUpAction(string $field): Action
     {

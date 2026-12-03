@@ -2,7 +2,7 @@
 
 namespace App\Livewire;
 
-use App\Filament\Support\Erp;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;

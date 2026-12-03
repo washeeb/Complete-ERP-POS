@@ -5,10 +5,10 @@ namespace App\Filament\Resources\Memberships\Pages;
 use App\Domain\Services\MembershipService;
 use App\Filament\Resources\Memberships\MembershipResource;
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\MembershipPlan;
+use App\Support\Ui\FinanceUi;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 

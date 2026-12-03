@@ -3,12 +3,12 @@
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Purchasing\SmartReorderLevels;
 use App\Domain\Purchasing\SupplierService;
-use App\Filament\Support\Fields;
 use App\Models\PurchaseOrder;
 use App\Models\ReorderRule;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
+use App\Support\Ui\Fields;
 
 // Reorder levels, What to order and Suggested levels in the new back office (release 5, part 6), through ReorderService
 // and SmartReorderLevels.

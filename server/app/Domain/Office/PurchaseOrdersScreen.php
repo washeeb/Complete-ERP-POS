@@ -6,9 +6,6 @@ use App\Domain\Ai\AiGateway;
 use App\Domain\Projects\Projects;
 use App\Domain\Purchasing\OrderSender;
 use App\Filament\Resources\PurchaseOrders\PurchaseOrderResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
 use App\Models\Department;
 use App\Models\ProductUom;
 use App\Models\Project;
@@ -16,8 +13,11 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Qty;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
 
 /**

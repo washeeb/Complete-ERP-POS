@@ -1,6 +1,6 @@
 <x-filament-panels::page>
-    @php($money = fn ($v) => \App\Filament\Support\FinanceUi::money((int) $v))
-    @php($qty = fn ($v) => \App\Filament\Support\Fields::qty($v))
+    @php($money = fn ($v) => \App\Support\Ui\FinanceUi::money((int) $v))
+    @php($qty = fn ($v) => \App\Support\Ui\Fields::qty($v))
     <div class="sr-filters">
         <label>From <x-filament::input.wrapper><x-filament::input type="date" wire:model.live="from" /></x-filament::input.wrapper></label>
         <label>To <x-filament::input.wrapper><x-filament::input type="date" wire:model.live="to" /></x-filament::input.wrapper></label>
@@ -25,7 +25,7 @@
         </table>
     </x-filament::section>
 
-    @if (\App\Filament\Support\Erp::canAnywhere('fashion.consignment'))
+    @if (\App\Support\Erp::canAnywhere('fashion.consignment'))
         <x-filament::section heading="Consignment — owed to consignors" description="Their share of consignment items sold (less returns), not yet settled, up to the end date above.">
             @php($owed = $this->owed())
             @if ($this->canSettle() && $owed->isNotEmpty())

@@ -6,9 +6,6 @@ use App\Domain\Ai\AiGateway;
 use App\Domain\Purchasing\DirectPurchases;
 use App\Domain\Support\Actor;
 use App\Filament\Resources\DirectPurchases\DirectPurchaseResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
 use App\Models\DirectPurchase;
 use App\Models\DirectPurchaseLine;
 use App\Models\Industry;
@@ -19,9 +16,12 @@ use App\Models\SupplierPayment;
 use App\Models\TaxGroup;
 use App\Models\Uom;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Settings;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
 
 /**

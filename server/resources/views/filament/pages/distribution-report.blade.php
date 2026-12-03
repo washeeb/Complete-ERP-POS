@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    @php($money = fn ($v) => \App\Filament\Support\FinanceUi::money((int) $v))
+    @php($money = fn ($v) => \App\Support\Ui\FinanceUi::money((int) $v))
     @php($pct = fn ($bp) => $bp === null ? '—' : number_format($bp / 100, 1).' %')
     <div class="dr-filters">
         <label>From <x-filament::input.wrapper><x-filament::input type="date" wire:model.live="from" /></x-filament::input.wrapper></label>
@@ -40,7 +40,7 @@
             <thead><tr><th>Customer</th><th>Container</th><th class="num">Held</th><th class="num">Deposits</th></tr></thead>
             <tbody>
             @forelse ($this->empties() as $e)
-                <tr><td>{{ $e->customer }} <span class="muted">{{ $e->code }}</span></td><td>{{ $e->container }}</td><td class="num">{{ \App\Filament\Support\Fields::qty($e->held) }}</td><td class="num">{{ $money($e->deposit_minor) }}</td></tr>
+                <tr><td>{{ $e->customer }} <span class="muted">{{ $e->code }}</span></td><td>{{ $e->container }}</td><td class="num">{{ \App\Support\Ui\Fields::qty($e->held) }}</td><td class="num">{{ $money($e->deposit_minor) }}</td></tr>
             @empty
                 <tr><td colspan="4">No customer holds returnable containers.</td></tr>
             @endforelse

@@ -9,10 +9,10 @@ use App\Domain\Analytics\LossPrevention;
 use App\Domain\Analytics\PricingAdvisor;
 use App\Domain\Analytics\StockHealth;
 use App\Filament\Pages\Insights as Page;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
 use App\Models\User;
+use App\Support\Erp;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
 use Carbon\CarbonImmutable;
 
 /**

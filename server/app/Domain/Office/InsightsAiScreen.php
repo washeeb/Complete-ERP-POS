@@ -9,10 +9,10 @@ use App\Domain\Support\Actor;
 use App\Filament\Pages\Copilot as CopilotPage;
 use App\Filament\Resources\AiAlerts\AiAlertResource;
 use App\Filament\Resources\AiRequests\AiRequestResource;
-use App\Filament\Support\Erp;
 use App\Models\AiAlert;
 use App\Models\AiRequest;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\NhisClaims\RelationManagers;
 
-use App\Filament\Support\FinanceUi;
+use App\Support\Ui\FinanceUi;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;

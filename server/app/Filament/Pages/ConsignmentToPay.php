@@ -4,10 +4,10 @@ namespace App\Filament\Pages;
 
 use App\Domain\Fashion\ConsignmentService;
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Filament\Support\MiniTable;
 use App\Models\Branch;
 use App\Models\Supplier;
+use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;

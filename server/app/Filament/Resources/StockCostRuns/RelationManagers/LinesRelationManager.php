@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\StockCostRuns\RelationManagers;
 
-use App\Filament\Support\FinanceUi;
 use App\Models\StockCostRun;
 use App\Models\StockCostRunLine;
+use App\Support\Ui\FinanceUi;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;

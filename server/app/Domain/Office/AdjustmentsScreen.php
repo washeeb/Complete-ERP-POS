@@ -8,12 +8,12 @@ use App\Domain\Inventory\StockAdjustmentService;
 use App\Domain\Support\Actor;
 use App\Filament\Resources\DirectPurchases\DirectPurchaseResource;
 use App\Filament\Resources\StockAdjustments\StockAdjustmentResource;
-use App\Filament\Support\Fields;
 use App\Models\StockAdjustment;
 use App\Models\StockAdjustmentLine;
 use App\Models\User;
 use App\Support\Money;
 use App\Support\Settings;
+use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 

@@ -4,11 +4,11 @@ namespace App\Filament\Pages;
 
 use App\Domain\Projects\Projects;
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
-use App\Filament\Support\ProjectUi;
 use App\Models\ProjectRate;
 use App\Models\User;
 use App\Security\Authorizer;
+use App\Support\Ui\FinanceUi;
+use App\Support\Ui\ProjectUi;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;

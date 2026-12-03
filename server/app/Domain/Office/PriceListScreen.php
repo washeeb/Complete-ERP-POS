@@ -5,8 +5,6 @@ namespace App\Domain\Office;
 use App\Domain\Inventory\StockProjection;
 use App\Domain\Pricing\TaxCalculator;
 use App\Filament\Pages\PriceListExport;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Price;
@@ -15,7 +13,9 @@ use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 

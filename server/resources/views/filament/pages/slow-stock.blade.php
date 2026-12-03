@@ -1,5 +1,5 @@
 <x-filament-panels::page>
-    @php($money = fn ($v) => \App\Filament\Support\FinanceUi::money((int) $v))
+    @php($money = fn ($v) => \App\Support\Ui\FinanceUi::money((int) $v))
     @php($rows = $this->rows())
     <div class="ss-f">
         <label>Store <x-filament::input.wrapper><x-filament::input.select wire:model.live="warehouse">
@@ -20,12 +20,12 @@
                 <tbody>@foreach ($rows as $r)
                     <tr>
                         <td>{{ $r->name }} <span class="muted">{{ $r->sku }}</span></td>
-                        <td class="num">{{ \App\Filament\Support\Fields::qty($r->on_hand) }}</td>
+                        <td class="num">{{ \App\Support\Ui\Fields::qty($r->on_hand) }}</td>
                         <td class="num">{{ $money($r->value) }}</td>
                         <td>{{ $r->last_sold ? \Illuminate\Support\Carbon::parse($r->last_sold)->format('j M Y') : 'never' }} <span class="muted">({{ $r->idle_days }} days)</span></td>
                         <td>
                             @if ($r->move_to)
-                                Sells at {{ $r->move_to->code }} ({{ \App\Filament\Support\Fields::qty($r->move_to->sold) }} in 90 days) — {{ ($this->moveAction)(['product' => $r->product_id, 'to' => $r->move_to->id]) }}
+                                Sells at {{ $r->move_to->code }} ({{ \App\Support\Ui\Fields::qty($r->move_to->sold) }} in 90 days) — {{ ($this->moveAction)(['product' => $r->product_id, 'to' => $r->move_to->id]) }}
                             @elseif ($r->supplier)
                                 Ask {{ $r->supplier }} to take it back (Stock → Expiry & returns).
                             @else

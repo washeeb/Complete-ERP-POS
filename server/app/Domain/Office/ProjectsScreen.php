@@ -8,8 +8,6 @@ use App\Filament\Pages\MyTime;
 use App\Filament\Pages\ProjectRates;
 use App\Filament\Pages\TimeApprovals;
 use App\Filament\Resources\Projects\ProjectResource;
-use App\Filament\Support\Fields;
-use App\Filament\Support\ProjectUi;
 use App\Models\Customer;
 use App\Models\Project;
 use App\Models\ProjectCost;
@@ -21,6 +19,8 @@ use App\Models\User;
 use App\Security\Authorizer;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use App\Support\Ui\Fields;
+use App\Support\Ui\ProjectUi;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 

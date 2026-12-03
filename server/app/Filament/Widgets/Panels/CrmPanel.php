@@ -7,7 +7,7 @@ use App\Filament\Pages\CrmPipeline;
 use App\Filament\Resources\CrmLeads\CrmLeadResource;
 use App\Filament\Support\CrmUi;
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
+use App\Support\Ui\FinanceUi;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 use Illuminate\Support\Facades\DB;

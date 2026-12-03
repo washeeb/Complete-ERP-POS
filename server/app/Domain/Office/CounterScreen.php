@@ -4,13 +4,13 @@ namespace App\Domain\Office;
 
 use App\Filament\Pages\HealthReadingsPage;
 use App\Filament\Pages\ScaleItems;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\Customer;
 use App\Models\HealthReading;
 use App\Models\TaxGroup;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Ui\FinanceUi;
 
 /**
  * Two industry pages of the counter in the new back office (part 20 of the rewrite), as the current pages: Pharmacy →

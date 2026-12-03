@@ -4,8 +4,6 @@ namespace App\Domain\Office;
 
 use App\Domain\Org\ArchiveService;
 use App\Filament\Resources\Users\UserResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\LocalAvatars;
 use App\Models\Branch;
 use App\Models\Industry;
 use App\Models\LegalEntity;
@@ -17,10 +15,12 @@ use App\Models\Warehouse;
 use App\Security\RoleCatalog;
 use App\Security\ScopeType;
 use App\Security\SecurityLevel;
+use App\Support\Erp;
 use App\Support\Money;
 use App\Support\People;
 use App\Support\Plain;
 use App\Support\StaffCard;
+use App\Support\Ui\LocalAvatars;
 use Illuminate\Database\Eloquent\Builder;
 
 /**

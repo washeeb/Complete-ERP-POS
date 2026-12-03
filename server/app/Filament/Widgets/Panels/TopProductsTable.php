@@ -3,7 +3,7 @@
 namespace App\Filament\Widgets\Panels;
 
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
+use App\Support\Ui\FinanceUi;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use Filament\Widgets\TableWidget;

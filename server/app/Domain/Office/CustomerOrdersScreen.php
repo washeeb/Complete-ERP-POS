@@ -3,17 +3,17 @@
 namespace App\Domain\Office;
 
 use App\Filament\Resources\CustomerOrders\CustomerOrderResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Models\Customer;
 use App\Models\CustomerOrder;
 use App\Models\Delivery;
 use App\Models\ProductUom;
 use App\Models\User;
 use App\Models\Waybill;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Qty;
+use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 

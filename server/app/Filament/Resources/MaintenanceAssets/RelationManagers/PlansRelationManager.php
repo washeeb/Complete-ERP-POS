@@ -4,8 +4,8 @@ namespace App\Filament\Resources\MaintenanceAssets\RelationManagers;
 
 use App\Domain\Service\Maintenance;
 use App\Filament\Support\Erp;
-use App\Filament\Support\ServiceUi;
 use App\Models\MaintenancePlan;
+use App\Support\Ui\ServiceUi;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;

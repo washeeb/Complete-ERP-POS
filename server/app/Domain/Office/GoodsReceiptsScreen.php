@@ -4,12 +4,12 @@ namespace App\Domain\Office;
 
 use App\Filament\Resources\GoodsReceipts\GoodsReceiptResource;
 use App\Filament\Resources\Waybills\WaybillResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Models\GoodsReceipt;
 use App\Models\User;
 use App\Models\Waybill;
+use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 

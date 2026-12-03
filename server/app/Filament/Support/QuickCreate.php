@@ -12,34 +12,17 @@ use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Supplier;
 use App\Models\Uom;
+use App\Support\Ui\QuickCreate as BaseQuickCreate;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
-use Illuminate\Database\Eloquent\Model;
 
 /**
  * "+" next to a list: add the missing category, brand, unit, supplier, customer or department without leaving the
  * form. It goes through the same rules, permission and audit log as its own screen, and is picked at once.
  */
-final class QuickCreate
+final class QuickCreate extends BaseQuickCreate
 {
-    /** The record already there under that name, code or phone, if any. */
-    public static function existing(string $kind, array $d): ?Model
-    {
-        $name = mb_strtolower(trim((string) ($d['name'] ?? '')));
-        $byName = fn (string $class) => $name === '' ? null : $class::whereRaw('lower(name) = ?', [$name])->first();
-
-        return match ($kind) {
-            'category' => Category::whereRaw('lower(name) = ?', [$name])->whereNull('parent_id')->first(),
-            'brand' => $byName(Brand::class),
-            'uom' => Uom::where('code', strtoupper(trim((string) ($d['code'] ?? ''))))->first(),
-            'supplier' => Supplier::where('code', strtoupper(trim((string) ($d['code'] ?? ''))))->first() ?? $byName(Supplier::class),
-            'customer' => ($phone = CustomerService::normalisePhone((string) ($d['phone'] ?? ''))) ? Customer::where('phone', $phone)->first() : null,
-            'department' => Department::where('code', strtoupper(trim((string) ($d['code'] ?? ''))))->first(),
-            default => null,
-        };
-    }
-
     /** Each kind: permission, form fields, how it is saved. */
     public static function on(Select $select, string $kind): Select
     {

@@ -7,8 +7,6 @@ use App\Domain\Fashion\FashionReports;
 use App\Filament\Pages\StyleReport;
 use App\Filament\Resources\Alterations\AlterationResource;
 use App\Filament\Resources\Styles\StyleResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Models\Alteration;
 use App\Models\Branch;
 use App\Models\Brand;
@@ -16,8 +14,10 @@ use App\Models\Category;
 use App\Models\Style;
 use App\Models\TaxGroup;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
 
 /**

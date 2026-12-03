@@ -5,13 +5,13 @@ namespace App\Domain\Office;
 use App\Domain\Inventory\StockRequestService;
 use App\Domain\Support\Actor;
 use App\Filament\Resources\StockRequests\StockRequestResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Models\Product;
 use App\Models\StockRequest;
 use App\Models\StockTransfer;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Support\Erp;
+use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 

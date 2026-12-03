@@ -10,15 +10,15 @@ use App\Filament\Pages\BatchesExpiry;
 use App\Filament\Pages\ExpiryReturns;
 use App\Filament\Pages\GroceryMarkdowns;
 use App\Filament\Pages\PharmacyMarkdowns;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
 use App\Models\Markdown;
 use App\Models\Product;
 use App\Models\StockAdjustment;
 use App\Models\StockBatch;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Support\Erp;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 

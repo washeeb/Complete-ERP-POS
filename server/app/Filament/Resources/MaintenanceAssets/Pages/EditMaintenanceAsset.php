@@ -5,7 +5,7 @@ namespace App\Filament\Resources\MaintenanceAssets\Pages;
 use App\Domain\Service\Maintenance;
 use App\Filament\Resources\MaintenanceAssets\MaintenanceAssetResource;
 use App\Filament\Support\Erp;
-use App\Filament\Support\ServiceUi;
+use App\Support\Ui\ServiceUi;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 

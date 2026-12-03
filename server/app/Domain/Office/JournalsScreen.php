@@ -3,11 +3,11 @@
 namespace App\Domain\Office;
 
 use App\Filament\Resources\JournalEntries\JournalEntryResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\JournalEntry;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
 
 /**

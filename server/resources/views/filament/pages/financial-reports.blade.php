@@ -67,19 +67,19 @@
                 <tr class="fin-head"><th colspan="2">{{ $s['name'] }}</th></tr>
                 @foreach ($s['rows'] as $r)<tr><td>{{ $r['account']->label() }}</td><td class="num">{{ $this->money($r['amount']) }}</td></tr>@endforeach
                 <tr class="fin-sub"><td>Total {{ mb_strtolower($s['name']) }}</td><td class="num">{{ $this->money($s['total']) }}</td></tr>
-                @if ($s['kind'] === 'cost_of_sales')<tr class="fin-total"><td>Gross profit</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($d['gross_profit']) }}</td></tr>@endif
+                @if ($s['kind'] === 'cost_of_sales')<tr class="fin-total"><td>Gross profit</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($d['gross_profit']) }}</td></tr>@endif
             @endforeach
-            <tr class="fin-total"><td>Net profit</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($d['net_profit']) }}</td></tr>
+            <tr class="fin-total"><td>Net profit</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($d['net_profit']) }}</td></tr>
         </table>
     @elseif ($report === 'bs')
         <table class="fin-table">
             @foreach (['assets' => 'Assets', 'liabilities' => 'Liabilities', 'equity' => 'Equity'] as $k => $label)
                 <tr class="fin-head"><th colspan="2">{{ $label }}</th></tr>
                 @foreach ($d[$k] as $r)<tr><td>{{ $r['account']->label() }}</td><td class="num">{{ $this->money($r['amount']) }}</td></tr>@endforeach
-                @if ($k === 'equity')<tr><td>Profit this financial year to date</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($d['profit_this_year']) }}</td></tr>@endif
-                <tr class="fin-sub"><td>Total {{ mb_strtolower($label) }}</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($d['total_'.$k]) }}</td></tr>
+                @if ($k === 'equity')<tr><td>Profit this financial year to date</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($d['profit_this_year']) }}</td></tr>@endif
+                <tr class="fin-sub"><td>Total {{ mb_strtolower($label) }}</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($d['total_'.$k]) }}</td></tr>
             @endforeach
-            <tr class="fin-total"><td>Liabilities + equity</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($d['total_liabilities'] + $d['total_equity']) }}</td></tr>
+            <tr class="fin-total"><td>Liabilities + equity</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($d['total_liabilities'] + $d['total_equity']) }}</td></tr>
         </table>
         @if ($industry)
             <p class="fin-note">One industry's assets and liabilities: cash banked, money owed and stock in transit between industries sit partly at company level, so a single industry's sheet does not balance on its own. Choose All industries for the company's balance sheet.</p>
@@ -91,15 +91,15 @@
             <table class="fin-table wide">
                 <thead><tr><th>Date</th><th>Journal</th><th>Description</th><th>Branch</th><th class="num">Debit</th><th class="num">Credit</th><th class="num">Balance</th></tr></thead>
                 <tbody>
-                <tr class="fin-sub"><td colspan="6">Opening balance</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($d['opening']) }}</td></tr>
+                <tr class="fin-sub"><td colspan="6">Opening balance</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($d['opening']) }}</td></tr>
                 @foreach ($d['lines'] as $l)
                     <tr><td>{{ \Illuminate\Support\Carbon::parse($l->entry_date)->format('j M Y') }}</td>
                         <td><a class="fin-link" href="{{ \App\Filament\Resources\JournalEntries\JournalEntryResource::getUrl('view', ['record' => $l->entry_id]) }}">{{ $l->number }}</a></td>
                         <td>{{ $l->line_memo ?: $l->memo }}</td><td>{{ $l->branch }}</td>
                         <td class="num">{{ $l->amount_minor > 0 ? $this->money($l->amount_minor) : '' }}</td><td class="num">{{ $l->amount_minor < 0 ? $this->money(-$l->amount_minor) : '' }}</td>
-                        <td class="num">{{ \App\Filament\Support\FinanceUi::money($l->running_minor) }}</td></tr>
+                        <td class="num">{{ \App\Support\Ui\FinanceUi::money($l->running_minor) }}</td></tr>
                 @endforeach
-                <tr class="fin-total"><td colspan="6">Closing balance</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($d['closing']) }}</td></tr>
+                <tr class="fin-total"><td colspan="6">Closing balance</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($d['closing']) }}</td></tr>
                 </tbody>
             </table>
         @else
@@ -121,14 +121,14 @@
                         <td class="num">{{ $this->money($r['total']) }}</td></tr>
                 @endforeach
                 <tr class="fin-sub"><td>Total {{ mb_strtolower($label) }}</td>
-                    @foreach ($d['columns'] + ['total' => ''] as $id => $name)<td class="num">{{ \App\Filament\Support\FinanceUi::money($d['totals'][$id][$kind]) }}</td>@endforeach</tr>
+                    @foreach ($d['columns'] + ['total' => ''] as $id => $name)<td class="num">{{ \App\Support\Ui\FinanceUi::money($d['totals'][$id][$kind]) }}</td>@endforeach</tr>
             @endforeach
             <tr class="fin-total"><td>Net profit</td>
-                @foreach ($d['columns'] + ['total' => ''] as $id => $name)<td class="num">{{ \App\Filament\Support\FinanceUi::money($d['totals'][$id]['net_profit']) }}</td>@endforeach</tr>
+                @foreach ($d['columns'] + ['total' => ''] as $id => $name)<td class="num">{{ \App\Support\Ui\FinanceUi::money($d['totals'][$id]['net_profit']) }}</td>@endforeach</tr>
             </tbody>
         </table>
         <p class="fin-note">Each industry is a profit centre: its column holds what its branches posted. The Company column holds head office and shared costs
-            @if (app(\App\Domain\Finance\HeadOfficeShare::class)->enabled(\App\Filament\Support\Erp::user()->tenant_id)) until they are shared out by sales (Share head office costs, above, for the month of the To date)@else (sharing them by sales can be switched on under Setup → Settings → Finance)@endif.
+            @if (app(\App\Domain\Finance\HeadOfficeShare::class)->enabled(\App\Support\Erp::user()->tenant_id)) until they are shared out by sales (Share head office costs, above, for the month of the To date)@else (sharing them by sales can be switched on under Setup → Settings → Finance)@endif.
             Stock moved between industries is at cost, so it makes no profit for either.</p>
         @endif
     @elseif ($report === 'budget')
@@ -138,7 +138,7 @@
             <tbody>
             @forelse ($d['rows'] as $r)
                 <tr><td>{{ $r['account']->label() }}</td><td class="num">{{ $this->money($r['budget']) }}</td><td class="num">{{ $this->money($r['actual']) }}</td>
-                    <td class="num" style="color:{{ $r['better'] ? '#16a34a' : '#dc2626' }}">{{ \App\Filament\Support\FinanceUi::money($r['variance']) }}</td></tr>
+                    <td class="num" style="color:{{ $r['better'] ? '#16a34a' : '#dc2626' }}">{{ \App\Support\Ui\FinanceUi::money($r['variance']) }}</td></tr>
             @empty
                 <tr><td colspan="4">No budget or postings for these months. Enter one under Finance → Budgets.</td></tr>
             @endforelse
@@ -147,21 +147,21 @@
     @elseif ($report === 'vat')
         @if ($this->separateBooks())<p class="fin-note">Each company files its own VAT return under its own TIN. Showing: <strong>{{ $this->entities()[$books ?: \App\Models\LegalEntity::primary()?->id] ?? '' }}</strong>. Choose another under Books.</p>@endif
         <table class="fin-table">
-            <tr><td>Sales (before tax)</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($d['sales_total']) }}</td></tr>
-            <tr><td>— of which taxed</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($d['sales_taxed']) }}</td></tr>
-            <tr><td>— of which exempt or zero-rated</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($d['sales_untaxed']) }}</td></tr>
+            <tr><td>Sales (before tax)</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($d['sales_total']) }}</td></tr>
+            <tr><td>— of which taxed</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($d['sales_taxed']) }}</td></tr>
+            <tr><td>— of which exempt or zero-rated</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($d['sales_untaxed']) }}</td></tr>
         </table>
         <table class="fin-table wide" style="margin-top:12px">
             <thead><tr><th>Tax</th><th class="num">On sales (output)</th><th class="num">On purchases (input)</th><th class="num">Due</th></tr></thead>
             <tbody>
             @foreach ($d['taxes'] as $t)
-                <tr><td>{{ $t['name'] }}</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($t['output']) }}</td>
-                    <td class="num">{{ \App\Filament\Support\FinanceUi::money($t['input']) }}</td><td class="num"><strong>{{ \App\Filament\Support\FinanceUi::money($t['due']) }}</strong></td></tr>
+                <tr><td>{{ $t['name'] }}</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($t['output']) }}</td>
+                    <td class="num">{{ \App\Support\Ui\FinanceUi::money($t['input']) }}</td><td class="num"><strong>{{ \App\Support\Ui\FinanceUi::money($t['due']) }}</strong></td></tr>
             @endforeach
             </tbody>
-            <tfoot><tr><th>Total</th><th class="num">{{ \App\Filament\Support\FinanceUi::money(array_sum(array_column($d['taxes'], 'output'))) }}</th>
-                <th class="num">{{ \App\Filament\Support\FinanceUi::money(array_sum(array_column($d['taxes'], 'input'))) }}</th>
-                <th class="num">{{ \App\Filament\Support\FinanceUi::money(array_sum(array_column($d['taxes'], 'due'))) }}</th></tr></tfoot>
+            <tfoot><tr><th>Total</th><th class="num">{{ \App\Support\Ui\FinanceUi::money(array_sum(array_column($d['taxes'], 'output'))) }}</th>
+                <th class="num">{{ \App\Support\Ui\FinanceUi::money(array_sum(array_column($d['taxes'], 'input'))) }}</th>
+                <th class="num">{{ \App\Support\Ui\FinanceUi::money(array_sum(array_column($d['taxes'], 'due'))) }}</th></tr></tfoot>
         </table>
         <p class="fin-note">From the ledger for the dates chosen. Your accountant must check these against the GRA return (which taxes are claimable on purchases, rates and boxes) before filing.</p>
     @else
@@ -169,14 +169,14 @@
             <thead><tr><th>Control account</th><th class="num">Ledger</th><th class="num">Sub-ledger</th><th class="num">Difference</th></tr></thead>
             <tbody>
             @foreach ($d['ties'] as $t)
-                <tr><td>{{ $t['label'] }}</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($t['ledger']) }}</td>
-                    <td class="num">{{ \App\Filament\Support\FinanceUi::money($t['sub_ledger']) }}</td>
-                    <td class="num" style="{{ $t['difference'] ? 'color:#dc2626;font-weight:600' : '' }}">{{ \App\Filament\Support\FinanceUi::money($t['difference']) }}</td></tr>
+                <tr><td>{{ $t['label'] }}</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($t['ledger']) }}</td>
+                    <td class="num">{{ \App\Support\Ui\FinanceUi::money($t['sub_ledger']) }}</td>
+                    <td class="num" style="{{ $t['difference'] ? 'color:#dc2626;font-weight:600' : '' }}">{{ \App\Support\Ui\FinanceUi::money($t['difference']) }}</td></tr>
             @endforeach
             </tbody>
         </table>
         <p class="fin-note">{{ $d['ok'] ? 'Every journal balances and the ledger ties to its sub-ledgers.' : implode(' ', $d['problems']) }}
-            @if ($d['opening_left']) “Opening balances” still holds {{ \App\Filament\Support\FinanceUi::money($d['opening_left']) }} — it should reach zero once all opening balances are in. @endif
+            @if ($d['opening_left']) “Opening balances” still holds {{ \App\Support\Ui\FinanceUi::money($d['opening_left']) }} — it should reach zero once all opening balances are in. @endif
             Records not yet posted are picked up every few minutes (Journals → Post now).</p>
     @endif
     </div>

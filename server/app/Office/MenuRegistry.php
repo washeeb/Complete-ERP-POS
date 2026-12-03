@@ -183,7 +183,7 @@ use App\Filament\Resources\Waybills\WaybillResource;
 use App\Filament\Resources\WhatsappOrders\WhatsappOrderResource;
 use App\Filament\Resources\WorkCentres\WorkCentreResource;
 use App\Filament\Resources\WorkOrders\WorkOrderResource;
-use App\Filament\Support\ServiceUi;
+use App\Support\Ui\ServiceUi;
 
 /**
  * The new back office's own menu (classic removal, part 1, owner 2026-12-02): every page, its tab section, order,

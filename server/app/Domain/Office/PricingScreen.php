@@ -5,7 +5,6 @@ namespace App\Domain\Office;
 use App\Domain\Org\ArchiveService;
 use App\Filament\Pages\PricesToReview;
 use App\Filament\Resources\PricingRules\PricingRuleResource;
-use App\Filament\Support\FinanceUi;
 use App\Models\Category;
 use App\Models\PriceList;
 use App\Models\PriceSuggestion;
@@ -14,6 +13,7 @@ use App\Models\Product;
 use App\Models\User;
 use App\Security\Authorizer;
 use App\Support\Money;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
 
 /**

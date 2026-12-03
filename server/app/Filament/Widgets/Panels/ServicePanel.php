@@ -5,10 +5,10 @@ namespace App\Filament\Widgets\Panels;
 use App\Filament\Resources\MaintenanceAssets\MaintenanceAssetResource;
 use App\Filament\Resources\MaintenanceOrders\MaintenanceOrderResource;
 use App\Filament\Resources\Tickets\TicketResource;
-use App\Filament\Support\ServiceUi;
 use App\Models\MaintenanceAsset;
 use App\Models\MaintenanceOrder;
 use App\Models\Ticket;
+use App\Support\Ui\ServiceUi;
 use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 

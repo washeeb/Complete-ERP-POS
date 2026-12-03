@@ -5,8 +5,8 @@ namespace App\Filament\Resources\ExpenseClaims\Pages;
 use App\Domain\Expenses\ExpenseService;
 use App\Filament\Resources\ExpenseClaims\ExpenseClaimResource;
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\Branch;
+use App\Support\Ui\FinanceUi;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 

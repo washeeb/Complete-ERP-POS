@@ -11,7 +11,7 @@ use App\Domain\Analytics\StockHealth;
 use App\Filament\Support\Erp;
 use App\Filament\Support\ExportsPage;
 use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
+use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Carbon\CarbonImmutable;
 use Filament\Pages\Page;

@@ -4,12 +4,12 @@ namespace App\Filament\Resources\Projects\RelationManagers;
 
 use App\Domain\Projects\Projects;
 use App\Filament\Support\Erp;
-use App\Filament\Support\ProjectUi;
 use App\Models\ProjectTask;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Security\Authorizer;
 use App\Support\IndustryContext;
+use App\Support\Ui\ProjectUi;
 use Filament\Actions\CreateAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;

@@ -41,7 +41,7 @@
     </div>
 
     @php($checks = $this->checks())
-    @php($money = fn ($v) => \App\Filament\Support\FinanceUi::money((int) $v))
+    @php($money = fn ($v) => \App\Support\Ui\FinanceUi::money((int) $v))
     @if ($checks['larger']->isNotEmpty() || $checks['again']->isNotEmpty() || $checks['duplicates']->isNotEmpty())
         <x-filament::section heading="Checks" description="Worth a second look — not a verdict. Last 30 days in this store.">
             @if ($checks['larger']->isNotEmpty())

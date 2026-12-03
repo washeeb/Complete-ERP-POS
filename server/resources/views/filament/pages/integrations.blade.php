@@ -18,7 +18,7 @@
                 <dl>
                     <div><dt>Now</dt><dd>{{ $c['detail'] }}</dd></div>
                     @unless ($c['always'])
-                        <div><dt>Last worked</dt><dd>{{ $c['last_ok'] ? $c['last_ok']->timezone(\App\Filament\Support\Erp::user()?->tenant?->timezone ?: 'UTC')->format(\App\Support\UserPrefs::dateTimeFormat()).' ('.$c['last_ok']->diffForHumans().')' : 'Not yet' }}</dd></div>
+                        <div><dt>Last worked</dt><dd>{{ $c['last_ok'] ? $c['last_ok']->timezone(\App\Support\Erp::user()?->tenant?->timezone ?: 'UTC')->format(\App\Support\UserPrefs::dateTimeFormat()).' ('.$c['last_ok']->diffForHumans().')' : 'Not yet' }}</dd></div>
                         <div><dt>Failed this week</dt><dd @class(['zx-int-bad' => $c['failed'] > 0])>{{ $c['failed'] }}</dd></div>
                     @endunless
                 </dl>

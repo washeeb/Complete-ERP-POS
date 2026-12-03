@@ -5,7 +5,7 @@ namespace App\Filament\Resources\Projects\Pages;
 use App\Domain\Projects\Projects;
 use App\Filament\Resources\Projects\ProjectResource;
 use App\Filament\Support\Erp;
-use App\Filament\Support\ProjectUi;
+use App\Support\Ui\ProjectUi;
 use Filament\Resources\Pages\EditRecord;
 use Illuminate\Database\Eloquent\Model;
 

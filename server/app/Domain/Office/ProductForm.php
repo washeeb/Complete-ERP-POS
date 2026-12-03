@@ -7,7 +7,6 @@ use App\Domain\Catalog\CatalogService;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Support\Actor;
 use App\Filament\Resources\Products\ProductResource;
-use App\Filament\Support\Erp;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\HealthReading;
@@ -20,6 +19,7 @@ use App\Models\Supplier;
 use App\Models\TaxGroup;
 use App\Models\Uom;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 

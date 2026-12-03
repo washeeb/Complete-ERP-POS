@@ -3,6 +3,6 @@
 @if ($user)
     <div class="zx-who" aria-hidden="true">
         <span class="zx-who-name">{{ $user->name }}</span>
-        <span class="zx-who-role">{{ collect([\App\Support\Look::roleLine(), \App\Filament\Support\PanelBrand::name()])->filter()->join(' · ') }}</span>
+        <span class="zx-who-role">{{ collect([\App\Support\Look::roleLine(), \App\Support\Ui\PanelBrand::name()])->filter()->join(' · ') }}</span>
     </div>
 @endif

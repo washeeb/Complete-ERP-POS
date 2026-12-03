@@ -25,7 +25,7 @@
         <table class="mh">
             <tbody>
             @forelse ($this->payslips() as $p)
-                <tr><td>{{ $p->run->period_start->format('F Y') }}</td><td class="num">{{ \App\Filament\Support\FinanceUi::money($p->net_minor) }}</td>
+                <tr><td>{{ $p->run->period_start->format('F Y') }}</td><td class="num">{{ \App\Support\Ui\FinanceUi::money($p->net_minor) }}</td>
                     <td><x-filament::link :href="route('print.payslip', $p)" target="_blank">Open payslip</x-filament::link></td></tr>
             @empty
                 <tr><td>No payslips yet.</td></tr>

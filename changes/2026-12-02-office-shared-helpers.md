@@ -1,0 +1,2 @@
+### Changed
+- **Shared helpers moved out of the classic back office** (removing the classic back office, part 2 of 6): who is signed in and what they may do, money and finance lists, stock lookups and quantities, CRM, service desk and project rights, the duplicate check when adding, initials pictures and the company's brand now live in `App\Support` and are used from there by the new back office, printouts and the domain. Nothing changes on screen.

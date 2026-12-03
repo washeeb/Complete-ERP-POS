@@ -3,8 +3,8 @@
 namespace App\Http\Middleware;
 
 use App\Filament\Pages\SetupWizard;
-use App\Filament\Support\Erp;
 use App\Models\Tenant;
+use App\Support\Erp;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;

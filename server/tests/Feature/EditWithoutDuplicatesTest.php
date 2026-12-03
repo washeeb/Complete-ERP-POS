@@ -6,13 +6,13 @@ use App\Domain\Hr\HrService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\DomainException;
 use App\Filament\Resources\Products\Pages\CreateProduct;
-use App\Filament\Support\QuickCreate;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Supplier;
 use App\Models\Uom;
+use App\Support\Ui\QuickCreate;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 

@@ -6,9 +6,9 @@ use App\Filament\Resources\StockAdjustments\Pages\CreateStockAdjustment;
 use App\Filament\Resources\StockAdjustments\Pages\EditStockAdjustment;
 use App\Filament\Resources\StockRequests\Pages\CreateStockRequest;
 use App\Filament\Resources\StockTransfers\Pages\CreateStockTransfer;
-use App\Filament\Support\Fields;
 use App\Models\StockAdjustment;
 use App\Models\Warehouse;
+use App\Support\Ui\Fields;
 use Filament\Facades\Filament;
 use Livewire\Livewire;
 

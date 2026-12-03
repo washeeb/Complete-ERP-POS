@@ -6,14 +6,14 @@ use App\Domain\Inventory\TransferService;
 use App\Domain\Support\Actor;
 use App\Filament\Pages\ShrinkReport;
 use App\Filament\Pages\SlowStock;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
 use App\Models\ProductUom;
 use App\Models\StockTransfer;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Support\Erp;
 use App\Support\Qty;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 

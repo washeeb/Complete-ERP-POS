@@ -3,10 +3,10 @@
 namespace App\Http\Controllers\Office;
 
 use App\Domain\Branding\Branding;
-use App\Filament\Support\PanelBrand;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Security\SignInCode;
+use App\Support\Ui\PanelBrand;
 use App\Support\UserPrefs;
 use Filament\Auth\MultiFactor\App\AppAuthentication;
 use Filament\Auth\MultiFactor\Contracts\MultiFactorAuthenticationProvider;

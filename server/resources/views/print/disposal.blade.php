@@ -1,5 +1,5 @@
 @extends('print.layout')
-@php($q = fn ($l) => \App\Filament\Support\Fields::qty(\App\Support\Qty::format(\App\Support\Qty::toMilli((string) $l->qty)), $l->product->baseUom?->code))
+@php($q = fn ($l) => \App\Support\Ui\Fields::qty(\App\Support\Qty::format(\App\Support\Qty::toMilli((string) $l->qty)), $l->product->baseUom?->code))
 @section('title', 'Disposal record '.$a->number)
 @section('heading')
     <h1>DISPOSAL RECORD</h1>
@@ -25,7 +25,7 @@
                 <td>{{ $l->batch_no }}</td><td>{{ $l->expires_on?->format('j M Y') }}</td><td class="num">{{ $q($l) }}</td></tr>
         @endforeach
         </tbody>
-        @if ($a->status === 'posted')<tfoot><tr><th colspan="4">Value at average cost</th><th class="num total">{{ \App\Filament\Support\FinanceUi::money(abs((int) $a->value_minor)) }}</th></tr></tfoot>@endif
+        @if ($a->status === 'posted')<tfoot><tr><th colspan="4">Value at average cost</th><th class="num total">{{ \App\Support\Ui\FinanceUi::money(abs((int) $a->value_minor)) }}</th></tr></tfoot>@endif
     </table>
     @if ($a->note)<p class="small">{{ $a->note }}</p>@endif
     <p class="small" style="margin-top: 28px">Pharmacist / prepared by ______________________ &nbsp; Signature ____________ &nbsp; Date ________</p>

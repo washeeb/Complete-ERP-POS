@@ -7,13 +7,13 @@ use App\Domain\Finance\GeneralLedger;
 use App\Domain\Finance\GlCheck;
 use App\Domain\Finance\HeadOfficeShare;
 use App\Filament\Pages\FinancialReports as Page;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\Account;
 use App\Models\Industry;
 use App\Models\LegalEntity;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\IndustryContext;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Support\Carbon;
 
 /**

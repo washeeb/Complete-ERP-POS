@@ -4,12 +4,12 @@ namespace App\Domain\Office;
 
 use App\Filament\Resources\Customers\CustomerResource;
 use App\Filament\Resources\Invoices\InvoiceResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Models\CreditNote;
 use App\Models\Invoice;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;

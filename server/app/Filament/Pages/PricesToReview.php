@@ -4,9 +4,9 @@ namespace App\Filament\Pages;
 
 use App\Domain\Pricing\PricingRules;
 use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\PriceSuggestion;
 use App\Security\Authorizer;
+use App\Support\Ui\FinanceUi;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;

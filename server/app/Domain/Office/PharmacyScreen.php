@@ -11,14 +11,14 @@ use App\Filament\Resources\DrugInteractions\DrugInteractionResource;
 use App\Filament\Resources\Prescriptions\PrescriptionResource;
 use App\Filament\Resources\RefillReminders\RefillReminderResource;
 use App\Filament\Resources\Sales\SaleResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Models\DrugInteraction;
 use App\Models\Prescription;
 use App\Models\RefillReminder;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Support\Erp;
 use App\Support\People;
+use App\Support\Ui\Fields;
 use Illuminate\Support\Carbon;
 
 /**

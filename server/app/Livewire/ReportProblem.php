@@ -5,7 +5,7 @@ namespace App\Livewire;
 use App\Domain\Launch\SupportReports;
 use App\Domain\Remote\RemoteAccess;
 use App\Domain\Support\DomainException;
-use App\Filament\Support\Erp;
+use App\Support\Erp;
 use Filament\Notifications\Notification;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;

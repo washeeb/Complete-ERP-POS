@@ -9,9 +9,9 @@ use App\Domain\Office\InsightsAiScreen;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Filament\Resources\AiRequests\AiRequestResource;
-use App\Filament\Support\Erp;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
+use App\Support\Erp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

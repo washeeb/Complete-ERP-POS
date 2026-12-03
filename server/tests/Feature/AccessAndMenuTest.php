@@ -3,12 +3,12 @@
 use App\Domain\Access\AccessService;
 use App\Domain\Devices\DeviceService;
 use App\Filament\Resources\Users\UserResource;
-use App\Filament\Support\PanelBrand;
 use App\Models\AuditEvent;
 use App\Models\Industry;
 use App\Models\LegalEntity;
 use App\Models\Till;
 use App\Security\ScopeType;
+use App\Support\Ui\PanelBrand;
 use Filament\Facades\Filament;
 
 beforeEach(function () {

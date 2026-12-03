@@ -1,6 +1,6 @@
 <x-filament-panels::page>
     @php
-        $money = fn ($v) => \App\Filament\Support\FinanceUi::money((int) $v);
+        $money = fn ($v) => \App\Support\Ui\FinanceUi::money((int) $v);
         $a = $this->data();
         $t = $a->totals();
         $c = $a->compliance();

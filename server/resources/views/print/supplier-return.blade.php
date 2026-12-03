@@ -1,6 +1,6 @@
 @extends('print.layout')
-@php($q = fn ($l) => \App\Filament\Support\Fields::qty(\App\Support\Qty::format(\App\Support\Qty::toMilli((string) $l->qty)), $l->product->baseUom?->code))
-@php($money = fn ($v) => \App\Filament\Support\FinanceUi::money((int) $v))
+@php($q = fn ($l) => \App\Support\Ui\Fields::qty(\App\Support\Qty::format(\App\Support\Qty::toMilli((string) $l->qty)), $l->product->baseUom?->code))
+@php($money = fn ($v) => \App\Support\Ui\FinanceUi::money((int) $v))
 @section('title', 'Return to supplier '.$r->number)
 @section('heading')
     <h1>RETURN TO SUPPLIER</h1>
