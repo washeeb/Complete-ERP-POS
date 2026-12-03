@@ -1,6 +1,0 @@
-## The new back office's own report figures (classic removal, part 3, second half)
-- **Found:** eleven new-back-office screens created classic report pages (Livewire components) just to call their figure methods, and the Home used the classic dashboard widget for its approval counts. Three screens imported classic pages they no longer used.
-- **Decided:** move only what the new back office calls (and what those members need) into traits under `App\Office\Reports`; the classic pages use the same traits, so the figures exist once and part 4 deletes the pages without touching the office. Plain classes keep the classic short names so the office screens changed one import line each.
-- **Why traits, not services:** the office screens set the page's filters as properties and call methods on it; a trait keeps that shape, so nothing in the screens' logic changed and the risk stays in one mechanical move.
-- **Home approvals:** written new in `MyApprovalsRules::items()` with the new back office's links rather than moved, because the classic copy builds classic addresses; a test proves the counts and (mapped) links equal the classic widget's.
-- **Unused imports** of FinancialReports, Insights and ReportBuilder removed.

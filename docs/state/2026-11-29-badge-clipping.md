@@ -1,3 +1,0 @@
-## Count badges no longer cut (branch `badge-clipping`, base `main`)
-- **Probed:** a throw-away script (office-check's sign-in) answered `/office-api/todo-count` and `/office-api/notifications/count` with 150 and measured each `.fui-CounterBadge` against every ancestor that clips (overflow not visible), in both looks at 1366 and 390 wide. Before: the Fluent Button cut 4–6 px off the right of the To-do and bell badges; the menu band (overflow-x auto) did not cut them.
-- **Fix:** `overflow: visible` on the To-do button (TopLook `badgeHost`) and the bell's button. The side menu's To-do is a plain button and was whole. No other badge sits outside its box (searched for negative offsets).

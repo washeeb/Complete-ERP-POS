@@ -1,7 +1,0 @@
-## Classic removal, part 3 second half: the office's own report figures (branch `office-own-reports`, on top of part 3)
-- `server/app/Office/Reports/<Page>Data.php` (traits) hold the figures and filters the new back office used from classic report pages: BatchesExpiry, GroceryMarkdowns, ScaleItems, StyleReport, ProductionPlanning, RestaurantReport, TemperatureLog, ShrinkReport, SlowStock, LicensePage. Generated once by a script (members the office calls plus what they need), hand-edited from now on.
-- `server/app/Office/Reports/<Page>.php`: plain classes using those traits, same short names as the classic pages, so the office screens only changed their import. Chain kept: `BatchesExpiry` ← `GroceryMarkdowns` ← `PharmacyMarkdowns`; `$markdownsOnly` and the pharmacy `$module` are declared on the classes (a trait may not change a property its class inherits).
-- The classic pages `use` the same traits; their Livewire properties with `#[Url]` stay declared on the page too (identical declaration, so PHP accepts it).
-- `EstimatedCostsRules::summary()` (was the classic page's subheading); `MyApprovalsRules::items()` (Home counts, office links from `MenuRegistry`); the classic widget keeps its own copy until part 4.
-- `OfficeReportsTest`: Home approvals equal the classic widget's (links mapped) for 9 roles; no file outside `app/Filament` imports classic pages or widgets except the part 4–5 list (EnforceLicense, RedirectToSetupWizard, AdminPanelProvider, Support/Dashboard/Panels).
-- Next: part 4 (classic screens, views and tests removed).
