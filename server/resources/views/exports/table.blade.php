@@ -40,11 +40,14 @@
     </style>
 </head>
 <body>
-<div class="ref">Ref {{ $ref }}@if (! empty($powered)) · {{ $powered }}@endif</div>
+@php($foot = array_filter([! empty($head['legal']) ? $head['legal'].(! empty($head['legal_tin']) ? ' · TIN '.$head['legal_tin'] : '') : null, 'Ref '.$ref, $powered ?? null]))
+<div class="ref">{{ implode(' · ', $foot) }}</div>
 <div class="head">
     @if (! empty($logo))<img src="{{ $logo }}" alt="" style="float:right;max-height:34px;max-width:160px">@endif
     <div class="company">{{ $company }}</div>
-    @if (! empty($intro['branch']))<div class="meta" style="font-size:7.5pt;color:#1d1d1b">{{ $intro['branch'] }}</div>@endif
+    @php($where = array_filter([$head['branch'] ?? null, $head['address'] ?? null, ! empty($head['phone']) ? 'Tel '.$head['phone'] : null,
+        ! empty($head['tin']) ? 'TIN '.$head['tin'] : null, ! empty($head['vat_no']) ? 'VAT '.$head['vat_no'] : null]))
+    @if ($where)<div class="meta" style="font-size:7.5pt;color:#1d1d1b">{{ implode(' · ', $where) }}</div>@endif
     <h1>{{ $title }}</h1>
     <div class="meta">Printed {{ $at->format('j M Y, H:i') }} by {{ $by }}@if ($filters) · {{ implode(' · ', $filters) }}@endif</div>
 </div>

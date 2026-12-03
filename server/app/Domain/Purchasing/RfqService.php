@@ -2,13 +2,13 @@
 
 namespace App\Domain\Purchasing;
 
+use App\Domain\Branding\Branding;
 use App\Domain\Messaging\Notifier;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DocumentNumbers;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\Recorder;
-use App\Http\Controllers\PrintController;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\PurchaseOrder;
@@ -135,7 +135,7 @@ final class RfqService
         }
         $to = trim($to);
         $supplier = Supplier::findOrFail($inv->supplier_id);
-        $vars = ['company' => PrintController::companyOf($rfq->tenant_id, $rfq->branch_id)['name'], 'supplier' => $supplier->name, 'number' => $rfq->number,
+        $vars = ['company' => Branding::nameForBranch(Tenant::findOrFail($rfq->tenant_id), $rfq->branch_id), 'supplier' => $supplier->name, 'number' => $rfq->number,
             'title' => $rfq->title, 'lines' => $rfq->lines()->count(), 'closes' => $rfq->closes_at->format('j M Y H:i'), 'link' => $inv->link(), 'note' => trim((string) $note)];
         $open = $this->messages->send($rfq->tenant_id, 'rfq_invite', $channel, $to, $vars, $rfq->number, $actor->name);
 

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Purchasing;
 
+use App\Domain\Branding\Branding;
 use App\Domain\Messaging\Messenger;
 use App\Domain\Messaging\Phone;
 use App\Domain\Messaging\Templates;
@@ -12,6 +13,7 @@ use App\Domain\Support\Recorder;
 use App\Http\Controllers\PrintController;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
+use App\Models\Tenant;
 use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Support\Money;
@@ -62,7 +64,7 @@ final class OrderSender
         $supplier = Supplier::findOrFail($po->supplier_id);
         $path = $this->pdf($po);
         $link = URL::temporarySignedRoute('purchase-order.pdf', now()->addDays(self::LINK_DAYS), ['po' => $po->id]);
-        $vars = ['company' => PrintController::companyOf($po->tenant_id, $po->branch_id)['name'], 'supplier' => $supplier->name, 'number' => $po->number,
+        $vars = ['company' => Branding::nameForBranch(Tenant::findOrFail($po->tenant_id), $po->branch_id), 'supplier' => $supplier->name, 'number' => $po->number,
             'total' => Money::display((int) $po->total_minor, $po->currency_code), 'deliver_by' => $po->expected_on ? ' Please deliver by '.$po->expected_on->format('j M Y').'.' : '',
             'note' => trim((string) $note), 'link' => $link];
         $open = null;

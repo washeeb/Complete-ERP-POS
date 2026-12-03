@@ -113,7 +113,7 @@ class CountsController extends Controller
             'note' => $count->warehouse->code.' · '.$count->warehouse->name.($count->blind ? ' · Blind count: expected quantities are not shown.' : '')
                 .' · Counted by: ____________________  Checked by: ____________________'];
 
-        return $request->query('format') === 'csv' ? $exporter->csv($actor, $sheet['title'], [$sheet]) : $exporter->pdf($actor, $sheet['title'], [$sheet]);
+        return $request->query('format') === 'csv' ? $exporter->csv($actor, $sheet['title'], [$sheet]) : $exporter->pdf($actor, $sheet['title'], [$sheet], branchId: $count->branch_id);
     }
 
     private function find(string $id): StockCount

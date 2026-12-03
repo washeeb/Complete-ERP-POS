@@ -110,7 +110,7 @@ final class ReportService
         $actor = Actor::user($owner, 'schedule');
         $result = $this->engine->run($owner, $report->dataset, $report->definition ?? []);
         $file = $this->exporter->file($actor, $report->format, $report->name, [['title' => $report->name, 'headings' => $result['headings'], 'rows' => $result['rows']]],
-            ["Period: {$result['period']}", 'Scheduled report']);
+            ["Period: {$result['period']}", 'Scheduled report'], ($report->definition['branch_id'] ?? null) ?: null);
         $path = "report-runs/{$report->id}/".$file['filename'];
         Storage::disk('local')->put($path, $file['bytes']);
         $vars = ['company' => $tenant->name, 'report' => $report->name, 'period' => $result['period'], 'rows' => max(0, count($result['rows']))];
