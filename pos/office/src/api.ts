@@ -2,6 +2,7 @@
  * The new back office talks to the server it is served from, with the person's back-office sign-in (the session cookie).
  * Signed out: back to the sign-in page, which returns here afterwards.
  */
+import { inputAge } from './idle'
 import { requestDone } from './unsaved'
 import { ConnectionError, failureText, reach } from './connection'
 
@@ -12,6 +13,8 @@ export type MenuTab = { label: string; icon: string; sections: MenuSection[] }
 export type Menu = { home: string; tabs: MenuTab[]; create: { label: string; items: { label: string; url: string }[] }[] }
 export type Prefs = { home: string; rows: number; theme: 'system' | 'light' | 'dark'; date: string; density: string; office_look: 'top' | 'side' }
 export type Me = {
+  /** IT and support: minutes without a click or key before the page signs itself out; null for everyone else. */
+  idle_minutes?: number | null
   user: { id: string; name: string; role: string; photo: string | null; initials: string }
   company: { name: string; color: string; on_color: string; menu_color: string | null; logo: string | null; logo_dark: string | null; icon: string | null }
   prefs: Prefs
@@ -1295,6 +1298,13 @@ export const NO_ACCESS = 'zx-no-access'
 
 /** Every request: a change the server accepted (or refused) tells the save bar's unsaved-work guard (unsaved.ts). */
 async function send(path: string, init: RequestInit = {}): Promise<Response> {
+  // How long ago the person last clicked or typed: the server signs IT and support out after a while without use (idle.ts).
+  const age = inputAge()
+  if (age !== null) {
+    const headers = new Headers(init.headers)
+    headers.set('X-Zx-Input-Age', String(age))
+    init = { ...init, headers }
+  }
   const res = await fetch(path, init)
   requestDone(init.method ?? 'GET', res.ok)
   return res

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Office;
 
 use App\Domain\Access\AccessService;
+use App\Domain\Access\SignInGuard;
 use App\Domain\Branding\Branding;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Licensing\Watermark;
@@ -107,6 +108,8 @@ class OfficeController extends Controller
             'licence' => app(LicenseManager::class)->status()['state'] === 'unlicensed' ? '/office/licence' : null,
             // Which industry and branch the back office shows, and what the person may choose (null: nothing to choose).
             'scope' => WorkScope::picker($user),
+            // IT and support: minutes without a click or key before the page signs itself out (SignOutWhenIdle); null for everyone else.
+            'idle_minutes' => SignInGuard::isStrict($user) ? SignInGuard::IDLE_MINUTES : null,
         ]);
     }
 
