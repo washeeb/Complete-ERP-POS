@@ -31,7 +31,7 @@ export default defineConfig({
   plugins: [react(), { name: 'product-name', transformIndexHtml: (html: string) => html.replace(/%PRODUCT_NAME%/g, PRODUCT.name) }],
   server: {
     port: 5175,
-    proxy: Object.fromEntries(['/office-api', '/admin', '/livewire', '/brand', '/user-photo', '/css', '/js', '/fonts', '/print', '/push-sw.js']
+    proxy: Object.fromEntries(['/office-api', '/admin', '/brand', '/user-photo', '/css', '/js', '/fonts', '/print', '/push-sw.js']
       .map((p) => [p, { target: 'http://127.0.0.1:8010', changeOrigin: false }])),
   },
   test: { environment: 'node', root: '.', include: ['office/src/**/*.test.ts'] },

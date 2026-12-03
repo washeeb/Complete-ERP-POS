@@ -6,8 +6,8 @@ Current progress: [docs/STATE.md](docs/STATE.md).
 
 | Folder | What |
 |---|---|
-| `server/` | Laravel 13 + Filament 5: API, back office (`/admin`), sync hub |
-| `pos/` | React + TypeScript PWA: till, works offline |
+| `server/` | Laravel 13: API, the back office's server side, sync hub |
+| `pos/` | React + TypeScript: the till (PWA, works offline) and the back office (`pos/office`, at `/office`) |
 | `docs/` | State, decisions, requirements, install guides, manuals |
 
 ## Quick start (development, Windows)
@@ -23,7 +23,7 @@ php artisan erp:audit-key    # audit chain key — back it up
 php artisan migrate --seed
 php artisan erp:install      # company + owner (prompts)
 php artisan erp:demo-catalog --as=owner@example.com   # optional sample products + stock
-php artisan serve --port=8010   # http://127.0.0.1:8010/admin (8000 is taken by another project)
+php artisan serve --port=8010   # http://127.0.0.1:8010/office (8000 is taken by another project)
 ```
 
 ```bash

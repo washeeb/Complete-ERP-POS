@@ -411,10 +411,11 @@ Either one **takes a backup first** with the version still installed. If that ba
    composer install --no-dev --optimize-autoloader
    php artisan migrate --seed --force
    php artisan optimize
-   php artisan filament:optimize
    ```
 
-   **Why the last two:** they prepare the settings, routes, screens and icons once, so pages do not rebuild them on every request.
+   **Why the last one:** it prepares the settings and routes once, so pages do not rebuild them on every request.
+   (Older copies of this guide had a fourth line, `php artisan filament:optimize`. Leave it out: it was for the old back
+   office, which is gone, so the command no longer exists and would only stop with an error.)
 
    (Ubuntu: then `sudo chown -R www-data:www-data storage bootstrap/cache`.)
    If you install from source code, also rebuild the till: in `pos`, `npm install` and `npm run build:server`.
