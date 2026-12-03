@@ -141,6 +141,9 @@ fi
 say "2/10 The software in ${DIR}"
 mkdir -p "$DIR"
 if [ -n "$ZIP" ]; then
+  # Emptied first (why: unzip only adds and overwrites, so files a newer release deleted stayed behind and rsync put
+  # them back; an update after the classic back office was removed failed on its old views, 2026-12-03).
+  rm -rf "/tmp/${SLUG}-release"
   unzip -oq "$ZIP" -d /tmp/${SLUG}-release
   SRC="$(dirname "$(find /tmp/${SLUG}-release -maxdepth 3 -name artisan -path '*server/artisan' | head -1)")/.."
 fi

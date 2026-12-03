@@ -11,6 +11,7 @@ Find the symptom, then try the fixes in order.
 | PHP does not start: *VCRUNTIME140.dll missing* | Install the Visual C++ Redistributable (4.3 step 1). |
 | `SQLSTATE[08006] … password authentication failed for user "erp"` | `DB_PASSWORD` in `.env` differs from the one in 4.2/5.3. Fix `.env`, then `php artisan optimize`. |
 | `SQLSTATE[08006] … Connection refused` | PostgreSQL is not running. Windows: Services → *postgresql-x64-17* → Start. Ubuntu: `sudo systemctl start postgresql`. |
+| Ubuntu update stops at `views … FAIL` with `Unable to locate a class or view for component [filament::icon]` | Files left over from older releases in the installer's temporary folder came back. Empty it with `sudo rm -rf /tmp/seslabs-release`, then run the same `install.sh` command again (it is safe to repeat). **Why:** older installers never emptied that folder; newer ones do it themselves. |
 | `composer install` fails with a PHP extension message | Switch on the extension it names in `php.ini` (Windows) or install `php8.4-<name>` (Ubuntu). |
 | `ERP_AUDIT_KEY is missing` | Run `php artisan erp:audit-key` (only on a new installation — never replace an existing key). |
 | The page shows *500 Server Error* | Look at the end of `server/storage/logs/laravel.log` for the reason. After changing `.env`, always run `php artisan optimize`. |
