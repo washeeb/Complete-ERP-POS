@@ -10,6 +10,7 @@ import { PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { navigate } from '../nav'
+import { whoDid } from './ProductPage'
 import { day } from './SupplierReturnsPage'
 
 const useStyles = makeStyles({
@@ -102,7 +103,7 @@ export function MyDayPage() {
               <Text className={s.sub}>Losses larger than usual{ch.usual !== null ? ` (usual here: ${m(ch.usual)} a line)` : ''}</Text>
               <Table size="small" aria-label="Losses larger than usual"><TableBody>{ch.larger.map((r, i) => (
                 <TableRow key={i}><TableCell>{day(r.when)}</TableCell><TableCell>{r.name} <Text size={200} className={s.muted}>{r.sku}</Text></TableCell>
-                  <TableCell>{r.reason} · {r.by}</TableCell><TableCell className={s.end}>{m(r.value)}</TableCell>
+                  <TableCell>{r.reason} · {whoDid(r.by, r.posted_by)}</TableCell><TableCell className={s.end}>{m(r.value)}</TableCell>
                   <TableCell>{r.open && <Link onClick={() => navigate(r.open!)}>Open</Link>}</TableCell></TableRow>
               ))}</TableBody></Table>
             </>

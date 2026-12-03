@@ -3,6 +3,7 @@
 namespace App\Domain\Office;
 
 use App\Domain\Catalog\Labels;
+use App\Domain\Inventory\Preparers;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Org\MergeService;
@@ -261,10 +262,12 @@ final class ProductsScreen
             ->map(fn ($b) => ['batch' => $b->batch_no, 'expires' => $b->expires_on, 'on_hand' => self::qty((string) $b->on_hand),
                 'expired' => $b->expires_on !== null && $b->expires_on < now()->toDateString()])->all() : [];
 
-        $movements = $stockShown && $p->track_stock ? $inSight(StockMovement::query()->where('product_id', $p->id))->with('warehouse:id,code')
-            ->orderByDesc('occurred_at')->limit(15)->get()
-            ->map(fn (StockMovement $m) => ['at' => $m->occurred_at?->toIso8601String(), 'type' => StockMovementRules::TYPES[$m->type] ?? $m->type,
-                'qty' => self::qty((string) $m->qty_base), 'in' => (float) $m->qty_base >= 0, 'where' => $m->warehouse?->code, 'reason' => $m->reason, 'by' => $m->actor_name])->all() : [];
+        $recent = $stockShown && $p->track_stock ? $inSight(StockMovement::query()->where('product_id', $p->id))->with('warehouse:id,code')
+            ->orderByDesc('occurred_at')->limit(15)->get() : collect();
+        $prepared = Preparers::forMovements($recent);
+        $movements = $recent->map(fn (StockMovement $m) => ['at' => $m->occurred_at?->toIso8601String(), 'type' => StockMovementRules::TYPES[$m->type] ?? $m->type,
+            'qty' => self::qty((string) $m->qty_base), 'in' => (float) $m->qty_base >= 0, 'where' => $m->warehouse?->code, 'reason' => $m->reason, 'by' => $m->actor_name,
+            'prepared_by' => $prepared[$m->id] ?? $m->actor_name])->all();
 
         $manage = Erp::canAnywhere('catalog.manage');
         $archive = app(ArchiveService::class);

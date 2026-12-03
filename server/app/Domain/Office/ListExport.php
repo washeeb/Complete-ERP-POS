@@ -2,6 +2,7 @@
 
 namespace App\Domain\Office;
 
+use App\Domain\Inventory\Preparers;
 use App\Models\Customer;
 use App\Models\CustomerOrder;
 use App\Models\CustomerPayment;
@@ -217,11 +218,13 @@ final class ListExport
     {
         $screen = new StockScreen($this->user);
 
-        return ['Stock ledger', ['When', 'Warehouse', 'SKU', 'Product', 'What', 'Entered', 'Base qty', 'Unit', 'Reason', 'By'], [6], $screen->movementsSorted($p),
-            function (StockMovement $m) use ($screen) {
-                $r = $screen->movementRow($m);
+        $prep = new Preparers;
 
-                return [$this->at($r['at']), $r['warehouse'], $r['sku'], $r['product'], $r['type'], $r['entered'], $r['qty'], $r['unit'], $r['reason'], $r['by']];
+        return ['Stock ledger', ['When', 'Warehouse', 'SKU', 'Product', 'What', 'Entered', 'Base qty', 'Unit', 'Reason', 'Prepared by', 'Posted by'], [6], $screen->movementsSorted($p),
+            function (StockMovement $m) use ($screen, $prep) {
+                $r = $screen->movementRow($m, $prep->of($m));
+
+                return [$this->at($r['at']), $r['warehouse'], $r['sku'], $r['product'], $r['type'], $r['entered'], $r['qty'], $r['unit'], $r['reason'], $r['prepared_by'], $r['by']];
             }];
     }
 

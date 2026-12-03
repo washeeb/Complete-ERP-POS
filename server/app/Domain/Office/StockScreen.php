@@ -3,6 +3,7 @@
 namespace App\Domain\Office;
 
 use App\Domain\Inventory\InventoryService;
+use App\Domain\Inventory\Preparers;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -233,14 +234,15 @@ final class StockScreen
         return $this->movementsFiltered($p)->with('product:id,name,sku,base_uom_id', 'product.baseUom:id,code')->orderBy('occurred_at', $dir)->orderBy('id', $dir);
     }
 
-    /** One movement of the ledger. */
-    public function movementRow(StockMovement $m): array
+    /** One movement of the ledger; `prepared_by` is who made the entry when someone else posted it (Preparers). */
+    public function movementRow(StockMovement $m, ?string $preparedBy = null): array
     {
         return [
             'id' => $m->id, 'at' => $m->occurred_at?->toIso8601String(), 'warehouse' => $m->warehouse?->code, 'product_id' => $m->product_id,
             'product' => $m->product?->name, 'sku' => $m->product?->sku, 'type' => StockMovementRules::TYPES[$m->type] ?? $m->type,
             'entered' => ProductsScreen::qty((string) $m->qty_entered).' '.$m->uom?->code, 'qty' => ProductsScreen::qty((string) $m->qty_base),
             'unit' => $m->product?->baseUom?->code, 'in' => (float) $m->qty_base >= 0, 'reason' => $m->reason, 'by' => $m->actor_name,
+            'prepared_by' => $preparedBy ?? $m->actor_name,
         ];
     }
 
@@ -253,11 +255,12 @@ final class StockScreen
         $total = $this->movementsFiltered($p)->count();
         [$per, $page, $dir] = $this->page($p, 'desc');
         $rows = $this->movementsSorted($p)->forPage($page, $per)->get();
+        $prepared = Preparers::forMovements($rows);
 
         return [
             'total' => $total, 'page' => $page, 'per' => $per, 'sort' => 'occurred_at', 'dir' => $dir,
             'product' => filled($p['product'] ?? null) ? Product::whereKey((string) $p['product'])->value('name') : null,
-            'rows' => $rows->map(fn (StockMovement $m) => $this->movementRow($m))->all(),
+            'rows' => $rows->map(fn (StockMovement $m) => $this->movementRow($m, $prepared[$m->id] ?? null))->all(),
         ];
     }
 

@@ -1,0 +1,23 @@
+## Prepared by vs posted by (branch `office-prepared-by`, plan 2026-12-03 part 4)
+- `App\Domain\Inventory\Preparers`: derives who prepared each stock movement from its source document. `SOURCES` maps each source type to its table and the column naming the preparer:
+  - adjustment `created_by_name`
+  - count `started_by_name`, with each line's `counted_by_name` for that product taking precedence
+  - transfer `created_by_name`
+  - goods receipt `received_by_name`, with `direct_purchases.created_by_name` via `goods_receipt_id` taking precedence
+  - supplier return `prepared_by_name`
+  - work order `created_by_name`
+  - van settlement `started_by_name`
+  - sales are not mapped: the teller both rings and posts the sale.
+- `Preparers::forMovements($rows)` (batch) returns only the movements whose preparer differs from `actor_name`. `(new Preparers)->of($m)` memoizes per document, for exports.
+- Used in:
+  - `StockScreen::movementRow($m, ?$preparedBy)` (`prepared_by`)
+  - `ListExport::movements` ("Prepared by", "Posted by")
+  - `ProductsScreen` recent movements
+  - `StockChecks::largerThanUsual` (`by` = preparer, `posted_by`), shown on My day
+  - `ElectronicsScreen` serial history
+- Office: the Stock ledger has "Prepared by" and "Posted by" columns, and the person filter is labelled "Posted by". `whoDid(prepared, posted)` in ProductPage.tsx is used by the product page, My day and the serial page.
+- Test: `tests/Feature/StockPreparedByTest.php`.
+- Not changed:
+  - Invoices and credit notes: one person raises and posts them in one step.
+  - Automatic journals: posted by "Automatic posting", and the source document is linked.
+  - Supplier bills, direct purchases, adjustments and requests already showed both names.
