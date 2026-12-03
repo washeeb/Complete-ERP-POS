@@ -136,7 +136,7 @@ If a legitimate tool of yours is refused (for example a monitoring service), giv
 | **Website** | synclyticsenterprisesystems.com |
 | **Address** | Puff Cl, Race Course St, Tabora, Accra (GhanaPost GPS GC-027-0884) |
 
-The quickest way is **Report a problem** in the back office (top right) or on the till: it attaches the technical details for you, and a picture of the screen (the till takes it by itself; in the back office press **Win+Shift+S**, then **Ctrl+V** in the box). Whoever may give support access can tick *Let SyncLytics support connect* there.
+The quickest way is **Report a problem** in the back office (click your name at the top right) or on the till: it attaches the technical details for you, and a picture of the screen (the till takes it by itself; in the back office press **Win+Shift+S**, then **Ctrl+V** in the box, or choose a saved picture). Whoever may give support access can tick *Let SyncLytics support connect* there.
 
 **Support access (free).** **Setup → Support access → Give support access** lets SyncLytics support reach your tills and computers to help — *see only* or *see and control*, every branch or one, for a few hours or until a problem report is closed. Everyone signed in sees a banner while it is open, and you can withdraw it at any time. **Why:** support can fix things without travelling, and only when you say so. The company's own staff connecting to devices (training, IT) is the paid *Remote access* add-on.
 

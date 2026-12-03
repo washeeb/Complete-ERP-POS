@@ -44,17 +44,17 @@ Every hour head office also sends SyncLytics support a short **health report**: 
 
 **Why:** support sees a failed backup, a full disk or a silent till on its console and can call you before it becomes a problem. To stop it, ask IT or SyncLytics support: **Setup → Settings → Security → Share system health with SyncLytics support** → off (the daily licence check-in stays).
 
-**For SyncLytics (licence server):** **Licences → Support console** lists every client, worst first: *Needs attention* (a red check), *Not reporting* (no report for 3 hours: server, internet or scheduler down), *Warning*, *OK*. **Details** shows every check, the tills with problems and the open problem reports; the dashboard's *Needs attention* list includes the same red and silent servers.
+**For SyncLytics (licence server):** the licence server keeps every client's hourly report. The screens at **/vendor** that listed them (the support console) were removed on 3 December 2026, with the other licence screens, because the **SES Licensing** app now does the licence work. **Why it matters:** until a new way to read the reports is added, support learns of a failed backup or a silent server from the client's **Report a problem** and the e-mailed pilot report.
 
 **For SyncLytics (issuing licences):** licences are made with the **SES Licensing** desktop app on the owner's PC, which works without internet. Its own guide is the README in the `SES-Licensing` folder. If the licence server is running, connect the app once so the two stay the same:
 
-1. On the licence server, open **/vendor → Set-up → Sync devices → New device**, name the PC and copy the one-time code. **Why:** only a PC you allow can change licences, and the code works once, for 15 minutes.
+1. On the licence server, in its folder, run `php artisan license:sync-device "Owner PC"` (any name for the PC) and copy the one-time code it shows. **Why:** only a PC you allow can change licences, and the code works once, for 15 minutes.
 2. In the app, open **Sync**, type the server's address and the code, and click **Connect**. **Why:** the app makes its own private key and sends only the public half, so no password travels or sits on the server.
-3. To stop a lost PC from syncing, click **Revoke** beside it on the same page.
+3. To stop a lost PC from syncing, run `php artisan license:sync-device --list` to see each PC's number, then `php artisan license:sync-device --revoke=` followed by that number. **Why:** the lost PC's key stops working at once, and the other PCs carry on.
 
 Customers, plans, add-ons, licences, invoices and payments then stay the same in both places. **Why:** a payment recorded on either side shows on both, so nobody chases a client who has paid.
 
-**Check:** the device shows *Active* and a recent *Last seen*, and the licences issued in the app appear under **Licences**.
+**Check:** `php artisan license:sync-device --list` shows the PC as *active* with a recent *Last seen*, and the app's **Sync** page says it is connected.
 
 To update the app itself, copy `latest.json` and the installer that `npm run release` made into `storage/app/ses-licensing/` on the licence server. **Why:** connected copies of the app find the new version there and offer it under **Settings → Updates**.
 
