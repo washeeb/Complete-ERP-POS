@@ -2,15 +2,11 @@
 
 use App\Domain\Backup\Destinations;
 use App\Domain\Licensing\LicenseManager;
-use App\Filament\Pages\Backups;
 use App\Models\BackupDestination;
-use Filament\Facades\Filament;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
     setUpBranches($this->owner);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
     $this->license = function (?array $features) {
         activateTestLicense(['features' => $features]);
@@ -32,9 +28,9 @@ it('keeps folders free and makes cloud and remote copies the paid add-on', funct
 
 it('refuses a new cloud destination without the add-on, and says why', function () {
     ($this->license)(['finance', 'hr']);
-    Livewire::test(Backups::class)->callAction('add', ['name' => 'Backblaze', 'type' => 's3', 'keep' => 7, 'is_active' => true,
-        'config' => ['s3' => ['endpoint' => 'https://s3.example.test', 'region' => 'x', 'bucket' => 'b', 'prefix' => '', 'key' => 'k', 'secret' => 's']]])
-        ->assertNotified('Not saved: off-site backups are a paid add-on');
+    $this->postJson('/office-api/system/backups/destinations', ['name' => 'Backblaze', 'type' => 's3', 'keep' => 7, 'is_active' => true,
+        'config' => ['endpoint' => 'https://s3.example.test', 'region' => 'x', 'bucket' => 'b', 'prefix' => '', 'key' => 'k', 'secret' => 's']])
+        ->assertStatus(422)->assertJsonPath('error', 'paid')->assertJsonPath('detail', fn ($d) => str_contains($d, 'off-site backup add-on'));
     expect(BackupDestination::count())->toBe(0);
 });
 

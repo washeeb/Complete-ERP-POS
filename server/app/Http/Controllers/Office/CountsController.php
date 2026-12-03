@@ -8,17 +8,16 @@ use App\Domain\Office\CountsScreen;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\StockCounts\StockCountResource;
-use App\Filament\Support\Fields;
 use App\Http\Controllers\Controller;
 use App\Models\Bin;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\StockCount;
 use App\Models\Warehouse;
+use App\Office\Rules\StockCountRules;
 use App\Support\Exports\Exporter;
+use App\Support\Ui\Fields;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -119,7 +118,7 @@ class CountsController extends Controller
 
     private function find(string $id): StockCount
     {
-        return StockCountResource::getEloquentQuery()->findOrFail($id);
+        return StockCountRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function act(Request $request, Closure $fn): JsonResponse
@@ -136,7 +135,6 @@ class CountsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(CountsScreen::canView(), 403, 'You cannot see stock counts.');
     }
 }

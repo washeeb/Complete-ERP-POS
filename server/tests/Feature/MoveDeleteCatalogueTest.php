@@ -3,16 +3,11 @@
 use App\Domain\Catalog\CatalogService;
 use App\Domain\Support\DomainException;
 use App\Domain\Sync\ReplicationApplier;
-use App\Filament\Resources\Brands\Pages\ListBrands;
-use App\Filament\Resources\Categories\Pages\ListCategories;
-use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Uom;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -62,15 +57,14 @@ it('deletes on branch servers too when head office deletes an unused category', 
 });
 
 it('moves ticked products and merges from the screens', function () {
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
-    Livewire::test(ListProducts::class)->callTableBulkAction('move', [$this->p1->id], ['field' => 'brand_id', 'to' => $this->ernest->id])
-        ->assertNotified('1 product(s) moved');
+    $this->actingAs(withMfa($this->owner), 'web');
+    $this->postJson('/office-api/products/bulk', ['action' => 'move', 'field' => 'brand_id', 'to' => $this->ernest->id, 'ids' => [$this->p1->id]])->assertOk();
     expect($this->p1->fresh()->brand_id)->toBe($this->ernest->id);
-    Livewire::test(ListCategories::class)->callTableAction('moveProducts', $this->meds->id, ['to' => $this->medicine->id])->assertNotified('2 product(s) moved')
-        ->callTableAction('delete', $this->meds->id)->assertNotified('Deleted');
+    $this->postJson("/office-api/lists/categories/{$this->meds->id}/move", ['to' => $this->medicine->id])->assertOk();
+    expect($this->p1->fresh()->category_id)->toBe($this->medicine->id)->and($this->p2->fresh()->category_id)->toBe($this->medicine->id);
+    $this->postJson("/office-api/lists/categories/{$this->meds->id}/delete")->assertOk();
     expect(Category::find($this->meds->id))->toBeNull();
-    Livewire::test(ListBrands::class)->callTableAction('delete', $this->ernest->id)->assertNotified();
+    $this->postJson("/office-api/lists/brands/{$this->ernest->id}/delete");
     expect(Brand::find($this->ernest->id))->not->toBeNull(); // still used by Paracetamol
 });
 
@@ -81,10 +75,10 @@ it('moves every product of a category, even older ones that break a newer rule, 
     DB::table('products')->insert(array_map(fn ($i) => ['id' => (string) Str::uuid7(), 'sku' => "BULK-{$i}", 'name' => "Bulk {$i}"] + $row, range(1, 250)));
     expect(DB::table('products')->where('category_id', $this->meds->id)->count())->toBe(252);
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
-    Livewire::test(ListCategories::class)->callTableAction('moveProducts', $this->meds->id, ['to' => $this->medicine->id])->assertNotified('252 product(s) moved')
-        ->callTableAction('delete', $this->meds->id)->assertNotified('Deleted');
+    $this->actingAs(withMfa($this->owner), 'web');
+    $this->postJson("/office-api/lists/categories/{$this->meds->id}/move", ['to' => $this->medicine->id])->assertOk();
+    $this->postJson("/office-api/lists/categories/{$this->meds->id}/delete")->assertOk();
+    expect(Category::find($this->meds->id))->toBeNull();
     expect(DB::table('products')->where('category_id', $this->medicine->id)->count())->toBe(252)
         ->and(DB::table('audit_events')->where('action', 'product.updated')->where('reason', 'Moved to another category')->count())->toBeGreaterThanOrEqual(252);
 });

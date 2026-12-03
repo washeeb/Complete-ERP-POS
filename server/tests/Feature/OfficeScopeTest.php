@@ -1,6 +1,5 @@
 <?php
 
-use App\Filament\Support\Erp;
 use App\Models\AuditEvent;
 use App\Models\Industry;
 use App\Models\User;
@@ -8,6 +7,7 @@ use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Security\ScopeType;
 use App\Support\BranchContext;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use Illuminate\Support\Str;
 

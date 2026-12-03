@@ -7,14 +7,13 @@ use App\Domain\Payables\SupplierPaymentService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Support\FinanceUi;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\Branch;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Security\ReconfirmNeeded;
-use Filament\Facades\Filament;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -117,8 +116,5 @@ class SupplierPaymentsController extends Controller
         }, "withholding-tax-{$month}.csv", ['Content-Type' => 'text/csv']);
     }
 
-    private function panel(): void
-    {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
-    }
+    private function panel(): void {}
 }

@@ -6,14 +6,14 @@ use App\Domain\Office\NhisClaimsScreen;
 use App\Domain\Pharmacy\NhisClaims;
 use App\Domain\Pharmacy\PharmacySignoffs;
 use App\Domain\Support\Actor;
-use App\Filament\Pages\MedicineSignoffs;
-use App\Filament\Resources\NhisClaims\NhisClaimResource;
-use App\Filament\Support\FinanceUi;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Branch;
 use App\Models\NhisClaim;
+use App\Office\Rules\MedicineSignoffsRules;
+use App\Office\Rules\NhisClaimRules;
 use App\Support\Money;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -29,27 +29,27 @@ class PharmacyClaimsController extends Controller
 
     private function claimOf(string $id): NhisClaim
     {
-        return NhisClaimResource::getEloquentQuery()->find($id) ?? abort(404);
+        return NhisClaimRules::getEloquentQuery()->find($id) ?? abort(404);
     }
 
     /** A branch the person may claim for (as the current form offers). */
     private function branchOf(string $id): Branch
     {
-        abort_unless(array_key_exists($id, NhisClaimResource::branches()), 422, 'Choose a branch you may claim for.');
+        abort_unless(array_key_exists($id, NhisClaimRules::branches()), 422, 'Choose a branch you may claim for.');
 
         return Branch::findOrFail($id);
     }
 
     public function claims(Request $request): JsonResponse
     {
-        $this->allowed(NhisClaimResource::canViewAny());
+        $this->allowed(NhisClaimRules::canViewAny());
 
         return response()->json((new NhisClaimsScreen($request->user()))->claims($request->query()));
     }
 
     public function unclaimed(Request $request): JsonResponse
     {
-        $this->allowed(NhisClaimResource::canViewAny());
+        $this->allowed(NhisClaimRules::canViewAny());
         $d = $request->validate(['branch' => ['required', 'uuid'], 'up_to' => ['required', 'date_format:Y-m-d']]);
 
         return response()->json((new NhisClaimsScreen($request->user()))->unclaimed($this->branchOf($d['branch']), $d['up_to']));
@@ -57,14 +57,14 @@ class PharmacyClaimsController extends Controller
 
     public function claim(Request $request, string $claim): JsonResponse
     {
-        $this->allowed(NhisClaimResource::canViewAny());
+        $this->allowed(NhisClaimRules::canViewAny());
 
         return response()->json((new NhisClaimsScreen($request->user()))->claim($this->claimOf($claim), $request->query()));
     }
 
     public function prepare(Request $request, NhisClaims $claims): JsonResponse
     {
-        $this->allowed(NhisClaimResource::canViewAny());
+        $this->allowed(NhisClaimRules::canViewAny());
         $d = $request->validate(['branch' => ['required', 'uuid'], 'up_to' => ['required', 'date_format:Y-m-d', 'before_or_equal:today']],
             ['branch.*' => 'Choose the branch.', 'up_to.*' => 'Choose the last day of sales to claim (not after today).']);
         $branch = $this->branchOf($d['branch']);
@@ -78,7 +78,7 @@ class PharmacyClaimsController extends Controller
 
     public function step(Request $request, string $claim, string $step, NhisClaims $claims): JsonResponse
     {
-        $this->allowed(NhisClaimResource::canViewAny());
+        $this->allowed(NhisClaimRules::canViewAny());
         $c = $this->claimOf($claim);
         $currency = FinanceUi::currency();
         $d = match ($step) {
@@ -104,14 +104,14 @@ class PharmacyClaimsController extends Controller
 
     public function signoffs(Request $request): JsonResponse
     {
-        $this->allowed(MedicineSignoffs::canAccess());
+        $this->allowed(MedicineSignoffsRules::canAccess());
 
         return response()->json((new NhisClaimsScreen($request->user()))->signoffs($request->query()));
     }
 
     public function sign(Request $request, PharmacySignoffs $signoffs): JsonResponse
     {
-        $this->allowed(MedicineSignoffs::canAccess());
+        $this->allowed(MedicineSignoffsRules::canAccess());
         $d = $request->validate(['ids' => ['required', 'array', 'max:500'], 'ids.*' => ['uuid'], 'note' => ['nullable', 'string', 'max:255']],
             ['ids.*' => 'Tick the sales to sign off.']);
 
@@ -125,7 +125,7 @@ class PharmacyClaimsController extends Controller
     /** The list as now filtered, for an inspection (as the current Download (CSV)). */
     public function signoffsCsv(Request $request): StreamedResponse
     {
-        $this->allowed(MedicineSignoffs::canAccess());
+        $this->allowed(MedicineSignoffsRules::canAccess());
         $rows = (new NhisClaimsScreen($request->user()))->signoffRows($request->query());
         $branches = Branch::pluck('name', 'id');
 

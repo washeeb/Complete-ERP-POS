@@ -3,13 +3,6 @@
 namespace App\Domain\Office;
 
 use App\Domain\Distribution\DistributionReports;
-use App\Filament\Pages\DistributionReport;
-use App\Filament\Resources\RepTargets\RepTargetResource;
-use App\Filament\Resources\SalesRoutes\SalesRouteResource;
-use App\Filament\Resources\Vans\VanResource;
-use App\Filament\Resources\VanSettlements\VanSettlementResource;
-use App\Filament\Resources\Visits\VisitResource;
-use App\Filament\Support\Erp;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\RepTarget;
@@ -19,6 +12,13 @@ use App\Models\User;
 use App\Models\VanSettlement;
 use App\Models\Visit;
 use App\Models\Warehouse;
+use App\Office\Rules\DistributionReportRules;
+use App\Office\Rules\RepTargetRules;
+use App\Office\Rules\SalesRouteRules;
+use App\Office\Rules\VanRules;
+use App\Office\Rules\VanSettlementRules;
+use App\Office\Rules\VisitRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Qty;
@@ -75,39 +75,39 @@ final class DistributionScreen
 
     public static function canVans(): bool
     {
-        return VanResource::canViewAny();
+        return VanRules::canViewAny();
     }
 
     public static function canSettlements(): bool
     {
-        return VanSettlementResource::canViewAny();
+        return VanSettlementRules::canViewAny();
     }
 
     public static function canRoutes(): bool
     {
-        return SalesRouteResource::canViewAny();
+        return SalesRouteRules::canViewAny();
     }
 
     public static function canVisits(): bool
     {
-        return VisitResource::canViewAny();
+        return VisitRules::canViewAny();
     }
 
     public static function canTargets(): bool
     {
-        return RepTargetResource::canViewAny();
+        return RepTargetRules::canViewAny();
     }
 
     public static function canPerformance(): bool
     {
-        return DistributionReport::canAccess();
+        return DistributionReportRules::canAccess();
     }
 
     // -------------------------------------------------------------------------------------------- Vans
 
     public function vansQuery(): Builder
     {
-        return VanResource::getEloquentQuery();
+        return VanRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, show */
@@ -123,7 +123,7 @@ final class DistributionScreen
         $homes = Warehouse::whereIn('id', $vans->pluck('home_warehouse_id')->filter())->pluck('code', 'id');
         $stock = DB::table('stock_levels')->whereIn('warehouse_id', $vans->pluck('id'))->groupBy('warehouse_id')->selectRaw('warehouse_id, SUM(on_hand) AS units')->pluck('units', 'warehouse_id');
         $archive = new CompanyScreen($this->user);
-        $manage = VanResource::canCreate();
+        $manage = VanRules::canCreate();
         $move = Erp::canAnywhere('stock.transfer');
 
         return ['can_create' => $manage, 'can_move' => $move, 'form' => $manage ? $this->vanForm() : null,
@@ -145,7 +145,7 @@ final class DistributionScreen
 
     public function settlementsQuery(): Builder
     {
-        return VanSettlementResource::getEloquentQuery();
+        return VanSettlementRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  status, page, per */
@@ -190,7 +190,7 @@ final class DistributionScreen
 
     public function routesQuery(): Builder
     {
-        return SalesRouteResource::getEloquentQuery();
+        return SalesRouteRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, show */
@@ -206,7 +206,7 @@ final class DistributionScreen
         $vans = Warehouse::whereIn('id', $routes->pluck('van_warehouse_id')->filter())->pluck('code', 'id');
         $customers = Customer::whereIn('id', $routes->flatMap(fn ($r) => $r->stops->pluck('customer_id')))->get(['id', 'name', 'code'])->keyBy('id');
         $archive = new CompanyScreen($this->user);
-        $manage = SalesRouteResource::canCreate();
+        $manage = SalesRouteRules::canCreate();
 
         return ['can_create' => $manage, 'days' => self::choices(SalesRoute::DAYS), 'branches' => self::choices(Branch::choices(null)), 'reps' => $this->reps(),
             'vans' => Warehouse::where('is_van', true)->whereNull('archived_at')->orderBy('code')->get(['id', 'name', 'branch_id'])
@@ -232,7 +232,7 @@ final class DistributionScreen
     /** @param  array<string, mixed>  $p  q, outcome, today, page, per */
     public function visits(array $p): array
     {
-        $q = VisitResource::getEloquentQuery();
+        $q = VisitRules::getEloquentQuery();
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where('user_name', 'ilike', "%{$s}%");
         }

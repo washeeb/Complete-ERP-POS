@@ -20,8 +20,6 @@ use App\Domain\Restaurant\SmsRelay;
 use App\Domain\Restaurant\WasteService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ShrinkReport;
-use App\Filament\Resources\Reservations\ReservationResource;
 use App\Models\Account;
 use App\Models\DiningOrder;
 use App\Models\DiningTable;
@@ -31,6 +29,7 @@ use App\Models\Reservation;
 use App\Models\SalesChannel;
 use App\Models\Till;
 use App\Models\Warehouse;
+use App\Office\Reports\ShrinkReport;
 use App\Security\ScopeType;
 use App\Support\Qty;
 use App\Support\Settings;
@@ -231,8 +230,8 @@ it('logs kitchen waste from the till and the kitchen screen, dishes as their ing
 it('shows bookings in the back office and on the floor', function () {
     $r = $this->bookings->save($this->waiterActor, new Reservation, ['branch_id' => $this->hq->id, 'guest_name' => 'Mensah', 'party_size' => 4,
         'starts_at' => now()->addHour()->toIso8601String(), 'dining_table_id' => $this->t1->id]);
-    $this->actingAs(withMfa($this->owner));
-    $this->get(ReservationResource::getUrl('index'))->assertOk()->assertSee('Mensah');
+    $this->actingAs(withMfa($this->owner), 'web');
+    expect(json_encode($this->getJson('/office-api/restaurant/bookings')->assertOk()->json()))->toContain('Mensah');
     $this->flushSession();
     app('auth')->forgetGuards();
     app(AccessService::class)->setPin(actorFor($this->owner), $this->waiter, '135790');

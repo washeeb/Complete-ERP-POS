@@ -30,7 +30,8 @@ const useStyles = makeStyles({
 const SCHEDULE: Record<string, [string, 'danger' | 'warning' | 'informative']> = { controlled: ['Controlled', 'danger'], pom: ['POM', 'warning'], otc: ['OTC', 'informative'] }
 
 /** The list's own search and filters, as the server reads them (for "every product that matches"). */
-const FILTERS = ['q', 'industry', 'category', 'active', 'schedule', 'stock']
+const FILTERS = ['q', 'industry', 'category', 'active', 'schedule', 'stock', 'show']
+const SHOW = [{ id: 'archived', label: 'Archived only' }, { id: 'all', label: 'In use and archived' }]
 
 /**
  * Products (release 3): the catalogue the person works with. Search by SKU, name or shelf, or scan a barcode into the
@@ -71,6 +72,7 @@ export function ProductsPage() {
     { key: 'name', label: 'Name', sort: 'name', render: (r) => <>
       <Text weight="semibold">{r.name}</Text>
       {r.schedule && SCHEDULE[r.schedule] && <> <Badge appearance="tint" size="small" color={SCHEDULE[r.schedule][1]}>{SCHEDULE[r.schedule][0]}</Badge></>}
+      {r.archived && <> <Badge appearance="tint" size="small" color="subtle">Archived</Badge></>}
       {r.location && <Text block size={200} className={s.muted}>{r.location}</Text>}
     </> },
     { key: 'category', label: 'Category', render: (r) => r.category ?? '—' },
@@ -88,6 +90,7 @@ export function ProductsPage() {
     ...(str(params, 'active') ? [{ key: 'active', text: str(params, 'active') === '1' ? 'For sale' : 'Not for sale', clear: { active: '' } }] : []),
     ...(str(params, 'schedule') ? [{ key: 'schedule', text: `Schedule: ${label(options?.schedules, str(params, 'schedule'))}`, clear: { schedule: '' } }] : []),
     ...(str(params, 'stock') ? [{ key: 'stock', text: 'Out of stock', clear: { stock: '' } }] : []),
+    ...(str(params, 'show') ? [{ key: 'show', text: label(SHOW, str(params, 'show')), clear: { show: '' } }] : []),
   ]
 
   const handOff = (to: 'prices' | 'cost_run') => api.productsHandOff(pick, to).then((r) => navigate(r.url))
@@ -200,10 +203,10 @@ function BatchesForAll({ count, note, onClose, onDone }: { count: number; note: 
   )
 }
 
-/** Filters: industry, category, for sale, medicine schedule, out of stock. Applied together. */
+/** Filters: industry, category, for sale, medicine schedule, out of stock, in use or archived. Applied together. */
 function Filters({ options, params, stock, onApply }: { options: ProductsOptions | null; params: Params; stock: boolean; onApply: (p: Params) => void }) {
   const s = useStyles()
-  const keys = ['industry', 'category', 'active', 'schedule', 'stock']
+  const keys = ['industry', 'category', 'active', 'schedule', 'stock', 'show']
   const read = () => Object.fromEntries(keys.map((k) => [k, str(params, k)]))
   const [open, setOpen] = useState(false)
   const [f, setF] = useState<Record<string, string>>(read)
@@ -226,6 +229,7 @@ function Filters({ options, params, stock, onApply }: { options: ProductsOptions
           {pick('active', 'For sale', [{ id: '1', label: 'For sale' }, { id: '0', label: 'Not for sale' }], 'Both')}
           {(options?.schedules.length ?? 0) > 0 && pick('schedule', 'Medicine schedule', options!.schedules, 'Any')}
           {stock && pick('stock', 'Stock', [{ id: 'out', label: 'Out of stock' }], 'Any')}
+          {pick('show', 'Show', SHOW, 'In use')}
           <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
             <Button onClick={() => { onApply(Object.fromEntries(keys.map((k) => [k, '']))); setOpen(false) }}>Clear all</Button>
             <Button appearance="primary" onClick={() => { onApply(f); setOpen(false) }}>Apply</Button>

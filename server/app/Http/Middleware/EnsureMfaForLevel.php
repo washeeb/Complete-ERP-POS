@@ -5,14 +5,14 @@ namespace App\Http\Middleware;
 use App\Domain\Access\SignInGuard;
 use App\Models\User;
 use App\Security\Passkeys\PasskeyLoginController;
+use App\Security\TwoFactor;
 use Closure;
-use Filament\Auth\MultiFactor\MultiFactorChallenge;
-use Filament\Facades\Filament;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Filament's own "MFA required" switch is panel-wide. Ours is per person: anyone at or above
+ * Two-factor sign-in is required per person, not for everyone: anyone at or above
  * the configured security level (Settings → security.mfa_from_level) must either sign in with
  * a passkey (user-verified) or have an authenticator app set up before using the back office.
  * Owning a passkey is not enough on its own: a password sign-in by someone with a passkey
@@ -20,9 +20,11 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class EnsureMfaForLevel
 {
+    public const SET_UP = '/office/two-factor-setup';
+
     public function handle(Request $request, Closure $next): Response
     {
-        $user = Filament::auth()->user();
+        $user = Auth::guard('web')->user();
         if (! $user instanceof User || ! $user->requiresMfa()) {
             return $next($request);
         }
@@ -32,12 +34,12 @@ class EnsureMfaForLevel
         // IT and SyncLytics support: the authenticator app or a passkey, not a WhatsApp or e-mail code alone (a code by
         // message can be intercepted; owner decision 2026-11-13).
         if (SignInGuard::isStrict($user)) {
-            return filled($user->app_authentication_secret) ? $next($request) : redirect()->guest(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
+            return filled($user->app_authentication_secret) ? $next($request) : redirect()->guest(self::SET_UP);
         }
-        if (MultiFactorChallenge::make()->hasEnabledProviders($user)) {
+        if (TwoFactor::has($user)) {
             return $next($request);
         }
 
-        return redirect()->guest(Filament::getSetUpRequiredMultiFactorAuthenticationUrl());
+        return redirect()->guest(self::SET_UP);
     }
 }

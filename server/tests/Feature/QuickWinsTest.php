@@ -8,8 +8,6 @@ use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockAdjustmentService;
 use App\Domain\Purchasing\PurchaseOrderService;
 use App\Domain\Purchasing\SupplierService;
-use App\Filament\Resources\StockAdjustments\Pages\ViewStockAdjustment;
-use App\Filament\Resources\StockAdjustments\StockAdjustmentResource;
 use App\Models\Customer;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
@@ -17,9 +15,7 @@ use App\Models\Till;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Progress;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -45,12 +41,12 @@ it('opens the document again after posting, so only the buttons that still apply
     app(InventoryService::class)->adjust($this->a, $this->hq, $milo, $milo->units->first(), '10', 'opening', '');
     $adj = app(StockAdjustmentService::class)->create($this->a, $this->hq, ['reason_code' => 'correction']);
     app(StockAdjustmentService::class)->addLine($this->a, $adj, ['product_id' => $milo->id, 'product_uom_id' => $milo->units->first()->id, 'mode' => 'remove', 'qty' => '1']);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
-    Livewire::test(ViewStockAdjustment::class, ['record' => $adj->id])->callAction('post')
-        ->assertRedirect(StockAdjustmentResource::getUrl('view', ['record' => $adj->id]));
+    $this->actingAs(withMfa($this->owner), 'web');
+    expect($this->getJson("/office-api/adjustments/{$adj->id}")->assertOk()->json('actions.post'))->toBeTruthy();
+    $this->postJson("/office-api/adjustments/{$adj->id}/action", ['action' => 'post'])->assertOk();
     expect($adj->fresh()->status)->toBe('posted');
-    Livewire::test(ViewStockAdjustment::class, ['record' => $adj->id])->assertActionHidden('post')->assertActionHidden('cancel');
+    $actions = $this->getJson("/office-api/adjustments/{$adj->id}")->assertOk()->json('actions');
+    expect($actions['post'] ?? false)->toBeFalsy()->and($actions['cancel'] ?? false)->toBeFalsy();
 });
 
 it('reports how far long work has got, and nothing once it stopped', function () {
@@ -62,10 +58,6 @@ it('reports how far long work has got, and nothing once it stopped', function ()
     expect($this->getJson(route('progress.status'))->assertOk()->json())->toBeEmpty();
     Progress::finish();
     expect(Progress::current())->toBeNull();
-
-    // Every back-office page carries the progress card and keeps the current menu section at the top.
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner))->get('/admin')->assertOk()->assertSee('id="ses-progress"', false)->assertSee('focusGroup', false);
 });
 
 it('prints purchase orders and stock documents for the print preview', function () {

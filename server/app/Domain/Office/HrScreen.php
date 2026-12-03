@@ -4,14 +4,6 @@ namespace App\Domain\Office;
 
 use App\Domain\Hr\AttendanceService;
 use App\Domain\Hr\HrService;
-use App\Filament\Pages\MyHr;
-use App\Filament\Pages\Timesheets;
-use App\Filament\Resources\EmployeeLoans\EmployeeLoanResource;
-use App\Filament\Resources\Employees\EmployeeResource;
-use App\Filament\Resources\LeaveRequests\LeaveRequestResource;
-use App\Filament\Resources\PayrollRuns\PayrollRunResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\Account;
 use App\Models\Branch;
 use App\Models\Department;
@@ -24,8 +16,16 @@ use App\Models\PayrollRun;
 use App\Models\Payslip;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Office\Rules\EmployeeLoanRules;
+use App\Office\Rules\EmployeeRules;
+use App\Office\Rules\LeaveRequestRules;
+use App\Office\Rules\MyHrRules;
+use App\Office\Rules\PayrollRunRules;
+use App\Office\Rules\TimesheetsRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -80,12 +80,12 @@ final class HrScreen
 
     public static function canEmployees(): bool
     {
-        return EmployeeResource::canViewAny();
+        return EmployeeRules::canViewAny();
     }
 
     public function employeesQuery(): Builder
     {
-        return EmployeeResource::getEloquentQuery();
+        return EmployeeRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q (number, name, phone), status (active / terminated / all), branch, show, page, per */
@@ -113,7 +113,7 @@ final class HrScreen
         $archive = new CompanyScreen($this->user);
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'status' => $status, 'branches' => self::choices(FinanceUi::branches()),
-            'can_create' => EmployeeResource::canCreate(), 'can_manage' => $manage,
+            'can_create' => EmployeeRules::canCreate(), 'can_manage' => $manage,
             'rows' => $q->orderBy('employees.number')->forPage($page, $per)->get()->map(fn (Employee $e) => ['id' => $e->id, 'number' => $e->number, 'name' => $e->name,
                 'job_title' => $e->job_title, 'branch' => $e->branch?->code, 'department' => $e->department?->name, 'type' => Employee::TYPES[$e->employment_type] ?? $e->employment_type,
                 'hire_date' => $e->hire_date?->toDateString(), 'status' => $e->status] + $archive->archiveOf($e))->all()];
@@ -146,7 +146,7 @@ final class HrScreen
 
     public static function canTimesheets(): bool
     {
-        return Timesheets::canAccess();
+        return TimesheetsRules::canAccess();
     }
 
     /** @param  array<string, mixed>  $p  branch, month (YYYY-MM), person (a user) */
@@ -185,12 +185,12 @@ final class HrScreen
 
     public static function canLeave(): bool
     {
-        return LeaveRequestResource::canViewAny();
+        return LeaveRequestRules::canViewAny();
     }
 
     public function leaveQuery(): Builder
     {
-        return LeaveRequestResource::getEloquentQuery();
+        return LeaveRequestRules::getEloquentQuery();
     }
 
     public const LEAVE_TONE = ['approved' => 'success', 'rejected' => 'subtle', 'cancelled' => 'subtle', 'requested' => 'warning'];
@@ -235,7 +235,7 @@ final class HrScreen
 
     public static function canPayroll(): bool
     {
-        return PayrollRunResource::canViewAny();
+        return PayrollRunRules::canViewAny();
     }
 
     public const RUN_TONE = ['paid' => 'success', 'approved' => 'informative', 'draft' => 'warning'];
@@ -283,12 +283,12 @@ final class HrScreen
 
     public static function canLoans(): bool
     {
-        return EmployeeLoanResource::canViewAny();
+        return EmployeeLoanRules::canViewAny();
     }
 
     public function loans(array $p): array
     {
-        $q = EmployeeLoanResource::getEloquentQuery();
+        $q = EmployeeLoanRules::getEloquentQuery();
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where(fn ($w) => $w->where('employee_loans.number', 'ilike', "%{$s}%")->orWhereHas('employee', fn ($e) => $e->where('name', 'ilike', "%{$s}%")));
         }
@@ -309,7 +309,7 @@ final class HrScreen
 
     public static function canMine(): bool
     {
-        return MyHr::canAccess();
+        return MyHrRules::canAccess();
     }
 
     public function me(): Employee

@@ -8,10 +8,6 @@ use App\Domain\Manufacturing\MrpPlanner;
 use App\Domain\Manufacturing\WorkOrderService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ProductionPlanning;
-use App\Filament\Resources\Boms\BomResource;
-use App\Filament\Resources\WorkCentres\WorkCentreResource;
-use App\Filament\Resources\WorkOrders\WorkOrderResource;
 use App\Models\Bom;
 use App\Models\Product;
 use App\Models\StockLevel;
@@ -164,14 +160,15 @@ it('suggests what to make and what to buy, level by level, and shows the work ce
 });
 
 it('shows the manufacturing screens', function () {
-    $this->actingAs(withMfa($this->owner));
+    $this->actingAs(withMfa($this->owner), 'web');
     $wo = app(WorkOrderService::class)->create($this->o, ['warehouse_id' => $this->wh->id, 'product_id' => $this->bread->id, 'qty' => '10']);
-    foreach ([WorkCentreResource::getUrl(), BomResource::getUrl(), BomResource::getUrl('view', ['record' => $this->breadBom]), WorkOrderResource::getUrl(),
-        WorkOrderResource::getUrl('view', ['record' => $wo]), ProductionPlanning::getUrl()] as $url) {
-        $this->get($url)->assertOk();
+    foreach (['centres', 'boms', "boms/{$this->breadBom->id}", 'orders', "orders/{$wo->id}", 'planning'] as $path) {
+        $this->getJson("/office-api/manufacturing/{$path}")->assertOk();
     }
     $this->flushSession();
-    $this->actingAs(withMfa($this->inspector))->get(BomResource::getUrl())->assertOk();
+    app('auth')->forgetGuards();
+    $this->actingAs(withMfa($this->inspector), 'web')->getJson('/office-api/manufacturing/boms')->assertOk();
     $this->flushSession();
-    $this->actingAs(withMfa(staff($this->owner, 'ama', 2, 'teller')))->get(WorkOrderResource::getUrl())->assertForbidden();
+    app('auth')->forgetGuards();
+    $this->actingAs(withMfa(staff($this->owner, 'ama', 2, 'teller')), 'web')->getJson('/office-api/manufacturing/orders')->assertForbidden();
 });

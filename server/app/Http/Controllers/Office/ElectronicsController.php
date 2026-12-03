@@ -7,13 +7,13 @@ use App\Domain\Inventory\InventoryService;
 use App\Domain\Office\ElectronicsScreen;
 use App\Domain\Office\StockScreen;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\RepairJobs\RepairJobResource;
-use App\Filament\Resources\SerialNumbers\SerialNumberResource;
-use App\Filament\Support\Erp;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Product;
 use App\Models\Warehouse;
+use App\Office\Rules\RepairJobRules;
+use App\Office\Rules\SerialNumberRules;
+use App\Support\Erp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -37,12 +37,12 @@ class ElectronicsController extends Controller
 
     public function repairs(Request $request): JsonResponse
     {
-        return response()->json($this->screen($request, RepairJobResource::canViewAny())->repairs($request->query()));
+        return response()->json($this->screen($request, RepairJobRules::canViewAny())->repairs($request->query()));
     }
 
     public function repairStore(Request $request, RepairService $svc): JsonResponse
     {
-        $this->screen($request, RepairJobResource::canCreate());
+        $this->screen($request, RepairJobRules::canCreate());
         $d = $request->validate(['branch_id' => ['required', 'uuid'], 'customer_name' => ['required', 'string', 'max:120'], 'phone' => ['nullable', 'string', 'max:20'],
             'serial' => ['nullable', 'string', 'max:80'], 'device' => ['nullable', 'string', 'max:160'], 'accessories' => ['nullable', 'string', 'max:255'],
             'fault' => ['required', 'string', 'max:2000'], 'promised_on' => ['nullable', 'date']],
@@ -54,7 +54,7 @@ class ElectronicsController extends Controller
 
     public function repair(Request $request, string $id): JsonResponse
     {
-        $screen = $this->screen($request, RepairJobResource::canViewAny());
+        $screen = $this->screen($request, RepairJobRules::canViewAny());
 
         return response()->json($screen->repair($screen->repairsQuery()->findOrFail($id)));
     }
@@ -62,7 +62,7 @@ class ElectronicsController extends Controller
     /** progress (status, note; supplier and RMA when it goes back to the supplier) · lines (parts and labour) · hand_over. */
     public function repairAction(Request $request, string $id, RepairService $svc): JsonResponse
     {
-        $job = $this->screen($request, RepairJobResource::canViewAny())->repairsQuery()->findOrFail($id);
+        $job = $this->screen($request, RepairJobRules::canViewAny())->repairsQuery()->findOrFail($id);
         switch ((string) $request->input('action')) {
             case 'progress':
                 $d = $request->validate(['status' => ['required', 'string'], 'note' => ['nullable', 'string', 'max:500'], 'supplier_id' => ['nullable', 'uuid'],
@@ -87,14 +87,14 @@ class ElectronicsController extends Controller
 
     public function units(Request $request): JsonResponse
     {
-        $this->screen($request, RepairJobResource::canViewAny());
+        $this->screen($request, RepairJobRules::canViewAny());
 
         return response()->json(['results' => (new StockScreen($request->user()))->units(mb_substr(trim((string) $request->query('q', '')), 0, 60), false)]);
     }
 
     public function suppliers(Request $request): JsonResponse
     {
-        $screen = $this->screen($request, RepairJobResource::canViewAny());
+        $screen = $this->screen($request, RepairJobRules::canViewAny());
 
         return response()->json(['results' => $screen->suppliers(mb_substr(trim((string) $request->query('q', '')), 0, 60))]);
     }
@@ -103,19 +103,19 @@ class ElectronicsController extends Controller
 
     public function serials(Request $request): JsonResponse
     {
-        return response()->json($this->screen($request, SerialNumberResource::canViewAny())->serials($request->query()));
+        return response()->json($this->screen($request, SerialNumberRules::canViewAny())->serials($request->query()));
     }
 
     public function serial(Request $request, string $id): JsonResponse
     {
-        $screen = $this->screen($request, SerialNumberResource::canViewAny());
+        $screen = $this->screen($request, SerialNumberRules::canViewAny());
 
         return response()->json($screen->serial($screen->serialsQuery()->findOrFail($id)));
     }
 
     public function serialProducts(Request $request): JsonResponse
     {
-        $screen = $this->screen($request, SerialNumberResource::canViewAny() && Erp::canAnywhere('stock.adjust'));
+        $screen = $this->screen($request, SerialNumberRules::canViewAny() && Erp::canAnywhere('stock.adjust'));
 
         return response()->json(['results' => $screen->serialProducts(mb_substr(trim((string) $request->query('q', '')), 0, 60))]);
     }
@@ -123,7 +123,7 @@ class ElectronicsController extends Controller
     /** Register numbers for units already in stock without one. */
     public function register(Request $request, InventoryService $svc): JsonResponse
     {
-        $this->screen($request, SerialNumberResource::canViewAny() && Erp::canAnywhere('stock.adjust'));
+        $this->screen($request, SerialNumberRules::canViewAny() && Erp::canAnywhere('stock.adjust'));
         $d = $request->validate(['warehouse_id' => ['required', 'uuid'], 'product_id' => ['required', 'uuid'], 'serials' => ['required', 'array', 'min:1'], 'serials.*' => ['string', 'max:80']],
             ['warehouse_id.*' => 'Choose the warehouse.', 'product_id.*' => 'Choose the product.', 'serials.*' => 'Enter the serial / IMEI numbers.']);
         $warehouse = Warehouse::findOrFail($d['warehouse_id']);

@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers\Office;
 
-use App\Filament\Pages\ConfirmItsYou;
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Office\Rules\ConfirmItsYouRules;
+use App\Security\AuthenticatorApp;
 use App\Security\Passkeys\AuthenticationOptions;
 use App\Security\Reconfirm;
 use App\Security\SignInCode;
-use Filament\Auth\MultiFactor\App\AppAuthentication;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -20,10 +19,10 @@ use Spatie\LaravelPasskeys\Support\Config;
 use Throwable;
 
 /**
- * "Confirm it's you" in the new back office (part 40), as the current page (App\Filament\Pages\ConfirmItsYou): before
+ * "Confirm it's you" in the new back office (part 40), as the classic page it replaced: before
  * money leaves, the person proves it is them with the code from their authenticator app, a passkey, a code sent by
  * WhatsApp or e-mail, or — with none of these — their password. Five tries a minute. Confirming lasts Reconfirm::MINUTES
- * and is audited (ConfirmItsYou::confirmed). The passkey is checked here (user verification required, the passkey must be
+ * and is audited (ConfirmItsYouRules::confirmed). The passkey is checked here (user verification required, the passkey must be
  * the person's own) without signing in again.
  */
 class ReconfirmController extends Controller
@@ -71,11 +70,10 @@ class ReconfirmController extends Controller
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages(['code' => 'Too many tries. Wait a minute, then try again.']);
         }
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         $code = preg_replace('/\s+/', '', (string) ($d['code'] ?? ''));
         $password = (string) ($d['password'] ?? '');
         $sent = $request->session()->has(self::SENT);
-        $ok = ($code !== '' && ((self::hasApp($u) && app(AppAuthentication::class)->verifyCode($code, $u->getAppAuthenticationSecret()))
+        $ok = ($code !== '' && ((self::hasApp($u) && app(AuthenticatorApp::class)->verifyCode($code, (string) $u->getAppAuthenticationSecret()))
                 || ($sent && $codes->verify($u, $code))))
             || (! self::hasApp($u) && ! self::hasPasskey($u) && $password !== '' && Hash::check($password, $u->password));
         if (! $ok) {
@@ -84,7 +82,7 @@ class ReconfirmController extends Controller
         }
         RateLimiter::clear($key);
         $request->session()->forget(self::SENT);
-        ConfirmItsYou::confirmed($u, $code !== '' ? 'code' : 'password');
+        ConfirmItsYouRules::confirmed($u, $code !== '' ? 'code' : 'password');
 
         return response()->json(['confirmed' => true, 'minutes' => Reconfirm::MINUTES]);
     }
@@ -123,7 +121,7 @@ class ReconfirmController extends Controller
             throw ValidationException::withMessages(['answer' => 'That passkey could not confirm it is you. Use one of your own passkeys, or a code.']);
         }
         RateLimiter::clear($key);
-        ConfirmItsYou::confirmed($u, 'passkey');
+        ConfirmItsYouRules::confirmed($u, 'passkey');
 
         return response()->json(['confirmed' => true, 'minutes' => Reconfirm::MINUTES]);
     }

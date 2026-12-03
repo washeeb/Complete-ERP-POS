@@ -1,14 +1,11 @@
 <?php
 
 use App\Domain\Access\AccessReview;
-use App\Filament\Pages\AccessReviewPage;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
     $this->branches = setUpBranches($this->owner);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
 });
 
 it('flags one person ordering and receiving, not the owner or a split team', function () {
@@ -37,11 +34,11 @@ it('notes access left on people who are switched off or never sign in', function
 });
 
 it('shows the page to the owner and an auditor, and not to a cashier', function () {
-    $this->actingAs(withMfa($this->owner), 'web')->get(AccessReviewPage::getUrl())->assertOk()->assertSee('Risky combinations')->assertSee('Everyone');
+    $this->actingAs(withMfa($this->owner), 'web')->getJson('/office-api/who-can-do-what')->assertOk();
     $auditor = withMfa(staff($this->owner, 'efua', 1, 'auditor', ScopeType::Tenant, $this->tenant->id));
     $this->flushSession();
-    $this->actingAs($auditor, 'web')->get(AccessReviewPage::getUrl())->assertOk();
+    $this->actingAs($auditor, 'web')->getJson('/office-api/who-can-do-what')->assertOk();
     $cashier = withMfa(staff($this->owner, 'kojo', 3, 'cashier', ScopeType::Branch, $this->branches['HQ']->id));
     $this->flushSession();
-    $this->actingAs($cashier, 'web')->get(AccessReviewPage::getUrl())->assertForbidden();
+    $this->actingAs($cashier, 'web')->getJson('/office-api/who-can-do-what')->assertForbidden();
 });

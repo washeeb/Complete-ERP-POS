@@ -9,9 +9,6 @@ use Illuminate\Support\Facades\Route;
 it('gives every request limit its own counter', function () {
     $shared = [];
     foreach (Route::getRoutes() as $route) {
-        if (str_starts_with($route->uri(), 'livewire')) {
-            continue; // the Livewire library's own upload route: the only plain limit left, alone on its counter
-        }
         foreach ($route->gatherMiddleware() as $m) {
             if (is_string($m) && preg_match('/^throttle:\d+,\d+$/', $m)) {
                 $shared[] = $route->uri().' '.$m;

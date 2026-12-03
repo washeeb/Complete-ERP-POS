@@ -2,17 +2,11 @@
 
 use App\Domain\Devices\DeviceService;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ManageSettings;
-use App\Filament\Resources\MessageTemplates\Pages\ListMessageTemplates;
-use App\Filament\Resources\Roles\Pages\ListRoles;
 use App\Models\Device;
-use App\Models\MessageTemplate;
 use App\Models\Role;
 use App\Models\Till;
 use App\Security\RoleCatalog;
 use App\Support\Settings;
-use Filament\Facades\Filament;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -21,7 +15,6 @@ beforeEach(function () {
         ['code' => 'PH', 'name' => 'Pharmacy', 'is_hq' => true, 'tills' => 2, 'modules' => ['pharmacy']],
         ['code' => 'RT', 'name' => 'Retail', 'is_hq' => false, 'tills' => 2, 'modules' => ['grocery']],
     ]);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
 });
 
@@ -40,17 +33,14 @@ it('offers only the device kinds the branch can use, never the unbuilt kiosk', f
 it('leaves out roles, settings and messages of industries not switched on', function () {
     $hidden = RoleCatalog::hiddenKeys();
     expect($hidden)->toContain('waiter', 'kitchen_staff', 'tailor', 'service_staff')->not->toContain('pharmacist');
-    Livewire::test(ListRoles::class)->assertCanSeeTableRecords(Role::where('key', 'pharmacist')->get())
-        ->assertCanNotSeeTableRecords(Role::where('key', 'waiter')->get());
-
+    $roles = json_encode($this->getJson('/office-api/roles')->assertOk()->json());
+    expect($roles)->toContain(Role::where('key', 'pharmacist')->value('id'))->not->toContain(Role::where('key', 'waiter')->value('id'));
     // Settings: no Restaurant section, and saving leaves its values alone.
     app(Settings::class)->set(actorFor($this->owner), 'restaurant.tips_enabled', true);
-    Livewire::test(ManageSettings::class)->assertDontSee('Service-charge product')->assertSee('Pharmacy')
-        ->call('save')->assertHasNoErrors();
+    $settings = json_encode($this->getJson('/office-api/settings')->assertOk()->json());
+    expect($settings)->not->toContain('Service-charge product')->toContain('Pharmacy');
+    $this->postJson('/office-api/settings', ['values' => ['restaurant.tips_enabled' => false]])->assertOk();
     expect(app(Settings::class)->get('restaurant.tips_enabled', $this->tenant->id))->toBeTrue();
-
-    Livewire::test(ListMessageTemplates::class)->searchTable('re') // receipt, reservation… on one page
-        ->assertCanNotSeeTableRecords(MessageTemplate::where('key', 'like', 'reservation%')->get())
-        ->assertCanNotSeeTableRecords(MessageTemplate::where('key', 'like', 'appointment%')->get())
-        ->assertCanSeeTableRecords(MessageTemplate::where('key', 'receipt')->get());
+    $templates = json_encode($this->getJson('/office-api/message-templates')->assertOk()->json());
+    expect($templates)->toContain('"receipt"')->not->toContain('reservation')->not->toContain('appointment');
 });

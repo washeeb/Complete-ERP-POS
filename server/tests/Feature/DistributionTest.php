@@ -17,12 +17,6 @@ use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\DistributionReport;
-use App\Filament\Resources\RepTargets\RepTargetResource;
-use App\Filament\Resources\SalesRoutes\SalesRouteResource;
-use App\Filament\Resources\Vans\VanResource;
-use App\Filament\Resources\VanSettlements\VanSettlementResource;
-use App\Filament\Resources\Visits\VisitResource;
 use App\Models\Commission;
 use App\Models\Customer;
 use App\Models\CustomerOrder;
@@ -197,11 +191,10 @@ it('shows the distribution screens', function () {
     $route = app(RouteService::class)->save($this->o, new SalesRoute, ['code' => 'R1', 'name' => 'Route one', 'branch_id' => $this->hq->id, 'van_warehouse_id' => $this->van->id,
         'days' => [1, 3, 5], 'customer_ids' => [$this->ama->id]]);
     $s = app(VanSettlementService::class)->start($this->o, $this->van);
-    $this->actingAs(withMfa($this->owner));
-    foreach ([VanResource::getUrl('index'), VanSettlementResource::getUrl('index'), VanSettlementResource::getUrl('view', ['record' => $s]), SalesRouteResource::getUrl('index'),
-        VisitResource::getUrl('index'), RepTargetResource::getUrl('index'), DistributionReport::getUrl()] as $url) {
-        $this->get($url)->assertOk();
+    $this->actingAs(withMfa($this->owner), 'web');
+    foreach (['vans', 'settlements', "settlements/{$s->id}", 'routes', 'visits', 'targets', 'performance'] as $path) {
+        $this->getJson("/office-api/distribution/{$path}")->assertOk();
     }
-    $this->get(VanResource::getUrl('index'))->assertSee('Kumasi van 1')->assertSee('GR 1234-24');
-    $this->get(SalesRouteResource::getUrl('index'))->assertSee('Route one')->assertSee('Mon Wed Fri');
+    expect(json_encode($this->getJson('/office-api/distribution/vans')->json()))->toContain('Kumasi van 1')->toContain('GR 1234-24');
+    expect(json_encode($this->getJson('/office-api/distribution/routes')->json()))->toContain('Route one')->toContain('Mon Wed Fri');
 });

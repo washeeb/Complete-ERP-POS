@@ -4,38 +4,34 @@ use App\Domain\Access\AccessService;
 use App\Domain\Access\SupportAccount;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Auth\Login;
-use App\Filament\Resources\Users\UserResource;
 use App\Mail\PlainMessage;
 use App\Models\AuditEvent;
 use App\Models\Role;
 use App\Models\User;
+use App\Office\Rules\UserRules;
 use App\Security\ScopeType;
 use App\Security\SecurityLevel;
 use App\Support\Settings;
-use Filament\Facades\Filament;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
     setUpBranches($this->owner);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->clerk = staff($this->owner, 'Esi.Clerk', 2);
 });
 
 it('signs in with the username or the e-mail address', function () {
-    $this->get('/admin/login')->assertOk()->assertSee('E-mail or username');
-    Livewire::test(Login::class)->fillForm(['email' => 'ESI.CLERK', 'password' => 'correct-horse-battery'])->call('authenticate')->assertHasNoFormErrors();
+    $this->postJson('/office-auth/sign-in', ['login' => 'ESI.CLERK', 'password' => 'correct-horse-battery'])->assertOk()->assertJson(['signed_in' => true]);
     $this->assertAuthenticatedAs($this->clerk);
     auth()->logout();
 
-    Livewire::test(Login::class)->fillForm(['email' => 'esi.clerk@demo.test', 'password' => 'correct-horse-battery'])->call('authenticate')->assertHasNoFormErrors();
+    $this->postJson('/office-auth/sign-in', ['login' => 'esi.clerk@demo.test', 'password' => 'correct-horse-battery'])->assertOk()->assertJson(['signed_in' => true]);
     $this->assertAuthenticatedAs($this->clerk);
     auth()->logout();
 
-    Livewire::test(Login::class)->fillForm(['email' => 'esi.clerk', 'password' => 'wrong-password-here'])->call('authenticate')->assertHasFormErrors(['email']);
+    $this->postJson('/office-auth/sign-in', ['login' => 'esi.clerk', 'password' => 'wrong-password-here'])->assertStatus(422)->assertJsonValidationErrors('login');
     $this->assertGuest();
 });
 
@@ -44,7 +40,7 @@ it('asks for a code sent by e-mail when the administrator chose it, and the code
     app(AccessService::class)->updateUser(actorFor($this->owner), $this->clerk, ['signin_method' => 'code']);
     expect($this->clerk->fresh()->requiresMfa())->toBeTrue();
 
-    $login = Livewire::test(Login::class)->fillForm(['email' => 'esi.clerk', 'password' => 'correct-horse-battery'])->call('authenticate');
+    $this->postJson('/office-auth/sign-in', ['login' => 'esi.clerk', 'password' => 'correct-horse-battery'])->assertOk()->assertJsonPath('challenge.provider', 'signin_code');
     $this->assertGuest();
     $code = null;
     Mail::assertSent(PlainMessage::class, function (PlainMessage $m) use (&$code) {
@@ -57,10 +53,13 @@ it('asks for a code sent by e-mail when the administrator chose it, and the code
         ->and(AuditEvent::where('action', 'auth.code_sent')->exists())->toBeTrue()
         ->and(DB::table('messages')->where('body', 'like', "%{$code}%")->exists())->toBeFalse(); // the code is never logged
 
-    $login->set('data.multiFactor.signin_code.code', $code === '000000' ? '111111' : '000000')->call('authenticate')->assertHasErrors();
+    $this->postJson('/office-auth/verify', ['code' => $code === '000000' ? '111111' : '000000'])->assertStatus(422);
     $this->assertGuest();
-    $login->set('data.multiFactor.signin_code.code', $code)->call('authenticate')->assertHasNoErrors();
+    $this->postJson('/office-auth/verify', ['code' => $code])->assertOk()->assertJson(['signed_in' => true]);
     $this->assertAuthenticatedAs($this->clerk);
+    auth()->logout();
+    $this->postJson('/office-auth/verify', ['code' => $code])->assertStatus(422); // once only
+    $this->assertGuest();
 });
 
 it('lets the administrator allow the password only, for staff up to supervisors', function () {
@@ -68,7 +67,7 @@ it('lets the administrator allow the password only, for staff up to supervisors'
     expect($this->clerk->fresh()->requiresMfa())->toBeTrue();
     app(AccessService::class)->updateUser(actorFor($this->owner), $this->clerk, ['signin_method' => 'password']);
     expect($this->clerk->fresh()->requiresMfa())->toBeFalse();
-    $this->actingAs($this->clerk->fresh())->get('/admin')->assertOk();
+    $this->actingAs($this->clerk->fresh())->getJson('/office-api/me')->assertOk(); // no two-factor asked
 
     $manager = staff($this->owner, 'kojo', 4);
     expect(fn () => app(AccessService::class)->updateUser(actorFor($this->owner), $manager, ['signin_method' => 'password']))
@@ -91,11 +90,11 @@ it('adds the SyncLytics support account on the server only, above the owner, alw
     expect(fn () => app(AccessService::class)->updateUser(actorFor($this->owner), $support, ['signin_method' => 'password']))->toThrow(AccessDenied::class)
         ->and(fn () => app(AccessService::class)->grant(actorFor($this->owner), $this->clerk, Role::where('key', 'superadmin')->sole(), ScopeType::Tenant, $this->tenant->id))
         ->toThrow(DomainException::class);
-    $this->actingAs(withMfa($this->owner))->get(UserResource::getUrl())->assertOk()->assertSee('SyncLytics support (Superadmin)');
-    expect(UserResource::canEdit($support))->toBeFalse();
+    expect(collect($this->actingAs(withMfa($this->owner))->getJson('/office-api/users')->assertOk()->json('rows'))->firstWhere('id', $support->id))->toMatchArray(['support' => true, 'level' => 7]);
+    expect(UserRules::canEdit($support))->toBeFalse();
 
     // Each sign-in is told to the owner.
     auth()->logout();
-    event(new Illuminate\Auth\Events\Login('web', $support, false));
+    event(new Login('web', $support, false));
     expect($this->owner->notifications()->where('data->title', 'SyncLytics support signed in')->exists())->toBeTrue();
 });

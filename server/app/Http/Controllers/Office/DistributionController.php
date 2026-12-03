@@ -9,16 +9,16 @@ use App\Domain\Office\DistributionScreen;
 use App\Domain\Office\StockScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\SalesRoutes\SalesRouteResource;
-use App\Filament\Resources\Vans\VanResource;
-use App\Filament\Resources\VanSettlements\VanSettlementResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Branch;
 use App\Models\SalesRoute;
+use App\Office\Rules\SalesRouteRules;
+use App\Office\Rules\VanRules;
+use App\Office\Rules\VanSettlementRules;
+use App\Support\Erp;
 use App\Support\Exports\Exporter;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -57,7 +57,7 @@ class DistributionController extends Controller
 
     public function vanSave(Request $request, VanService $vans, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, VanResource::canCreate());
+        $screen = $this->screen($request, VanRules::canCreate());
         $d = $request->validate(['branch_id' => [$id ? 'nullable' : 'required', 'uuid'], 'name' => ['required', 'string', 'max:80'], 'vehicle_reg' => ['nullable', 'string', 'max:20'],
             'rep_user_id' => ['nullable', 'uuid'], 'home_warehouse_id' => ['required', 'uuid']],
             ['branch_id.*' => 'Choose the branch.', 'name.*' => 'Name the van.', 'home_warehouse_id.*' => 'Choose the warehouse the van is loaded from.']);
@@ -143,7 +143,7 @@ class DistributionController extends Controller
     public function sheet(Request $request, string $id, Exporter $exporter): StreamedResponse
     {
         $s = $this->screen($request, DistributionScreen::canSettlements())->settlementsQuery()->findOrFail($id);
-        $t = VanSettlementResource::lineRows($s);
+        $t = VanSettlementRules::lineRows($s);
         $sheet = ['title' => "Van settlement {$s->number}", 'headings' => $t['headings'], 'rows' => $t['rows'],
             'note' => sprintf('%s %s · %s · Sales %s · Cash expected %s · handed in %s. Rep: ______________  Storekeeper: ______________  Supervisor: ______________',
                 $s->van->code, $s->van->vehicle_reg, $s->business_date->format('j M Y'), FinanceUi::money($s->sales_minor),
@@ -168,7 +168,7 @@ class DistributionController extends Controller
 
     public function routeSave(Request $request, RouteService $routes, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, SalesRouteResource::canCreate());
+        $screen = $this->screen($request, SalesRouteRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'branch_id' => ['required', 'uuid'], 'van_warehouse_id' => ['nullable', 'uuid'], 'rep_user_id' => ['nullable', 'uuid'],
             'days' => ['nullable', 'array'], 'days.*' => ['integer', 'between:1,7'], 'customer_ids' => ['nullable', 'array'], 'customer_ids.*' => ['uuid']],
             ['name.*' => 'Name the route.', 'branch_id.*' => 'Choose the branch.']);

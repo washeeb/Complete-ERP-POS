@@ -1,5 +1,5 @@
 @extends('print.layout')
-@php($q = fn ($v) => \App\Filament\Support\Fields::qty($v))
+@php($q = fn ($v) => \App\Support\Ui\Fields::qty($v))
 @section('title', 'Controlled-drug register '.$from.' to '.$to)
 @section('heading')
     <h1>CONTROLLED-DRUG REGISTER</h1>

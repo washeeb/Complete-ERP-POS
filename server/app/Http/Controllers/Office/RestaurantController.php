@@ -7,11 +7,6 @@ use App\Domain\Org\ArchiveService;
 use App\Domain\Restaurant\ReservationService;
 use App\Domain\Restaurant\RestaurantSetup;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\DiningTables\DiningTableResource;
-use App\Filament\Resources\KitchenStations\KitchenStationResource;
-use App\Filament\Resources\ModifierGroups\ModifierGroupResource;
-use App\Filament\Resources\Reservations\ReservationResource;
-use App\Filament\Support\Erp;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Branch;
@@ -19,6 +14,11 @@ use App\Models\DiningTable;
 use App\Models\KitchenStation;
 use App\Models\ModifierGroup;
 use App\Models\Reservation;
+use App\Office\Rules\DiningTableRules;
+use App\Office\Rules\KitchenStationRules;
+use App\Office\Rules\ModifierGroupRules;
+use App\Office\Rules\ReservationRules;
+use App\Support\Erp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -57,7 +57,7 @@ class RestaurantController extends Controller
     {
         $screen = $this->screen($request, RestaurantScreen::canBookings());
         $r = $id ? $screen->bookingsQuery()->findOrFail($id) : new Reservation;
-        $this->allowed($id ? ReservationResource::canEdit($r) : ReservationResource::canCreate());
+        $this->allowed($id ? ReservationRules::canEdit($r) : ReservationRules::canCreate());
         $d = $request->validate(['branch_id' => [$id ? 'nullable' : 'required', 'uuid'], 'guest_name' => ['required', 'string', 'max:120'], 'phone' => ['nullable', 'string', 'max:20'],
             'party_size' => ['required', 'integer', 'min:1', 'max:200'], 'starts_at' => ['required', 'date'], 'duration_minutes' => ['nullable', 'integer', 'min:15', 'max:600'],
             'dining_table_id' => ['nullable', 'uuid'], 'note' => ['nullable', 'string', 'max:255']],
@@ -114,8 +114,8 @@ class RestaurantController extends Controller
     public function tableSave(Request $request, RestaurantSetup $setup, ?string $id = null): JsonResponse
     {
         $this->screen($request, RestaurantScreen::canSetup());
-        $t = $id ? DiningTableResource::getEloquentQuery()->findOrFail($id) : new DiningTable;
-        $this->allowed($id ? DiningTableResource::canEdit($t) : DiningTableResource::canCreate());
+        $t = $id ? DiningTableRules::getEloquentQuery()->findOrFail($id) : new DiningTable;
+        $this->allowed($id ? DiningTableRules::canEdit($t) : DiningTableRules::canCreate());
         $d = $request->validate(['branch_id' => [$id ? 'nullable' : 'required', 'uuid'], 'code' => ['required', 'string', 'max:20'], 'area' => ['nullable', 'string', 'max:60'],
             'seats' => ['required', 'integer', 'min:1', 'max:60'], 'pos_x' => ['nullable', 'integer', 'min:0', 'max:99'], 'pos_y' => ['nullable', 'integer', 'min:0', 'max:99']],
             ['branch_id.*' => 'Choose the branch.', 'code.*' => 'Enter the number on the table.', 'seats.*' => 'Enter the seats (1 to 60).']);
@@ -137,8 +137,8 @@ class RestaurantController extends Controller
     public function stationSave(Request $request, RestaurantSetup $setup, ?string $id = null): JsonResponse
     {
         $this->screen($request, RestaurantScreen::canSetup());
-        $s = $id ? KitchenStationResource::getEloquentQuery()->findOrFail($id) : new KitchenStation;
-        $this->allowed($id ? KitchenStationResource::canEdit($s) : KitchenStationResource::canCreate());
+        $s = $id ? KitchenStationRules::getEloquentQuery()->findOrFail($id) : new KitchenStation;
+        $this->allowed($id ? KitchenStationRules::canEdit($s) : KitchenStationRules::canCreate());
         $d = $request->validate(['branch_id' => [$id ? 'nullable' : 'required', 'uuid'], 'name' => ['required', 'string', 'max:255'], 'auto_print' => ['boolean']],
             ['branch_id.*' => 'Choose the branch.', 'name.*' => 'Name the station.']);
         if ($id) {
@@ -165,8 +165,8 @@ class RestaurantController extends Controller
     public function modifierSave(Request $request, RestaurantSetup $setup, ?string $id = null): JsonResponse
     {
         $this->screen($request, RestaurantScreen::canModifiers());
-        $g = $id ? ModifierGroupResource::getEloquentQuery()->findOrFail($id) : new ModifierGroup;
-        $this->allowed($id ? ModifierGroupResource::canEdit($g) : ModifierGroupResource::canCreate());
+        $g = $id ? ModifierGroupRules::getEloquentQuery()->findOrFail($id) : new ModifierGroup;
+        $this->allowed($id ? ModifierGroupRules::canEdit($g) : ModifierGroupRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'industry_id' => ['nullable', 'string', 'max:40'], 'min_choices' => ['required', 'integer', 'min:0'],
             'max_choices' => ['required', 'integer', 'min:1'], 'is_active' => ['boolean'], 'options' => ['required', 'array', 'min:1'], 'options.*.id' => ['nullable', 'uuid'],
             'options.*.name' => ['nullable', 'string', 'max:120'], 'options.*.product_id' => ['nullable', 'uuid']],
@@ -186,9 +186,9 @@ class RestaurantController extends Controller
             'reason' => ['required_unless:restore,true', 'nullable', 'string', 'min:3', 'max:255']], ['reason.*' => 'Say why (at least 3 letters).']);
         $this->screen($request, $d['kind'] === 'modifier' ? RestaurantScreen::canModifiers() : RestaurantScreen::canSetup());
         $r = match ($d['kind']) {
-            'table' => DiningTableResource::getEloquentQuery()->findOrFail($d['id']),
-            'station' => KitchenStationResource::getEloquentQuery()->findOrFail($d['id']),
-            default => ModifierGroupResource::getEloquentQuery()->findOrFail($d['id']),
+            'table' => DiningTableRules::getEloquentQuery()->findOrFail($d['id']),
+            'station' => KitchenStationRules::getEloquentQuery()->findOrFail($d['id']),
+            default => ModifierGroupRules::getEloquentQuery()->findOrFail($d['id']),
         };
         $this->allowed($svc->allowed($request->user(), $r));
 

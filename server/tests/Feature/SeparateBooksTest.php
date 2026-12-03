@@ -11,8 +11,6 @@ use App\Domain\Org\ArchiveService;
 use App\Domain\Org\IndustryService;
 use App\Domain\Org\OrgService;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\FinancialReports as ReportsPage;
-use App\Filament\Resources\LegalEntities\LegalEntityResource;
 use App\Models\Account;
 use App\Models\Industry;
 use App\Models\LegalEntity;
@@ -20,10 +18,8 @@ use App\Models\StockTransfer;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 afterEach(fn () => Carbon::setTestNow());
 
@@ -127,11 +123,12 @@ it('moves stock between companies at cost through what they owe each other, leav
 });
 
 it('offers the books of each company and its own VAT return on the reports screen', function () {
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->accountant), 'web');
-    Livewire::test(ReportsPage::class, ['report' => 'tb'])->assertSee('Whole group (consolidated)')->assertSee('Demo Pharmacy Ltd (TIN C0000000001)');
-    Livewire::test(ReportsPage::class, ['report' => 'vat', 'books' => $this->pharmaCo->id])->assertSee('files its own VAT return')->assertSee('Demo Pharmacy Ltd');
-    $this->get(LegalEntityResource::getUrl('index'))->assertOk()->assertSee('C0000000001');
+    $text = fn (string $url) => json_encode($this->getJson($url)->assertOk()->json(), JSON_UNESCAPED_UNICODE);
+    // The whole group (consolidated) is the blank choice of the Books picker.
+    expect(collect($this->getJson('/office-api/financial-reports/options')->assertOk()->json('books'))->pluck('label'))->toContain('Demo Pharmacy Ltd (TIN C0000000001)')
+        ->and($text("/office-api/financial-reports?report=vat&books={$this->pharmaCo->id}"))->toContain('files its own VAT return')->toContain('Demo Pharmacy Ltd')
+        ->and($text('/office-api/legal-entities'))->toContain('C0000000001');
 });
 
 it('gives every industry its own books by default, and brings them back to one set when switched off', function () {

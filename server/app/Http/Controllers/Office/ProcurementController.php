@@ -8,10 +8,6 @@ use App\Domain\Purchasing\AgreementService;
 use App\Domain\Purchasing\PurchaseRequestService;
 use App\Domain\Purchasing\RfqService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\PurchaseAgreements\PurchaseAgreementResource;
-use App\Filament\Resources\PurchaseRequests\PurchaseRequestResource;
-use App\Filament\Resources\Rfqs\RfqResource;
-use App\Filament\Support\Fields;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\PurchaseAgreement;
@@ -20,6 +16,10 @@ use App\Models\Rfq;
 use App\Models\RfqSupplier;
 use App\Models\Supplier;
 use App\Models\Warehouse;
+use App\Office\Rules\PurchaseAgreementRules;
+use App\Office\Rules\PurchaseRequestRules;
+use App\Office\Rules\RfqRules;
+use App\Support\Ui\Fields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -94,12 +94,12 @@ class ProcurementController extends Controller
 
     public function requestForm(Request $request): JsonResponse
     {
-        return response()->json($this->screen($request, PurchaseRequestResource::canCreate())->requestForm());
+        return response()->json($this->screen($request, PurchaseRequestRules::canCreate())->requestForm());
     }
 
     public function requestSave(Request $request, PurchaseRequestService $svc): JsonResponse
     {
-        $this->screen($request, PurchaseRequestResource::canCreate());
+        $this->screen($request, PurchaseRequestRules::canCreate());
         $d = $request->validate(['warehouse_id' => ['required', Rule::in(array_keys(Fields::warehouses('purchasing.request')))], 'needed_by' => ['nullable', 'date_format:Y-m-d'],
             'department_id' => ['nullable', 'uuid'], 'note' => ['nullable', 'string', 'max:2000'], 'lines.*.qty' => ['required', 'numeric', 'gt:0'],
             'lines.*.est_unit_cost' => ['nullable', 'numeric', 'min:0'], 'lines.*.department_id' => ['nullable', 'uuid']] + self::LINE_RULES,
@@ -157,12 +157,12 @@ class ProcurementController extends Controller
 
     public function rfqForm(Request $request): JsonResponse
     {
-        return response()->json($this->screen($request, RfqResource::canCreate())->rfqForm());
+        return response()->json($this->screen($request, RfqRules::canCreate())->rfqForm());
     }
 
     public function rfqSave(Request $request, RfqService $svc): JsonResponse
     {
-        $this->screen($request, RfqResource::canCreate());
+        $this->screen($request, RfqRules::canCreate());
         $d = $request->validate(['title' => ['required', 'string', 'max:160'], 'warehouse_id' => ['required', Rule::in(array_keys(Fields::warehouses('purchasing.manage')))],
             'closes_at' => ['required', 'date', 'after:now'], 'needed_by' => ['nullable', 'date_format:Y-m-d'], 'supplier_ids' => ['required', 'array', 'min:1'], 'supplier_ids.*' => ['uuid'],
             'terms' => ['nullable', 'string', 'max:2000'], 'lines' => ['required', 'array', 'min:1', 'max:500'], 'lines.*.product_uom_id' => ['required', 'uuid'],
@@ -236,7 +236,7 @@ class ProcurementController extends Controller
     {
         $screen = $this->screen($request, ProcurementScreen::canAgreements());
         $a = $id ? $this->findAgreement($screen, $id) : null;
-        abort_unless($a ? PurchaseAgreementResource::canEdit($a) : PurchaseAgreementResource::canCreate(), 403, $a ? 'Only a draft can be changed.' : 'You cannot make agreements.');
+        abort_unless($a ? PurchaseAgreementRules::canEdit($a) : PurchaseAgreementRules::canCreate(), 403, $a ? 'Only a draft can be changed.' : 'You cannot make agreements.');
 
         return response()->json($screen->agreementForm($a));
     }
@@ -246,7 +246,7 @@ class ProcurementController extends Controller
     {
         $screen = $this->screen($request, ProcurementScreen::canAgreements());
         $a = $id ? $this->findAgreement($screen, $id) : new PurchaseAgreement;
-        abort_unless($id ? PurchaseAgreementResource::canEdit($a) : PurchaseAgreementResource::canCreate(), 403, $id ? 'Only a draft can be changed.' : 'You cannot make agreements.');
+        abort_unless($id ? PurchaseAgreementRules::canEdit($a) : PurchaseAgreementRules::canCreate(), 403, $id ? 'Only a draft can be changed.' : 'You cannot make agreements.');
         $request->merge(['lines' => json_decode((string) $request->input('lines', '[]'), true) ?: []]);
         $d = $request->validate(['supplier_id' => ['required', 'uuid'], 'kind' => ['required', Rule::in(array_keys(PurchaseAgreement::KINDS))], 'title' => ['required', 'string', 'max:160'],
             'starts_on' => ['required', 'date_format:Y-m-d'], 'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'], 'value_cap' => ['nullable', 'numeric', 'min:0.01'],

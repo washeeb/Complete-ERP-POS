@@ -7,12 +7,11 @@ use App\Domain\Office\AssetsScreen;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Support\FinanceUi;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\AssetClass;
 use App\Security\ReconfirmNeeded;
-use Filament\Facades\Filament;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -111,7 +110,6 @@ class AssetsController extends Controller
 
     private function allowed(bool $can): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless($can, 403, 'You cannot see this.');
     }
 }

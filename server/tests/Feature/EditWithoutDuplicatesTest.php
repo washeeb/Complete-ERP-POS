@@ -5,16 +5,13 @@ use App\Domain\Customers\CustomerService;
 use App\Domain\Hr\HrService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Products\Pages\CreateProduct;
-use App\Filament\Support\QuickCreate;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Department;
 use App\Models\Supplier;
 use App\Models\Uom;
-use Filament\Facades\Filament;
-use Livewire\Livewire;
+use App\Support\Ui\QuickCreate;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -56,10 +53,8 @@ it('picks the existing record when the "+" is used for something already there',
     expect(QuickCreate::existing('category', ['name' => ' herbal ']))->not->toBeNull()
         ->and(QuickCreate::existing('supplier', ['code' => 'NEW', 'name' => 'KAMA INDUSTRIES']))->not->toBeNull()
         ->and(QuickCreate::existing('brand', ['name' => 'Nobody']))->toBeNull();
-
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
-    Livewire::test(CreateProduct::class)->callFormComponentAction('category_id', 'createOption', ['name' => 'HERBAL'])
-        ->assertNotified('HERBAL already exists — selected')->assertFormSet(['category_id' => Category::where('name', 'HERBAL')->value('id')]);
+    $this->actingAs(withMfa($this->owner), 'web');
+    $this->postJson('/office-api/products/quick-add', ['kind' => 'category', 'name' => 'HERBAL'])->assertOk()
+        ->assertJson(['id' => Category::where('name', 'HERBAL')->value('id'), 'existed' => true]);
     expect(Category::count())->toBe(1);
 });

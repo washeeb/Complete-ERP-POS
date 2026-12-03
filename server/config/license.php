@@ -23,7 +23,7 @@ return [
         'kid' => env('LICENSE_KID'),
         'url' => env('LICENSE_SERVER_URL'), // the address installations check in with (default: APP_URL)
         'staff' => env('LICENSE_VENDOR_STAFF', ''),
-        'payment_details' => env('LICENSE_PAYMENT_DETAILS', ''), // printed on licence invoices (bank and MoMo numbers; | starts a new line) // e-mails of SyncLytics staff who may use the licence generator (/vendor) besides owners
+        'payment_details' => env('LICENSE_PAYMENT_DETAILS', ''), // printed on licence invoices (bank and MoMo numbers; | starts a new line) // e-mails of SyncLytics staff who may print licences and invoices on the licence server besides owners
     ],
 
     'warn_days' => 30, // banner before expiry

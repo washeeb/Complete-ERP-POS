@@ -7,9 +7,6 @@ use App\Domain\Office\StockScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Service\Maintenance;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\MaintenanceAssets\MaintenanceAssetResource;
-use App\Filament\Resources\MaintenanceOrders\MaintenanceOrderResource;
-use App\Filament\Support\FinanceUi;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Customer;
@@ -18,7 +15,10 @@ use App\Models\MaintenanceOrder;
 use App\Models\MaintenancePlan;
 use App\Models\Product;
 use App\Models\Warehouse;
+use App\Office\Rules\MaintenanceAssetRules;
+use App\Office\Rules\MaintenanceOrderRules;
 use App\Support\IndustryContext;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -59,14 +59,14 @@ class MaintenanceController extends Controller
 
     public function asset(Request $request, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, $id ? MaintenanceScreen::canView() : MaintenanceAssetResource::canCreate());
+        $screen = $this->screen($request, $id ? MaintenanceScreen::canView() : MaintenanceAssetRules::canCreate());
 
         return response()->json($screen->asset($id ? $screen->assetsQuery()->findOrFail($id) : null));
     }
 
     public function assetSave(Request $request, Maintenance $m, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, $id ? MaintenanceScreen::canManage() : MaintenanceAssetResource::canCreate());
+        $screen = $this->screen($request, $id ? MaintenanceScreen::canManage() : MaintenanceAssetRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'status' => ['nullable', Rule::in(array_keys(MaintenanceAsset::STATUSES))], 'owner' => ['required', 'in:own,customer'],
             'category' => ['required', Rule::in(array_keys(MaintenanceAsset::CATEGORIES))], 'branch_id' => ['nullable', 'uuid'], 'location' => ['nullable', 'string', 'max:255'],
             'customer_id' => ['nullable', 'uuid'], 'make' => ['nullable', 'string', 'max:80'], 'model' => ['nullable', 'string', 'max:80'], 'serial_no' => ['nullable', 'string', 'max:80'],
@@ -146,12 +146,12 @@ class MaintenanceController extends Controller
     {
         $asset = $request->query('asset');
 
-        return response()->json($this->screen($request, MaintenanceOrderResource::canCreate())->orderForm(is_string($asset) ? $asset : null));
+        return response()->json($this->screen($request, MaintenanceOrderRules::canCreate())->orderForm(is_string($asset) ? $asset : null));
     }
 
     public function orderStore(Request $request, Maintenance $m): JsonResponse
     {
-        $screen = $this->screen($request, MaintenanceOrderResource::canCreate());
+        $screen = $this->screen($request, MaintenanceOrderRules::canCreate());
         $d = $request->validate(['asset_id' => ['required', 'uuid'], 'kind' => ['required', Rule::in(array_keys(MaintenanceOrder::KINDS))],
             'priority' => ['required', Rule::in(array_keys(MaintenanceScreen::PRIORITIES))], 'title' => ['required', 'string', 'max:255'], 'due_on' => ['nullable', 'date'],
             'assigned_to' => ['nullable', 'uuid'], 'down' => ['boolean'], 'details' => ['nullable', 'string', 'max:5000']],

@@ -5,26 +5,17 @@ use App\Domain\Ai\AiReply;
 use App\Domain\Purchasing\OrderImporter;
 use App\Domain\Purchasing\OrderSender;
 use App\Domain\Purchasing\PurchaseOrderService;
-use App\Domain\Purchasing\ReorderService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ReorderSuggestions;
-use App\Filament\Resources\PurchaseOrders\Pages\ListPurchaseOrders;
-use App\Filament\Resources\PurchaseOrders\Pages\ViewPurchaseOrder;
-use App\Filament\Resources\PurchaseOrders\PurchaseOrderResource;
 use App\Mail\PlainMessage;
 use App\Models\Message;
 use App\Models\PurchaseOrder;
-use App\Models\ReorderRule;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
-use Livewire\Livewire;
 use Tests\Support\FakeAiProvider;
 
 beforeEach(function () {
@@ -101,13 +92,11 @@ it('sends an approved order to the supplier by e-mail with the PDF, or opens Wha
     expect(fn () => app(OrderSender::class)->send(actorFor($this->officer), $po, 'email', 'orders@nestle.test'))->toThrow(DomainException::class, 'only an approved order');
     $svc->submit(actorFor($this->officer), $po);
     $po = $svc->approve(actorFor($this->manager), $po->fresh());
-
     $r = app(OrderSender::class)->send(actorFor($this->officer), $po, 'email', 'orders@nestle.test', 'Deliver in the morning, please.');
     Mail::assertSent(PlainMessage::class, fn ($m) => $m->attachmentName === "{$po->number}.pdf" && str_contains($m->text, 'Deliver in the morning'));
     expect(Storage::disk('local')->get($r['order']->pdf_path))->toStartWith('%PDF')
         ->and($r['order']->sent_via)->toBe('email')->and($r['order']->sent_to)->toBe('orders@nestle.test')
         ->and(Message::where('reference', $po->number)->value('channel'))->toBe('email');
-
     // Without a WhatsApp provider, WhatsApp opens on this computer with the message and a signed download link.
     expect(app(OrderSender::class)->channels($this->tenant->id))->not->toHaveKey('whatsapp');
     $r = app(OrderSender::class)->send(actorFor($this->officer), $po->fresh(), 'whatsapp_link', '0241112222');
@@ -115,45 +104,8 @@ it('sends an approved order to the supplier by e-mail with the PDF, or opens Wha
     $link = URL::temporarySignedRoute('purchase-order.pdf', now()->addDay(), ['po' => $po->id]);
     $this->get($link)->assertOk()->assertHeader('content-type', 'application/pdf');
     $this->get(route('purchase-order.pdf', ['po' => $po->id]))->assertForbidden(); // not signed
-
     // From the screen: the button sends and the order shows it went.
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs($this->officer);
-    Livewire::test(ViewPurchaseOrder::class, ['record' => $po->id])->assertActionVisible('send')
-        ->callAction('send', ['channel' => 'email', 'to' => 'orders@nestle.test'])->assertHasNoActionErrors();
-    $this->get(PurchaseOrderResource::getUrl('view', ['record' => $po]))->assertSee('E-mail (PDF attached) to orders@nestle.test');
-});
-
-it('lets the buyer change the supplier, unit, quantity and levels on What to order', function () {
-    app(ReorderService::class)->saveRule(actorFor($this->manager), $this->hq, $this->milo, '24', '96');
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs($this->manager);
-    $base = $this->milo->units->firstWhere('is_base', true);
-
-    Livewire::test(ReorderSuggestions::class)->assertSee('NESTLÉ GHANA')
-        ->filterTable('supplier_id', $this->other->id)->assertDontSee('MILO 400G')
-        ->resetTableFilters()
-        // Each value with a pencil has its own small window.
-        ->callTableAction('supplier', $this->milo->id, ['supplier_id' => $this->other->id, 'product_uom_id' => $base->id])->assertHasNoTableActionErrors()
-        ->callTableAction('quantity', $this->milo->id, ['product_uom_id' => $base->id, 'qty' => '50'])->assertHasNoTableActionErrors()
-        ->callTableAction('cost', $this->milo->id, ['cost' => '13.75'])->assertHasNoTableActionErrors()
-        ->callTableAction('levels', $this->milo->id, ['min' => '30', 'max' => '120'])->assertHasNoTableActionErrors()->assertNotified('Levels saved')
-        ->assertSee('KAMA DISTRIBUTORS')->assertSee('changed by you')
-        ->filterTable('supplier_id', $this->other->id)->assertSee('MILO 400G')
-        ->callTableBulkAction('order', [$this->milo->id])->assertNotified('1 draft purchase order(s) created');
-
-    $po = PurchaseOrder::sole();
-    expect($po->supplier_id)->toBe($this->other->id)->and($po->lines[0]->product_uom_id)->toBe($base->id)->and((string) $po->lines[0]->qty)->toBe('50.000')
-        ->and($po->lines[0]->unit_cost_minor)->toBe(1375) // no cost from Kama yet: typed by the buyer
-        ->and((string) ReorderRule::where('product_id', $this->milo->id)->value('max_qty'))->toBe('120.000');
-});
-
-it('makes the draft from the purchase orders screen and opens it', function () {
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs($this->officer);
-    $file = UploadedFile::fake()->createWithContent('order.csv', "SKU,Qty\nMILO,48\nNOPE,1\n");
-    Livewire::test(ListPurchaseOrders::class)
-        ->callAction('import', ['source' => 'sheet', 'supplier_id' => $this->nestle->id, 'warehouse_id' => $this->hq->id, 'file' => $file])
-        ->assertHasNoActionErrors()->assertRedirect(PurchaseOrderResource::getUrl('edit', ['record' => PurchaseOrder::sole()]));
-    expect(PurchaseOrder::sole()->lines)->toHaveCount(1);
+    $this->actingAs($this->officer, 'web');
+    $this->postJson("/office-api/purchase-orders/{$po->id}/action", ['action' => 'send', 'channel' => 'email', 'to' => 'orders@nestle.test'])->assertOk();
+    expect(json_encode($this->getJson("/office-api/purchase-orders/{$po->id}")->assertOk()->json('sent')))->toContain('orders@nestle.test');
 });

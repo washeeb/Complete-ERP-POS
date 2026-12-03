@@ -2,7 +2,7 @@
 
 - Spec: `ERP-POS-MASTER-PROMPT.md` (authoritative). Resume from `docs/STATE.md` plus the newer notes in `docs/state/`
   — read those first, not the whole repo.
-- Layout: `server/` Laravel 13 + Filament 5 (API, back office, sync hub) · `pos/` React+TS+Vite PWA (till) · `docs/`.
+- Layout: `server/` Laravel 13 (API, back office server side, sync hub) · `pos/` React+TS+Vite PWA (till) and `pos/office` (back office at /office) · `docs/`.
 - Invariants: UUIDv7 ids; money = integer minor units + currency; stock = append-only movement ledger;
   posted docs immutable (reverse, never edit); every mutation = domain service + one transaction + audit row + outbox event.
 - Index every foreign-key column (PostgreSQL does not; `DatabaseIndexesTest` fails otherwise).

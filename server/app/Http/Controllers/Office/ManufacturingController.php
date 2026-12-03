@@ -8,18 +8,19 @@ use App\Domain\Office\ManufacturingScreen;
 use App\Domain\Office\StockScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
-use App\Filament\Pages\ProductionPlanning;
-use App\Filament\Resources\Boms\BomResource;
-use App\Filament\Resources\WorkCentres\WorkCentreResource;
-use App\Filament\Resources\WorkOrders\WorkOrderResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Bom;
 use App\Models\WorkCentre;
+use App\Office\Reports\ProductionPlanning;
+use App\Office\Rules\BomRules;
+use App\Office\Rules\ProductionPlanningRules;
+use App\Office\Rules\WorkCentreRules;
+use App\Office\Rules\WorkOrderRules;
+use App\Support\Erp;
 use App\Support\Exports\Exporter;
 use App\Support\Qty;
+use App\Support\Ui\Fields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -149,8 +150,8 @@ class ManufacturingController extends Controller
     public function card(Request $request, string $id, Exporter $exporter): StreamedResponse
     {
         $o = $this->screen($request, ManufacturingScreen::canView())->ordersQuery()->findOrFail($id);
-        [$mh, $mr] = WorkOrderResource::materialRows($o);
-        [$oh, $or] = WorkOrderResource::operationRows($o);
+        [$mh, $mr] = WorkOrderRules::materialRows($o);
+        [$oh, $or] = WorkOrderRules::operationRows($o);
         $note = sprintf('%s · make %s %s in %s · needed by %s. Made: ______  Scrapped: ______  Operator: ______________  Supervisor: ______________',
             $o->number, Fields::qty($o->qty_planned), $o->product->name, $o->warehouse->name, $o->due_on?->format('j M Y') ?? '—');
 
@@ -176,7 +177,7 @@ class ManufacturingController extends Controller
 
     public function bomForm(Request $request, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, BomResource::canCreate());
+        $screen = $this->screen($request, BomRules::canCreate());
         $b = $id ? $screen->bomsQuery()->findOrFail($id) : null;
         abort_if($b && $b->status !== 'draft', 422, 'Only a draft can change. Start a new revision.');
 
@@ -199,7 +200,7 @@ class ManufacturingController extends Controller
 
     public function bomSave(Request $request, BomService $svc, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, BomResource::canCreate());
+        $screen = $this->screen($request, BomRules::canCreate());
         $d = $request->validate(['product_id' => [$id ? 'nullable' : 'required', 'uuid'], 'output_qty' => ['required', 'numeric', 'min:0.001'], 'qc_required' => ['boolean'],
             'note' => ['nullable', 'string', 'max:5000'], 'lines' => ['required', 'array', 'min:1'], 'lines.*.kind' => ['required', 'in:material,by_product'],
             'lines.*.product_uom_id' => ['required', 'uuid'], 'lines.*.qty' => ['required', 'numeric', 'min:0.001'], 'lines.*.scrap_pct' => ['nullable', 'numeric', 'min:0', 'max:50'],
@@ -253,13 +254,13 @@ class ManufacturingController extends Controller
     {
         $w = $request->query('warehouse');
 
-        return response()->json($this->screen($request, ProductionPlanning::canAccess())->planning(is_string($w) ? $w : null));
+        return response()->json($this->screen($request, ProductionPlanningRules::canAccess())->planning(is_string($w) ? $w : null));
     }
 
     /** Raise a draft work order for one suggestion (product), or for every one (all). */
     public function plan(Request $request, WorkOrderService $orders): JsonResponse
     {
-        $screen = $this->screen($request, ProductionPlanning::canAccess() && ManufacturingScreen::canProduce());
+        $screen = $this->screen($request, ProductionPlanningRules::canAccess() && ManufacturingScreen::canProduce());
         $d = $request->validate(['warehouse' => ['required', 'uuid'], 'product_id' => ['nullable', 'uuid']]);
         // The current page's own plan (its warehouses and suggestions), as its "Raise work order" buttons use.
         $page = new ProductionPlanning;
@@ -287,15 +288,15 @@ class ManufacturingController extends Controller
 
     public function centres(Request $request): JsonResponse
     {
-        return response()->json($this->screen($request, WorkCentreResource::canViewAny())->centres($request->query()));
+        return response()->json($this->screen($request, WorkCentreRules::canViewAny())->centres($request->query()));
     }
 
     public function centreSave(Request $request, BomService $svc, ?string $id = null): JsonResponse
     {
-        $this->screen($request, WorkCentreResource::canCreate());
+        $this->screen($request, WorkCentreRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'branch_id' => ['required', 'uuid'], 'hourly_rate' => ['nullable', 'numeric', 'min:0'],
             'hours_per_day' => ['nullable', 'numeric', 'min:0', 'max:24']], ['name.*' => 'Name the work centre.', 'branch_id.*' => 'Choose the branch.']);
-        $c = $id ? WorkCentreResource::getEloquentQuery()->findOrFail($id) : new WorkCentre;
+        $c = $id ? WorkCentreRules::getEloquentQuery()->findOrFail($id) : new WorkCentre;
         $d['hourly_rate'] = (string) ($d['hourly_rate'] ?? '0');
         $d['hours_per_day'] = (string) ($d['hours_per_day'] ?? '8');
 
@@ -304,8 +305,8 @@ class ManufacturingController extends Controller
 
     public function centreArchive(Request $request, string $id, ArchiveService $svc): JsonResponse
     {
-        $this->screen($request, WorkCentreResource::canViewAny());
-        $c = WorkCentreResource::getEloquentQuery()->findOrFail($id);
+        $this->screen($request, WorkCentreRules::canViewAny());
+        $c = WorkCentreRules::getEloquentQuery()->findOrFail($id);
         $d = $request->validate(['restore' => ['boolean'], 'reason' => ['required_unless:restore,true', 'nullable', 'string', 'min:3', 'max:255']], ['reason.*' => 'Say why (at least 3 letters).']);
         $this->allowed($svc->allowed($request->user(), $c));
 

@@ -19,7 +19,7 @@
     <table>
         <thead><tr><th>#</th><th>Item</th><th class="num">Qty</th><th class="num">Unit cost</th><th class="num">Amount</th></tr></thead>
         <tbody>@foreach ($doc->lines as $l)
-            <tr><td>{{ $l->line_no }}</td><td>{{ $l->name }}<br><span class="small muted">{{ $l->sku }}</span></td><td class="num">{{ \App\Filament\Support\Fields::qty((string) $l->qty, $l->uom_code) }}</td>
+            <tr><td>{{ $l->line_no }}</td><td>{{ $l->name }}<br><span class="small muted">{{ $l->sku }}</span></td><td class="num">{{ \App\Support\Ui\Fields::qty((string) $l->qty, $l->uom_code) }}</td>
                 <td class="num">{{ $m($l->unit_cost_minor) }}</td><td class="num">{{ $m($l->net_minor) }}</td></tr>
         @endforeach</tbody>
         <tfoot>

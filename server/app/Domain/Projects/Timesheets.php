@@ -11,9 +11,9 @@ use App\Models\Project;
 use App\Models\ProjectTask;
 use App\Models\TimeEntry;
 use App\Models\User;
+use App\Notifications\BellNotice;
 use App\Security\Authorizer;
 use Carbon\CarbonImmutable;
-use Filament\Notifications\Notification;
 use Illuminate\Support\Collection;
 
 /**
@@ -171,8 +171,8 @@ final class Timesheets
                 }
             }
             foreach ($entries->groupBy('user_id') as $userId => $mine) {
-                Notification::make()->title($status === 'approved' ? 'Your time was approved' : 'Your time was sent back: '.$reason)
-                    ->body(TimeEntry::hours((int) $mine->sum('minutes')).' hour(s)')->sendToDatabase(User::find($userId));
+                BellNotice::send(User::find($userId), $status === 'approved' ? 'Your time was approved' : 'Your time was sent back: '.$reason,
+                    TimeEntry::hours((int) $mine->sum('minutes')).' hour(s)');
             }
 
             return $entries->count();

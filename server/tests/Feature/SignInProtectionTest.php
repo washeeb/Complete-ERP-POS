@@ -3,7 +3,6 @@
 use App\Domain\Access\AccessService;
 use App\Domain\Access\SignInGuard;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Users\UserResource;
 use App\Http\Middleware\SignOutWhenIdle;
 use App\Mail\PlainMessage;
 use App\Models\AuditEvent;
@@ -11,7 +10,6 @@ use App\Models\Role;
 use App\Security\ScopeType;
 use App\Support\Settings;
 use Illuminate\Auth\Events\Login;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
@@ -39,8 +37,10 @@ it('always asks the owner and IT for a second step, whatever the company rule', 
 });
 
 it('lets IT in only with the authenticator app or a passkey, never a code by message alone', function () {
-    $this->actingAs($this->it, 'web')->get(UserResource::getUrl())->assertRedirect(); // to set up the authenticator
-    $this->actingAs(withMfa($this->it), 'web')->get(UserResource::getUrl())->assertOk();
+    $this->actingAs($this->it, 'web')->get('/office/users')->assertRedirect(); // to set up the authenticator
+    $this->getJson('/office-api/users')->assertForbidden();
+    $this->actingAs(withMfa($this->it), 'web')->get('/office/users')->assertStatus(is_file(public_path('office/index.html')) ? 200 : 404); // the page, not sent away
+    $this->getJson('/office-api/users')->assertOk();
 
     $yaw = staff(supportAccount($this->owner), 'yaw', 4);
     $yaw->forceFill(['signin_method' => 'code'])->saveQuietly();
@@ -51,19 +51,20 @@ it('lets IT in only with the authenticator app or a passkey, never a code by mes
 it('signs IT out after 15 minutes without a click or key; the bell refreshing is not activity', function () {
     $it = withMfa($this->it);
     $this->actingAs($it, 'web')->withSession([SignOutWhenIdle::SESSION_KEY => now()->subMinutes(10)->getTimestamp()])
-        ->get(UserResource::getUrl())->assertOk();
+        ->getJson('/office-api/me')->assertOk();
     $this->actingAs($it, 'web')->withSession([SignOutWhenIdle::SESSION_KEY => now()->subMinutes(16)->getTimestamp()])
-        ->get(UserResource::getUrl())->assertRedirect();
+        ->getJson('/office-api/me')->assertStatus(401)->assertJsonPath('error', 'signed_out_idle');
     $this->assertGuest('web');
     expect(AuditEvent::where('action', 'auth.idle_signed_out')->where('subject_id', $it->id)->exists())->toBeTrue();
 
-    $refresh = Request::create('/livewire/update', 'POST', ['components' => [['calls' => [['method' => '$refresh']], 'updates' => []]]]);
-    $refresh->headers->set('X-Livewire', '1');
-    $typed = Request::create('/livewire/update', 'POST', ['components' => [['calls' => [], 'updates' => ['data.name' => 'Esi']]]]);
-    $typed->headers->set('X-Livewire', '1');
-    expect(SignOutWhenIdle::isActivity($refresh))->toBeFalse()->and(SignOutWhenIdle::isActivity($typed))->toBeTrue()
-        ->and(SignOutWhenIdle::isActivity(Request::create('/admin')))->toBeTrue()
-        ->and(SignInGuard::isStrict($this->owner))->toBeFalse(); // the owner is not on the 15-minute rule
+    // A refresh of the open page says when the person last clicked or typed: that, not the refresh, is their last use.
+    $this->freezeTime();
+    $this->actingAs($it, 'web')->withSession([SignOutWhenIdle::SESSION_KEY => now()->subMinutes(10)->getTimestamp()])
+        ->getJson('/office-api/me', [SignOutWhenIdle::INPUT_AGE_HEADER => (string) (12 * 60)])->assertOk();
+    expect(session(SignOutWhenIdle::SESSION_KEY))->toBe(now()->subMinutes(10)->getTimestamp()); // the refresh did not count
+    $this->travel(6)->minutes();
+    $this->getJson('/office-api/me', [SignOutWhenIdle::INPUT_AGE_HEADER => (string) (18 * 60)])->assertStatus(401);
+    expect(SignInGuard::isStrict($this->owner))->toBeFalse(); // the owner is not on the 15-minute rule
 });
 
 it('tells the owner of a sign-in on a new computer, by notification and e-mail, and not for known ones', function () {

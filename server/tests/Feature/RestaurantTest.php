@@ -20,12 +20,6 @@ use App\Domain\Restaurant\DiningService;
 use App\Domain\Restaurant\RestaurantSetup;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\RestaurantReport;
-use App\Filament\Resources\DiningOrders\DiningOrderResource;
-use App\Filament\Resources\DiningTables\DiningTableResource;
-use App\Filament\Resources\KitchenStations\KitchenStationResource;
-use App\Filament\Resources\ModifierGroups\ModifierGroupResource;
-use App\Filament\Resources\Products\ProductResource;
 use App\Models\Account;
 use App\Models\DiningOrder;
 use App\Models\DiningOrderItem;
@@ -281,14 +275,15 @@ it('shows the restaurant screens to managers', function () {
     $order = $this->dining->open($this->device, $this->waiter, ['id' => (string) Str::uuid7(), 'kind' => 'tab', 'tab_name' => 'Kwesi']);
     $this->dining->addItems($this->device, $this->waiter, $order, [['id' => (string) Str::uuid7(), 'product_id' => $this->beer->id, 'product_uom_id' => $this->beer->units->first()->id, 'qty' => '1']]);
     restSale($this, [[$this->beer, '1']], tip: 300);
-    $this->actingAs(withMfa($this->owner));
-    foreach ([DiningOrderResource::getUrl('index'), DiningOrderResource::getUrl('view', ['record' => $order]), DiningTableResource::getUrl('index'),
-        KitchenStationResource::getUrl('index'), ModifierGroupResource::getUrl('index'), RestaurantReport::getUrl(), ProductResource::getUrl('edit', ['record' => $this->jollof])] as $url) {
-        $this->get($url)->assertOk();
+    $this->actingAs(withMfa($this->owner), 'web');
+    foreach (['/office-api/restaurant/bills', '/office-api/restaurant/tables', '/office-api/restaurant/stations', '/office-api/restaurant/modifiers'] as $url) {
+        $this->getJson($url)->assertOk();
     }
-    $this->get(DiningOrderResource::getUrl('view', ['record' => $order]))->assertSee('CLUB BEER');
-    $this->get(RestaurantReport::getUrl())->assertSee('Ama');
-    $this->get(ProductResource::getUrl('edit', ['record' => $this->jollof]))->assertSee('CHICKEN PORTION');
+    $text = fn (string $url) => json_encode($this->getJson($url)->assertOk()->json(), JSON_UNESCAPED_UNICODE);
+    expect($text("/office-api/restaurant/bills/{$order->id}"))->toContain('CLUB BEER')
+        ->and($text('/office-api/restaurant/tips-voids'))->toContain('Ama')
+        ->and($text("/office-api/products/{$this->jollof->id}/form"))->toContain('CHICKEN PORTION');
     $this->flushSession();
-    $this->actingAs(withMfa($this->waiter))->get(DiningTableResource::getUrl('index'))->assertForbidden();
+    app('auth')->forgetGuards();
+    $this->actingAs(withMfa($this->waiter), 'web')->getJson('/office-api/restaurant/tables')->assertForbidden();
 });

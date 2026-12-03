@@ -6,15 +6,12 @@ use App\Domain\Purchasing\ReorderLevels;
 use App\Domain\Purchasing\ReorderService;
 use App\Domain\Purchasing\SmartReorderLevels;
 use App\Domain\Purchasing\SupplierService;
-use App\Filament\Pages\SuggestedLevels;
 use App\Models\ReorderRule;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Support\Qty;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -78,9 +75,9 @@ it('suggests smart levels from sales to accept, or applies them itself without t
     $row = DB::table('reorder_level_suggestions')->sole();
     expect((string) $row->min_qty)->toBe('251.000')->and($this->levels->forWarehouse($this->wh)[$this->milo->id]['source'])->toBe('default');
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs($this->owner);
-    Livewire::test(SuggestedLevels::class)->assertSee('MILO 400G')->callTableBulkAction('accept', [$row->id])->assertNotified('1 level(s) accepted');
+    $this->actingAs(withMfa($this->owner), 'web');
+    expect(json_encode($this->getJson('/office-api/suggested-levels')->assertOk()->json()))->toContain('MILO 400G');
+    $this->postJson('/office-api/suggested-levels/accept', ['ids' => [$row->id]])->assertOk();
     expect($this->levels->forWarehouse($this->wh)[$this->milo->id])->toBe(['min' => 251_000, 'max' => 671_000, 'source' => 'smart'])
         ->and(DB::table('reorder_level_suggestions')->count())->toBe(0);
 

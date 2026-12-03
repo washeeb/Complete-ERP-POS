@@ -8,9 +8,6 @@ use App\Domain\Hr\PayrollService;
 use App\Domain\Office\HrScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\Employees\EmployeeResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Account;
@@ -22,6 +19,9 @@ use App\Models\LeaveType;
 use App\Models\PayrollRun;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Office\Rules\EmployeeRules;
+use App\Support\Erp;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -60,7 +60,7 @@ class HrController extends Controller
 
     public function employeeSave(Request $request, HrService $hr, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, $id ? Erp::canAnywhere('hr.manage') : EmployeeResource::canCreate());
+        $screen = $this->screen($request, $id ? Erp::canAnywhere('hr.manage') : EmployeeRules::canCreate());
         $money = ['nullable', 'numeric', 'min:0'];
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'gender' => ['nullable', 'in:female,male'], 'date_of_birth' => ['nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
             'phone' => ['nullable', 'string', 'max:30'], 'email' => ['nullable', 'email', 'max:255'], 'address' => ['nullable', 'string', 'max:255'],
@@ -84,7 +84,7 @@ class HrController extends Controller
             $d['momo_number'] = $e->momo_number;
         }
 
-        return $this->act(fn (Actor $actor) => ['id' => $hr->saveEmployee($actor, $e, EmployeeResource::toDomain($d))->id, 'message' => 'Saved.']);
+        return $this->act(fn (Actor $actor) => ['id' => $hr->saveEmployee($actor, $e, EmployeeRules::toDomain($d))->id, 'message' => 'Saved.']);
     }
 
     public function employeeAction(Request $request, string $id, HrService $hr, ArchiveService $archive): JsonResponse

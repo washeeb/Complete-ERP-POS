@@ -6,12 +6,12 @@ use App\Domain\Office\CounterScreen;
 use App\Domain\Pharmacy\HealthReadings;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\HealthReadingsPage;
-use App\Filament\Support\FinanceUi;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\HealthReading;
+use App\Office\Rules\HealthReadingsRules;
 use App\Support\Exports\Exporter;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -67,7 +67,7 @@ class CounterController extends Controller
         $d = $request->validate(['name' => ['required', 'string', 'max:160'], 'price' => ['required', 'numeric', 'min:0'], 'reading_kind' => ['nullable', Rule::in(array_keys(HealthReading::KINDS))],
             'tax_group_id' => ['required', 'uuid']], ['name.*' => 'Name the service.', 'price.*' => 'Enter the fee.', 'tax_group_id.*' => 'Choose the tax.']);
 
-        return $this->act(fn (Actor $actor) => ['id' => HealthReadingsPage::addService($actor, $d)->id, 'message' => 'Service added: find it at the till by name.']);
+        return $this->act(fn (Actor $actor) => ['id' => HealthReadingsRules::addService($actor, $d)->id, 'message' => 'Service added: find it at the till by name.']);
     }
 
     public function scale(Request $request): JsonResponse

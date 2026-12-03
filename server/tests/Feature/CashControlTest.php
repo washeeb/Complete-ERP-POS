@@ -10,12 +10,7 @@ use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\TaxCalculator;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\CashDesk;
-use App\Filament\Pages\CashSetup;
-use App\Filament\Pages\IncomeControl;
-use App\Filament\Support\CashCountForm;
 use App\Models\Account;
-use App\Models\CashHandover;
 use App\Models\CashMovement;
 use App\Models\CashVariance;
 use App\Models\Employee;
@@ -30,7 +25,6 @@ use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Qty;
 use App\Support\Settings;
-use Filament\Actions\Testing\TestAction;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -180,48 +174,15 @@ it('lets the cashier cancel an unused float, and keeps the old simple close when
     expect($closed['expected_cash_minor'])->toBe(5000)->and(VaultSession::where('status', 'open')->exists())->toBeFalse();
 });
 
-it('shows the cash desk to the cashier and income control to the income controller, and works through their screens', function () {
-    Filament\Facades\Filament::setCurrentPanel(Filament\Facades\Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->teller), 'web')->get(CashDesk::getUrl())->assertForbidden();
+it('shows the cash desk to the cashier and income control to the income controller, never to the teller', function () {
+    $this->actingAs(withMfa($this->teller), 'web')->getJson('/office-api/cash/desk')->assertForbidden();
+    $this->getJson('/office-api/cash/income')->assertForbidden();
 
     $this->flushSession();
     app('auth')->forgetGuards();
-    $this->actingAs(withMfa($this->cashier), 'web')->get(CashDesk::getUrl())->assertOk()->assertSee($this->vault->name)->assertSee('Issue float');
-    Livewire\Livewire::test(CashDesk::class)
-        ->callAction(TestAction::make('issue')->arguments(['vault' => $this->vault->id]), ['teller' => $this->teller->id, 'float' => '150.00'])
-        ->assertHasNoActionErrors();
-    $session = VaultSession::sole();
-    expect($session->float_minor)->toBe(15000)->and($session->teller_id)->toBe($this->teller->id);
-
-    // The teller works the shift on the till; the cashier then receives the tray through the screen.
-    $token = tellerToken($this);
-    $this->withToken($token)->postJson('/api/v1/pos/shifts/open', ['opening_float_minor' => 0, 'vault_session_id' => $session->id])->assertCreated();
-    $this->withToken($token)->postJson('/api/v1/pos/shifts/close', ['counted_cash_minor' => 0, 'denoms' => ['n100' => 1, 'n50' => 1]])->assertOk();
-    $this->flushSession();
-    app('auth')->forgetGuards();
-    $this->actingAs(withMfa($this->cashier->fresh()), 'web');
-    // The blind count: notes and coins in their own groups, then the counter's own running total.
-    $form = CashCountForm::schema('GHS');
-    expect($form[0]->getLabel())->toBe('Notes')->and($form[1]->getLabel())->toBe('Coins')->and($form)->toHaveCount(3);
-    Livewire\Livewire::test(CashDesk::class)
-        ->callAction(TestAction::make('receive')->arguments(['session' => $session->id]), ['denoms' => ['n100' => 1, 'n50' => 1]])
-        ->assertNotified('Vault received');
-    Livewire\Livewire::test(CashDesk::class)->callAction('handOver', ['sessions' => [$session->id]])->assertHasNoActionErrors();
-    $handover = CashHandover::sole();
+    expect(collect($this->actingAs(withMfa($this->cashier), 'web')->getJson('/office-api/cash/desk')->assertOk()->json('rows'))->pluck('vault_id'))->toContain($this->vault->id);
 
     $this->flushSession();
     app('auth')->forgetGuards();
-    $this->actingAs(withMfa($this->controller), 'web')->get(IncomeControl::getUrl())->assertOk()->assertSee($handover->number);
-    Livewire\Livewire::test(IncomeControl::class)
-        ->callAction(TestAction::make('receive')->arguments(['handover' => $handover->id]), ['denoms' => ['n100' => 1, 'n50' => 1]])
-        ->assertNotified('Handover received');
-    expect($handover->fresh()->status)->toBe('received')->and(CashVariance::count())->toBe(0);
-
-    // Shifts and vaults: an Evening shift gives every till a third vault.
-    $this->flushSession();
-    app('auth')->forgetGuards();
-    $this->actingAs(withMfa($this->owner), 'web')->get(CashSetup::getUrl())->assertOk()->assertSee('Morning');
-    Livewire\Livewire::test(CashSetup::class)->callAction('template', ['name' => 'Evening', 'starts_at' => '22:00', 'ends_at' => '23:59', 'sort' => 3, 'is_active' => true])
-        ->assertHasNoActionErrors();
-    expect(Vault::where('till_id', $this->till->id)->count())->toBe(3);
+    $this->actingAs(withMfa($this->controller), 'web')->getJson('/office-api/cash/income')->assertOk();
 });

@@ -4,12 +4,8 @@ namespace App\Domain\Office;
 
 use App\Domain\Catalog\Labels;
 use App\Domain\Modules\ModuleService;
+use App\Domain\Org\ArchiveService;
 use App\Domain\Org\MergeService;
-use App\Filament\Resources\Products\ProductResource;
-use App\Filament\Resources\StockCostRuns\StockCostRunResource;
-use App\Filament\Resources\StockLevels\StockLevelResource;
-use App\Filament\Resources\StockMovements\StockMovementResource;
-use App\Filament\Support\Erp;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Industry;
@@ -19,6 +15,11 @@ use App\Models\StockMovement;
 use App\Models\TaxGroup;
 use App\Models\Uom;
 use App\Models\User;
+use App\Office\Rules\ProductRules;
+use App\Office\Rules\StockCostRunRules;
+use App\Office\Rules\StockLevelRules;
+use App\Office\Rules\StockMovementRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Qty;
@@ -52,7 +53,7 @@ final class ProductsScreen
     /** Warehouses whose stock this person may see: null = all, [] = none. */
     private function warehouses(): ?array
     {
-        return Erp::canAnywhere('stock.view') ? StockLevelResource::warehouseIds() : [];
+        return Erp::canAnywhere('stock.view') ? StockLevelRules::warehouseIds() : [];
     }
 
     /** SQL for the stock on hand of `products.id` in the warehouses this person may see. */
@@ -88,6 +89,11 @@ final class ProductsScreen
         if (in_array($p['active'] ?? null, ['1', '0'], true)) {
             $q->where('is_active', $p['active'] === '1');
         }
+        match ($p['show'] ?? '') { // in use (the default), archived only, or both, as the other lists
+            'archived' => $q->whereNotNull('products.archived_at'),
+            'all' => null,
+            default => $q->whereNull('products.archived_at'),
+        };
         $schedule = (string) ($p['schedule'] ?? '');
         if ($schedule === 'none') {
             $q->whereNull('drug_schedule');
@@ -102,7 +108,7 @@ final class ProductsScreen
         return $q;
     }
 
-    /** @param  array<string, mixed>  $p  q, industry, category, active (1|0), schedule, stock (out), sort, dir, page, per */
+    /** @param  array<string, mixed>  $p  q, industry, category, active (1|0), show (archived|all), schedule, stock (out), sort, dir, page, per */
     public function list(array $p): array
     {
         $q = $this->filtered($p);
@@ -154,7 +160,7 @@ final class ProductsScreen
             'schedule' => $r->drug_schedule, 'industry' => $r->industry?->name, 'active' => (bool) $r->is_active, 'batches' => (bool) $r->track_batches,
             'price' => $this->basePrice($r, $default),
             'on_hand' => $stockShown && $r->track_stock ? self::qty((string) $r->on_hand_sum) : null,
-            'unit' => $r->baseUom?->code, 'tracked' => (bool) $r->track_stock,
+            'unit' => $r->baseUom?->code, 'tracked' => (bool) $r->track_stock, 'archived' => $r->archived_at !== null,
         ];
     }
 
@@ -182,7 +188,7 @@ final class ProductsScreen
             'per' => self::PER_PAGE,
             'can' => [
                 'manage' => $manage, 'prices' => Erp::canAnywhere('pricing.manage'), 'labels' => true,
-                'cost_run' => StockCostRunResource::canCreate(), 'schedule' => $pharmacy && $manage,
+                'cost_run' => StockCostRunRules::canCreate(), 'schedule' => $pharmacy && $manage,
                 'move_industry' => $industries && $manage, 'stock' => Erp::canAnywhere('stock.view'),
             ],
             // The current back office's pages these lead to (opened inside the new one).
@@ -193,7 +199,7 @@ final class ProductsScreen
                 'import_prices' => Erp::canAnywhere('pricing.manage') ? '/office/import?type=prices' : null,
             ]),
             'batches_off' => $manage ? Product::where('track_stock', true)->where('track_batches', false)->count() : 0,
-            'batches_note' => ProductResource::BATCHES_NOTE,
+            'batches_note' => ProductRules::BATCHES_NOTE,
             // For the actions' forms.
             'labels' => [
                 'kinds' => collect(Labels::KINDS)->map(fn ($l, $k) => ['id' => $k, 'label' => $l])->values()->all(),
@@ -257,10 +263,12 @@ final class ProductsScreen
 
         $movements = $stockShown && $p->track_stock ? $inSight(StockMovement::query()->where('product_id', $p->id))->with('warehouse:id,code')
             ->orderByDesc('occurred_at')->limit(15)->get()
-            ->map(fn (StockMovement $m) => ['at' => $m->occurred_at?->toIso8601String(), 'type' => StockMovementResource::TYPES[$m->type] ?? $m->type,
+            ->map(fn (StockMovement $m) => ['at' => $m->occurred_at?->toIso8601String(), 'type' => StockMovementRules::TYPES[$m->type] ?? $m->type,
                 'qty' => self::qty((string) $m->qty_base), 'in' => (float) $m->qty_base >= 0, 'where' => $m->warehouse?->code, 'reason' => $m->reason, 'by' => $m->actor_name])->all() : [];
 
         $manage = Erp::canAnywhere('catalog.manage');
+        $archive = app(ArchiveService::class);
+        $mayArchive = $archive->allowed($this->user, $p);
 
         return [
             'currency' => $currency, 'exponent' => Money::exponent($currency),
@@ -274,10 +282,15 @@ final class ProductsScreen
             'prices' => $p->prices->sortBy([fn ($a, $b) => ($b->priceList?->is_default <=> $a->priceList?->is_default), fn ($a, $b) => $a->min_qty <=> $b->min_qty])->values()
                 ->map(fn ($x) => ['list' => $x->priceList?->name, 'unit' => $x->productUom?->uom?->code, 'from' => self::qty((string) $x->min_qty), 'amount' => (int) $x->amount_minor,
                     'starts' => $x->starts_at?->toIso8601String(), 'ends' => $x->ends_at?->toIso8601String()])->all(),
-            'pricing_note' => $canPrices ? ProductResource::pricingNote($p) : null,
-            'below_cost' => $canPrices && ProductResource::belowCost($p),
+            'pricing_note' => $canPrices ? ProductRules::pricingNote($p) : null,
+            'below_cost' => $canPrices && ProductRules::belowCost($p),
             'stock_shown' => $stockShown, 'stock' => $stock, 'stock_total' => $total, 'batches' => $batches, 'movements' => $movements,
-            'actions' => ['edit' => $manage ? '/office/products/'.$p->id.'/edit' : null, 'labels' => true, 'change_unit' => $manage],
+            'archived' => $p->archived_at !== null,
+            'archive_note' => $p->archived_at ? trim('Archived '.$p->archived_at->format('j M Y').(($by = User::find($p->archived_by)?->name) ? " by {$by}" : '')
+                .($p->archive_reason ? ": {$p->archive_reason}" : '')) : null,
+            'actions' => ['edit' => $manage ? '/office/products/'.$p->id.'/edit' : null, 'labels' => true, 'change_unit' => $manage,
+                'archive' => $mayArchive && ! $p->archived_at ? ['blockers' => array_values($archive->blockers($p))] : null,
+                'restore' => $mayArchive && (bool) $p->archived_at],
             'merge' => app(MergeService::class)->block('product', $p, Erp::user()),
             'change_unit_note' => $manage ? 'Counted in '.$p->baseUom?->code.' now, '.($total ?? self::qty((string) DB::table('stock_levels')->where('product_id', $p->id)->sum('on_hand')))
                 .' in stock. Past receipts and documents keep what they showed.' : null,

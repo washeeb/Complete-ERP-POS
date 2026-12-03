@@ -2,18 +2,18 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Resources\CustomerOrders\CustomerOrderResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Models\Customer;
 use App\Models\CustomerOrder;
 use App\Models\Delivery;
 use App\Models\ProductUom;
 use App\Models\User;
 use App\Models\Waybill;
+use App\Office\Rules\CustomerOrderRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Qty;
+use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -38,17 +38,17 @@ final class CustomerOrdersScreen
 
     public static function canView(): bool
     {
-        return CustomerOrderResource::canViewAny();
+        return CustomerOrderRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return CustomerOrderResource::canCreate();
+        return CustomerOrderRules::canCreate();
     }
 
     public function filtered(array $p): Builder
     {
-        $q = CustomerOrderResource::getEloquentQuery();
+        $q = CustomerOrderRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('customer_orders.quote_number', 'ilike', "%{$search}%")->orWhere('customer_orders.number', 'ilike', "%{$search}%")
@@ -108,7 +108,7 @@ final class CustomerOrdersScreen
     public function options(): array
     {
         return ['statuses' => self::choices(CustomerOrder::STATUSES),
-            'people' => self::choices(CustomerOrderResource::getEloquentQuery()->reorder()->whereNotNull('created_by_name')->distinct()->orderBy('created_by_name')
+            'people' => self::choices(CustomerOrderRules::getEloquentQuery()->reorder()->whereNotNull('created_by_name')->distinct()->orderBy('created_by_name')
                 ->pluck('created_by_name', 'created_by_name')->all()),
             'per' => self::PER_PAGE, 'can_create' => self::canCreate()];
     }
@@ -116,7 +116,7 @@ final class CustomerOrdersScreen
     /** "SO-000012 (from QT-000034)", or the quote number while it is a quotation. */
     public static function label(CustomerOrder $o): string
     {
-        return CustomerOrderResource::label($o);
+        return CustomerOrderRules::label($o);
     }
 
     /** One quote or order: what the current page shows, and what may be done with it now (with what each dialog needs). */
@@ -143,7 +143,7 @@ final class CustomerOrdersScreen
                 'delivered' => Fields::qty($l->delivered_qty, $l->uom_code), 'price' => (int) $l->unit_price_minor, 'total' => (int) $l->total_minor])->values()->all(),
             'actions' => [
                 'print' => route('print.order', $o->id, false),
-                'edit' => CustomerOrderResource::canEdit($o),
+                'edit' => CustomerOrderRules::canEdit($o),
                 'confirm' => $o->status === 'quotation' && $manage,
                 'release' => $o->status === 'on_hold' && Erp::can('customers.credit.override', $wh) && $o->created_by !== $this->user->id, // never one's own order (the service refuses it)
                 'deliver' => $o->isDeliverable() && Erp::can('sales.deliver', $wh)

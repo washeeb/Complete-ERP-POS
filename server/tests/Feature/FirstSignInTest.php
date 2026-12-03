@@ -2,18 +2,14 @@
 
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Org\TenantInstaller;
-use App\Filament\Pages\LicensePage;
-use App\Filament\Pages\SetupWizard;
 use App\Models\AuditEvent;
-use Filament\Facades\Filament;
 
 // A real first installation: the company exists, but it is neither activated nor set up. The licence comes first, then
-// the setup wizard; the two redirects must never send each other's page back and forth (it looped on a test PC).
+// the setup wizard; the two must never send each other's page back and forth (it looped on a test PC).
 it('sends a brand-new installation to the licence page first, and to the setup wizard once activated', function () {
     [, $owner] = app(TenantInstaller::class)->install('Fresh Ltd', [
         'name' => 'Ama Owner', 'username' => 'ama', 'email' => 'ama@fresh.test', 'password' => 'correct-horse-battery',
     ]);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
 
     // Two-step sign-in comes before everything, so it can be saved while the installation is still read-only.
     expect(app(LicenseManager::class)->status()['read_only'])->toBeTrue();
@@ -23,12 +19,13 @@ it('sends a brand-new installation to the licence page first, and to the setup w
         ->and(AuditEvent::withoutGlobalScopes()->where('action', 'auth.mfa_enabled')->exists())->toBeTrue();
     $this->actingAs($owner->fresh());
 
-    $this->get('/admin')->assertRedirect(LicensePage::getUrl());
-    $this->get(LicensePage::getUrl())->assertOk()->assertSee('SYNREQ-')->assertSee('lic-qr', false)->assertSee('<svg', false);
-    $this->get(SetupWizard::getUrl())->assertRedirect(LicensePage::getUrl());
+    expect($this->getJson('/office-api/me')->assertOk()->json('licence'))->toBe('/office/licence');
+    $this->get('/office/setup-wizard')->assertRedirect('/office/licence');
+    $this->get('/office/licence')->assertStatus(is_file(public_path('office/index.html')) ? 200 : 404); // the page itself
 
     activateTestLicense();
     LicenseManager::forget();
-    $this->get('/admin')->assertRedirect(SetupWizard::getUrl());
-    $this->get(SetupWizard::getUrl())->assertOk();
+    $me = $this->getJson('/office-api/me')->assertOk()->json();
+    expect($me['licence'])->toBeNull()->and($me['setup'])->toBe('/office/setup-wizard');
+    $this->get('/office/setup-wizard')->assertStatus(is_file(public_path('office/index.html')) ? 200 : 404);
 });

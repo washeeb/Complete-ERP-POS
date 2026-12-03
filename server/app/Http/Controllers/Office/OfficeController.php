@@ -6,17 +6,19 @@ use App\Domain\Access\AccessService;
 use App\Domain\Access\SignInGuard;
 use App\Domain\Branding\Branding;
 use App\Domain\Licensing\LicenseManager;
+use App\Domain\Licensing\Watermark;
 use App\Domain\Office\HomeData;
 use App\Domain\Office\TodoData;
 use App\Domain\Pos\TillApprovals;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\SetupWizard;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\TillApproval;
 use App\Models\User;
+use App\Office\Rules\SetupWizardRules;
+use App\Office\Search;
 use App\Security\ReconfirmNeeded;
 use App\Support\BranchContext;
 use App\Support\IndustryContext;
@@ -25,7 +27,6 @@ use App\Support\OfficeUrl;
 use App\Support\UserPrefs;
 use App\Support\WorkScope;
 use BackedEnum;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ class OfficeController extends Controller
         }
         $index = public_path('office/index.html');
 
-        return is_file($index) ? response()->file($index, ['Cache-Control' => 'no-cache'])
+        return is_file($index) ? self::page($index)
             : response('The new back office is not installed on this server yet. In the pos folder run: npm run build:office', 404);
     }
 
@@ -81,7 +82,7 @@ class OfficeController extends Controller
         }
         $index = public_path('office/index.html');
 
-        return is_file($index) ? response()->file($index, ['Cache-Control' => 'no-cache'])
+        return is_file($index) ? self::page($index)
             : response('The new back office is not installed on this server yet. In the pos folder run: npm run build:office', 404);
     }
 
@@ -94,14 +95,14 @@ class OfficeController extends Controller
         $brand = Branding::forTenant($tenant, IndustryContext::selected(), BranchContext::selected());
 
         return response()->json([
-            'user' => ['id' => $user->id, 'name' => $user->name, 'role' => Look::roleLine(), 'photo' => $user->getFilamentAvatarUrl(),
+            'user' => ['id' => $user->id, 'name' => $user->name, 'role' => Look::roleLine(), 'photo' => $user->avatarUrl(),
                 'initials' => collect(preg_split('/\s+/', trim($user->name)))->filter()->take(2)->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))->implode('')],
             'company' => ['name' => $brand['company'], 'color' => $brand['color'], 'on_color' => $brand['on_color'], 'menu_color' => ($brand['industry_id'] || $brand['branch_id'] ? $brand['menu_color'] : null) ?? Look::menuColor(),
                 'logo' => $brand['logo_url'], 'logo_dark' => $brand['logo_dark_url'], 'icon' => $brand['icon_url']],
             'prefs' => UserPrefs::for($user),
             'favourites' => Look::favourites(),
             // Not set up yet, and this person may set it up: the setup wizard first, as the current back office does.
-            'setup' => $tenant && ! $tenant->isSetUp() && SetupWizard::canAccess() ? '/office/setup-wizard' : null,
+            'setup' => $tenant && ! $tenant->isSetUp() && SetupWizardRules::canAccess() ? '/office/setup-wizard' : null,
             // Not licensed yet: the licence page first, as the current back office does (part 43).
             'licence' => app(LicenseManager::class)->status()['state'] === 'unlicensed' ? '/office/licence' : null,
             // Which industry and branch the back office shows, and what the person may choose (null: nothing to choose).
@@ -150,19 +151,10 @@ class OfficeController extends Controller
         if (mb_strlen($q) < 2) {
             return response()->json(['results' => []]);
         }
-        $out = [];
         try {
-            foreach (Filament::getGlobalSearchProvider()->getResults($q)?->getCategories() ?? [] as $category => $results) {
-                foreach ($results as $r) {
-                    $out[] = ['group' => (string) $category, 'title' => strip_tags((string) $r->title), 'url' => $this->path((string) $r->url),
-                        'details' => collect($r->details)->map(fn ($v, $k) => "{$k}: ".strip_tags((string) $v))->values()->take(2)->implode(' · ')];
-                    if (count($out) >= 30) {
-                        break 2;
-                    }
-                }
-            }
+            $out = Search::run($q); // the new back office's own search (classic removal part 4)
         } catch (Throwable) {
-            // a search that fails for one kind of record still shows the menu matches (done in the app)
+            $out = []; // the menu matches still show (done in the app)
         }
 
         return response()->json(['results' => $out]);
@@ -245,7 +237,6 @@ class OfficeController extends Controller
     /** The answers above are the back office's own: same panel, same person, same rules. */
     private function panel(Request $request): User
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
 
         return $request->user();
     }
@@ -258,5 +249,27 @@ class OfficeController extends Controller
         $path = '/'.ltrim((string) ($parts['path'] ?? ''), '/');
 
         return str_starts_with($path, '/office') ? $path.(isset($parts['query']) ? '?'.$parts['query'] : '') : '/office/'; // the new back office's address
+    }
+
+    /**
+     * The new back office's page, with what the classic one put in every page's head: who supports this installation (the
+     * desktop app keeps it, for its reconnect screen when the server is out of reach) and the licence's reference.
+     */
+    private static function page(string $index): Response
+    {
+        $support = '<meta name="zx-support" content="'.e(json_encode(['name' => config('brand.vendor').' support',
+            'phone' => (string) config('brand.support_phone'), 'email' => (string) config('brand.support_email')])).'">';
+        $html = preg_replace('#</head>#i', $support.Watermark::meta().'</head>', (string) file_get_contents($index), 1);
+        // The ZionEX loader while the page's program loads, as the classic pages showed it (owner 2026-11-08): only after
+        // half a second, so a quick start never flashes it. The program replaces it when it starts.
+        $loader = '<div id="zx-page-loader" role="status" aria-live="polite"><div class="zx-pl-card">'.view('branding.loader', ['size' => 44])->render()
+            .'<span>Opening…</span></div></div><style>:root{--zx-ink:#031E4C;--zx-mist:#BFEDEA;--zx-teal:#06AAAA}'
+            .'@media (prefers-color-scheme:dark){:root{--zx-ink:#e5e7eb;--zx-mist:#1e4e5a}#zx-page-loader .zx-pl-card{color:#cbd5e1}}'
+            .'#zx-page-loader{position:fixed;inset:0;display:grid;place-items:center;animation:zx-pl-in .2s ease .5s both}'
+            .'#zx-page-loader .zx-pl-card{display:grid;justify-items:center;gap:10px;color:#334155;font:14px system-ui,sans-serif}'
+            .'@keyframes zx-pl-in{from{opacity:0}to{opacity:1}}@media (prefers-reduced-motion:reduce){#zx-page-loader{animation-duration:0s}}</style>';
+        $html = preg_replace('#<div id="root"></div>#', '<div id="root">'.$loader.'</div>', (string) $html, 1);
+
+        return response($html, 200, ['Content-Type' => 'text/html; charset=UTF-8', 'Cache-Control' => 'no-cache']);
     }
 }

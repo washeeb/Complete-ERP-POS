@@ -7,12 +7,12 @@ use App\Domain\Iot\Sensors;
 use App\Domain\Office\SensorsScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\IotSensors\IotSensorResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\IotAlarm;
 use App\Models\IotConnection;
 use App\Models\IotSensor;
+use App\Office\Rules\IotSensorRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -40,14 +40,14 @@ class SensorsController extends Controller
 
     public function show(Request $request, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, $id ? SensorsScreen::canView() : IotSensorResource::canCreate());
+        $screen = $this->screen($request, $id ? SensorsScreen::canView() : IotSensorRules::canCreate());
 
         return response()->json($screen->sensor($id ? $screen->query()->findOrFail($id) : null));
     }
 
     public function save(Request $request, Sensors $sensors, ?string $id = null): JsonResponse
     {
-        $screen = $this->screen($request, $id ? SensorsScreen::canManage() : IotSensorResource::canCreate());
+        $screen = $this->screen($request, $id ? SensorsScreen::canManage() : IotSensorRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'kind' => ['required', Rule::in(array_keys(IotSensor::KINDS))], 'branch_id' => ['required', 'uuid'],
             'asset_id' => ['nullable', 'uuid'], 'min_temp' => ['nullable', 'numeric'], 'max_temp' => ['nullable', 'numeric'], 'min_humidity' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'max_humidity' => ['nullable', 'numeric', 'min:0', 'max:100'], 'delay_minutes' => ['nullable', 'integer', 'min:0', 'max:240'],
@@ -111,7 +111,7 @@ class SensorsController extends Controller
     public function acknowledge(Request $request, string $id, Sensors $sensors): JsonResponse
     {
         $this->screen($request, SensorsScreen::canRespond());
-        $a = IotSensorResource::scoped(IotAlarm::query())->findOrFail($id);
+        $a = IotSensorRules::scoped(IotAlarm::query())->findOrFail($id);
         $d = $request->validate(['action' => ['required', Rule::in(array_keys(IotAlarm::ACTIONS))], 'notes' => ['nullable', 'string', 'max:2000']], ['action.*' => 'Say what was done.']);
 
         return $this->act(fn (Actor $actor) => ['message' => $sensors->acknowledge($actor, $a, $d['action'], ($d['notes'] ?? '') ?: null) ? 'Acknowledged.' : '']);

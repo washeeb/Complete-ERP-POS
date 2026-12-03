@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A record shared with the SES Licensing desktop app: its version goes up when a field the app sees changes, and the
- * change goes in the feed pulls read. Anything saved through the model (the /vendor screens, renewals, a push) counts;
+ * change goes in the feed pulls read. Anything saved through the model (a command, renewals, a push) counts;
  * check-in bookkeeping (last seen, health) does not, it is not a shared field.
  */
 trait Syncable

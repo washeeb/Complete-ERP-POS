@@ -8,10 +8,9 @@ use App\Domain\Office\JournalsScreen;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\JournalEntries\JournalEntryResource;
 use App\Http\Controllers\Controller;
+use App\Office\Rules\JournalEntryRules;
 use App\Security\ReconfirmNeeded;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +55,7 @@ class JournalsController extends Controller
             'lines.*.debit' => ['nullable', 'numeric', 'min:0'], 'lines.*.credit' => ['nullable', 'numeric', 'min:0'], 'lines.*.branch_id' => ['nullable', 'uuid'],
         ], ['memo.required' => 'Describe the journal.', 'lines.min' => 'A journal needs at least two lines.', 'lines.*.account_id.required' => 'Choose the account on each line.',
             'date.before_or_equal' => 'The date cannot be in the future.']);
-        $lines = JournalEntryResource::toLines(['lines' => array_map(fn ($l) => ['debit' => isset($l['debit']) ? (string) $l['debit'] : null,
+        $lines = JournalEntryRules::toLines(['lines' => array_map(fn ($l) => ['debit' => isset($l['debit']) ? (string) $l['debit'] : null,
             'credit' => isset($l['credit']) ? (string) $l['credit'] : null] + $l, $d['lines'])]);
 
         return $this->act(function () use ($journals, $request, $d, $lines, $opening) {
@@ -109,7 +108,6 @@ class JournalsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(JournalsScreen::canView(), 403, 'You cannot see the journals.');
     }
 }

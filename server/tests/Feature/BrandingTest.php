@@ -6,13 +6,11 @@ use App\Domain\Devices\DeviceService;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\BrandingPage;
 use App\Models\BrandAsset;
 use App\Models\Till;
 use App\Security\ScopeType;
 use App\Support\Exports\Exporter;
 use Illuminate\Http\UploadedFile;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -37,7 +35,9 @@ function brandPng(string $path, int $w, int $h, array $rgb = [200, 30, 40]): str
 it('shows the product brand before sign-in, with a small "Powered by" line', function () {
     expect(config('brand.name'))->toBe('ZionEX Suite')->and(config('brand.vendor'))->toBe('SyncLytics')
         ->and(Branding::vendorContact())->toBe('SyncLytics (hotline 024 563 6889, info@synclyticsenterprisesystems.com)');
-    $this->get('/admin/login')->assertOk()->assertSee('/brand/logo.svg', false)->assertSee('/brand/logo-dark.svg', false)->assertSee('Powered by SES Labs')->assertDontSee('Synclytics');
+    $state = $this->getJson('/office-auth/state')->assertOk();
+    expect($state->json('logo'))->toBe('/brand/logo.svg')->and($state->json('logo_dark'))->toBe('/brand/logo-dark.svg')
+        ->and($state->json('powered_by.text'))->toBe('Powered by SES Labs')->and($state->getContent())->not->toContain('Synclytics');
     expect(file_exists(public_path('brand/logo.svg')))->toBeTrue()->and(file_exists(public_path('brand/icon-512.png')))->toBeTrue();
 });
 
@@ -104,9 +104,9 @@ it('brands the back office, the till, printed documents and PDFs — and white-l
     $logoUrl = Branding::forTenant($this->tenant->fresh())['logo_url'];
 
     $this->actingAs(withMfa($this->owner));
-    $this->get('/admin')->assertOk()->assertSee(e($logoUrl), false)->assertSee('Powered by SES Labs');
-    $this->get(BrandingPage::getUrl())->assertOk()->assertSee('Your brand')->assertSee('#7C3AED');
-    Livewire::test(BrandingPage::class)->set('files.icon', UploadedFile::fake()->image('icon.png', 256, 256))->assertHasNoErrors();
+    expect($this->getJson('/office-api/me')->assertOk()->json('company'))->toMatchArray(['logo' => $logoUrl, 'color' => '#7C3AED']);
+    expect($this->getJson('/office-api/branding')->assertOk()->getContent())->toContain('#7C3AED');
+    $this->post('/office-api/branding/icon', ['file' => UploadedFile::fake()->image('icon.png', 256, 256)], ['Accept' => 'application/json'])->assertOk();
     expect(BrandAsset::where('kind', 'icon')->value('bytes'))->toBeGreaterThan(0);
 
     // A PDF export carries the logo (embedded, no network), and still renders.
@@ -136,10 +136,6 @@ it('brands the back office, the till, printed documents and PDFs — and white-l
     activateTestLicense(['features' => ['finance', 'hr', 'white_label']]);
     LicenseManager::forget();
     expect(Branding::whiteLabel())->toBeTrue()->and(Branding::poweredBy())->toBeNull()->and(Branding::receiptCredit())->toBe([]);
-    $this->withoutToken();
-    app('auth')->forgetGuards();
-    $this->actingAs(withMfa($this->owner), 'web');
-    $this->get('/admin')->assertOk()->assertDontSee('Powered by');
     activateTestLicense(['features' => ['finance', 'hr']]);
     LicenseManager::forget();
     expect(Branding::whiteLabel())->toBeFalse();
@@ -148,16 +144,9 @@ it('brands the back office, the till, printed documents and PDFs — and white-l
 it('keeps the branding page to people who manage the company', function () {
     $cashier = staff($this->owner, 'efua', 2, 'teller', ScopeType::Branch, $this->branches['HQ']->id);
     $this->actingAs(withMfa($cashier));
-    $this->get(BrandingPage::getUrl())->assertForbidden();
-});
-
-it('loads the clarity styles on every back-office page: current menu item and tab, file pickers as buttons', function () {
-    $this->actingAs(withMfa($this->owner), 'web');
-    $this->get('/admin/import-data?type=products')->assertOk()->assertSee('css/seslabs/admin.css', false);
-    $css = file_get_contents(public_path('css/seslabs/admin.css'));
-    expect($css)->toContain('.fi-sidebar-item.fi-active')->toContain('.fi-tabs-item.fi-active')->toContain('::file-selector-button');
+    $this->getJson('/office-api/branding')->assertForbidden();
 });
 
 it('tells the desktop app who supports this installation, for its reconnect screen', function () {
-    $this->get('/admin/login')->assertOk()->assertSee('<meta name="zx-support"', false)->assertSee('024 563 6889', false);
+    expect(officePage())->toContain('<meta name="zx-support"')->toContain('024 563 6889');
 });

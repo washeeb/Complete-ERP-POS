@@ -4,13 +4,10 @@ use App\Domain\Inventory\CycleCounts;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockCountService;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\MyDay;
 use App\Models\StockCount;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Settings;
-use Filament\Facades\Filament;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -64,10 +61,9 @@ it('picks the products to count by value moved, never counted first, and counts 
 });
 
 it('shows My day for a stock controller and starts today\'s count from it', function () {
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $sc = withMfa(staff($this->owner, 'kwesi', 3, 'stock_controller', ScopeType::Branch, $this->branches['HQ']->id));
-    $this->actingAs($sc, 'web')->get(MyDay::getUrl())->assertOk()->assertSee("Today's cycle count")->assertSee('FAST SELLER')
-        ->assertSee('Negative stock')->assertSee('Never counted here');
-    Livewire::test(MyDay::class)->set('warehouse', $this->hq->id)->callAction('startCycle')->assertNotified();
+    expect(json_encode($this->actingAs($sc, 'web')->getJson('/office-api/my-day?warehouse='.$this->hq->id)->assertOk()->json()))->toContain('FAST SELLER');
+    $this->postJson('/office-api/my-day/start-cycle', ['warehouse' => $this->hq->id])->assertOk();
+    expect(StockCount::where('note', CycleCounts::note())->sole()->lines()->count())->toBe(2);
     expect(StockCount::where('note', CycleCounts::note())->sole()->lines()->count())->toBe(2);
 });

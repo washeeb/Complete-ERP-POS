@@ -10,7 +10,6 @@ use App\Domain\Inventory\StockLedger;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ExpiryReturns;
 use App\Models\Account;
 use App\Models\StockAdjustment;
 use App\Models\Supplier;
@@ -19,10 +18,8 @@ use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Qty;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -143,18 +140,13 @@ it('stops selling a batch the set number of days before it expires', function ()
 });
 
 it('prepares disposals and returns from the screen by ticking batches', function () {
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs($this->pharmacist);
-    Livewire::test(ExpiryReturns::class)->assertSee('AMOXICILLIN 500MG')->assertSee('A-OLD')->assertDontSee('A-NEW')
-        ->callTableBulkAction('dispose', [expKey($this, 'A-OLD')], ['reason' => 'expired', 'method' => 'incineration', 'disposed_on' => now()->toDateString(), 'witness' => 'Kofi'])
-        ->assertHasNoTableBulkActionErrors();
+    $this->actingAs($this->pharmacist, 'web');
+    expect(json_encode($this->getJson('/office-api/expiry')->assertOk()->json()))->toContain('AMOXICILLIN 500MG')->toContain('A-OLD')->not->toContain('A-NEW');
+    $this->postJson('/office-api/expiry/dispose', ['keys' => [expKey($this, 'A-OLD')], 'reason' => 'expired', 'method' => 'incineration', 'disposed_on' => now()->toDateString(),
+        'witness' => 'Kofi'])->assertOk();
     expect(StockAdjustment::where('kind', 'disposal')->sole()->witness_name)->toBe('Kofi');
-
-    Livewire::test(ExpiryReturns::class)
-        ->callTableBulkAction('return', [expKey($this, 'P-1')], ['supplier_id' => $this->supplier->id, 'settlement' => 'none', 'reason' => 'expired'])
-        ->assertHasNoTableBulkActionErrors();
+    $this->postJson('/office-api/expiry/return', ['keys' => [expKey($this, 'P-1')], 'supplier' => $this->supplier->id, 'settlement' => 'none', 'reason' => 'expired'])->assertOk();
     expect(SupplierReturn::sole()->settlement)->toBe('none');
-
     $this->get(route('print.supplier-return', SupplierReturn::sole()))->assertOk()->assertSee('RETURN TO SUPPLIER')->assertSee('PETHIDINE 50MG');
     $this->get(route('print.disposal', StockAdjustment::where('kind', 'disposal')->sole()))->assertOk()->assertSee('DISPOSAL RECORD')->assertSee('Kofi');
     $this->get(route('print.disposal-register', ['warehouse' => $this->wh->id]))->assertOk()->assertSee('No disposals approved');

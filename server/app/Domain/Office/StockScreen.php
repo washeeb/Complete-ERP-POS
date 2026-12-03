@@ -3,10 +3,6 @@
 namespace App\Domain\Office;
 
 use App\Domain\Inventory\InventoryService;
-use App\Filament\Resources\StockLevels\StockLevelResource;
-use App\Filament\Resources\StockMovements\StockMovementResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -14,14 +10,18 @@ use App\Models\ProductUom;
 use App\Models\StockLevel;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Office\Rules\StockLevelRules;
+use App\Office\Rules\StockMovementRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
+use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Stock on hand and the stock ledger in the new back office (release 3, part 3): the current screens' lists, filters
  * and actions, over exactly the same records — the queries are the current screens' own (StockLevelResource and
- * StockMovementResource::getEloquentQuery), so the warehouses and industries a person sees cannot differ.
+ * StockMovementRules::getEloquentQuery), so the warehouses and industries a person sees cannot differ.
  */
 final class StockScreen
 {
@@ -56,7 +56,7 @@ final class StockScreen
     /** The stock lines the search and filters pick (also for the export). */
     public function levelsFiltered(array $p): Builder
     {
-        $q = StockLevelResource::getEloquentQuery();
+        $q = StockLevelRules::getEloquentQuery();
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->whereIn('product_id', self::productsMatching($s));
         }
@@ -158,7 +158,7 @@ final class StockScreen
     /** What a warehouse holds of a product unit now, its average cost per base unit, and a batch's share. */
     public function unitStock(string $unitId, string $warehouseId, ?string $batch): ?array
     {
-        $ids = StockLevelResource::warehouseIds();
+        $ids = StockLevelRules::warehouseIds();
         if ($ids !== null && ! in_array($warehouseId, $ids, true)) {
             return null;
         }
@@ -186,7 +186,7 @@ final class StockScreen
     {
         $tz = $this->user->tenant?->timezone ?: 'UTC';
         $today = CarbonImmutable::now($tz)->startOfDay();
-        $q = StockMovementResource::getEloquentQuery();
+        $q = StockMovementRules::getEloquentQuery();
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->whereIn('product_id', self::productsMatching($s));
         }
@@ -206,7 +206,7 @@ final class StockScreen
                 $q->where('occurred_at', $op, ($k === 'to' ? $at->addDay() : $at)->utc());
             }
         }
-        $types = array_values(array_intersect((array) ($p['types'] ?? []), array_keys(StockMovementResource::TYPES)));
+        $types = array_values(array_intersect((array) ($p['types'] ?? []), array_keys(StockMovementRules::TYPES)));
         if ($types) {
             $q->whereIn('type', $types);
         }
@@ -238,7 +238,7 @@ final class StockScreen
     {
         return [
             'id' => $m->id, 'at' => $m->occurred_at?->toIso8601String(), 'warehouse' => $m->warehouse?->code, 'product_id' => $m->product_id,
-            'product' => $m->product?->name, 'sku' => $m->product?->sku, 'type' => StockMovementResource::TYPES[$m->type] ?? $m->type,
+            'product' => $m->product?->name, 'sku' => $m->product?->sku, 'type' => StockMovementRules::TYPES[$m->type] ?? $m->type,
             'entered' => ProductsScreen::qty((string) $m->qty_entered).' '.$m->uom?->code, 'qty' => ProductsScreen::qty((string) $m->qty_base),
             'unit' => $m->product?->baseUom?->code, 'in' => (float) $m->qty_base >= 0, 'reason' => $m->reason, 'by' => $m->actor_name,
         ];
@@ -264,11 +264,11 @@ final class StockScreen
     public function movementsOptions(): array
     {
         return [
-            'types' => self::opt(StockMovementResource::TYPES),
+            'types' => self::opt(StockMovementRules::TYPES),
             'warehouses' => self::opt(Fields::warehouses('stock.view')),
             'categories' => self::opt(Category::orderBy('name')->pluck('name', 'id')->all()),
             'brands' => self::opt(Brand::orderBy('name')->pluck('name', 'id')->all()),
-            'people' => StockMovementResource::getEloquentQuery()->toBase()->whereNotNull('actor_id')->groupBy('actor_id')
+            'people' => StockMovementRules::getEloquentQuery()->toBase()->whereNotNull('actor_id')->groupBy('actor_id')
                 ->selectRaw('actor_id, MAX(actor_name) AS name')->orderBy('name')->limit(300)->get()
                 ->map(fn ($r) => ['id' => $r->actor_id, 'label' => $r->name])->all(),
             'per' => self::PER_PAGE,

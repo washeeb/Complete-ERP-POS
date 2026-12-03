@@ -9,11 +9,11 @@ use App\Models\Branch;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Notifications\BellNotice;
 use App\Security\Authorizer;
 use App\Support\Money;
 use App\Support\NotifyPrefs;
 use App\Support\Settings;
-use Filament\Notifications\Notification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +65,7 @@ final class DailySummary
         }
         $s = $this->build($tenant, $day);
         // Each person may turn the summary, or one of its channels, off for themselves (Profile → Notifications).
-        Notification::make()->title($s['title'])->body($s['text'])->info()->sendToDatabase($people->filter(fn (User $u) => NotifyPrefs::wants($u, 'summary'))->values());
+        BellNotice::send($people->filter(fn (User $u) => NotifyPrefs::wants($u, 'summary'))->values(), $s['title'], $s['text'], status: 'info');
         foreach (['email' => 'summary.by_email', 'whatsapp' => 'summary.by_whatsapp'] as $channel => $setting) {
             $t = $this->settings->get($setting, $tenant->id) ? Templates::find($tenant->id, 'daily_summary', $channel) : null;
             if (! $t?->is_active) {

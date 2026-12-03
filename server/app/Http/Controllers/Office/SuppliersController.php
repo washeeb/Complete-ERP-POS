@@ -11,14 +11,13 @@ use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Suppliers\SupplierResource;
 use App\Http\Controllers\Controller;
 use App\Models\Supplier;
 use App\Models\SupplierDocument;
+use App\Office\Rules\SupplierRules;
 use App\Security\ReconfirmNeeded;
 use App\Support\Money;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -203,7 +202,7 @@ class SuppliersController extends Controller
 
     private function find(string $id): Supplier
     {
-        return SupplierResource::getEloquentQuery()->findOrFail($id);
+        return SupplierRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function act(Request $request, Closure $fn): JsonResponse
@@ -222,7 +221,6 @@ class SuppliersController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(SuppliersScreen::canView(), 403, 'You cannot see suppliers.');
     }
 }

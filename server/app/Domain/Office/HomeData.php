@@ -3,13 +3,13 @@
 namespace App\Domain\Office;
 
 use App\Domain\Purchasing\ReorderLevels;
-use App\Filament\Pages\ExpiryReturns;
-use App\Filament\Pages\ReorderSuggestions;
-use App\Filament\Support\Erp;
-use App\Filament\Widgets\Panels\MyApprovals;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\ExpiryReturnsRules;
+use App\Office\Rules\MyApprovalsRules;
+use App\Office\Rules\ReorderSuggestionsRules;
+use App\Support\Erp;
 use App\Support\Look;
 use App\Support\Money;
 use App\Support\OfficeUrl;
@@ -81,8 +81,8 @@ final class HomeData
             }
         };
         try {
-            if (MyApprovals::canView()) {
-                foreach ((new MyApprovals)->items() as $i) {
+            if (MyApprovalsRules::canView()) {
+                foreach (MyApprovalsRules::items() as $i) {
                     $add($i['label'].' to approve', $i['count'], $i['url'] ? $this->path($i['url']) : null, $i['count'] > 0);
                 }
             }
@@ -107,12 +107,12 @@ final class HomeData
                 ->whereIn('l.warehouse_id', $warehouses)->where('l.on_hand', '>', 0)->whereNotNull('b.expires_on')
                 ->where('b.expires_on', '<=', $today->addDays($days)->toDateString())->distinct()->count('l.batch_id');
             $days = (int) app(Settings::class)->get('stock.expiry_alert_days', $this->tenantId);
-            $expiry = ExpiryReturns::canAccess() ? '/office/expiry' : null;
+            $expiry = ExpiryReturnsRules::canAccess() ? '/office/expiry' : null;
             $low = 0;
             foreach (Warehouse::whereIn('id', $warehouses)->where('is_active', true)->get() as $w) {
                 $low += count(app(ReorderLevels::class)->low($w));
             }
-            $add('Products below their minimum', $low, ReorderSuggestions::canAccess() ? '/office/what-to-order' : null, $low > 0);
+            $add('Products below their minimum', $low, ReorderSuggestionsRules::canAccess() ? '/office/what-to-order' : null, $low > 0);
             $add('Expired batches still in stock', $expired = $batches(-1), $expiry, $expired > 0);
             if ($expiry) {
                 $out[] = ['label' => "Batches expiring in {$days} days", 'count' => $batches($days), 'url' => $expiry, 'urgent' => false];

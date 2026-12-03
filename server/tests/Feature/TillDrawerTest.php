@@ -6,8 +6,6 @@ use App\Domain\Devices\DeviceService;
 use App\Domain\Finance\AutoPoster;
 use App\Domain\Pos\DrawerService;
 use App\Domain\Pos\ShiftService;
-use App\Filament\Resources\Shifts\Pages\ListShifts;
-use App\Filament\Resources\TillDrawerEvents\Pages\ListTillDrawerEvents;
 use App\Models\Account;
 use App\Models\CashMovement;
 use App\Models\ExpenseClaim;
@@ -18,10 +16,8 @@ use App\Models\TillDrawerEvent;
 use App\Security\ScopeType;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -98,12 +94,14 @@ it('needs a supervisor above the pay-out limit and for every cash drop, never th
 
     // Back office: the drawer list and the shift line; no-sale opens in loss prevention.
     app('auth')->forgetGuards();
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(ListTillDrawerEvents::class)->assertSee('Generator fuel')->assertSee('Cash drop to the safe')->assertSee($this->supervisor->name)
-        ->filterTable('kind', 'no_sale')->assertSee('Change for a customer')->assertDontSee('Generator fuel');
-    Livewire::test(ListShifts::class)->assertSee('Paid out GH₵ 250.00')->assertSee('Dropped GH₵ 200.00')->assertSee('1 no-sale open')
-        ->callTableAction('report', $this->shiftId)->assertFileDownloaded();
+    $this->withoutToken()->actingAs(withMfa($this->owner), 'web');
+    $drawer = json_encode($this->getJson('/office-api/drawer')->assertOk()->json(), JSON_UNESCAPED_UNICODE);
+    expect($drawer)->toContain('Generator fuel')->toContain('Cash drop to the safe')->toContain($this->supervisor->name);
+    $noSale = json_encode($this->getJson('/office-api/drawer?kind=no_sale')->assertOk()->json(), JSON_UNESCAPED_UNICODE);
+    expect($noSale)->toContain('Change for a customer')->not->toContain('Generator fuel');
+    expect(collect($this->getJson('/office-api/shifts')->assertOk()->json('rows'))->firstWhere('id', $this->shiftId)['drawer'])
+        ->toContain('Paid out GH₵ 250.00')->toContain('Dropped GH₵ 200.00')->toContain('1 no-sale open');
+    $this->get("/office-api/shifts/{$this->shiftId}/report")->assertOk();
     $row = collect(app(LossPrevention::class)->cashiers($this->tenant->id, CarbonImmutable::now()->subDay(), CarbonImmutable::now()->addDay()))
         ->firstWhere('user_id', $this->cashier->id);
     expect($row)->toBeNull(); // no sales: listed only with receipts

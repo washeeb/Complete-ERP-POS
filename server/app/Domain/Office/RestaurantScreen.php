@@ -2,13 +2,6 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Pages\RestaurantReport;
-use App\Filament\Resources\DiningOrders\DiningOrderResource;
-use App\Filament\Resources\DiningTables\DiningTableResource;
-use App\Filament\Resources\KitchenStations\KitchenStationResource;
-use App\Filament\Resources\ModifierGroups\ModifierGroupResource;
-use App\Filament\Resources\Reservations\ReservationResource;
-use App\Filament\Support\Erp;
 use App\Models\Branch;
 use App\Models\DiningOrder;
 use App\Models\DiningOrderItem;
@@ -18,7 +11,15 @@ use App\Models\ModifierGroup;
 use App\Models\Product;
 use App\Models\Reservation;
 use App\Models\User;
+use App\Office\Reports\RestaurantReport;
+use App\Office\Rules\DiningOrderRules;
+use App\Office\Rules\DiningTableRules;
+use App\Office\Rules\KitchenStationRules;
+use App\Office\Rules\ModifierGroupRules;
+use App\Office\Rules\ReservationRules;
+use App\Office\Rules\RestaurantReportRules;
 use App\Support\Codes;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -80,34 +81,34 @@ final class RestaurantScreen
 
     public static function canBookings(): bool
     {
-        return ReservationResource::canViewAny();
+        return ReservationRules::canViewAny();
     }
 
     public static function canBills(): bool
     {
-        return DiningOrderResource::canViewAny();
+        return DiningOrderRules::canViewAny();
     }
 
     public static function canSetup(): bool
     {
-        return DiningTableResource::canViewAny();
+        return DiningTableRules::canViewAny();
     }
 
     public static function canModifiers(): bool
     {
-        return ModifierGroupResource::canViewAny();
+        return ModifierGroupRules::canViewAny();
     }
 
     public static function canReport(): bool
     {
-        return RestaurantReport::canAccess();
+        return RestaurantReportRules::canAccess();
     }
 
     // -------------------------------------------------------------------------------------------- Bookings
 
     public function bookingsQuery(): Builder
     {
-        return ReservationResource::getEloquentQuery();
+        return ReservationRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, upcoming (1 by default: from today), status, page, per */
@@ -129,7 +130,7 @@ final class RestaurantScreen
         $serve = Erp::canAnywhere('restaurant.serve');
 
         return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'upcoming' => $upcoming, 'statuses' => self::choices(Reservation::STATUSES),
-            'can_create' => ReservationResource::canCreate(),
+            'can_create' => ReservationRules::canCreate(),
             'rows' => $q->orderBy('starts_at')->forPage($page, $per)->get()->map(function (Reservation $r) use ($serve) {
                 $branch = Branch::find($r->branch_id);
 
@@ -137,7 +138,7 @@ final class RestaurantScreen
                     'guests' => (int) $r->party_size, 'table' => $r->table?->code, 'branch' => $r->branch?->name, 'status' => $r->status,
                     'status_label' => Reservation::STATUSES[$r->status] ?? $r->status, 'tone' => self::BOOKING_TONE[$r->status] ?? 'subtle',
                     'deposit' => $r->deposit_minor ? (int) $r->deposit_minor : null, 'deposit_status' => $r->deposit_status, 'note' => $r->note,
-                    'can_change' => $serve && ReservationResource::canEdit($r), 'can_no_show' => $r->status === 'booked' && $r->starts_at->lt(now()) && Erp::can('restaurant.serve', $branch),
+                    'can_change' => $serve && ReservationRules::canEdit($r), 'can_no_show' => $r->status === 'booked' && $r->starts_at->lt(now()) && Erp::can('restaurant.serve', $branch),
                     'can_cancel' => $r->status === 'booked' && Erp::can('restaurant.serve', $branch),
                     'can_forfeit' => in_array($r->status, ['no_show', 'cancelled'], true) && $r->depositLeft() > 0 && Erp::can('restaurant.manage', $branch),
                     'left' => $r->depositLeft(),
@@ -163,7 +164,7 @@ final class RestaurantScreen
 
     public function billsQuery(): Builder
     {
-        return DiningOrderResource::getEloquentQuery();
+        return DiningOrderRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, status, kind, page, per */
@@ -204,7 +205,7 @@ final class RestaurantScreen
     /** @param  array<string, mixed>  $p  q, branch, show */
     public function tables(array $p): array
     {
-        $q = DiningTableResource::getEloquentQuery()->with('branch');
+        $q = DiningTableRules::getEloquentQuery()->with('branch');
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where('code', 'ilike', "%{$s}%");
         }
@@ -215,11 +216,11 @@ final class RestaurantScreen
         $archive = new CompanyScreen($this->user);
         $branches = self::branches('restaurant.manage');
 
-        return ['branches' => self::choices($branches), 'can_create' => DiningTableResource::canCreate(),
+        return ['branches' => self::choices($branches), 'can_create' => DiningTableRules::canCreate(),
             'next' => collect($branches)->keys()->mapWithKeys(fn ($b) => [$b => Codes::after(DiningTable::where('branch_id', $b)->pluck('code')) ?? '1'])->all(),
             'rows' => $q->orderBy('branch_id')->orderByRaw('length(code), code')->get()->map(fn (DiningTable $t) => ['id' => $t->id, 'branch' => $t->branch?->code,
                 'code' => $t->code, 'name' => $t->code, 'area' => $t->area, 'seats' => (int) $t->seats, 'position' => "column {$t->pos_x}, row {$t->pos_y}",
-                'can_edit' => DiningTableResource::canEdit($t),
+                'can_edit' => DiningTableRules::canEdit($t),
                 'values' => ['branch_id' => $t->branch_id, 'code' => $t->code, 'area' => (string) $t->area, 'seats' => (string) $t->seats,
                     'pos_x' => (string) $t->pos_x, 'pos_y' => (string) $t->pos_y]] + $archive->archiveOf($t))->all()];
     }
@@ -227,13 +228,13 @@ final class RestaurantScreen
     /** @param  array<string, mixed>  $p  show */
     public function stations(array $p): array
     {
-        $q = KitchenStationResource::getEloquentQuery()->with('branch');
+        $q = KitchenStationRules::getEloquentQuery()->with('branch');
         self::shown($q, $p);
         $archive = new CompanyScreen($this->user);
 
-        return ['branches' => self::choices(self::branches('restaurant.manage')), 'can_create' => KitchenStationResource::canCreate(),
+        return ['branches' => self::choices(self::branches('restaurant.manage')), 'can_create' => KitchenStationRules::canCreate(),
             'rows' => $q->orderBy('code')->get()->map(fn (KitchenStation $s) => ['id' => $s->id, 'branch' => $s->branch?->code, 'code' => $s->code, 'name' => $s->name,
-                'auto_print' => (bool) $s->auto_print, 'can_edit' => KitchenStationResource::canEdit($s),
+                'auto_print' => (bool) $s->auto_print, 'can_edit' => KitchenStationRules::canEdit($s),
                 'values' => ['branch_id' => $s->branch_id, 'name' => $s->name, 'auto_print' => (bool) $s->auto_print]] + $archive->archiveOf($s))->all()];
     }
 
@@ -242,7 +243,7 @@ final class RestaurantScreen
     /** @param  array<string, mixed>  $p  q, show */
     public function modifiers(array $p): array
     {
-        $q = ModifierGroupResource::getEloquentQuery()->with('options');
+        $q = ModifierGroupRules::getEloquentQuery()->with('options');
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where('name', 'ilike', "%{$s}%");
         }
@@ -254,7 +255,7 @@ final class RestaurantScreen
         $industries = IndustryContext::choices($this->user);
         $many = count(array_diff_key($industries, [IndustryContext::SHARED => true])) > 1 || isset($industries[IndustryContext::SHARED]);
 
-        return ['can_create' => ModifierGroupResource::canCreate(), 'industries' => $many ? self::choices($industries) : null,
+        return ['can_create' => ModifierGroupRules::canCreate(), 'industries' => $many ? self::choices($industries) : null,
             'default_industry' => (string) IndustryContext::defaultId(),
             'rows' => $groups->map(fn (ModifierGroup $g) => ['id' => $g->id, 'name' => $g->name,
                 'rule' => $g->min_choices === $g->max_choices ? (string) $g->min_choices : "{$g->min_choices}–{$g->max_choices}",

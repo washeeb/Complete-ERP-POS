@@ -5,19 +5,14 @@ use App\Domain\Licensing\Vendor\CheckinServer;
 use App\Domain\Licensing\Vendor\VendorBilling;
 use App\Domain\Licensing\Vendor\VendorLicensing;
 use App\Domain\Support\DomainException;
-use App\Filament\Vendor\Pages\Dashboard;
-use App\Filament\Vendor\Resources\Licenses\Pages\IssueLicense;
-use App\Filament\Vendor\Resources\Licenses\Pages\ViewLicense;
 use App\Models\Vendor\VendorAddon;
 use App\Models\Vendor\VendorCustomer;
 use App\Models\Vendor\VendorInvoice;
 use App\Models\Vendor\VendorLicense;
 use App\Models\Vendor\VendorPlan;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 beforeEach(function () {
@@ -127,7 +122,7 @@ it('reminds the customer and SyncLytics staff once per step before the end', fun
         ->and(DB::table('notifications')->where('notifiable_id', $this->owner->id)->count())->toBeGreaterThan(0);
 });
 
-it('lets only SyncLytics owners into the generator, and its screens work', function () {
+it('lets only SyncLytics owners print the licences and invoices', function () {
     $staff = staff($this->owner, 'ama', 4, 'branch_manager', ScopeType::Branch, setUpBranches($this->owner)['HQ']->id);
     expect(VendorLicensing::allowed($staff))->toBeFalse()->and(VendorLicensing::allowed($this->owner))->toBeTrue();
     config(['license.server.staff' => 'ama@demo.test']);
@@ -136,12 +131,9 @@ it('lets only SyncLytics owners into the generator, and its screens work', funct
     expect(VendorLicensing::allowed($this->owner))->toBeFalse();
     config(['license.server.enabled' => true]);
 
+    // The /vendor screens are gone (owner 2026-12-03: the SES Licensing app does that work); the printouts stay.
     $l = vIssue($this);
-    Filament::setCurrentPanel(Filament::getPanel('vendor'));
     $this->actingAs(withMfa($this->owner));
-    Livewire::test(Dashboard::class)->assertOk();
-    Livewire::test(ViewLicense::class, ['record' => $l->id])->assertSee('Oheneba Pharmacy')->assertSee($l->short());
-    Livewire::test(IssueLicense::class)->assertFormFieldExists('request_code')->assertFormFieldExists('plan_id');
     $this->get(route('vendor.licenses.certificate', $l))->assertOk()->assertSee('LICENCE CERTIFICATE')->assertSee('Oheneba Ventures');
     $this->get(route('vendor.invoices.print', VendorInvoice::sole()))->assertOk()->assertSee('SYN-');
     $this->get(route('vendor.licenses.csv'))->assertOk();

@@ -2,9 +2,9 @@
 
 use App\Domain\Finance\AutoPoster;
 use App\Domain\Inventory\InventoryService;
-use App\Filament\Pages\FinancialReports;
 use App\Models\Account;
 use App\Models\Warehouse;
+use App\Office\Rules\FinancialReportsRules;
 use App\Security\ScopeType;
 
 // Financial reports in the new back office (release 7, part 1): each report as the current page has it, the same
@@ -23,7 +23,7 @@ beforeEach(function () {
 it('shows every report, with the trial balance opening the account ledger', function () {
     $this->actingAs($this->fm, 'web');
     $o = $this->getJson('/office-api/financial-reports/options')->assertOk()->json();
-    expect(array_column($o['reports'], 'id'))->toBe(array_keys(FinancialReports::REPORTS));
+    expect(array_column($o['reports'], 'id'))->toBe(array_keys(FinancialReportsRules::REPORTS));
 
     $tb = $this->getJson('/office-api/financial-reports?report=tb')->assertOk()->json();
     expect($tb)->toMatchArray(['report' => 'tb', 'title' => 'Trial balance', 'from' => now()->startOfMonth()->toDateString()]);
@@ -37,7 +37,7 @@ it('shows every report, with the trial balance opening the account ledger', func
         ->and(end($ledger['tables'][0]['rows'])['cells'][6])->toContain('800.00');
     expect($this->getJson('/office-api/financial-reports?report=ledger')->json('prompt'))->toBe('Choose an account.');
 
-    foreach (array_keys(FinancialReports::REPORTS) as $r) {
+    foreach (array_keys(FinancialReportsRules::REPORTS) as $r) {
         $this->getJson("/office-api/financial-reports?report={$r}")->assertOk()->assertJsonPath('report', $r);
     }
     expect($this->getJson('/office-api/financial-reports?report=bs')->json('notes.0'))->toBe('Assets equal liabilities plus equity.');

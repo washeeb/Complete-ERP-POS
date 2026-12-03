@@ -16,10 +16,7 @@
 /public/build
 /public/pos
 /public/office
-/public/css/filament
-/public/fonts/filament
 /public/hot
-/public/js/filament
 /public/storage
 /storage/*.key
 /storage/pail

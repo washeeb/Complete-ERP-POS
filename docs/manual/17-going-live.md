@@ -136,7 +136,7 @@ From now on the new system holds the books. Keep the old system for **looking th
 
 ## 17.6 During the pilot
 
-- **Report a problem:** everyone has a **Report a problem** button (the life-buoy icon at the top of the back office; at the bottom of the till screen). It records what they wrote, the screen they were on and the system's recent errors, and e-mails support. Support and IT see the list under **Setup → Problem reports**, where they close each one with what was done.
+- **Report a problem:** everyone has a **Report a problem** button (under your name at the top right of the back office; at the bottom of the till screen). It records what they wrote, the screen they were on and the system's recent errors, and e-mails support. Support and IT see the list under **Setup → Problem reports**, where they close each one with what was done.
 - **The pilot report** is e-mailed every evening at the plan's time while the parallel run lasts and for 60 days after going live: sales per pilot branch, cash over/short, sales that reached the server late (a till was offline), the parallel-run difference, the problems reported today, and the health checks that are not green. **Show today's report** on the Go-live page shows it at any time.
 - E-mail must work for both (Chapter 16.1). The support address can also be set in `.env` as `ERP_SUPPORT_EMAIL`.
 

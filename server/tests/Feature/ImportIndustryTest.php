@@ -1,14 +1,9 @@
 <?php
 
 use App\Domain\Catalog\CatalogService;
-use App\Domain\Imports\ImportService;
-use App\Filament\Pages\ImportData;
 use App\Models\Industry;
 use App\Models\Product;
-use App\Support\IndustryContext;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -18,38 +13,41 @@ beforeEach(function () {
     ]);
     $this->pharmacy = Industry::where('module_key', 'pharmacy')->firstOrFail();
     $this->grocery = Industry::where('module_key', 'grocery')->firstOrFail();
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
     $this->csv = fn (string $rows) => UploadedFile::fake()->createWithContent('products.csv', "sku,name,industry,price_retail\n".$rows);
+    // Import data in the new back office: upload, then check and import in one go.
+    $this->upload = fn (string $rows) => $this->post('/office-api/system/import/upload', ['type' => 'products', 'file' => ($this->csv)($rows)], ['Accept' => 'application/json'])
+        ->assertOk()->json('token');
+    $this->import = fn (string $rows, string $industry) => $this->postJson('/office-api/system/import/run', ['type' => 'products', 'token' => ($this->upload)($rows),
+        'industry' => $industry, 'commit' => true])->assertOk();
 });
 
 it('asks which industry the products are for, and puts them there', function () {
-    $this->get(ImportData::getUrl(['type' => 'products']))->assertOk()->assertSee('For which industry?')->assertSee('Shared by all industries');
-    $page = Livewire::test(ImportData::class, ['type' => 'products'])->set('file', ($this->csv)(",Paracetamol,,5\n,Vitamin C,,8\n"))
-        ->call('import')->assertHasErrors('industry');
+    $page = $this->getJson('/office-api/system/import?type=products')->assertOk()->json();
+    expect($page['asks_industry'])->toBeTrue()->and(json_encode($page))->toContain('Shared by all industries');
+    $token = ($this->upload)(",Paracetamol,,5\n,Vitamin C,,8\n");
+    $this->postJson('/office-api/system/import/run', ['type' => 'products', 'token' => $token, 'industry' => '', 'commit' => true])->assertStatus(422);
     expect(Product::whereIn('name', ['PARACETAMOL', 'VITAMIN C'])->count())->toBe(0); // nothing until the industry is chosen
 
-    $page->set('industry', $this->pharmacy->id)->call('import')->assertHasNoErrors();
+    $this->postJson('/office-api/system/import/run', ['type' => 'products', 'token' => $token, 'industry' => $this->pharmacy->id, 'commit' => true])->assertOk();
     expect(Product::whereIn('name', ['PARACETAMOL', 'VITAMIN C'])->pluck('industry_id')->unique()->all())->toBe([$this->pharmacy->id]);
 });
 
 it('takes the industry from the page by default, or from an industry column per row', function () {
-    Livewire::test(ImportData::class, ['type' => 'products', 'industry' => 'shared'])
-        ->set('file', ($this->csv)(",Carrier bag,,1\n,Rice 5kg,grocery,90\n,Ibuprofen,Pharmacy,6\n"))->call('import')->assertHasNoErrors();
+    ($this->import)(",Carrier bag,,1\n,Rice 5kg,grocery,90\n,Ibuprofen,Pharmacy,6\n", 'shared');
     expect(Product::where('name', 'Carrier bag')->value('industry_id'))->toBeNull()
         ->and(Product::where('name', 'RICE 5KG')->value('industry_id'))->toBe($this->grocery->id)
         ->and(Product::where('name', 'IBUPROFEN')->value('industry_id'))->toBe($this->pharmacy->id);
 });
 
 it('downloads the chosen industry\'s products only, with their industry', function () {
-    Livewire::test(ImportData::class, ['type' => 'products', 'industry' => $this->pharmacy->id])
-        ->set('file', ($this->csv)(",Paracetamol,,5\n,Rice 5kg,grocery,90\n"))->call('import');
-    $rows = iterator_to_array(app(ImportService::class)->importer('products')->exportRows(actorFor($this->owner), ['industry' => $this->pharmacy->id], null), false);
-    expect(array_column($rows, 1))->toBe(['PARACETAMOL'])->and($rows[0][12])->toBe($this->pharmacy->name);
+    ($this->import)(",Paracetamol,,5\n,Rice 5kg,grocery,90\n", $this->pharmacy->id);
+    $csv = $this->get("/office-api/system/import/download/current?type=products&industry={$this->pharmacy->id}")->assertOk()->streamedContent();
+    expect($csv)->toContain('PARACETAMOL')->toContain($this->pharmacy->name)->not->toContain('RICE 5KG');
 });
 
 it('moves products imported to the wrong industry; their system SKUs take its series', function () {
-    Livewire::test(ImportData::class, ['type' => 'products', 'industry' => 'shared'])->set('file', ($this->csv)(",Paracetamol,,5\n,Vitamin C,,8\n"))->call('import');
+    ($this->import)(",Paracetamol,,5\n,Vitamin C,,8\n", 'shared');
     $products = Product::whereIn('name', ['PARACETAMOL', 'VITAMIN C'])->get();
     $skus = $products->pluck('sku')->all();
     expect(app(CatalogService::class)->moveToIndustry(actorFor($this->owner), $products, $this->pharmacy->id))->toBe(2)
@@ -59,15 +57,9 @@ it('moves products imported to the wrong industry; their system SKUs take its se
 });
 
 it('downloads every product for updating, or the industry chosen at the top', function () {
-    Livewire::test(ImportData::class, ['type' => 'products', 'industry' => $this->pharmacy->id])
-        ->set('file', ($this->csv)(",Paracetamol,,5\n,Rice 5kg,grocery,90\n"))->call('import');
-    $names = function () {
-        $page = Livewire::test(ImportData::class, ['type' => 'products_update']);
-        $rows = iterator_to_array(ImportService::importer('products_update')->exportRows(actorFor($this->owner), $page->instance()->options(), null), false);
-
-        return collect($rows)->pluck(1)->sort()->values()->all();
-    };
-    expect($names())->toBe(['PARACETAMOL', 'RICE 5KG']); // all industries at the top: every product
-    IndustryContext::set($this->pharmacy->id);
-    expect($names())->toBe(['PARACETAMOL']);
+    ($this->import)(",Paracetamol,,5\n,Rice 5kg,grocery,90\n", $this->pharmacy->id);
+    $csv = fn () => $this->get('/office-api/system/import/download/current?type=products_update')->assertOk()->streamedContent();
+    expect($csv())->toContain('PARACETAMOL')->toContain('RICE 5KG'); // all industries at the top: every product
+    $this->postJson('/office-api/scope', ['industry' => $this->pharmacy->id, 'branch' => ''])->assertOk();
+    expect($csv())->toContain('PARACETAMOL')->not->toContain('RICE 5KG');
 });

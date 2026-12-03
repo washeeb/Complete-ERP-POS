@@ -9,7 +9,6 @@ use App\Domain\Licensing\Vendor\SyncDevices;
 use App\Domain\Licensing\Vendor\VendorBilling;
 use App\Domain\Licensing\Vendor\VendorLicensing;
 use App\Domain\Support\DomainException;
-use App\Filament\Vendor\Resources\SyncDevices\Pages\ListSyncDevices;
 use App\Http\Middleware\VerifySyncSignature;
 use App\Models\Vendor\VendorCustomer;
 use App\Models\Vendor\VendorInvoice;
@@ -17,11 +16,9 @@ use App\Models\Vendor\VendorLicense;
 use App\Models\Vendor\VendorPayment;
 use App\Models\Vendor\VendorPlan;
 use App\Models\Vendor\VendorSyncDevice;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 beforeEach(function () {
@@ -251,13 +248,11 @@ it('feeds licences issued in /vendor to the app, and a cursor only moves forward
     expect(collect($r['changes'])->firstWhere('id', $lic->id)['data']['license_key'])->toBe($lic->license_key)->and($r['cursor'])->toBeGreaterThan($start);
 });
 
-it('lets staff manage devices in /vendor and offers a code once', function () {
-    $this->actingAs($this->owner);
-    Filament::setCurrentPanel('vendor');
-    Livewire::test(ListSyncDevices::class)->assertCanSeeTableRecords([$this->device])
-        ->callAction('new', ['name' => 'Laptop'])->assertHasNoActionErrors();
+it('lets SyncLytics staff add, list and stop devices from the command line, and offers a code once', function () {
+    $this->artisan('license:sync-device', ['name' => 'Laptop'])->assertSuccessful()->expectsOutputToContain('It works once');
     expect(VendorSyncDevice::where('name', 'Laptop')->value('status'))->toBe('pending');
-    Livewire::test(ListSyncDevices::class)->callTableAction('revoke', $this->device);
+    $this->artisan('license:sync-device', ['--list' => true])->assertSuccessful();
+    $this->artisan('license:sync-device', ['--revoke' => $this->device->id])->assertSuccessful()->expectsOutput('Revoked.');
     expect($this->device->fresh()->status)->toBe('revoked');
 });
 

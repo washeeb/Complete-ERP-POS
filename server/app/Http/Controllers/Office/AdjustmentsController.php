@@ -8,11 +8,10 @@ use App\Domain\Office\StockScreen;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\StockAdjustments\StockAdjustmentResource;
 use App\Http\Controllers\Controller;
 use App\Models\StockAdjustment;
+use App\Office\Rules\StockAdjustmentRules;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +46,7 @@ class AdjustmentsController extends Controller
     {
         $this->allowed();
         $a = $id ? $this->find($id) : null;
-        abort_unless($a ? StockAdjustmentResource::canEdit($a) : StockAdjustmentResource::canCreate(), 403, $a ? 'Only a draft can be changed.' : 'You cannot adjust stock.');
+        abort_unless($a ? StockAdjustmentRules::canEdit($a) : StockAdjustmentRules::canCreate(), 403, $a ? 'Only a draft can be changed.' : 'You cannot adjust stock.');
 
         return response()->json((new AdjustmentsScreen($request->user()))->form($a));
     }
@@ -92,7 +91,7 @@ class AdjustmentsController extends Controller
         $this->allowed();
         $format = $request->query('format') === 'csv' ? 'csv' : 'pdf';
 
-        return StockAdjustmentResource::voucher($this->find($id), $format) // null: refused (e.g. a licence without output)
+        return StockAdjustmentRules::voucher($this->find($id), $format) // null: refused (e.g. a licence without output)
             ?? response()->json(['error' => 'refused', 'detail' => 'The voucher could not be made. Check the licence allows printing and exports.'], 422);
     }
 
@@ -100,7 +99,7 @@ class AdjustmentsController extends Controller
     public function photo(Request $request): JsonResponse
     {
         $this->allowed();
-        abort_unless(StockAdjustmentResource::canCreate(), 403, 'You cannot adjust stock.');
+        abort_unless(StockAdjustmentRules::canCreate(), 403, 'You cannot adjust stock.');
         $request->validate(['photo' => ['required', 'image', 'max:5120']]);
 
         return response()->json(['path' => $request->file('photo')->store('stock-photos', 'local')]);
@@ -124,7 +123,7 @@ class AdjustmentsController extends Controller
 
     private function find(string $id): StockAdjustment
     {
-        return StockAdjustmentResource::getEloquentQuery()->findOrFail($id);
+        return StockAdjustmentRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function act(Request $request, Closure $fn): JsonResponse
@@ -141,7 +140,6 @@ class AdjustmentsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(AdjustmentsScreen::canView(), 403, 'You cannot see stock adjustments.');
     }
 }

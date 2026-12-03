@@ -5,10 +5,6 @@ namespace App\Domain\Office;
 use App\Domain\Branding\Branding;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Org\ArchiveService;
-use App\Filament\Resources\Branches\BranchResource;
-use App\Filament\Resources\Industries\IndustryResource;
-use App\Filament\Resources\LegalEntities\LegalEntityResource;
-use App\Filament\Support\Erp;
 use App\Models\Branch;
 use App\Models\BrandAsset;
 use App\Models\Industry;
@@ -18,6 +14,10 @@ use App\Models\Till;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Modules\ModuleRegistry;
+use App\Office\Rules\BranchRules;
+use App\Office\Rules\IndustryRules;
+use App\Office\Rules\LegalEntityRules;
+use App\Support\Erp;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -86,12 +86,12 @@ final class CompanyScreen
 
     public static function canBranches(): bool
     {
-        return BranchResource::canViewAny();
+        return BranchRules::canViewAny();
     }
 
     public function branchesQuery(): Builder
     {
-        return BranchResource::getEloquentQuery();
+        return BranchRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q (code or name), show, page, per */
@@ -104,7 +104,7 @@ final class CompanyScreen
         [$per, $page] = self::page($p);
         $total = (clone $q)->count();
 
-        return ['total' => $total, 'page' => $page, 'per' => $per, 'can_create' => BranchResource::canCreate(),
+        return ['total' => $total, 'page' => $page, 'per' => $per, 'can_create' => BranchRules::canCreate(),
             'rows' => $q->with('modules', 'industry')->withCount('tills')->orderBy('branches.code')->forPage($page, $per)->get()->map(fn (Branch $b) => ['id' => $b->id,
                 'code' => $b->code, 'name' => $b->name, 'hq' => (bool) $b->is_hq, 'industry' => $b->industry?->name, 'tills' => (int) $b->tills_count,
                 'modules' => $b->modules->where('status', '!=', 'disabled')->map(fn ($m) => self::moduleName($m->module_key).($m->status === 'reserved' ? ' (reserved)' : ''))->implode(', '),
@@ -155,7 +155,7 @@ final class CompanyScreen
         if (! $b) {
             return $choices + ['id' => null, 'values' => ['name' => '', 'legal_entity_id' => '', 'phone' => '', 'address' => '', 'tills' => '1']];
         }
-        $edit = BranchResource::canEdit($b);
+        $edit = BranchRules::canEdit($b);
 
         return $choices + ['id' => $b->id, 'code' => $b->code, 'hq' => (bool) $b->is_hq, 'can_edit' => $edit,
             'values' => ['name' => $b->name, 'legal_entity_id' => (string) $b->legal_entity_id, 'industry_id' => (string) $b->industry_id, 'phone' => (string) $b->phone,
@@ -171,7 +171,7 @@ final class CompanyScreen
 
     public static function canIndustries(): bool
     {
-        return IndustryResource::canViewAny();
+        return IndustryRules::canViewAny();
     }
 
     public function industries(array $p): array
@@ -179,7 +179,7 @@ final class CompanyScreen
         $q = self::show(Industry::query(), $p);
         $modules = collect(ModuleService::licensed())->filter(fn ($m) => $m->definesIndustry() && $m->isAvailable())->mapWithKeys(fn ($m) => [$m->key => $m->name])->all();
 
-        return ['can_create' => IndustryResource::canCreate(), 'modules' => self::choices($modules),
+        return ['can_create' => IndustryRules::canCreate(), 'modules' => self::choices($modules),
             'legal_entities' => self::choices(LegalEntity::choices(Industry::pluck('legal_entity_id')->filter()->all(), withHeadOffice: false)),
             'rows' => $q->with('legalEntity')->withCount('branches')->orderBy('sort')->orderBy('name')->get()->map(fn (Industry $i) => ['id' => $i->id, 'code' => $i->code,
                 'name' => $i->name, 'module_key' => $i->module_key, 'module' => self::moduleName($i->module_key), 'branches' => (int) $i->branches_count,
@@ -188,7 +188,7 @@ final class CompanyScreen
 
     public static function canEntities(): bool
     {
-        return LegalEntityResource::canViewAny();
+        return LegalEntityRules::canViewAny();
     }
 
     public function entities(array $p): array
@@ -198,7 +198,7 @@ final class CompanyScreen
             $q->where('name', 'ilike', "%{$s}%");
         }
 
-        return ['can_create' => LegalEntityResource::canCreate(), 'can_edit' => LegalEntityResource::canCreate(),
+        return ['can_create' => LegalEntityRules::canCreate(), 'can_edit' => LegalEntityRules::canCreate(),
             'rows' => $q->orderBy('name')->get()->map(fn (LegalEntity $e) => ['id' => $e->id, 'name' => $e->name, 'registration_no' => (string) $e->registration_no,
                 'tin' => (string) $e->tin, 'vat_no' => (string) $e->vat_no, 'address' => (string) $e->address, 'primary' => (bool) $e->is_primary] + $this->archiveOf($e))->all()];
     }

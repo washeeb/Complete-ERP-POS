@@ -5,14 +5,11 @@ use App\Domain\Catalog\CatalogService;
 use App\Domain\Customers\CustomerService;
 use App\Domain\Devices\DeviceService;
 use App\Domain\Inventory\InventoryService;
-use App\Domain\Pharmacy\NhisClaims;
 use App\Domain\Pharmacy\PharmacyService;
 use App\Domain\Pos\SaleService;
 use App\Domain\Pos\ShiftService;
 use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\PromotionEngine;
-use App\Filament\Resources\NhisClaims\Pages\ViewNhisClaim;
-use App\Filament\Resources\NhisClaims\RelationManagers\LinesRelationManager;
 use App\Models\AuditEvent;
 use App\Models\Customer;
 use App\Models\NhisClaim;
@@ -23,10 +20,8 @@ use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Qty;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 // NHIS claims and medicines sold without a pharmacist in the new back office (pharmacy, part 12).
 
@@ -134,15 +129,4 @@ it('lists medicines sold without a pharmacist and lets a pharmacist sign them of
     $this->actingAs(withMfa($this->cashier), 'web');
     $this->getJson('/office-api/medicine-signoffs')->assertForbidden();
     $this->postJson('/office-api/medicine-signoffs', ['ids' => [$sale->id]])->assertForbidden();
-});
-
-it('shows the sales on a claim in the current screen too (it needed the sale\'s customer)', function () {
-    app(Settings::class)->set(actorFor($this->owner), 'pharmacy.nhis_at_till', true);
-    app(PharmacyService::class)->savePatient(actorFor($this->owner), $this->patient, ['nhis_no' => 'gh-123', 'nhis_expires_on' => now()->addYear()->toDateString()]);
-    $sale = officeTillSale($this, [[$this->para, '2']], 800, ['customer_id' => $this->patient->id]);
-    $claim = app(NhisClaims::class)->prepare(actorFor($this->owner), $this->hq, now()->toDateString());
-    $this->actingAs($this->owner);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    Livewire::test(LinesRelationManager::class, ['ownerRecord' => $claim, 'pageClass' => ViewNhisClaim::class])->assertOk()
-        ->assertSee($sale->receipt_no)->assertSee('TEST PATIENT')->assertSee('GH-123');
 });

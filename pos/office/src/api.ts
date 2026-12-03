@@ -4,6 +4,7 @@
  */
 import { inputAge } from './idle'
 import { requestDone } from './unsaved'
+import { ConnectionError, failureText, reach } from './connection'
 
 export type MenuItem = { label: string; url: string; icon: string | null; badge: string | null }
 export type MenuGroup = { label: string | null; items: MenuItem[] }
@@ -25,6 +26,9 @@ export type Me = {
   /** Which industry and branch the back office shows ('' = all), and the choices; null with fewer than two branches. */
   scope: Scope | null
 }
+/** A notice across the top of every page: the licence, the practice company, support connected, the owner doing IT's work. */
+export type FrameBanner = { kind: 'licence' | 'practice' | 'support' | 'owner_technical'; tone: 'error' | 'warning' | 'info' | 'practice'; text: string; link: string | null; link_label: string | null }
+export type Frame = { banners: FrameBanner[]; powered_by: { text: string; logo: string; logo_dark: string; website: string | null } | null; can_let_support_connect: boolean }
 export type Scope = {
   industry: string; branch: string
   industries: { id: string; label: string; branches: { id: string; label: string }[] }[]
@@ -92,7 +96,7 @@ export type DrawerList = { currency: string; exponent: number; total: number; pa
   kinds: { id: string; label: string; count: number; amount: number }[]; rows: DrawerRow[] }
 export type ProductRow = {
   id: string; sku: string; name: string; category: string | null; location: string | null; schedule: string | null; industry: string | null
-  active: boolean; batches: boolean; price: number | null; on_hand: string | null; unit: string | null; tracked: boolean
+  active: boolean; batches: boolean; price: number | null; on_hand: string | null; unit: string | null; tracked: boolean; archived: boolean
 }
 export type ProductsList = {
   currency: string; exponent: number; price_list: string | null; stock_shown: boolean; total: number; active: number; out: number | null
@@ -116,7 +120,8 @@ export type ProductDetail = {
   stock_shown: boolean; stock: { where: string; on_hand: string; low: boolean }[]; stock_total: string | null
   batches: { batch: string; expires: string | null; on_hand: string; expired: boolean }[]
   movements: { at: string | null; type: string; qty: string; in: boolean; where: string | null; reason: string | null; by: string | null }[]
-  actions: { edit: string | null; labels: boolean; change_unit: boolean }
+  archived: boolean; archive_note: string | null
+  actions: { edit: string | null; labels: boolean; change_unit: boolean; archive: { blockers: string[] } | null; restore: boolean }
   change_unit_note: string | null
 }
 export type UnitRow = { uom_id: string; factor: string; is_sellable: boolean; is_purchasable: boolean; barcodes: string[] }
@@ -973,7 +978,7 @@ export type WorkCentreList = { currency: string; exponent: number; can_create: b
 export type NotificationItem = { id: string; title: string; body: string | null; status: string; at: string | null; read: boolean; url: string | null }
 export type AuthChallenge = { provider: string; providers: { id: string; label: string }[]; recoverable: boolean; name: string }
 export type AuthState = { company: string; color: string; logo: string | null; logo_dark: string | null; tagline: string | null; signed_in: boolean
-  challenge: AuthChallenge | null; passkey_message: string | null }
+  challenge: AuthChallenge | null; passkey_message: string | null; powered_by: Frame['powered_by'] }
 export type ReconfirmState = { confirmed: boolean; minutes: number; app: boolean; passkey: boolean; password: boolean; sent_to: string | null }
 export type ProfilePrefs = { home: string; rows: number; theme: string; date: string; density: string; office_look: string }
 export type ProfileData = { name: string; email: string; photo: string | null; has_photo: boolean; look: string; looks: (Option & { detail: string })[]
@@ -1306,11 +1311,13 @@ async function send(path: string, init: RequestInit = {}): Promise<Response> {
 }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await send(path, {
+  // Not reached, or no answer: said in plain words, as the classic back office (connection.ts).
+  const res = await reach((signal) => send(path, {
     ...init,
+    signal,
     credentials: 'same-origin',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-XSRF-TOKEN': xsrf(), ...(init.headers ?? {}) },
-  })
+  }), init.signal).catch((e: unknown) => { throw e instanceof ConnectionError ? new ApiError(e.message, 0, e.code) : e })
   if (res.status === 401 || res.status === 419) {
     location.assign(`/office-signin?to=${encodeURIComponent(location.pathname + location.search)}`) // signs in, then back here
     throw new ApiError('Signed out', res.status, 'signed_out')
@@ -1327,7 +1334,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     window.dispatchEvent(new CustomEvent(NO_ACCESS, { detail: body.detail ?? body.message ?? '' })) // the page offers Ask for access
   }
   if (res.status === 429) throw new ApiError('Too many changes in a minute. Wait a moment, then try again.', 429, 'too_many')
-  if (!res.ok) throw new ApiError(body.detail ?? body.message ?? 'Something went wrong. Try again.', res.status, body.error ?? 'error', typeof body.url === 'string' ? body.url : null)
+  if (!res.ok) throw new ApiError(failureText(res.status, body), res.status, body.error ?? 'error', typeof body.url === 'string' ? body.url : null)
   return body as T
 }
 
@@ -1362,6 +1369,17 @@ export const api = {
   tillFavourites: (branch: string) => call<TillFavourites>(`/office-api/till-favourites${branch ? `?branch=${encodeURIComponent(branch)}` : ''}`),
   tillFavouriteProducts: (branch: string) => (q: string, signal?: AbortSignal) => call<{ results: { id: string; label: string; detail?: string }[] }>(`/office-api/till-favourites/products?branch=${encodeURIComponent(branch)}&q=${encodeURIComponent(q)}`, { signal }),
   saveTillFavourites: (branch: string, products: string[]) => call<{ message: string; favourites: TillFavourite[] }>(`/office-api/till-favourites/${branch}`, { method: 'POST', body: JSON.stringify({ products }) }),
+  /** Around every page (classic removal part 4): the notices across the top, Powered by, whether support may be let in. */
+  frame: () => call<Frame>('/office-api/frame'),
+  /** Report a problem: a form, for the picture of the screen. */
+  reportProblem: async (form: FormData) => {
+    const res = await reach((signal) => send('/office-api/problems', { method: 'POST', body: form, signal, credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-XSRF-TOKEN': xsrf() } }))
+      .catch((e: unknown) => { throw e instanceof ConnectionError ? new ApiError(e.message, 0, e.code) : e })
+    const j = await res.json().catch(() => ({}))
+    if (!res.ok) throw new ApiError(failureText(res.status, j), res.status, j.error ?? 'error')
+    return j as { number: string; sent: boolean; message: string }
+  },
   requestAccess: (path: string, note: string) => call<{ told: number }>('/access-request', { method: 'POST', body: JSON.stringify({ path, note }) }),
   chooseScope: (industry: string, branch: string) => call<{ scope: Scope | null }>('/office-api/scope', { method: 'POST', body: JSON.stringify({ industry, branch }) }),
   notifications: () => call<{ unread: number; items: NotificationItem[] }>('/office-api/notifications'),
@@ -1410,6 +1428,8 @@ export const api = {
     call<{ id: string; label: string; existed: boolean }>('/office-api/products/quick-add', { method: 'POST', body: JSON.stringify({ kind, ...form }) }),
   ingredients: (q: string, signal?: AbortSignal) => call<{ results: Option[] }>(`/office-api/products/ingredients?q=${encodeURIComponent(q)}`, { signal }),
   describeProduct: (id: string, tone: string) => call<{ description: string }>(`/office-api/products/${id}/describe`, { method: 'POST', body: JSON.stringify({ tone }) }),
+  productArchive: (id: string, action: 'archive' | 'restore', reason = '') =>
+    call<ProductDetail>(`/office-api/products/${id}/archive`, { method: 'POST', body: JSON.stringify({ action, reason }) }),
   stock: (query: string, signal?: AbortSignal) => call<StockList>(`/office-api/stock?${query}`, { signal }),
   stockOptions: () => call<StockOptions>('/office-api/stock/options'),
   stockFind: (q: string, signal?: AbortSignal) => call<{ results: StockFind[] }>(`/office-api/stock/find?q=${encodeURIComponent(q)}`, { signal }),

@@ -27,16 +27,6 @@ use App\Domain\Reports\ReportService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\Outbox;
-use App\Filament\Pages\AccountingExportPage;
-use App\Filament\Pages\MessagingSetup;
-use App\Filament\Pages\ReportBuilder;
-use App\Filament\Resources\ApiClients\ApiClientResource;
-use App\Filament\Resources\Messages\MessageResource;
-use App\Filament\Resources\MessageTemplates\MessageTemplateResource;
-use App\Filament\Resources\Sales\Pages\ListSales;
-use App\Filament\Resources\Sales\SaleResource;
-use App\Filament\Resources\SavedReports\SavedReportResource;
-use App\Filament\Resources\Users\Pages\EditUser;
 use App\Mail\PlainMessage;
 use App\Models\AuditEvent;
 use App\Models\Customer;
@@ -55,13 +45,11 @@ use App\Support\People;
 use App\Support\Qty;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -300,34 +288,33 @@ it('writes and reads Excel files, and imports with the person’s own column nam
 });
 
 it('shows the messaging, report, API and export screens to the right people', function () {
-    $this->actingAs(withMfa($this->owner));
-    foreach ([MessagingSetup::getUrl(), MessageTemplateResource::getUrl(), MessageResource::getUrl(), ApiClientResource::getUrl(), ReportBuilder::getUrl(),
-        SavedReportResource::getUrl(), AccountingExportPage::getUrl(), '/admin'] as $url) {
-        $this->get($url)->assertOk();
+    $urls = ['/office-api/messaging', '/office-api/system/api-clients', '/office-api/report-builder/options', '/office-api/accounting-export'];
+    $this->actingAs(withMfa($this->owner), 'web');
+    foreach ([...$urls, '/office-api/message-templates', '/office-api/message-log', '/office-api/saved-reports'] as $url) {
+        $this->getJson($url)->assertOk();
     }
     p12Sale($this);
-    Livewire::test(ReportBuilder::class)->set('dataset', 'receipts')->set('dimensions', ['branch'])->set('measures', ['count', 'total'])->set('period', 'today')
-        ->assertSee('HQ')->call('drillInto', 0)->assertSee('Back to the summary')->call('back');
-    Livewire::test(MessagingSetup::class)->set('sms.provider', 'arkesel')->set('sms.sender_id', 'DemoShop')->set('sms.credentials.arkesel.api_key', 'k-1')->set('sms.is_active', true)
-        ->call('saveSms');
+    $run = $this->postJson('/office-api/report-builder/run', ['dataset' => 'receipts', 'dimensions' => ['branch'], 'measures' => ['count', 'total'], 'period' => 'today'])->assertOk();
+    expect(json_encode($run->json()))->toContain('HQ');
+    $this->postJson('/office-api/messaging/sms', ['provider' => 'arkesel', 'sender_id' => 'DemoShop', 'credentials' => ['api_key' => 'k-1'], 'active' => true])->assertOk();
     expect(MessageProvider::where('channel', 'sms')->sole()->provider)->toBe('arkesel');
     $this->flushSession();
-    $this->actingAs(withMfa($this->cashier));
-    foreach ([MessagingSetup::getUrl(), ApiClientResource::getUrl(), ReportBuilder::getUrl(), AccountingExportPage::getUrl()] as $url) {
-        $this->get($url)->assertForbidden();
+    app('auth')->forgetGuards();
+    $this->actingAs(withMfa($this->cashier), 'web');
+    foreach ($urls as $url) {
+        $this->getJson($url)->assertForbidden();
     }
 });
 
 it('reprints a till receipt as a marked COPY, audited, with a print preview and straight-to-print', function () {
     $sale = p12Sale($this);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
     $this->get(route('print.receipt', $sale))->assertOk()->assertSee('COPY')->assertSee('Not the original receipt')->assertSee($sale->receipt_no)
         ->assertSee('MILO 400G')->assertSee('TOTAL')->assertDontSee('window.print(), 300', false);
     $this->get(route('print.receipt', ['sale' => $sale, 'print' => 1]))->assertOk()->assertSee('window.print(), 300', false);
     expect(AuditEvent::where('action', 'sale.receipt_reprinted')->where('subject_id', $sale->id)->count())->toBe(2);
-    $this->get(SaleResource::getUrl('view', ['record' => $sale]))->assertOk()->assertSee('Print preview (copy)')->assertSee('Print copy');
-
+    expect($this->getJson("/office-api/sales/{$sale->id}")->assertOk()->json('actions'))->toMatchArray(['print' => route('print.receipt', ['sale' => $sale->id, 'print' => 1]),
+        'preview' => route('print.receipt', $sale->id)]);
     // Someone without sales.view gets nothing.
     $teller = staff($this->owner, 'kofi', 2, 'teller', ScopeType::Till, $this->till->id);
     app('auth')->forgetGuards();
@@ -343,11 +330,8 @@ it('keeps the name used at the time on records and prints, hints today\'s name, 
         ->and(People::history($this->cashier->id))->toHaveCount(1)
         ->and(People::history($this->cashier->id)[0]['name'])->toBe([$then, 'Alberta Agyepong'])
         ->and(People::history($this->cashier->id)[0]['username'])->toBe(['efua', 'alberta']);
-
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(ListSales::class)->assertSee($then)->assertDontSee('(as ')->assertSee('Account now named Alberta Agyepong');
+    expect(json_encode($this->getJson('/office-api/sales')->assertOk()->json()))->toContain($then);
     $this->get(route('print.receipt', $sale))->assertSee($then)->assertDontSee('Alberta Agyepong');
-    Livewire::test(EditUser::class, ['record' => $this->cashier->id])
-        ->assertActionVisible('nameHistory');
+    expect($this->getJson("/office-api/users/{$this->cashier->id}")->assertOk()->json('user.history.0.name'))->toBe([$then, 'Alberta Agyepong']);
 });

@@ -1,0 +1,14 @@
+## Classic removal, part 6: Filament and Livewire uninstalled (branch `office-no-filament`, on top of part 5, PR 315)
+- `composer remove filament/filament` dropped 20 packages: all of Filament, Livewire, blade-icons/heroicons, openspout, league/csv and the rest. The app used none of them directly. `bacon/bacon-qr-code` and `pragmarx/google2fa-qrcode` were already required directly; `dasprid/enum` and `composer/pcre` stay as their dependencies.
+- `composer.json`: the `filament:upgrade` post-autoload script is gone.
+- **Installers:** the Docker entrypoint, the Ubuntu install.sh and the Windows install.ps1 no longer run `filament:optimize`, which would now fail. Chapter 12's by-hand update says to leave it out.
+- **Updates are safe:** `composer install` runs Laravel's post-autoload step, which deletes `bootstrap/cache/packages.php`, `services.php` and `config.php` before package discovery. A server's cached list of Filament providers cannot stop artisan.
+- **Left on servers, harmless:** the published assets in `public/{css,js,fonts}/filament` and `bootstrap/cache/filament`. They are no longer gitignored or created. Removed on this dev machine.
+- **Also:**
+  - RouteLimitsTest has no Livewire skip.
+  - The office dev proxy has no `/livewire`.
+  - README and CLAUDE.md describe the layout without Filament. ERP-POS-MASTER-PROMPT.md still names Filament as the back-office UI; it is the owner's spec and was not edited.
+- **Kept on purpose:**
+  - The bell's stored `format: 'filament'` and the old notifications' `type`: data.
+  - AuthenticatorApp's `filament:` cache keys: the one-time-code memory from before the update.
+- The classic removal (6 parts) is complete.

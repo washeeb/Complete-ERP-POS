@@ -4,15 +4,15 @@ namespace App\Domain\Office;
 
 use App\Domain\Inventory\StockRequestService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\StockRequests\StockRequestResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Models\Product;
 use App\Models\StockRequest;
 use App\Models\StockTransfer;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\StockRequestRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
+use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -30,7 +30,7 @@ final class RequestsScreen
 
     public static function canView(): bool
     {
-        return StockRequestResource::canViewAny();
+        return StockRequestRules::canViewAny();
     }
 
     private static function opt(array $rows): array
@@ -72,7 +72,7 @@ final class RequestsScreen
     /** The requests the search and filters pick (also for the export). */
     public function filtered(array $p): Builder
     {
-        $q = StockRequestResource::getEloquentQuery()->withCount('lines');
+        $q = StockRequestRules::getEloquentQuery()->withCount('lines');
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where('number', 'ilike', "%{$s}%");
         }
@@ -127,7 +127,7 @@ final class RequestsScreen
 
         return [
             'total' => (int) $counts->sum(), 'open' => (int) (($counts['requested'] ?? 0) + ($counts['approved'] ?? 0)), 'sent' => (int) ($counts['supplied'] ?? 0),
-            'waiting' => self::waitingOnMe(StockRequestResource::getEloquentQuery())->count(),
+            'waiting' => self::waitingOnMe(StockRequestRules::getEloquentQuery())->count(),
             'page' => $page, 'per' => $per, 'sort' => 'created_at', 'dir' => ($p['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc',
             'rows' => $this->sorted($p)->forPage($page, $per)->get()->map(fn (StockRequest $r) => $this->rowOf($r))->all(),
         ];
@@ -143,7 +143,7 @@ final class RequestsScreen
     public function options(): array
     {
         return ['statuses' => self::opt(StockRequest::STATUSES), 'warehouses' => self::opt($this->allWarehouses()), 'per' => self::PER_PAGE,
-            'can_create' => StockRequestResource::canCreate()];
+            'can_create' => StockRequestRules::canCreate()];
     }
 
     /** One request: who asked, who approved and sent it, its lines, its transfer, and what this person may do next. */

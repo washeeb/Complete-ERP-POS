@@ -3,11 +3,11 @@
 namespace App\Domain\Office;
 
 use App\Domain\Reports\ReportEngine;
-use App\Filament\Pages\ReportBuilder as Page;
-use App\Filament\Support\Erp;
 use App\Models\Branch;
 use App\Models\SavedReport;
 use App\Models\User;
+use App\Office\Rules\ReportBuilderRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 
 /**
@@ -21,7 +21,7 @@ final class ReportBuilderScreen
 
     public static function canView(): bool
     {
-        return Page::canAccess();
+        return ReportBuilderRules::canAccess();
     }
 
     /** @return array<string, string> the datasets this person may use */

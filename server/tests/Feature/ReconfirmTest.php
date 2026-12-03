@@ -3,18 +3,11 @@
 use App\Domain\Payables\SupplierPaymentService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\Actor;
-use App\Filament\Pages\ConfirmItsYou;
-use App\Filament\Pages\ManageSettings;
-use App\Filament\Support\Erp;
 use App\Models\Account;
-use App\Models\AuditEvent;
 use App\Models\Supplier;
 use App\Security\Reconfirm;
 use App\Security\ReconfirmNeeded;
 use App\Support\Settings;
-use Filament\Support\Exceptions\Halt;
-use Livewire\Livewire;
-use PragmaRX\Google2FA\Google2FA;
 
 // Owner decision 2026-11-13, limit GH₵ 3,000 (2026-11-15): money above the limit, a debt written off and new bank or MoMo
 // details ask the person at the screen to confirm it is them (authenticator, passkey, a code sent, or the password).
@@ -50,24 +43,6 @@ it('always asks before new bank or MoMo details, and before changing the limit i
         ->and($this->supplier->fresh()->bank_account_no)->toBeNull();
 
     $this->actingAs($this->owner, 'web');
-    Livewire::test(ManageSettings::class)->set('data.'.str_replace('.', '__', Reconfirm::SETTING), 0)->call('save')->assertNotified("Confirm it's you first");
+    $this->postJson('/office-api/settings', ['values' => [Reconfirm::SETTING => 0]])->assertStatus(428)->assertJsonPath('error', 'reconfirm');
     expect((int) app(Settings::class)->get(Reconfirm::SETTING, $this->tenant->id))->toBe(300000);
-});
-
-it('confirms with the authenticator code on the page, and not with a wrong one', function () {
-    $this->actingAs($this->owner, 'web');
-    $code = app(Google2FA::class)->getCurrentOtp($this->owner->getAppAuthenticationSecret());
-
-    Livewire::test(ConfirmItsYou::class)->set('code', '000000')->call('confirm')->assertNotified('That did not match')->assertSet('done', false);
-    expect(Reconfirm::recent())->toBeFalse();
-
-    Livewire::test(ConfirmItsYou::class)->set('code', $code)->call('confirm')->assertSet('done', true);
-    expect(Reconfirm::recent())->toBeTrue()
-        ->and(AuditEvent::where('action', 'auth.reconfirmed')->where('subject_id', $this->owner->id)->exists())->toBeTrue();
-});
-
-it('shows the note with the way to confirm on the payment screen', function () {
-    $this->actingAs($this->owner, 'web');
-    $r = Erp::class;
-    expect(fn () => $r::run(fn () => ($this->pay)(900000)))->toThrow(Halt::class);
 });

@@ -4,12 +4,9 @@ use App\Domain\Catalog\CatalogService;
 use App\Domain\Imports\Importers\ProductsUpdateImporter;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Models\Uom;
 use App\Models\Warehouse;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -36,9 +33,7 @@ it('corrects the unit from the products file and from the product page', functio
     expect($this->diapers->fresh()->base_uom_id)->toBe($this->pk->id);
 
     $pc = Uom::where('code', 'PC')->first();
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
-    Livewire::test(EditProduct::class, ['record' => $this->diapers->id])
-        ->callAction('changeUnit', ['mode' => 'relabel', 'uom_id' => $pc->id, 'reason' => 'Back to pieces'])->assertNotified('Unit changed');
+    $this->actingAs(withMfa($this->owner), 'web');
+    $this->postJson('/office-api/products/bulk', ['action' => 'unit', 'mode' => 'relabel', 'uom_id' => $pc->id, 'reason' => 'Back to pieces', 'ids' => [$this->diapers->id]])->assertOk();
     expect($this->diapers->fresh()->base_uom_id)->toBe($pc->id);
 });

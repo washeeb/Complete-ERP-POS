@@ -8,8 +8,6 @@ use App\Domain\Pos\SaleService;
 use App\Domain\Pos\ShiftService;
 use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Sales\Pages\ViewSale;
-use App\Filament\Resources\Waybills\Pages\ViewWaybill;
 use App\Models\Customer;
 use App\Models\PriceList;
 use App\Models\Sale;
@@ -17,10 +15,8 @@ use App\Models\StockTransfer;
 use App\Models\Till;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -58,10 +54,9 @@ it('keeps a comment, a walk-in name and phone and industry details on the sale',
     expect(fn () => detailSale($this, ['extras' => ['age' => '200']]))->toThrow(DomainException::class, 'Age');
 
     // Saved as a customer from the back office; the sale itself stays as it was.
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
-    Livewire::test(ViewSale::class, ['record' => $s->id])->assertSee('Gift wrap please')->assertSee('Kofi Boateng')
-        ->callAction('saveCustomer', ['name' => 'Kofi Boateng', 'phone' => '0241112222'])->assertNotified('Customer saved');
+    $this->actingAs(withMfa($this->owner), 'web');
+    expect(json_encode($this->getJson("/office-api/sales/{$s->id}")->assertOk()->json()))->toContain('Gift wrap please')->toContain('Kofi Boateng');
+    $this->postJson("/office-api/sales/{$s->id}/save-customer", ['name' => 'Kofi Boateng', 'phone' => '0241112222'])->assertSuccessful();
     expect(Customer::where('phone', '+233241112222')->exists())->toBeTrue()->and($s->fresh()->customer_id)->toBeNull();
     $this->get(route('print.receipt', $s))->assertOk()->assertSee('Gift wrap please')->assertSee('Kofi Boateng');
 });
@@ -87,10 +82,9 @@ it('prepares, dispatches and delivers a transfer waybill, confirmed by the recei
     $w = $svc->dispatch(actorFor($this->owner), $w, ['driver_name' => 'Yaw', 'driver_phone' => '0200000000']);
     expect($w->status)->toBe('dispatched');
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
+    $this->actingAs(withMfa($this->owner), 'web');
     $this->get(route('print.waybill', $w))->assertOk()->assertSee('WAYBILL')->assertSee('<svg', false)->assertSee('MILO 400G');
-    Livewire::test(ViewWaybill::class, ['record' => $w->id])->assertSee($w->number);
+    expect(json_encode($this->getJson("/office-api/waybills/{$w->id}")->assertOk()->json()))->toContain($w->number);
     auth()->logout();
 
     $token = DB::table('waybills')->where('id', $w->id)->value('confirm_token');

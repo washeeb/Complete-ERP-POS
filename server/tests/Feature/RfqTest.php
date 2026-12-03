@@ -4,10 +4,6 @@ use App\Domain\Purchasing\PurchaseRequestService;
 use App\Domain\Purchasing\RfqService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\PurchaseOrders\PurchaseOrderResource;
-use App\Filament\Resources\Rfqs\RfqResource;
-use App\Filament\Resources\SupplierInvoices\SupplierInvoiceResource;
-use App\Filament\Resources\Suppliers\SupplierResource;
 use App\Models\PurchaseOrder;
 use App\Models\Rfq;
 use App\Models\Supplier;
@@ -136,15 +132,14 @@ it('lets the supplier quote on their own link, without signing in, until the clo
 it('shows the request for quotation screens, sealed and then side by side', function () {
     $this->svc->quote(($this->inv)($this->a), ['lines' => [$this->milo1 => ['price' => '300.00'], $this->sugar1 => ['price' => '170.00']]], 'Kofi');
     $this->svc->quote(($this->inv)($this->b), ['lines' => [$this->milo1 => ['price' => '310.00']]], 'Akua');
-    $this->actingAs(withMfa($this->owner));
-    foreach ([RfqResource::getUrl('index'), RfqResource::getUrl('create'), SupplierInvoiceResource::getUrl('index'), SupplierResource::getUrl('index')] as $url) {
-        $this->get($url)->assertOk();
+    $this->actingAs(withMfa($this->owner), 'web');
+    foreach (['/office-api/rfqs', '/office-api/rfqs/form', '/office-api/supplier-invoices', '/office-api/suppliers'] as $url) {
+        $this->getJson($url)->assertOk();
     }
-    $view = RfqResource::getUrl('view', ['record' => $this->rfq]);
-    $this->get($view)->assertOk()->assertSee('Groceries for November')->assertSee('Quoted')->assertDontSee('GH₵ 300.00')->assertDontSee('Comparison');
-
+    $sealed = $this->getJson("/office-api/rfqs/{$this->rfq->id}")->assertOk()->json();
+    expect($sealed['title'])->toBe('Groceries for November')->and($sealed['comparison'])->toBeNull()->and($sealed['unsealed'])->toBeFalse();
     $this->svc->close(actorFor($this->buyer), $this->rfq->fresh());
-    $this->get($view)->assertOk()->assertSee('Comparison')->assertSee('GH₵ 300.00 ★')->assertSee('Score');
+    expect($this->getJson("/office-api/rfqs/{$this->rfq->id}")->assertOk()->json('comparison.lines.0.cells.0'))->toBe('GH₵ 300.00 ★');
     $pos = $this->svc->award(actorFor($this->buyer), $this->rfq->fresh(), [$this->milo1 => ($this->inv)($this->a)->id]);
-    $this->get(PurchaseOrderResource::getUrl('view', ['record' => $pos[0]]))->assertOk()->assertSee($this->rfq->number);
+    expect(json_encode($this->getJson("/office-api/purchase-orders/{$pos[0]->id}")->assertOk()->json()))->toContain($this->rfq->number);
 });

@@ -8,7 +8,6 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Models\AccessRequest;
 use App\Security\ReconfirmNeeded;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 
@@ -41,7 +40,6 @@ trait ActsOnAccess
 
     private function allowed(bool $can): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless($can, 403, 'You cannot see this.');
     }
 }

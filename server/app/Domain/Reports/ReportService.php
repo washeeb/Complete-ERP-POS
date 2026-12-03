@@ -12,10 +12,10 @@ use App\Domain\Support\Recorder;
 use App\Models\SavedReport;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Notifications\BellNotice;
 use App\Security\Authorizer;
 use App\Support\Exports\Exporter;
 use Carbon\CarbonImmutable;
-use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
@@ -121,7 +121,7 @@ final class ReportService
                 'whatsapp' => ($t = Templates::find($tenant->id, 'scheduled_report', 'whatsapp')) && $t->is_active
                     ? $this->messenger->fromTemplate($tenant->id, 'whatsapp', $r['to'], $t, $vars, $report->name, 'Scheduled reports') : null,
                 'user' => ($u = User::withoutGlobalScopes()->where('tenant_id', $tenant->id)->find($r['to']))
-                    ? Notification::make()->title("{$report->name} is ready")->body("Period {$result['period']}. Open Reports to see it.")->sendToDatabase($u) : null,
+                    ? BellNotice::send($u, "{$report->name} is ready", "Period {$result['period']}. Open Reports to see it.") : null,
                 default => null,
             };
         }

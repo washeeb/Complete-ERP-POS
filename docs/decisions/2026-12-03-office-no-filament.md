@@ -1,0 +1,12 @@
+## Filament and Livewire uninstalled (classic removal, part 6)
+- **Found:**
+  - After part 5, nothing in `app/` used Filament or Livewire; a test guards that.
+  - The three installers and Chapter 12's by-hand update still ran `php artisan filament:optimize`. Once the package is gone, that command does not exist, so every install and update would have stopped there.
+- **Decided:**
+  - Remove the package, and remove the command from every installer and from the manual, in the same change.
+  - Checked how updates treat the cached package list. Laravel's `composer install` step deletes it before rebuilding it, so an updated server cannot fail on a cached Filament provider.
+- **Not cleaned on servers:** the old published Filament files under `public/` and `bootstrap/cache/filament` stay where they are until a fresh install. They are static and unused, and deleting files on customers' servers from an installer was not worth the risk.
+- **Queued work at update time:** a bell notice queued by the old code just before an update (stored as a Filament class) fails to run after it. Part 5 already queues our own class, so this affects only notices waiting in the queue during that one update.
+- **Proved:**
+  - The app boots, `php artisan optimize` runs as the installers run it, and no Filament or Livewire route is left.
+  - The full test suite passes, and so do the office's type check and tests.

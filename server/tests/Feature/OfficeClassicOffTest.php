@@ -15,7 +15,6 @@ beforeEach(function () {
 });
 
 it('sends every page of the current back office to its new page, signed in or not', function () {
-    config(['erp.classic_back_office' => false]); // as on every server (the tests of the old pages switch it on)
     $id = (string) Str::uuid7();
     $this->get('/')->assertRedirect(rtrim(url('/'), '/').'/office/');
     $this->get('/admin/login')->assertRedirect(url('/office/sign-in'));

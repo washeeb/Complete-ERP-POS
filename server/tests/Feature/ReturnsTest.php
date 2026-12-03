@@ -8,20 +8,14 @@ use App\Domain\Pos\OfficeReturns;
 use App\Domain\Pos\ReturnService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ReturnsReport;
-use App\Filament\Resources\OfficeReturns\Pages\ListOfficeReturns;
-use App\Filament\Resources\OfficeReturns\Pages\ViewOfficeReturn;
-use App\Filament\Resources\Sales\Pages\ViewSale;
 use App\Models\Account;
 use App\Models\OfficeReturn;
 use App\Models\Sale;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Settings;
-use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 /** A posted sale of $qty of a product, with its payment. Built directly: this test is about what comes back. */
 function soldReceipt($test, $product, int $qty = 2, string $method = 'cash'): Sale
@@ -117,16 +111,17 @@ it('sends damaged goods to quarantine, where no till sells them, and medicines o
 it('shows the screens: return from a sale, approve, slip and report', function () {
     $sale = soldReceipt($this, $this->item);
     $this->actingAs($this->clerk, 'web');
-    Livewire::test(ViewSale::class, ['record' => $sale->id])->assertSuccessful()->callAction('officeReturn', ['reason_code' => 'wrong_item', 'refund_method' => 'store_credit',
-        'lines' => [['line_id' => $sale->lines[0]->id, 'qty' => '1', 'damaged' => false]]])->assertHasNoActionErrors();
+    $this->postJson("/office-api/sales/{$sale->id}/return", ['warehouse_id' => $this->hq->id, 'reason_code' => 'wrong_item', 'refund_method' => 'store_credit',
+        'lines' => [['line_id' => $sale->lines[0]->id, 'qty' => '1', 'damaged' => false]]])->assertOk();
     $doc = OfficeReturn::sole();
-    Livewire::test(ListOfficeReturns::class)->assertSuccessful()->assertSee($doc->number);
+    expect(json_encode($this->getJson('/office-api/office-returns')->assertOk()->json()))->toContain($doc->number);
+    $this->flushSession();
+    app('auth')->forgetGuards();
     $this->actingAs($this->gm, 'web');
-    Livewire::test(ViewOfficeReturn::class, ['record' => $doc->id])->assertSuccessful()->callAction('approve')->assertHasNoActionErrors();
+    $this->postJson("/office-api/office-returns/{$doc->id}/approve")->assertOk();
     expect($doc->fresh()->status)->toBe('posted');
-
-    Livewire::test(ViewOfficeReturn::class, ['record' => $doc->id])->callAction('slip')->assertFileDownloaded();
-    Livewire::test(ReturnsReport::class)->assertSuccessful()->assertSee('1 return(s) in the last 30 days')->assertCountTableRecords(1)
-        ->filterTable('return_reason_code', ['other'])->assertCountTableRecords(0);
-    Livewire::test(ReturnsReport::class)->callAction(TestAction::make('slip')->table($doc->fresh()->sale))->assertFileDownloaded();
+    $returns = $this->getJson('/office-api/returns')->assertOk()->json();
+    expect($returns['rows'])->toHaveCount(1)
+        ->and($this->getJson('/office-api/returns?reasons[]=other')->assertOk()->json('rows'))->toBe([]);
+    $this->get('/office-api/returns/'.$doc->fresh()->sale->id.'/slip')->assertOk();
 });

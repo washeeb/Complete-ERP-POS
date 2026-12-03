@@ -14,9 +14,6 @@ use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\SystemHealth;
-use App\Filament\Pages\Backups;
-use App\Filament\Pages\SystemHealthPage;
-use App\Filament\Resources\FiscalSubmissions\FiscalSubmissionResource;
 use App\Models\BackupDestination;
 use App\Models\FiscalSubmission;
 use App\Models\PriceList;
@@ -206,20 +203,23 @@ it('checks the system health and sends browser security headers', function () {
     expect(collect(app(SystemHealth::class)->run())->firstWhere('check', 'Scheduler')['status'])->toBe('ok');
     $this->artisan('erp:health')->assertFailed(); // no backup yet
 
-    $this->get('/admin/login')->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+    // The page is the built app (npm run build:office); a server without it (CI) answers 404 with the same headers.
+    $this->get('/office/sign-in')->assertStatus(is_file(public_path('office/index.html')) ? 200 : 404)->assertHeader('X-Content-Type-Options', 'nosniff')->assertHeader('X-Frame-Options', 'SAMEORIGIN')
         ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    expect($this->get('/admin/login')->headers->get('Content-Security-Policy'))->toContain("frame-ancestors 'self'");
+    expect($this->get('/office/sign-in')->headers->get('Content-Security-Policy'))->toContain("frame-ancestors 'self'");
     $this->getJson('/api/public/v1/openapi.json')->assertHeader('X-Content-Type-Options', 'nosniff');
 });
 
 it('shows backups, health and GRA E-VAT to the right people', function () {
-    $this->actingAs(withMfa($this->owner));
-    foreach ([Backups::getUrl(), SystemHealthPage::getUrl(), FiscalSubmissionResource::getUrl()] as $url) {
-        $this->get($url)->assertOk();
+    $urls = ['/office-api/system/backups', '/office-api/system/health', '/office-api/gra-evat'];
+    $this->actingAs(withMfa($this->owner), 'web');
+    foreach ($urls as $url) {
+        $this->getJson($url)->assertOk();
     }
     $this->flushSession();
-    $this->actingAs(withMfa($this->cashier));
-    foreach ([Backups::getUrl(), SystemHealthPage::getUrl(), FiscalSubmissionResource::getUrl()] as $url) {
-        $this->get($url)->assertForbidden();
+    app('auth')->forgetGuards();
+    $this->actingAs(withMfa($this->cashier), 'web');
+    foreach ($urls as $url) {
+        $this->getJson($url)->assertForbidden();
     }
 });

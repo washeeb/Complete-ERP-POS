@@ -7,9 +7,6 @@ use App\Domain\Imports\ImportSources;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Launch\GoLiveService;
 use App\Domain\Launch\PracticeCompany;
-use App\Filament\Pages\GoLive;
-use App\Filament\Pages\ImportData;
-use App\Filament\Support\Erp;
 use App\Models\BackupRun;
 use App\Models\Branch;
 use App\Models\Category;
@@ -22,6 +19,9 @@ use App\Models\StockCount;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\GoLiveRules;
+use App\Office\Rules\ImportDataRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Progress;
@@ -57,7 +57,7 @@ final class GoLiveScreen
 
     public static function canGoLive(): bool
     {
-        return GoLive::canAccess();
+        return GoLiveRules::canAccess();
     }
 
     public function plan(): GoLivePlan
@@ -111,7 +111,7 @@ final class GoLiveScreen
 
     public static function canImport(): bool
     {
-        return ImportData::canAccess();
+        return ImportDataRules::canAccess();
     }
 
     /** @return array<string, string> the imports this person may run */

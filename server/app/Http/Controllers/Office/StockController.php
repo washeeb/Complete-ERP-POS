@@ -8,13 +8,12 @@ use App\Domain\Office\StockScreen;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Support\Fields;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\Warehouse;
 use App\Support\Exports\Exporter;
-use Filament\Facades\Filament;
+use App\Support\Ui\Fields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -112,7 +111,6 @@ class StockController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(StockScreen::canView(), 403, 'You cannot see stock.');
     }
 }

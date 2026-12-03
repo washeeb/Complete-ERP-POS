@@ -24,11 +24,10 @@ use App\Models\CustomerOrder;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Notifications\BellNotice;
 use App\Security\Authorizer;
 use App\Support\IndustryContext;
 use App\Support\NotifyPrefs;
-use Filament\Actions\Action;
-use Filament\Notifications\Notification;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\URL;
@@ -727,7 +726,7 @@ final class Crm
         if (! $u || ! $u->is_active || ! NotifyPrefs::wants($u, 'crm')) {
             return;
         }
-        Notification::make()->title($title)->body($body)->actions([Action::make('open')->label('Open')->url($url)->markAsRead()])->sendToDatabase($u);
+        BellNotice::send($u, $title, $body, $url);
     }
 
     private function tz(Actor $actor): string

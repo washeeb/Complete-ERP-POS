@@ -5,15 +5,6 @@ use App\Domain\Catalog\CatalogService;
 use App\Domain\Catalog\SharedProducts;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\CompanyWideAccess;
-use App\Filament\Pages\SharedProductsPage;
-use App\Filament\Resources\Branches\BranchResource;
-use App\Filament\Resources\Products\Pages\CreateProduct;
-use App\Filament\Resources\Products\Pages\EditProduct;
-use App\Filament\Resources\Products\Pages\ListProducts;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Livewire\IndustrySwitcher;
 use App\Models\Branch;
 use App\Models\Industry;
 use App\Models\Product;
@@ -22,12 +13,11 @@ use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Models\TaxGroup;
 use App\Models\Uom;
+use App\Office\Rules\CompanyWideAccessRules;
 use App\Security\ScopeType;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Settings;
-use Filament\Actions\Testing\TestAction;
-use Filament\Facades\Filament;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -39,7 +29,6 @@ beforeEach(function () {
     $this->pharmacy = Industry::where('module_key', 'pharmacy')->firstOrFail();
     $this->grocery = Industry::where('module_key', 'grocery')->firstOrFail();
     $this->clerk = staff($this->owner, 'stock', 3, 'stock_controller', ScopeType::Branch, $this->b['G1']->id);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
 });
 
 function bareProduct(array $over = []): array
@@ -52,25 +41,26 @@ function productIn(User|App\Models\User $owner, string $name, string $industry):
     return app(CatalogService::class)->saveProduct(actorFor($owner), new Product, bareProduct(['name' => $name, 'industry_id' => $industry]));
 }
 
-it('keeps someone with one industry in it: no switcher, and they are always in it', function () {
+it('keeps someone with one industry in it: no picker, and they are always in it', function () {
     $this->actingAs(withMfa($this->clerk), 'web');
     expect(IndustryContext::selected())->toBe($this->grocery->id)
-        ->and(Erp::branchIds('catalog.view'))->toBe([$this->b['G1']->id]);
-    Livewire::test(IndustrySwitcher::class)->assertDontSee('All industries');
+        ->and(Erp::branchIds('catalog.view'))->toBe([$this->b['G1']->id])
+        ->and($this->getJson('/office-api/me')->assertOk()->json('scope'))->toBeNull();
 });
 
-it('shows the switcher to company-wide people and those covering several industries, not to high levels in one', function () {
+it('offers All industries to company-wide people and those covering several industries, not to high levels in one', function () {
+    $all = fn () => collect($this->getJson('/office-api/me')->assertOk()->json('scope.industries') ?? [])->pluck('id')->contains('');
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(IndustrySwitcher::class)->assertSee('All industries');
+    expect($all())->toBeTrue();
 
     $both = staff($this->owner, 'area', 4, 'branch_manager', ScopeType::Industry, $this->pharmacy->id);
     app(AccessService::class)->grant(actorFor($this->owner), $both, Role::where('key', 'branch_manager')->first(), ScopeType::Industry, $this->grocery->id);
     $this->actingAs(withMfa($both->fresh()), 'web');
-    Livewire::test(IndustrySwitcher::class)->assertSee('All industries');
+    expect($all())->toBeTrue();
 
     $gm = staff($this->owner, 'gm', 5, 'general_manager', ScopeType::Branch, $this->b['G1']->id);
     $this->actingAs(withMfa($gm), 'web');
-    Livewire::test(IndustrySwitcher::class)->assertDontSee('All industries');
+    expect($all())->toBeFalse();
 });
 
 it('never makes a new product shared by leaving the industry empty', function () {
@@ -103,23 +93,25 @@ it('leaves existing shared products alone when they are edited, and refuses movi
 
 it('requires the industry on the product form and offers only the person\'s own', function () {
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(CreateProduct::class)->fillForm(['name' => 'No industry', 'industry_id' => null, 'base_uom_id' => Uom::where('code', 'PC')->value('id'), 'tax_group_id' => TaxGroup::where('code', 'STD')->value('id')])
-        ->call('create')->assertHasFormErrors(['industry_id' => 'required']);
+    $v = $this->getJson('/office-api/products/form')->assertOk()->json('values');
+    $this->postJson('/office-api/products', ['values' => ['name' => 'No industry', 'industry_id' => ''] + $v])->assertStatus(422);
 
     $this->actingAs(withMfa($this->clerk), 'web');
-    expect(IndustryContext::choices($this->clerk))->toBe([$this->grocery->id => $this->grocery->name]);
-    Livewire::test(CreateProduct::class)->assertFormSet(['industry_id' => $this->grocery->id]);
+    $f = $this->getJson('/office-api/products/form')->assertOk()->json();
+    expect(IndustryContext::choices($this->clerk))->toBe([$this->grocery->id => $this->grocery->name])
+        ->and(collect($f['choices']['industries'])->pluck('id')->all())->toBe([$this->grocery->id])
+        ->and($f['values']['industry_id'])->toBe($this->grocery->id);
 });
 
-it('hides another industry\'s products from lists, links and pickers', function () {
+it('hides another industry\'s products from lists, pages and pickers', function () {
     $pill = productIn($this->owner, 'Pill', $this->pharmacy->id);
     $rice = productIn($this->owner, 'Rice', $this->grocery->id);
     $this->actingAs(withMfa($this->clerk), 'web');
 
-    Livewire::test(ListProducts::class)->assertCanSeeTableRecords([$rice])->assertCanNotSeeTableRecords([$pill]);
-    $this->get(EditProduct::getUrl(['record' => $pill]))->assertNotFound();
-    expect(Fields::productUnit()->getSearchResults('PILL'))->toBe([])
-        ->and(Fields::productUnit()->getSearchResults('RICE'))->toHaveCount(1);
+    expect(collect($this->getJson('/office-api/products')->assertOk()->json('rows'))->pluck('id')->all())->toContain($rice->id)->not->toContain($pill->id);
+    $this->getJson("/office-api/products/{$pill->id}")->assertNotFound();
+    expect($this->getJson('/office-api/stock/units?q=PILL')->assertOk()->json('results'))->toBe([])
+        ->and($this->getJson('/office-api/stock/units?q=RICE')->json('results'))->toHaveCount(1);
 });
 
 it('suggests an industry from stock and sales, moves one at a time or all, and never by itself', function () {
@@ -136,12 +128,11 @@ it('suggests an industry from stock and sales, moves one at a time or all, and n
         ->and($here->fresh()->industry_id)->toBeNull();
 
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(SharedProductsPage::class)->assertCanSeeTableRecords([$here, $there])
-        ->selectTableRecords([$here->id, $there->id])
-        ->callAction(TestAction::make('moveSuggested')->table()->bulk());
+    expect(collect($this->getJson('/office-api/shared-products')->assertOk()->json('rows'))->pluck('id')->all())->toContain($here->id, $there->id);
+    $this->postJson('/office-api/shared-products/move-suggested', ['ids' => [$here->id, $there->id]])->assertOk();
     expect($here->fresh()->industry_id)->toBe($this->pharmacy->id)->and($there->fresh()->industry_id)->toBeNull();
 
-    Livewire::test(SharedProductsPage::class)->callAction('moveAll', ['industry' => $this->grocery->id]);
+    $this->postJson('/office-api/shared-products/move-all', ['industry' => $this->grocery->id])->assertOk();
     expect($there->fresh()->industry_id)->toBe($this->grocery->id)->and(Product::whereNull('industry_id')->count())->toBe(0);
 });
 
@@ -160,15 +151,15 @@ it('limits company-wide access by role, and the owner can tighten it', function 
 it('lists people who have company-wide access but should not, and gives them a branch', function () {
     $old = staff($this->owner, 'pick', 2, 'picker_packer');
     $grant = RoleAssignment::where('user_id', $old->id)->firstOrFail();
-    expect(CompanyWideAccess::getNavigationBadge())->toBe('1');
+    expect(CompanyWideAccessRules::getNavigationBadge())->toBe('1');
 
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(CompanyWideAccess::class)->assertCanSeeTableRecords([$grant])
-        ->callAction(TestAction::make('narrow')->table($grant), ['scope_type' => 'branch', 'scope_id' => $this->b['G1']->id]);
+    expect(collect($this->getJson('/office-api/company-wide-access')->assertOk()->json('rows'))->pluck('id')->all())->toContain($grant->id);
+    $this->postJson("/office-api/company-wide-access/{$grant->id}/narrow", ['scope_type' => 'branch', 'scope_id' => $this->b['G1']->id])->assertOk();
 
     $now = RoleAssignment::where('user_id', $old->id)->active()->get();
     expect($now)->toHaveCount(1)->and($now[0]->scope_type)->toBe(ScopeType::Branch)->and($now[0]->scope_id)->toBe($this->b['G1']->id)
-        ->and($now[0]->role_id)->toBe($grant->role_id)->and(CompanyWideAccess::getNavigationBadge())->toBeNull();
+        ->and($now[0]->role_id)->toBe($grant->role_id)->and(CompanyWideAccessRules::getNavigationBadge())->toBeNull();
 });
 
 it('asks staff with several branches of one industry nothing, and head office chooses', function () {
@@ -179,6 +170,7 @@ it('asks staff with several branches of one industry nothing, and head office ch
 
 it('shows pharmacy rules only on a branch that runs Pharmacy', function () {
     $this->actingAs(withMfa($this->owner), 'web');
-    $this->get(BranchResource::getUrl('edit', ['record' => $this->b['P1']]))->assertOk()->assertSee('Pharmacy rules for this branch');
-    $this->get(BranchResource::getUrl('edit', ['record' => $this->b['G1']]))->assertOk()->assertDontSee('Pharmacy rules for this branch');
+    $titles = fn ($b) => collect($this->getJson("/office-api/branches/{$b->id}")->assertOk()->json('sections'))->pluck('title')->all();
+    expect($titles($this->b['P1']))->toContain('Pharmacy rules for this branch')
+        ->and($titles($this->b['G1']))->not->toContain('Pharmacy rules for this branch');
 });

@@ -9,16 +9,12 @@ use App\Domain\Inventory\StockAdjustmentService;
 use App\Domain\Inventory\StockLedger;
 use App\Domain\Purchasing\ReorderService;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Products\Pages\ListProducts;
-use App\Filament\Resources\Uoms\Pages\ListUoms;
 use App\Models\Price;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\Uom;
 use App\Models\Warehouse;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -82,10 +78,8 @@ it('changes many products from the list and from a file, each with its own pack 
     app(CatalogService::class)->correctBaseUnit($this->a, $a, $pack->id, 'packs');
     app(CatalogService::class)->correctBaseUnit($this->a, $b, $pack->id, 'packs');
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
-    Livewire::test(ListProducts::class)->callTableBulkAction('changeUnit', [$a->id], ['mode' => 'convert', 'uom_id' => $this->tab->id, 'per' => '20', 'reason' => 'Singles'])
-        ->assertNotified('1 product(s) changed');
+    $this->actingAs(withMfa($this->owner), 'web');
+    $this->postJson('/office-api/products/bulk', ['action' => 'unit', 'ids' => [$a->id], 'mode' => 'convert', 'uom_id' => $this->tab->id, 'per' => '20', 'reason' => 'Singles'])->assertOk();
     expect($a->fresh()->base_uom_id)->toBe($this->tab->id);
 
     $path = tempnam(sys_get_temp_dir(), 'uc').'.csv';
@@ -102,10 +96,9 @@ it('edits a unit code and merges a duplicate unit into the right one', function 
     app(CatalogService::class)->saveSimple($this->a, $this->strip, ['code' => 'str', 'name' => 'Strip', 'decimals' => 0]);
     expect($this->strip->fresh()->code)->toBe('STR');
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
+    $this->actingAs(withMfa($this->owner), 'web');
     $pc = Uom::where('code', 'PC')->first();
-    Livewire::test(ListUoms::class)->callTableAction('merge', $pcs->id, ['to' => $pc->id])->assertNotified('PCS merged: 1 product(s) moved');
+    $this->postJson("/office-api/lists/units/{$pcs->id}/merge", ['to' => $pc->id])->assertOk();
     expect($p->fresh()->base_uom_id)->toBe($pc->id)->and($pcs->fresh()->merged_into_id)->toBe($pc->id)
         ->and(Importer::unitId('pcs'))->toBe($pc->id); // files that still say PCS land on PC
 });

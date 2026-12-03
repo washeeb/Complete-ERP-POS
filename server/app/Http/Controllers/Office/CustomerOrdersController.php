@@ -7,15 +7,15 @@ use App\Domain\Office\CustomerOrdersScreen;
 use App\Domain\Sales\CustomerOrderService;
 use App\Domain\Sales\DeliveryService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\CustomerOrders\CustomerOrderResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\QuickCreate;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Customer;
 use App\Models\CustomerOrder;
+use App\Office\Rules\CustomerOrderRules;
+use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Ui\Fields;
+use App\Support\Ui\QuickCreate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -38,7 +38,7 @@ class CustomerOrdersController extends Controller
 
     private function find(string $id): CustomerOrder
     {
-        return CustomerOrderResource::getEloquentQuery()->findOrFail($id);
+        return CustomerOrderRules::getEloquentQuery()->findOrFail($id);
     }
 
     public function index(Request $request): JsonResponse
@@ -62,7 +62,7 @@ class CustomerOrdersController extends Controller
     {
         $screen = $this->screen($request);
         $o = $id ? $this->find($id) : null;
-        abort_unless($o ? CustomerOrderResource::canEdit($o) : CustomerOrdersScreen::canCreate(), 403, $o ? 'Only a quotation can be changed.' : 'You cannot make quotations.');
+        abort_unless($o ? CustomerOrderRules::canEdit($o) : CustomerOrdersScreen::canCreate(), 403, $o ? 'Only a quotation can be changed.' : 'You cannot make quotations.');
 
         return response()->json($screen->form($o));
     }
@@ -98,7 +98,7 @@ class CustomerOrdersController extends Controller
             'lines.*.product_uom_id.*' => 'Choose the product on every line.', 'lines.*.qty.*' => 'Enter a quantity above zero on every line.']);
         $o = $id ? $this->find($id) : new CustomerOrder;
         if ($id) {
-            abort_unless(CustomerOrderResource::canEdit($o), 403, 'Only a quotation can be changed.');
+            abort_unless(CustomerOrderRules::canEdit($o), 403, 'Only a quotation can be changed.');
         }
 
         return $this->act(fn (Actor $actor) => ['id' => app(CustomerOrderService::class)->saveQuotation($actor, $o, [

@@ -1,5 +1,5 @@
 @extends('print.layout')
-@php($q = fn ($l) => \App\Filament\Support\Fields::qty(\App\Support\Qty::format(\App\Support\Qty::toMilli((string) $l->qty)), $l->product->baseUom?->code))
+@php($q = fn ($l) => \App\Support\Ui\Fields::qty(\App\Support\Qty::format(\App\Support\Qty::toMilli((string) $l->qty)), $l->product->baseUom?->code))
 @section('title', 'Disposal register '.$from.' to '.$to)
 @section('heading')
     <h1>DISPOSAL REGISTER</h1>

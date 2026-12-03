@@ -2,9 +2,8 @@
 
 namespace App\Support;
 
-use App\Filament\Pages\OwnerTodayPage;
 use App\Models\User;
-use Filament\Facades\Filament;
+use App\Office\Rules\OwnerTodayRules;
 use Throwable;
 
 /**
@@ -125,7 +124,7 @@ final class UserPrefs
     {
         $homes = ['dashboard' => 'Business Portal'];
         try {
-            if ($user && OwnerTodayPage::canAccess()) {
+            if ($user && OwnerTodayRules::canAccess()) {
                 $homes['today'] = 'Today (the day at a glance)';
             }
         } catch (Throwable) {
@@ -135,20 +134,6 @@ final class UserPrefs
         }
 
         return $homes;
-    }
-
-    /** The person's home page address. */
-    public static function homeUrl(?User $user): string
-    {
-        $panel = (string) Filament::getPanel('admin')->getUrl();
-        $home = self::for($user)['home'];
-
-        return match (true) {
-            $home === 'dashboard' => $panel,
-            $home === 'today' => url('/admin/today'),
-            str_starts_with($home, '/admin') => url($home),
-            default => $panel,
-        };
     }
 
     /**

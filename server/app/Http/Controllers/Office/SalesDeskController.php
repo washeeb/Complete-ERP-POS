@@ -10,18 +10,18 @@ use App\Domain\Pos\OfficeReturns;
 use App\Domain\Pos\ReturnService;
 use App\Domain\Support\Actor;
 use App\Domain\Sync\ReviewQueue;
-use App\Filament\Resources\ReviewItems\ReviewItemResource;
-use App\Filament\Resources\StoredValues\StoredValueResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\OfficeReturn;
 use App\Models\Sale;
+use App\Office\Rules\ReviewItemRules;
+use App\Office\Rules\StoredValueRules;
+use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -143,7 +143,7 @@ class SalesDeskController extends Controller
     public function resolve(Request $request, ReviewQueue $queue, string $id): JsonResponse
     {
         $this->screen($request, SalesDeskScreen::canReview());
-        $item = ReviewItemResource::getEloquentQuery()->findOrFail($id);
+        $item = ReviewItemRules::getEloquentQuery()->findOrFail($id);
         $d = $request->validate(['resolution' => ['required', 'string', 'max:255']], ['resolution.*' => 'Say what you checked or did.']);
 
         return $this->act(function (Actor $actor) use ($queue, $item, $d) {
@@ -164,7 +164,7 @@ class SalesDeskController extends Controller
     {
         $screen = $this->screen($request, SalesDeskScreen::canCards());
 
-        return response()->json(['rows' => $screen->cardHistory(StoredValueResource::getEloquentQuery()->findOrFail($id))]);
+        return response()->json(['rows' => $screen->cardHistory(StoredValueRules::getEloquentQuery()->findOrFail($id))]);
     }
 
     /** Customers by name, code or phone, for "For customer". */

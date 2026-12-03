@@ -4,15 +4,15 @@ namespace App\Domain\Office;
 
 use App\Domain\Payables\SupplierLedger;
 use App\Domain\Payables\WithholdingTax;
-use App\Filament\Pages\AgedPayables;
-use App\Filament\Resources\SupplierPayments\SupplierPaymentResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\Account;
 use App\Models\Supplier;
 use App\Models\SupplierPayment;
 use App\Models\User;
+use App\Office\Rules\AgedPayablesRules;
+use App\Office\Rules\SupplierPaymentRules;
+use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Ui\FinanceUi;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -33,12 +33,12 @@ final class SupplierPaymentsScreen
 
     public static function canView(): bool
     {
-        return SupplierPaymentResource::canViewAny();
+        return SupplierPaymentRules::canViewAny();
     }
 
     public static function canAging(): bool
     {
-        return AgedPayables::canAccess();
+        return AgedPayablesRules::canAccess();
     }
 
     public static function canPay(): bool
@@ -48,7 +48,7 @@ final class SupplierPaymentsScreen
 
     public function filtered(array $p): Builder
     {
-        $q = SupplierPaymentResource::getEloquentQuery();
+        $q = SupplierPaymentRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('supplier_payments.number', 'ilike', "%{$search}%")->orWhere('supplier_payments.reference', 'ilike', "%{$search}%")

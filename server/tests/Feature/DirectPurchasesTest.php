@@ -16,12 +16,6 @@ use App\Domain\Purchasing\GoodsReceiptService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ConsignmentToPay;
-use App\Filament\Resources\DirectPurchases\DirectPurchaseResource;
-use App\Filament\Resources\DirectPurchases\Pages\CreateDirectPurchase;
-use App\Filament\Resources\DirectPurchases\Pages\EditDirectPurchase;
-use App\Filament\Resources\DirectPurchases\Pages\ListDirectPurchases;
-use App\Filament\Resources\DirectPurchases\Pages\ViewDirectPurchase;
 use App\Models\Account;
 use App\Models\AuditEvent;
 use App\Models\DirectPurchase;
@@ -34,13 +28,13 @@ use App\Models\Supplier;
 use App\Models\SupplierProduct;
 use App\Models\Uom;
 use App\Models\Warehouse;
+use App\Office\Rules\DirectPurchaseRules;
 use App\Security\ScopeType;
 use App\Support\Settings;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 use Tests\Support\FakeAiProvider;
 
 beforeEach(function () {
@@ -143,11 +137,11 @@ it('lets the preparer or an approver correct it while it waits for approval, and
 
     // The Edit button shows for them, and for an approver; not for someone else.
     $this->actingAs(withMfa($store), 'web');
-    expect(DirectPurchaseResource::canEdit($doc->fresh()))->toBeTrue();
+    expect(DirectPurchaseRules::canEdit($doc->fresh()))->toBeTrue();
     $this->actingAs(withMfa($other), 'web');
-    expect(DirectPurchaseResource::canEdit($doc->fresh()))->toBeFalse();
+    expect(DirectPurchaseRules::canEdit($doc->fresh()))->toBeFalse();
     $this->actingAs($gm, 'web');
-    expect(DirectPurchaseResource::canEdit($doc->fresh()))->toBeTrue();
+    expect(DirectPurchaseRules::canEdit($doc->fresh()))->toBeTrue();
 
     // Someone else at the same level cannot; an approver can, and can still approve it.
     expect(fn () => $this->svc->save(actorFor($other), $doc->fresh(), $data('7', 'B-1')))->toThrow(AccessDenied::class);
@@ -205,42 +199,22 @@ it('reads every page of an invoice into the form, with lots and expiry, and keep
         ->and($form['lines'][1]['product_uom_id'])->toBeNull()->and($form['lines'][1]['read_as'])->toBe('KY LUBRICATING JELLY 82G')->and($form['attachments'])->toHaveCount(2);
 });
 
-it('stops waiting for a request that gets no answer, so a stalled line does not freeze the form', function () {
-    // Owner 2026-11-12: stuck at 5 lines until a reload, which lost what was typed. The page cuts such a request off
-    // after a minute (layout/connection-notices), keeps the entries and says so; work that reports progress goes on.
-    $page = $this->actingAs(withMfa($this->owner), 'web')->get(DirectPurchaseResource::getUrl('create'))->assertOk();
-    $page->assertSee('No answer from the server')->assertSee('request.controller.abort()', false)->assertSee('progress-status', false);
-});
-
-it('shows the screens: enter, view, post, list and consignment to pay', function () {
-    $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(CreateDirectPurchase::class)->fillForm(['supplier_id' => $this->supplier->id, 'invoice_no' => 'PSI-7', 'invoice_date' => now()->toDateString(), 'warehouse_id' => $this->hq->id,
-        'settlement' => 'paid', 'method' => 'cash', 'account_id' => $this->momo->id,
-        'lines' => [['product_uom_id' => $this->base->id, 'qty' => '2', 'unit_price' => '100']]])->call('create')->assertHasNoFormErrors();
-    $doc = DirectPurchase::first();
-    expect($doc->net_minor)->toBe(20000);
-    Livewire::test(ListDirectPurchases::class)->assertSuccessful()->assertSee('PSI-7');
-    Livewire::test(ViewDirectPurchase::class, ['record' => $doc->id])->assertSuccessful()->callAction('post')->assertHasNoActionErrors();
-    expect($doc->fresh()->status)->toBe('posted');
-    Livewire::test(ConsignmentToPay::class)->assertSuccessful()->assertSee('Nothing is owed');
-});
-
 it('edits a draft, shows what to check, and adds a product with its pack size on the spot', function () {
     $this->actingAs(withMfa($this->owner), 'web');
     $doc = ($this->doc)(['printed_total' => '100.00'], ['new_price' => '200.00']);
-    Livewire::test(ViewDirectPurchase::class, ['record' => $doc->id])->assertSuccessful()->assertSee('Check before posting')->assertSee('the invoice says');
-    Livewire::test(EditDirectPurchase::class, ['record' => $doc->id])->assertSuccessful()->assertFormSet(['invoice_no' => 'PSI-1', 'printed_total' => '100.00'])
-        ->fillForm(['invoice_no' => 'PSI-1B'])->call('save')->assertHasNoFormErrors();
+    expect(implode(' ', $this->getJson("/office-api/direct-purchases/{$doc->id}")->assertOk()->json('warnings')))->toContain('the invoice says');
+    $form = $this->getJson("/office-api/direct-purchases/{$doc->id}/form")->assertOk()->json('values');
+    expect($form['invoice_no'])->toBe('PSI-1')->and($form['printed_total'])->toBe('100.00');
+    $this->svc->save($this->a, $doc->fresh(), ['invoice_no' => 'PSI-1B'] + collect($doc->only(['supplier_id', 'warehouse_id', 'invoice_date', 'settlement', 'account_id', 'method']))->all()
+        + ['lines' => [['product_uom_id' => $this->base->id, 'qty' => '5', 'unit_price' => '195.36', 'tax_group_id' => null, 'new_price' => '200.00']]]);
     expect($doc->fresh()->invoice_no)->toBe('PSI-1B')->and($doc->lines()->count())->toBe(1);
 
-    $add = new ReflectionMethod(DirectPurchaseResource::class, 'addProduct');
     $tablet = Uom::firstOrCreate(['code' => 'TAB'], ['name' => 'Tablet', 'decimals' => 0]);
     $box = Uom::firstOrCreate(['code' => 'BOX'], ['name' => 'Box', 'decimals' => 0]);
-    $unit = ProductUom::find($add->invoke(null, ['name' => 'Misoprostol 200mcg', 'base_uom_id' => $tablet->id, 'pack_uom_id' => $box->id, 'pack_factor' => 60,
-        'tax_group_id' => $this->med->tax_group_id, 'track_batches' => true]));
+    // A product added from a line, with the pack it is bought in (the form's "add a product").
+    $unit = ProductUom::find($this->postJson('/office-api/direct-purchases/add-product', ['name' => 'Misoprostol 200mcg', 'base_uom_id' => $tablet->id, 'pack_uom_id' => $box->id,
+        'pack_factor' => 60, 'tax_group_id' => $this->med->tax_group_id, 'track_batches' => true])->assertOk()->json('product_uom_id'));
     expect((float) $unit->factor)->toBe(60.0)->and($unit->uom_id)->toBe($box->id)->and($unit->product->track_batches)->toBeTrue();
-    $this->actingAs(withMfa($this->owner), 'web');
-
     $bought = ($this->doc)(['invoice_no' => 'PSI-8', 'settlement' => 'credit'], ['product_uom_id' => $unit->id, 'qty' => '1', 'unit_price' => '209.00', 'batch_no' => 'B835886',
         'expires_on' => now()->addYears(2)->toDateString(), 'sell_uom_id' => ProductUom::where('product_id', $unit->product_id)->where('is_base', true)->value('id'), 'new_price' => '10.00']);
     expect(DirectPurchases::margin($bought->lines()->with('unit', 'sellUnit')->first()))->toBe(65); // 60 tablets at 3.48, sold at 10
@@ -252,9 +226,9 @@ it('keeps a direct purchase\'s selling price: the pricing rules do not undo it f
     $this->actingAs(withMfa($this->owner), 'web');
     $tablet = Uom::firstOrCreate(['code' => 'TAB'], ['name' => 'Tablet', 'decimals' => 0]);
     $box = Uom::firstOrCreate(['code' => 'BOX'], ['name' => 'Box', 'decimals' => 0]);
-    $add = new ReflectionMethod(DirectPurchaseResource::class, 'addProduct');
-    $pack = ProductUom::find($add->invoke(null, ['name' => 'Misoprostol 200mcg', 'base_uom_id' => $tablet->id, 'pack_uom_id' => $box->id, 'pack_factor' => 60,
-        'tax_group_id' => $this->med->tax_group_id, 'track_batches' => true]));
+    // A product added from a line, with the pack it is bought in (the form's "add a product").
+    $pack = ProductUom::find($this->postJson('/office-api/direct-purchases/add-product', ['name' => 'Misoprostol 200mcg', 'base_uom_id' => $tablet->id, 'pack_uom_id' => $box->id,
+        'pack_factor' => 60, 'tax_group_id' => $this->med->tax_group_id, 'track_batches' => true])->assertOk()->json('product_uom_id'));
     $base = ProductUom::where('product_id', $pack->product_id)->where('is_base', true)->first();
     $retail = PriceList::where('is_default', true)->first();
     $priceNow = fn () => Price::where('price_list_id', $retail->id)->where('product_uom_id', $base->id)->where('min_qty', 1)->value('amount_minor');

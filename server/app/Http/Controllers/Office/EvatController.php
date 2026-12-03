@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Fiscal\FiscalService;
 use App\Domain\Office\EvatScreen;
 use App\Http\Controllers\Controller;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -70,7 +69,6 @@ class EvatController extends Controller
 
     private function allowed(bool $can): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless($can, 403, 'You cannot see this.');
     }
 }

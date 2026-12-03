@@ -6,13 +6,13 @@ use App\Domain\Ai\AiGateway;
 use App\Domain\Ai\Copilot;
 use App\Domain\Analytics\InsightAlerts;
 use App\Domain\Support\Actor;
-use App\Filament\Pages\Copilot as CopilotPage;
-use App\Filament\Resources\AiAlerts\AiAlertResource;
-use App\Filament\Resources\AiRequests\AiRequestResource;
-use App\Filament\Support\Erp;
 use App\Models\AiAlert;
 use App\Models\AiRequest;
 use App\Models\User;
+use App\Office\Rules\AiAlertRules;
+use App\Office\Rules\AiRequestRules;
+use App\Office\Rules\CopilotRules;
+use App\Support\Erp;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -43,17 +43,17 @@ final class InsightsAiScreen
 
     public static function canAsk(): bool
     {
-        return CopilotPage::canAccess();
+        return CopilotRules::canAccess();
     }
 
     public static function canAlerts(): bool
     {
-        return AiAlertResource::canViewAny();
+        return AiAlertRules::canViewAny();
     }
 
     public static function canUsage(): bool
     {
-        return AiRequestResource::canViewAny();
+        return AiRequestRules::canViewAny();
     }
 
     // -------------------------------------------------------------------------------------------- Ask your business
@@ -71,7 +71,7 @@ final class InsightsAiScreen
 
     public function alertsQuery(): Builder
     {
-        return AiAlertResource::getEloquentQuery();
+        return AiAlertRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q, status (open by default; all), kind, severity, page, per */
@@ -111,7 +111,7 @@ final class InsightsAiScreen
     /** @param  array<string, mixed>  $p  q, feature, status, page, per */
     public function usage(array $p): array
     {
-        $q = AiRequestResource::getEloquentQuery();
+        $q = AiRequestRules::getEloquentQuery();
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where(fn ($w) => $w->where('user_name', 'ilike', "%{$s}%")->orWhere('prompt', 'ilike', "%{$s}%"));
         }
@@ -127,16 +127,16 @@ final class InsightsAiScreen
         $gateway = app(AiGateway::class);
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'features' => self::choices(AiGateway::FEATURES),
-            'spent' => AiRequestResource::usd($gateway->spentThisMonth($tenant)), 'cap' => 'US$ '.(int) app(Settings::class)->get('ai.monthly_cap_usd', $tenant),
+            'spent' => AiRequestRules::usd($gateway->spentThisMonth($tenant)), 'cap' => 'US$ '.(int) app(Settings::class)->get('ai.monthly_cap_usd', $tenant),
             'rows' => $q->orderByDesc('created_at')->forPage($page, $per)->get()->map(fn (AiRequest $r) => ['id' => $r->id, 'when' => $r->created_at?->toIso8601String(),
                 'who' => $r->user_name, 'feature' => AiGateway::FEATURES[$r->feature] ?? $r->feature, 'model' => "{$r->provider} · {$r->model}",
-                'question' => mb_strimwidth((string) $r->prompt, 0, 60, '…'), 'cost' => AiRequestResource::usd((int) $r->cost_micro_usd), 'status' => $r->status])->all()];
+                'question' => mb_strimwidth((string) $r->prompt, 0, 60, '…'), 'cost' => AiRequestRules::usd((int) $r->cost_micro_usd), 'status' => $r->status])->all()];
     }
 
     public function request(AiRequest $r): array
     {
         return ['id' => $r->id, 'when' => $r->created_at?->toIso8601String(), 'who' => $r->user_name, 'feature' => AiGateway::FEATURES[$r->feature] ?? $r->feature,
-            'model' => "{$r->provider} · {$r->model}", 'tokens' => "{$r->tokens_in} / {$r->tokens_out}", 'cost' => AiRequestResource::usd((int) $r->cost_micro_usd),
+            'model' => "{$r->provider} · {$r->model}", 'tokens' => "{$r->tokens_in} / {$r->tokens_out}", 'cost' => AiRequestRules::usd((int) $r->cost_micro_usd),
             'status' => $r->status, 'error' => $r->error, 'took' => number_format(((int) $r->duration_ms) / 1000, 1).' s', 'prompt' => (string) $r->prompt,
             'response' => $r->response, 'tools' => collect($r->tools)->map(fn ($t) => $t['name'].' '.json_encode($t['arguments']))->values()->all()];
     }

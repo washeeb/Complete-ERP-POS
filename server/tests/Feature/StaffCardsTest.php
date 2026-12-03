@@ -2,12 +2,10 @@
 
 use App\Domain\Access\AccessService;
 use App\Domain\Devices\DeviceService;
-use App\Filament\Pages\StaffCards;
 use App\Models\Till;
 use App\Security\ScopeType;
 use App\Support\Settings;
 use App\Support\StaffCard;
-use Livewire\Livewire;
 
 // Owner request 2026-11-15: staff cards generated and printed straight away (A4 sheet or PVC card printer), scanned at the
 // till instead of typing; by default the PIN is still typed, and the company may let the card alone sign in.
@@ -24,8 +22,8 @@ beforeEach(function () {
 
 it('prints new cards for the people ticked, once, with their name, role and a barcode but never the code as text', function () {
     $this->actingAs($this->owner, 'web');
-    Livewire::test(StaffCards::class)->assertCanSeeTableRecords([$this->esi, $this->kofi])
-        ->callTableBulkAction('print', [$this->esi, $this->kofi], ['layout' => 'card'])->assertHasNoTableBulkActionErrors();
+    expect(collect($this->getJson('/office-api/staff-cards')->assertOk()->json('rows'))->pluck('id'))->toContain($this->esi->id, $this->kofi->id);
+    $this->postJson('/office-api/staff-cards/print', ['ids' => [$this->esi->id, $this->kofi->id], 'layout' => 'card'])->assertOk();
     expect($this->esi->fresh()->badge_hash)->not->toBeNull()->and($this->kofi->fresh()->badge_hash)->not->toBeNull();
 
     // The print page: made by the person who made the cards, once.

@@ -20,13 +20,12 @@ use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
 use App\Models\WhatsappOrder;
+use App\Notifications\BellNotice;
 use App\Security\Authorizer;
 use App\Support\NotifyPrefs;
 use App\Support\Settings;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
-use Filament\Actions\Action;
-use Filament\Notifications\Notification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 
@@ -423,7 +422,7 @@ final class ServiceDesk
     private function tell(User $u, string $title, ?string $body, Ticket $t): void
     {
         if ($u->is_active && NotifyPrefs::wants($u, 'service')) {
-            Notification::make()->title($title)->body($body)->actions([Action::make('open')->label('Open')->url($this->url($t))->markAsRead()])->sendToDatabase($u);
+            BellNotice::send($u, $title, $body, $this->url($t));
         }
     }
 

@@ -7,15 +7,14 @@ use App\Domain\Office\ExpenseClaimsScreen;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\ExpenseClaims\ExpenseClaimResource;
-use App\Filament\Support\FinanceUi;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\Branch;
 use App\Models\ExpenseClaim;
+use App\Office\Rules\ExpenseClaimRules;
 use App\Security\ReconfirmNeeded;
+use App\Support\Ui\FinanceUi;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -107,7 +106,7 @@ class ExpenseClaimsController extends Controller
 
     private function find(string $id): ExpenseClaim
     {
-        return ExpenseClaimResource::getEloquentQuery()->findOrFail($id);
+        return ExpenseClaimRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function act(Request $request, Closure $fn): JsonResponse
@@ -126,7 +125,6 @@ class ExpenseClaimsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(ExpenseClaimsScreen::canView(), 403, 'You cannot see expense claims.');
     }
 }

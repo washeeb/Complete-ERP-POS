@@ -5,17 +5,15 @@ use App\Domain\Access\OwnerSeparation;
 use App\Domain\Access\SupportAccount;
 use App\Domain\Org\OrgService;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ManageSettings;
-use App\Filament\Resources\Users\UserResource;
 use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\Role;
 use App\Models\RoleAssignment;
+use App\Office\Rules\UserRules;
 use App\Security\AccessCatalogSync;
 use App\Security\Authorizer;
 use App\Security\ScopeType;
 use App\Support\Settings;
-use Livewire\Livewire;
 
 // Owner decision 2026-11-13: the Owner runs the business; IT Admin and SyncLytics support do the technical side, "to make
 // sure the system stays safe even when anyone gets access to owners PC or credentials".
@@ -30,8 +28,7 @@ beforeEach(function () {
 it('keeps the owner technical until someone else can do that work, then moves it, keeping the view of users', function () {
     expect($this->authz->allows($this->owner, 'admin.users.manage'))->toBeTrue()
         ->and(OwnerSeparation::ownerStillTechnical($this->tenant->id))->toBeTrue();
-    $this->actingAs(withMfa($this->owner), 'web')->get(UserResource::getUrl())->assertOk()->assertSee('no IT administrator is set up');
-
+    $this->actingAs(withMfa($this->owner), 'web')->getJson('/office-api/users')->assertOk();
     $support = ($this->support)();
     $owner = $this->owner->fresh();
     $this->authz->forget($owner);
@@ -44,11 +41,13 @@ it('keeps the owner technical until someone else can do that work, then moves it
         ->and($this->authz->allows($support, 'admin.users.manage'))->toBeTrue()
         ->and(OwnerSeparation::ownerStillTechnical($this->tenant->id))->toBeFalse()
         ->and(AuditEvent::where('action', 'role.permissions_changed')->where('subject_id', Role::where('key', 'owner')->value('id'))->exists())->toBeTrue();
-
     // The owner sees users and their access, but cannot add or change them.
+    $this->flushSession();
+    app('auth')->forgetGuards();
     $this->actingAs(withMfa($owner), 'web');
-    expect(UserResource::canViewAny())->toBeTrue()->and(UserResource::canCreate())->toBeFalse();
-    $this->get(UserResource::getUrl())->assertOk()->assertDontSee('no IT administrator is set up');
+    expect(UserRules::canViewAny())->toBeTrue()->and(UserRules::canCreate())->toBeFalse();
+    $this->getJson('/office-api/users')->assertOk();
+    $this->postJson('/office-api/users', ['name' => 'New person', 'username' => 'newp'])->assertForbidden();
 });
 
 it('moves it to an IT Admin too, and new technical permissions skip the owner afterwards', function () {
@@ -90,7 +89,6 @@ it('splits settings: the owner changes business ones, IT technical ones, support
     $support = ($this->support)();
     $owner = withMfa($this->owner->fresh());
     $settings = app(Settings::class);
-
     expect(Settings::mayChange('receipt.footer', $owner))->toBeTrue()
         ->and(Settings::mayChange('security.mfa_from_level', $owner))->toBeFalse()
         ->and(Settings::mayChange('security.mfa_from_level', $it))->toBeTrue()
@@ -98,23 +96,25 @@ it('splits settings: the owner changes business ones, IT technical ones, support
         ->and(Settings::mayChange('security.support_account', $it))->toBeFalse()
         ->and(Settings::mayChange('remote.consent', $owner))->toBeFalse()
         ->and(Settings::mayChange('security.support_account', $support))->toBeTrue();
-
-    // On the page the owner saves a business setting; a technical one sent anyway stays as it was.
+    // On the page the owner saves a business setting; a technical one sent anyway refuses the save, naming it.
     $this->actingAs($owner, 'web');
-    Livewire::test(ManageSettings::class)->assertSuccessful()
-        ->set('data.receipt__footer', 'Thank you for shopping')->set('data.security__mfa_from_level', 7)->call('save');
+    $this->postJson('/office-api/settings', ['values' => ['receipt.footer' => 'Thank you for shopping', 'security.mfa_from_level' => 7]])
+        ->assertForbidden()->assertJsonPath('error', 'not_yours');
+    expect($settings->get('receipt.footer', $this->tenant->id))->not->toBe('Thank you for shopping');
+    $this->postJson('/office-api/settings', ['values' => ['receipt.footer' => 'Thank you for shopping']])->assertOk();
     expect($settings->get('receipt.footer', $this->tenant->id))->toBe('Thank you for shopping')
         ->and($settings->get('security.mfa_from_level', $this->tenant->id))->toBe(3);
-
     // A branch's own value follows the same rule: the remote-connection consent is support's alone.
     $branch = Branch::first();
     expect(fn () => app(OrgService::class)->updateBranch(actorFor($owner), $branch, ['settings' => ['remote.consent' => 'ask']]))
         ->toThrow(DomainException::class, 'changed by SyncLytics support');
     app(OrgService::class)->updateBranch(actorFor($support), $branch, ['settings' => ['remote.consent' => 'ask']]);
     expect($branch->fresh()->settings['remote.consent'])->toBe('ask');
-
+    $this->flushSession();
+    app('auth')->forgetGuards();
     $this->actingAs($it, 'web');
-    Livewire::test(ManageSettings::class)->assertSuccessful()->set('data.security__mfa_from_level', 4)->set('data.receipt__footer', 'Changed by IT')->call('save');
+    $this->postJson('/office-api/settings', ['values' => ['security.mfa_from_level' => 4, 'receipt.footer' => 'Changed by IT']])->assertForbidden();
+    $this->postJson('/office-api/settings', ['values' => ['security.mfa_from_level' => 4]])->assertOk();
     expect($settings->get('security.mfa_from_level', $this->tenant->id))->toBe(4)
         ->and($settings->get('receipt.footer', $this->tenant->id))->toBe('Thank you for shopping');
 });

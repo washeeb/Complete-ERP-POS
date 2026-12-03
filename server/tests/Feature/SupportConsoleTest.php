@@ -5,15 +5,13 @@ use App\Domain\Licensing\HealthReport;
 use App\Domain\Licensing\LicenseService;
 use App\Domain\Licensing\Vendor\LicenseIssuer;
 use App\Domain\Remote\RemoteAccess;
-use App\Filament\Vendor\Pages\SupportConsole;
 use App\Models\Vendor\VendorCustomer;
 use App\Models\Vendor\VendorLicense;
+use App\Office\Rules\SupportConsoleRules;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
-use Livewire\Livewire;
 use Tests\TestCase;
 
 beforeEach(function () {
@@ -52,15 +50,10 @@ it('reports the server’s health every hour without business figures, only from
     Http::assertSentCount(1);
 });
 
-it('shows every client on the support console, worst first, and the silent ones', function () {
+it('knows each client’s state, worst first, and the silent ones', function () {
     $this->postJson('/api/license/health', app(HealthReport::class)->build())->assertOk();
     $l = VendorLicense::find($this->licenceId);
-    expect(SupportConsole::state($l))->toBeIn(['fail', 'warning', 'ok']); // a test server has no backups yet: "fail"
+    expect(SupportConsoleRules::state($l))->toBeIn(['fail', 'warning', 'ok']); // a test server has no backups yet: "fail"
     $this->travel(4)->hours();
-    expect(SupportConsole::state($l->fresh()))->toBe('silent');
-
-    Filament::setCurrentPanel(Filament::getPanel('vendor'));
-    $this->actingAs(withMfa($this->owner));
-    Livewire::test(SupportConsole::class)->assertOk()->assertSee('Asante Pharmacy')->assertSee('Not reporting')
-        ->assertTableActionVisible('details', $l)->mountTableAction('details', $l)->assertHasNoErrors();
+    expect(SupportConsoleRules::state($l->fresh()))->toBe('silent');
 });

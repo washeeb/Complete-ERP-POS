@@ -3,9 +3,6 @@
 namespace App\Domain\Office;
 
 use App\Domain\Org\ArchiveService;
-use App\Filament\Resources\Users\UserResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\LocalAvatars;
 use App\Models\Branch;
 use App\Models\Industry;
 use App\Models\LegalEntity;
@@ -14,13 +11,16 @@ use App\Models\RoleAssignment;
 use App\Models\Till;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\UserRules;
 use App\Security\RoleCatalog;
 use App\Security\ScopeType;
 use App\Security\SecurityLevel;
+use App\Support\Erp;
 use App\Support\Money;
 use App\Support\People;
 use App\Support\Plain;
 use App\Support\StaffCard;
+use App\Support\Ui\LocalAvatars;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -40,12 +40,12 @@ final class UsersScreen
 
     public static function canView(): bool
     {
-        return UserResource::canViewAny();
+        return UserRules::canViewAny();
     }
 
     public static function canManage(): bool
     {
-        return UserResource::canCreate();
+        return UserRules::canCreate();
     }
 
     public static function canGrant(): bool
@@ -60,7 +60,7 @@ final class UsersScreen
 
     public function filtered(array $p): Builder
     {
-        $q = UserResource::getEloquentQuery();
+        $q = UserRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('users.name', 'ilike', "%{$search}%")->orWhere('users.username', 'ilike', "%{$search}%")
@@ -84,7 +84,7 @@ final class UsersScreen
 
     public function rowOf(User $u): array
     {
-        return ['id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'photo' => $u->getFilamentAvatarUrl() ?? LocalAvatars::svgDataUri($u->name),
+        return ['id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'email' => $u->email, 'photo' => $u->avatarUrl() ?? LocalAvatars::svgDataUri($u->name),
             'support' => $u->isSupport(), 'level' => (int) $u->security_level, 'mfa' => $u->app_authentication_secret !== null, 'signs_in' => self::signsInWith($u),
             'pin' => $u->pin_hash !== null, 'last_till' => $u->last_login_at?->toIso8601String(), 'archived' => $u->archived_at !== null, 'active' => (bool) $u->is_active];
     }
@@ -129,12 +129,12 @@ final class UsersScreen
 
     public function find(string $id): ?User
     {
-        return UserResource::getEloquentQuery()->find($id);
+        return UserRules::getEloquentQuery()->find($id);
     }
 
     public static function canEdit(User $u): bool
     {
-        return UserResource::canEdit($u);
+        return UserRules::canEdit($u);
     }
 
     private function grantOf(RoleAssignment $g): array

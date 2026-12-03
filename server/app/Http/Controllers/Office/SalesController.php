@@ -7,12 +7,11 @@ use App\Domain\Office\SalesScreen;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Support\Erp;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Sale;
-use Filament\Facades\Filament;
+use App\Support\Erp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -63,7 +62,6 @@ class SalesController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(SalesScreen::canView(), 403, 'You cannot see till sales.');
     }
 }

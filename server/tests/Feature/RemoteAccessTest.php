@@ -7,9 +7,6 @@ use App\Domain\Licensing\LicenseManager;
 use App\Domain\Licensing\Vendor\VendorLicensing;
 use App\Domain\Remote\RemoteAccess;
 use App\Domain\Support\AccessDenied;
-use App\Filament\Resources\Devices\Pages\ListDevices;
-use App\Filament\Resources\SupportAccessGrants\Pages\ListSupportAccessGrants;
-use App\Livewire\ReportProblem;
 use App\Mail\PlainMessage;
 use App\Models\AuditEvent;
 use App\Models\Branch;
@@ -19,12 +16,10 @@ use App\Models\Till;
 use App\Models\User;
 use App\Models\Vendor\VendorAddon;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -87,10 +82,9 @@ it('lets the owner give SyncLytics support access for a time or until a problem 
     expect($this->remote->supportLevel($this->hq))->toBeNull(); // closed problem ends it
 
     $g2 = $this->remote->grant($this->a, ['level' => 'control', 'hours' => 4, 'reason' => 'Updates']);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
-    $this->get('/admin')->assertSee('SyncLytics support can see and control all devices');
-    Livewire::test(ListSupportAccessGrants::class)->assertSee('Updates')->callTableAction('revoke', $g2->id)->assertNotified('Support access withdrawn');
+    expect(json_encode($this->getJson('/office-api/system/support-access')->assertOk()->json()))->toContain('Updates');
+    $this->postJson("/office-api/system/support-access/{$g2->id}/revoke")->assertOk();
     expect($this->remote->supportLevel($this->hq))->toBeNull()->and($g2->fresh()->revoked_by_name)->toBe($this->owner->name);
 
     // Only someone allowed to may give it.
@@ -115,10 +109,9 @@ it('keeps a picture of the screen with a problem report (till and back office) a
 
     // Back office: an attached picture, and support may connect until it is solved.
     app('auth')->forgetGuards();
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(ReportProblem::class)->set('message', 'Stock count will not post')->set('screenshot', UploadedFile::fake()->image('screen.png', 400, 300))
-        ->set('letSupportConnect', true)->call('send')->assertHasNoErrors();
+    $this->post('/office-api/problems', ['message' => 'Stock count will not post', 'screenshot' => UploadedFile::fake()->image('screen.png', 400, 300),
+        'let_support_connect' => '1'], ['Accept' => 'application/json'])->assertCreated();
     $r2 = SupportReport::where('source', 'back_office')->sole();
     expect($r2->screenshot_path)->not->toBeNull()
         ->and(SupportAccessGrant::where('support_report_id', $r2->id)->value('level'))->toBe('control');
@@ -140,9 +133,9 @@ it('opens a device on the remote support relay only for those allowed, and logs 
     $this->actingAs($it)->get(route('remote.connect', [$device, 'control']))->assertOk()
         ->assertSee('https://remote.example.test/?gotodevicename=TILL-01&amp;viewmode=11', false)
         ->assertSee('will be asked to accept');
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    Livewire::test(ListDevices::class)->assertTableActionVisible('view_screen', $device)->assertTableActionVisible('take_control', $device)
-        ->assertActionVisible('remote_agent');
+    $devices = $this->actingAs(withMfa($it), 'web')->getJson('/office-api/devices')->assertOk()->json();
+    expect(collect($devices['rows'])->firstWhere('id', $device->id))->toMatchArray(['can_view' => true, 'can_control' => true])
+        ->and($devices['remote_available'])->toBeTrue();
     $this->actingAs($clerk)->get(route('remote.connect', [$device, 'view']))->assertForbidden();
 
     // Support: only while the owner's grant is in force, and only at its level.

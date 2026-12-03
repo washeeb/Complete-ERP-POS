@@ -6,7 +6,6 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\AuditLog;
 use App\Models\User;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -14,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * The same two-factor rule as the current back office (EnsureMfaForLevel) for the new one: someone whose account needs
+ * The two-factor rule (EnsureMfaForLevel) for the new back office: someone whose account needs
  * two-factor sign-in, and has none set up, is sent to set it up first. The page itself is redirected; its calls are
  * refused with where to go (the new back office then opens that page), so nothing is used without it.
  *
@@ -29,7 +28,6 @@ class OfficeMfa
         if ($user instanceof User && ! $user->canUseBackOffice()) {
             return self::signOut($request, $user);
         }
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         if ($request->is('office/two-factor-setup')) {
             return $next($request); // the page that sets it up
         }

@@ -6,11 +6,10 @@ use App\Domain\Office\StockReportsScreen;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Support\Erp;
 use App\Http\Controllers\Controller;
 use App\Models\Warehouse;
+use App\Support\Erp;
 use App\Support\Exports\Exporter;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -86,7 +85,6 @@ class StockReportsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(StockReportsScreen::canView(), 403, 'You cannot see stock reports.');
     }
 }

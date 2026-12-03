@@ -6,8 +6,6 @@ use App\Domain\Ai\AiGateway;
 use App\Domain\Catalog\CatalogService;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\Products\ProductResource;
-use App\Filament\Support\Erp;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\HealthReading;
@@ -20,6 +18,8 @@ use App\Models\Supplier;
 use App\Models\TaxGroup;
 use App\Models\Uom;
 use App\Models\User;
+use App\Office\Rules\ProductRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 
@@ -74,8 +74,8 @@ final class ProductForm
                 'prices' => $prices,
             ],
             'base_unit_locked' => $moved,
-            'pricing_note' => $p && $prices ? ProductResource::pricingNote($p) : null,
-            'below_cost' => $p && $prices && ProductResource::belowCost($p),
+            'pricing_note' => $p && $prices ? ProductRules::pricingNote($p) : null,
+            'below_cost' => $p && $prices && ProductRules::belowCost($p),
             'can' => ['quick_add' => Erp::canAnywhere('catalog.manage'), 'describe' => $p !== null && Erp::canAnywhere('catalog.manage')],
             'ai_unavailable' => $p ? app(AiGateway::class)->unavailableReason((string) $this->user->tenant_id) : null,
             'choices' => [
@@ -121,7 +121,7 @@ final class ProductForm
                 (array) ($p->pack['items'] ?? [])), 'valid_days' => $s($p->pack['valid_days'] ?? null)],
             'station' => $s($p->station), 'modifier_group_ids' => array_values((array) ($p->modifier_group_ids ?? [])),
             'recipe' => $p->recipe()->get()->map(fn ($r) => ['product_uom_id' => $r->ingredient_uom_id, 'qty' => ProductsScreen::qty((string) $r->qty),
-                'label' => ProductResource::ingredientLabel($r->ingredient_uom_id)])->all(),
+                'label' => ProductRules::ingredientLabel($r->ingredient_uom_id)])->all(),
             'base_barcodes' => $in['base_barcodes'],
             'units' => array_map(fn ($u) => ['uom_id' => $u['uom_id'], 'factor' => $u['factor'], 'is_sellable' => (bool) $u['is_sellable'],
                 'is_purchasable' => (bool) $u['is_purchasable'], 'barcodes' => $u['barcodes']], $in['units']),
@@ -193,6 +193,6 @@ final class ProductForm
     /** Ingredients for a recipe: products in stock, by unit. */
     public static function ingredients(string $q): array
     {
-        return collect(ProductResource::ingredientOptions($q))->map(fn ($l, $id) => ['id' => (string) $id, 'label' => $l])->values()->all();
+        return collect(ProductRules::ingredientOptions($q))->map(fn ($l, $id) => ['id' => (string) $id, 'label' => $l])->values()->all();
     }
 }

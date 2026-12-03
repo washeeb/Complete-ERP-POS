@@ -21,9 +21,6 @@ use App\Domain\Purchasing\GoodsReceiptService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Products\ProductResource;
-use App\Filament\Resources\RepairJobs\RepairJobResource;
-use App\Filament\Resources\SerialNumbers\SerialNumberResource;
 use App\Models\Account;
 use App\Models\Customer;
 use App\Models\PriceList;
@@ -221,12 +218,12 @@ it('runs repair jobs: in warranty for free with parts written off, otherwise pai
 it('shows the electronics screens', function () {
     ($this->receive)(['356901010000001']);
     $job = app(RepairService::class)->open(actorFor($this->tech), ['branch_id' => $this->hq->id, 'customer_name' => 'Kofi', 'serial' => '356901010000001', 'fault' => 'No sound']);
-    $this->actingAs(withMfa($this->owner));
+    $this->actingAs(withMfa($this->owner), 'web');
     $serial = SerialNumber::sole();
-    foreach ([SerialNumberResource::getUrl('index'), SerialNumberResource::getUrl('view', ['record' => $serial]), RepairJobResource::getUrl('index'),
-        RepairJobResource::getUrl('view', ['record' => $job]), ProductResource::getUrl('edit', ['record' => $this->phone])] as $url) {
-        $this->get($url)->assertOk();
+    foreach (['/office-api/electronics/serials', "/office-api/electronics/serials/{$serial->id}", '/office-api/electronics/repairs',
+        "/office-api/electronics/repairs/{$job->id}", "/office-api/products/{$this->phone->id}/form"] as $url) {
+        $this->getJson($url)->assertOk();
     }
-    $this->get(SerialNumberResource::getUrl('view', ['record' => $serial]))->assertSee('receipt');
-    $this->get(RepairJobResource::getUrl('view', ['record' => $job]))->assertSee('No sound')->assertSee('Received');
+    expect(strtolower(json_encode($this->getJson("/office-api/electronics/serials/{$serial->id}")->json())))->toContain('receipt');
+    expect(json_encode($this->getJson("/office-api/electronics/repairs/{$job->id}")->json()))->toContain('No sound')->toContain('Received');
 });

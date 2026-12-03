@@ -71,7 +71,7 @@ abstract class Importer
         return null;
     }
 
-    /** Extra options shown on the import screen (Filament form components), with defaults. */
+    /** Extra options shown on the import screen (fields of the import page), with defaults. */
     public function optionDefaults(): array
     {
         return [];

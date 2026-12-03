@@ -7,11 +7,10 @@ use App\Domain\Office\RequestsScreen;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\StockRequests\StockRequestResource;
 use App\Http\Controllers\Controller;
 use App\Models\StockRequest;
+use App\Office\Rules\StockRequestRules;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +43,7 @@ class RequestsController extends Controller
     public function form(Request $request): JsonResponse
     {
         $this->allowed();
-        abort_unless(StockRequestResource::canCreate(), 403, 'You cannot ask for stock.');
+        abort_unless(StockRequestRules::canCreate(), 403, 'You cannot ask for stock.');
 
         return response()->json((new RequestsScreen($request->user()))->form());
     }
@@ -107,7 +106,7 @@ class RequestsController extends Controller
 
     private function find(string $id): StockRequest
     {
-        return StockRequestResource::getEloquentQuery()->findOrFail($id);
+        return StockRequestRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function act(Request $request, Closure $fn): JsonResponse
@@ -124,7 +123,6 @@ class RequestsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(RequestsScreen::canView(), 403, 'You cannot see stock requests.');
     }
 }

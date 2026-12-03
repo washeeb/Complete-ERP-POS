@@ -1,0 +1,147 @@
+{
+    "owner|9": [
+        {
+            "label": "Purchase orders",
+            "count": 0,
+            "url": "/office/purchase-orders"
+        },
+        {
+            "label": "Stock adjustments",
+            "count": 0,
+            "url": "/office/adjustments"
+        },
+        {
+            "label": "Returns",
+            "count": 0,
+            "url": "/office/office-returns"
+        },
+        {
+            "label": "Direct purchases",
+            "count": 0,
+            "url": "/office/direct-purchases"
+        },
+        {
+            "label": "Cost runs",
+            "count": 0,
+            "url": "/office/cost-runs"
+        },
+        {
+            "label": "Expense claims",
+            "count": 0,
+            "url": "/office/expense-claims"
+        },
+        {
+            "label": "Leave requests",
+            "count": 0,
+            "url": "/office/leave"
+        },
+        {
+            "label": "Prices to review",
+            "count": 0,
+            "url": "/office/prices-to-review"
+        },
+        {
+            "label": "Access requests",
+            "count": 0,
+            "url": "/office/access-requests"
+        }
+    ],
+    "branch_manager|4": [
+        {
+            "label": "Purchase orders",
+            "count": 0,
+            "url": "/office/purchase-orders"
+        },
+        {
+            "label": "Stock adjustments",
+            "count": 0,
+            "url": "/office/adjustments"
+        },
+        {
+            "label": "Returns",
+            "count": 0,
+            "url": "/office/office-returns"
+        },
+        {
+            "label": "Direct purchases",
+            "count": 0,
+            "url": "/office/direct-purchases"
+        },
+        {
+            "label": "Expense claims",
+            "count": 0,
+            "url": "/office/expense-claims"
+        }
+    ],
+    "accountant|4": [],
+    "it_admin|4": [],
+    "pharmacist|4": [
+        {
+            "label": "Returns",
+            "count": 0,
+            "url": "/office/office-returns"
+        },
+        {
+            "label": "Direct purchases",
+            "count": 0,
+            "url": "/office/direct-purchases"
+        }
+    ],
+    "hr_manager|4": [
+        {
+            "label": "Leave requests",
+            "count": 0,
+            "url": "/office/leave"
+        }
+    ],
+    "general_manager|5": [
+        {
+            "label": "Purchase orders",
+            "count": 0,
+            "url": "/office/purchase-orders"
+        },
+        {
+            "label": "Stock adjustments",
+            "count": 0,
+            "url": "/office/adjustments"
+        },
+        {
+            "label": "Returns",
+            "count": 0,
+            "url": "/office/office-returns"
+        },
+        {
+            "label": "Direct purchases",
+            "count": 0,
+            "url": "/office/direct-purchases"
+        },
+        {
+            "label": "Cost runs",
+            "count": 0,
+            "url": "/office/cost-runs"
+        },
+        {
+            "label": "Expense claims",
+            "count": 0,
+            "url": "/office/expense-claims"
+        },
+        {
+            "label": "Leave requests",
+            "count": 0,
+            "url": "/office/leave"
+        },
+        {
+            "label": "Prices to review",
+            "count": 0,
+            "url": "/office/prices-to-review"
+        }
+    ],
+    "purchasing_officer|2": [
+        {
+            "label": "Purchase orders",
+            "count": 0,
+            "url": "/office/purchase-orders"
+        }
+    ],
+    "teller|2": []
+}

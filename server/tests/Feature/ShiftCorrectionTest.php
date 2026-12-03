@@ -6,13 +6,10 @@ use App\Domain\Finance\GeneralLedger;
 use App\Domain\Pos\ShiftService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Shifts\Pages\ListShifts;
 use App\Models\AuditEvent;
 use App\Models\Till;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -50,7 +47,6 @@ it('corrects a mistyped count without editing the shift, and puts the books righ
         ->and(AuditEvent::where('action', 'shift.count_corrected')->exists())->toBeTrue();
     expect(fn () => $this->shifts->correctCount(actorFor($this->owner), $closed->fresh(), 0, 'again'))->toThrow(DomainException::class, 'already recorded');
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(ListShifts::class)->assertSee('Corrected from')->assertTableActionVisible('correctCount', $closed);
+    expect(collect($this->getJson('/office-api/shifts')->assertOk()->json('rows'))->firstWhere('id', $closed->id))->toMatchArray(['corrected' => true]);
 });

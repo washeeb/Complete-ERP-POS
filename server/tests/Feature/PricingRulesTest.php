@@ -7,9 +7,6 @@ use App\Domain\Purchasing\PurchaseOrderService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\PricesToReview;
-use App\Filament\Resources\PricingRules\PricingRuleResource;
-use App\Filament\Resources\Products\ProductResource;
 use App\Models\Category;
 use App\Models\Price;
 use App\Models\PriceList;
@@ -159,14 +156,16 @@ it('shows the rules, the prices to review and the rule on the product, to price 
     companyRule($this);
     deliver($this, '240.00');
     deliver($this, '192.00');
-
-    $this->actingAs(withMfa($this->owner), 'web')->get(PricingRuleResource::getUrl())->assertOk()->assertSee('Cost × 1.40')->assertSee('Apply the rules to all products now');
-    $this->actingAs(withMfa($this->owner), 'web')->get(PricesToReview::getUrl())->assertOk()->assertSee('MILO 400G')->assertSee('11.20');
-    $this->actingAs(withMfa($this->owner), 'web')->get(ProductResource::getUrl('edit', ['record' => $this->milo]))->assertOk()->assertSee('Cost × 1.40');
+    $this->actingAs(withMfa($this->owner), 'web');
+    $text = fn (string $url) => json_encode($this->getJson($url)->assertOk()->json(), JSON_UNESCAPED_UNICODE);
+    expect($text('/office-api/pricing-rules'))->toContain('Cost × 1.40')
+        ->and($text('/office-api/prices-to-review'))->toContain('MILO 400G')->toContain('1120')
+        ->and($text("/office-api/products/{$this->milo->id}"))->toContain('Cost × 1.40');
 });
 
 it('keeps the pricing pages from people who do not set prices', function () {
-    $this->actingAs(withMfa($this->keeper), 'web')->get(PricesToReview::getUrl())->assertForbidden();
+    $this->actingAs(withMfa($this->keeper), 'web')->getJson('/office-api/prices-to-review')->assertForbidden();
+    $this->getJson('/office-api/pricing-rules')->assertForbidden();
 });
 
 it('lets the hourly run catch deliveries that reached head office by sync', function () {

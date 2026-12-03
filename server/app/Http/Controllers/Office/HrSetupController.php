@@ -7,13 +7,13 @@ use App\Domain\Office\CompanyScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\PayrollProfilePage;
-use App\Filament\Resources\Departments\DepartmentResource;
-use App\Filament\Support\Erp;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Department;
 use App\Models\PayrollProfile;
+use App\Office\Rules\DepartmentRules;
+use App\Office\Rules\PayrollProfileRules;
+use App\Support\Erp;
 use App\Support\Exports\Exporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,31 +32,31 @@ class HrSetupController extends Controller
 
     public function departments(Request $request): JsonResponse
     {
-        $this->allowed(DepartmentResource::canViewAny());
-        $q = DepartmentResource::getEloquentQuery();
+        $this->allowed(DepartmentRules::canViewAny());
+        $q = DepartmentRules::getEloquentQuery();
         match ((string) $request->query('show', '')) {
             'archived' => $q->whereNotNull('archived_at'), 'both' => null, default => $q->whereNull('archived_at')
         };
         $archive = new CompanyScreen($request->user());
 
-        return response()->json(['can_create' => DepartmentResource::canCreate(),
+        return response()->json(['can_create' => DepartmentRules::canCreate(),
             'rows' => $q->orderBy('code')->get()->map(fn (Department $d) => ['id' => $d->id, 'code' => $d->code, 'name' => $d->name,
-                'can_edit' => DepartmentResource::canEdit($d) && ! $d->archived_at] + $archive->archiveOf($d))->all()]);
+                'can_edit' => DepartmentRules::canEdit($d) && ! $d->archived_at] + $archive->archiveOf($d))->all()]);
     }
 
     public function departmentSave(Request $request, HrService $svc, ?string $id = null): JsonResponse
     {
-        $this->allowed(DepartmentResource::canCreate());
+        $this->allowed(DepartmentRules::canCreate());
         $name = $request->validate(['name' => ['required', 'string', 'max:255']], ['name.*' => 'Name the department.'])['name'];
-        $d = $id ? DepartmentResource::getEloquentQuery()->findOrFail($id) : new Department;
+        $d = $id ? DepartmentRules::getEloquentQuery()->findOrFail($id) : new Department;
 
         return $this->act(fn (Actor $actor) => ['id' => $svc->saveDepartment($actor, $d, '', $name)->id, 'message' => 'Saved.']);
     }
 
     public function departmentArchive(Request $request, string $id, ArchiveService $svc): JsonResponse
     {
-        $this->allowed(DepartmentResource::canViewAny());
-        $d = DepartmentResource::getEloquentQuery()->findOrFail($id);
+        $this->allowed(DepartmentRules::canViewAny());
+        $d = DepartmentRules::getEloquentQuery()->findOrFail($id);
         $v = $request->validate(['restore' => ['boolean'], 'reason' => ['required_unless:restore,true', 'nullable', 'string', 'min:3', 'max:255']], ['reason.*' => 'Say why (at least 3 letters).']);
         $this->allowed($svc->allowed($request->user(), $d));
 
@@ -106,7 +106,7 @@ class HrSetupController extends Controller
 
     public function rules(Request $request): JsonResponse
     {
-        $this->allowed(PayrollProfilePage::canAccess());
+        $this->allowed(PayrollProfileRules::canAccess());
         $p = self::profile();
         if (! $p) {
             return response()->json(['profile' => null, 'can_verify' => false]);
@@ -125,7 +125,7 @@ class HrSetupController extends Controller
     /** Check and confirm: the accountant's figures replace the rules, and they are recorded as the person who checked them. */
     public function verify(Request $request, HrService $svc): JsonResponse
     {
-        $this->allowed(PayrollProfilePage::canAccess() && Erp::canAnywhere('payroll.approve'));
+        $this->allowed(PayrollProfileRules::canAccess() && Erp::canAnywhere('payroll.approve'));
         $p = self::profile() ?? abort(404);
         $n = ['required', 'numeric', 'min:0', 'max:100'];
         $d = $request->validate(['bands' => ['required', 'array', 'min:1'], 'bands.*.width' => ['nullable', 'numeric', 'min:0.01'], 'bands.*.rate' => $n,
@@ -145,7 +145,7 @@ class HrSetupController extends Controller
 
     public function rulesExport(Request $request, Exporter $exporter): StreamedResponse|JsonResponse
     {
-        $this->allowed(PayrollProfilePage::canAccess());
+        $this->allowed(PayrollProfileRules::canAccess());
         $p = self::profile() ?? abort(404);
         $format = (string) $request->query('format', 'xlsx');
         abort_unless(in_array($format, ['xlsx', 'csv', 'pdf'], true), 422, 'Choose Excel, CSV or PDF.');

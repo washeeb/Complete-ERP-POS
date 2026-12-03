@@ -11,14 +11,13 @@ use App\Domain\Org\ArchiveService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Http\Controllers\Controller;
 use App\Models\Account;
 use App\Models\Branch;
 use App\Models\FiscalPeriod;
 use App\Security\ReconfirmNeeded;
-use Filament\Facades\Filament;
+use App\Support\Erp;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -153,7 +152,6 @@ class BooksController extends Controller
 
     private function allowed(bool $can): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless($can, 403, 'You cannot see this.');
     }
 }

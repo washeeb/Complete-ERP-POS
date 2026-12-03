@@ -237,7 +237,6 @@ if [ ! -f public/office/index.html ] && [ -f "$SRC/pos/package.json" ]; then
 fi
 php artisan storage:link --no-interaction >/dev/null 2>&1 || true
 php artisan optimize --no-interaction
-php artisan filament:optimize --no-interaction # caches the screens' building blocks and icons
 if [ -n "$INSTANCE" ] && ! id -u "$APP_USER" >/dev/null 2>&1; then
   useradd --system --home-dir "$DIR" --shell /usr/sbin/nologin "$APP_USER"
 fi

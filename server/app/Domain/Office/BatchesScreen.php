@@ -6,20 +6,23 @@ use App\Domain\Grocery\MarkdownService;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockAdjustmentService;
 use App\Domain\Support\Actor;
-use App\Filament\Pages\BatchesExpiry;
-use App\Filament\Pages\ExpiryReturns;
-use App\Filament\Pages\GroceryMarkdowns;
-use App\Filament\Pages\PharmacyMarkdowns;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
 use App\Models\Markdown;
 use App\Models\Product;
 use App\Models\StockAdjustment;
 use App\Models\StockBatch;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Reports\BatchesExpiry;
+use App\Office\Reports\GroceryMarkdowns;
+use App\Office\Reports\PharmacyMarkdowns;
+use App\Office\Rules\BatchesExpiryRules;
+use App\Office\Rules\ExpiryReturnsRules;
+use App\Office\Rules\GroceryMarkdownsRules;
+use App\Office\Rules\PharmacyMarkdownsRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -35,11 +38,14 @@ final class BatchesScreen
     /** The industries' markdown pages (Industries → Grocery → Markdowns, Industries → Pharmacy → Near-expiry markdowns). */
     public const KINDS = ['grocery' => GroceryMarkdowns::class, 'pharmacy' => PharmacyMarkdowns::class];
 
+    /** Who may open each of them. */
+    private const RULES = ['grocery' => GroceryMarkdownsRules::class, 'pharmacy' => PharmacyMarkdownsRules::class];
+
     public function __construct(private readonly User $user, private readonly ?string $kind = null) {}
 
     public static function canView(?string $kind = null): bool
     {
-        return $kind === null ? BatchesExpiry::canAccess() : (isset(self::KINDS[$kind]) && self::KINDS[$kind]::canAccess());
+        return $kind === null ? BatchesExpiryRules::canAccess() : (isset(self::RULES[$kind]) && self::RULES[$kind]::canAccess());
     }
 
     private function page(?string $warehouse): BatchesExpiry
@@ -81,7 +87,7 @@ final class BatchesScreen
             'labels' => $markdowns->isNotEmpty() ? route('print.markdown-labels', ['ids' => $markdowns->pluck('id')->implode(',')], false) : null,
             'expired' => $page->expired()->map(fn ($b) => self::batch($b))->all(),
             'batches' => $page->markdownsOnly ? [] : $page->batches()->map(fn ($b) => self::batch($b))->all(),
-            'expiry_returns' => ExpiryReturns::canAccess() ? '/office/expiry' : null,
+            'expiry_returns' => ExpiryReturnsRules::canAccess() ? '/office/expiry' : null,
             'sheet' => '/office/import?type=opening_batches',
         ];
     }

@@ -9,9 +9,8 @@ use App\Mail\PlainMessage;
 use App\Models\AuditEvent;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Notifications\BellNotice;
 use App\Support\ClientInfo;
-use Filament\Actions\Action;
-use Filament\Notifications\Notification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -73,9 +72,8 @@ final class SignInGuard
         $url = URL::temporarySignedRoute('account.not-me', now()->addDays(7), ['user' => $user->id, 'computer' => $key]);
         DB::transaction(fn () => app(AuditLog::class)->record(Actor::user($user, 'web'), 'auth.new_computer', $user, [], $where));
 
-        Notification::make()->warning()->title('Your account signed in on a new computer')
-            ->body("{$at}: {$where}. If this was you, there is nothing to do. If it was not, press This wasn't me at once.")
-            ->actions([Action::make('notMe')->label("This wasn't me")->url($url)->color('danger')])->sendToDatabase($user);
+        BellNotice::send($user, 'Your account signed in on a new computer',
+            "{$at}: {$where}. If this was you, there is nothing to do. If it was not, press This wasn't me at once.", $url, "This wasn't me", 'warning');
         if ($user->email) {
             try {
                 Mail::to($user->email)->send(new PlainMessage('New sign-in to your ZionEX account',

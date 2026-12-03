@@ -3,15 +3,15 @@
 namespace App\Domain\Office;
 
 use App\Domain\Projects\Projects;
-use App\Filament\Resources\ExpenseClaims\ExpenseClaimResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\FinanceUi;
 use App\Models\Account;
 use App\Models\Branch;
 use App\Models\ExpenseClaim;
 use App\Models\Project;
 use App\Models\User;
+use App\Office\Rules\ExpenseClaimRules;
+use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -30,17 +30,17 @@ final class ExpenseClaimsScreen
 
     public static function canView(): bool
     {
-        return ExpenseClaimResource::canViewAny();
+        return ExpenseClaimRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return ExpenseClaimResource::canCreate();
+        return ExpenseClaimRules::canCreate();
     }
 
     public function filtered(array $p): Builder
     {
-        $q = ExpenseClaimResource::getEloquentQuery();
+        $q = ExpenseClaimRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('expense_claims.number', 'ilike', "%{$search}%")->orWhere('expense_claims.description', 'ilike', "%{$search}%")

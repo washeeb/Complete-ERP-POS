@@ -9,9 +9,6 @@ use App\Domain\Modules\ModuleService;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Org\MergeService;
 use App\Domain\Sales\ReceivablesService;
-use App\Filament\Resources\Customers\CustomerResource;
-use App\Filament\Support\CrmUi;
-use App\Filament\Support\Erp;
 use App\Models\Branch;
 use App\Models\CrmActivity;
 use App\Models\Customer;
@@ -19,8 +16,11 @@ use App\Models\PatientProfile;
 use App\Models\PriceList;
 use App\Models\SalePayment;
 use App\Models\User;
+use App\Office\Rules\CustomerRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use App\Support\Ui\CrmUi;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -42,12 +42,12 @@ final class CustomersScreen
 
     public static function canView(): bool
     {
-        return CustomerResource::canViewAny();
+        return CustomerRules::canViewAny();
     }
 
     public static function canManage(): bool
     {
-        return CustomerResource::canCreate();
+        return CustomerRules::canCreate();
     }
 
     /** Credit limits and terms: head office only, with its own permission (as the current "Credit" button). */
@@ -58,7 +58,7 @@ final class CustomersScreen
 
     public static function query(): Builder
     {
-        return CustomerResource::getEloquentQuery();
+        return CustomerRules::getEloquentQuery();
     }
 
     /** The customers the list's search and filters pick. */
@@ -244,7 +244,7 @@ final class CustomersScreen
         ];
     }
 
-    /** The form's values → CustomerService's data (as CustomerResource::toDomain). */
+    /** The form's values → CustomerService's data (as CustomerRules::toDomain). */
     public function toDomain(array $v, bool $new): array
     {
         $data = array_intersect_key($v, array_flip(['type', 'name', 'industry_id', 'phone', 'email', 'contact_name', 'tax_no', 'price_list_id', 'home_branch_id',

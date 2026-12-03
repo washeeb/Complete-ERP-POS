@@ -7,10 +7,10 @@ use App\Domain\Modules\ModuleService;
 use App\Domain\Org\OrgService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\SetupWizard;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Tenant;
+use App\Office\Rules\SetupWizardRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -36,7 +36,7 @@ class SetupWizardController extends Controller
     /** The wizard, prefilled as the current one (the suggested layout, keeping only modules the licence covers). */
     public function show(Request $request): JsonResponse
     {
-        $this->allowed(SetupWizard::canAccess());
+        $this->allowed(SetupWizardRules::canAccess());
         $tenant = Tenant::findOrFail($request->user()->tenant_id);
         if ($tenant->isSetUp()) {
             return response()->json(['done' => true]);
@@ -57,7 +57,7 @@ class SetupWizardController extends Controller
     /** Finish setup: sent as a form (the values as JSON in "data", the logo and icon as files). */
     public function save(Request $request, OrgService $org, Branding $branding): JsonResponse
     {
-        $this->allowed(SetupWizard::canAccess());
+        $this->allowed(SetupWizardRules::canAccess());
         $request->validate(['data' => ['required', 'json'], 'logo' => ['nullable', 'file', 'max:2048', 'mimes:png,jpg,jpeg,webp,svg'],
             'icon' => ['nullable', 'file', 'max:2048', 'mimes:png,jpg,jpeg,webp,svg']], ['logo.*' => 'The logo must be a PNG, JPEG, WebP or SVG image up to 2 MB.',
                 'icon.*' => 'The icon must be a PNG, JPEG, WebP or SVG image up to 2 MB.']);

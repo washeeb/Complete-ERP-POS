@@ -3,15 +3,15 @@
 namespace App\Domain\Office;
 
 use App\Domain\Inventory\ExpiryService;
-use App\Filament\Pages\ExpiryReturns;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
 use App\Models\Supplier;
 use App\Models\SupplierReturn;
 use App\Models\User;
+use App\Office\Rules\ExpiryReturnsRules;
+use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Settings;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
 
 /**
  * Expiry & returns in the new back office (part 13 of the rewrite), as the current page: expired and near-expiry
@@ -27,7 +27,7 @@ final class ExpiryScreen
 
     public static function canView(): bool
     {
-        return ExpiryReturns::canAccess();
+        return ExpiryReturnsRules::canAccess();
     }
 
     private static function pairs(array $a): array

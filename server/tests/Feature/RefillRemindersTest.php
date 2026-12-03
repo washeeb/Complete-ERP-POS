@@ -10,7 +10,6 @@ use App\Domain\Pos\ShiftService;
 use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\RefillReminders\Pages\ListRefillReminders;
 use App\Models\AuditEvent;
 use App\Models\Customer;
 use App\Models\Message;
@@ -21,11 +20,9 @@ use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Qty;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -96,9 +93,9 @@ it('replaces the reminder when the medicine is bought again, and lets staff send
     $new = RefillReminder::where('status', 'waiting')->sole();
     expect($new->runs_out_on->toDateString())->toBe('2026-12-19');
 
-    $this->actingAs($this->owner);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    Livewire::test(ListRefillReminders::class)->assertCanSeeTableRecords([$new])->callTableAction('send', $new)->assertNotified('Reminder sent');
+    $this->actingAs(withMfa($this->owner), 'web');
+    expect(collect($this->getJson('/office-api/refill-reminders')->assertOk()->json('rows'))->pluck('id'))->toContain($new->id);
+    $this->postJson("/office-api/refill-reminders/{$new->id}/send")->assertOk()->assertJsonPath('message', 'Reminder sent.');
     expect($new->fresh()->status)->toBe('sent')->and(AuditEvent::where('action', 'refill_reminder.sent')->count())->toBe(1);
     expect(fn () => $svc->cancel($this->o, $new->fresh()))->toThrow(DomainException::class, 'Only a waiting reminder');
 });

@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 /**
  * "Checking 150 of 2,000…" for long work done while someone waits (owner request 2026-10-22): imports, bulk changes,
  * moving products. The work reports how far it got; the back office asks every second while a request is running and
- * shows it (resources/views/progress/overlay). Kept in the file cache: work inside a database transaction would hide
+ * shows it (pos/office/src/shell/Frame.tsx, ProgressCard). Kept in the file cache: work inside a database transaction would hide
  * a database-cached figure until the end.
  */
 final class Progress

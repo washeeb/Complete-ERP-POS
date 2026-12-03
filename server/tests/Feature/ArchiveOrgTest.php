@@ -3,8 +3,6 @@
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\LicensePage;
-use App\Filament\Resources\Branches\Pages\ListBranches;
 use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\Device;
@@ -12,8 +10,7 @@ use App\Models\Industry;
 use App\Models\LegalEntity;
 use App\Models\Till;
 use App\Models\Warehouse;
-use Filament\Facades\Filament;
-use Livewire\Livewire;
+use App\Office\Reports\LicensePage;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -80,18 +77,18 @@ it('archives a legal entity only when nothing keeps its books there, never the h
 it('needs a reason, and lists only the ones in use unless asked', function () {
     expect(fn () => $this->archive->archive($this->a, $this->branches['BA'], ''))->toThrow(DomainException::class);
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(ListBranches::class)->callTableAction('archive', $this->branches['BA'], data: ['reason' => 'Closed'])->assertHasNoTableActionErrors();
+    $ba = $this->branches['BA']->id;
+    $this->postJson('/office-api/company/archive', ['kind' => 'branch', 'id' => $ba, 'reason' => 'Closed'])->assertOk();
     expect($this->branches['BA']->fresh()->archive_reason)->toBe('Closed');
-    Livewire::test(ListBranches::class)->assertCanSeeTableRecords([$this->branches['HQ']])->assertCanNotSeeTableRecords([$this->branches['BA']])
-        ->filterTable('archived', true)->assertCanSeeTableRecords([$this->branches['BA']])
-        ->callTableAction('restore', $this->branches['BA']);
+    $ids = fn (string $show = '') => collect($this->getJson('/office-api/branches?show='.$show)->assertOk()->json('rows'))->pluck('id');
+    expect($ids())->toContain($this->branches['HQ']->id)->not->toContain($ba)->and($ids('archived'))->toContain($ba);
+    $this->postJson('/office-api/company/archive', ['kind' => 'branch', 'id' => $ba, 'restore' => true])->assertOk();
     expect($this->branches['BA']->fresh()->archived_at)->toBeNull();
 });
 
 it('frees the place of an archived branch in the licence', function () {
-    $count = fn () => app(LicensePage::class)->usage()['branches'];
+    $count = fn () => (new LicensePage)->usage()['branches'];
     expect($count())->toBe(2);
     $this->archive->archive($this->a, $this->branches['BA'], 'Closed');
     expect($count())->toBe(1);

@@ -8,18 +8,12 @@ use App\Domain\Inventory\StockCostRuns;
 use App\Domain\Inventory\StockLedger;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\EstimatedCosts;
-use App\Filament\Resources\StockCostRuns\Pages\CreateStockCostRun;
-use App\Filament\Resources\StockCostRuns\Pages\ListStockCostRuns;
-use App\Filament\Resources\StockCostRuns\Pages\ViewStockCostRun;
-use App\Filament\Resources\StockCostRuns\RelationManagers\LinesRelationManager;
 use App\Models\Product;
 use App\Models\StockCostRun;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -199,21 +193,4 @@ it('keeps batches whole and leaves out batches that do not add up, stock below z
         ->and($run->lines()->where('kind', 'skipped')->first()->skip_reason)->toContain('below zero')
         ->and(DB::table('stock_batch_levels')->where('warehouse_id', $this->hq->id)->where('product_id', $med->id)->orderBy('on_hand')->pluck('on_hand')->map(fn ($q) => (float) $q)->all())->toBe([2.0, 3.0])
         ->and(($this->books)())->toBe(5000);
-});
-
-it('shows the screens: the form, the preview, the products list and the estimated costs report', function () {
-    $this->actingAs(withMfa($this->owner), 'web');
-    $p = makeProduct($this->owner, 'SCREEN', 'On screen', retail: '14.00')->fresh(['units']);
-    ($this->stockUp)($p, '2');
-
-    Livewire::test(CreateStockCostRun::class)->fillForm(['method' => 'divide', 'value' => '1.4', 'tax_mode' => 'shelf', 'effective_on' => now()->toDateString()])
-        ->call('create')->assertHasNoFormErrors();
-    $run = StockCostRun::first();
-    expect($run->stock_value_minor)->toBe(2000);
-    Livewire::test(ListStockCostRuns::class)->assertSuccessful()->assertSee($run->number);
-    Livewire::test(ViewStockCostRun::class, ['record' => $run->id])->assertSuccessful()->assertSee('Preview')->callAction('post')->assertHasNoActionErrors();
-    expect($run->fresh()->status)->toBe('posted');
-    Livewire::test(LinesRelationManager::class, ['ownerRecord' => $run->fresh(), 'pageClass' => ViewStockCostRun::class])->assertSuccessful()->assertSee('ON SCREEN');
-    Livewire::test(EstimatedCosts::class)->assertSuccessful()->assertSee('ON SCREEN')->assertSee('1 product(s) carry');
-
 });

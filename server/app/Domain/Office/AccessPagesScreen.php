@@ -4,17 +4,17 @@ namespace App\Domain\Office;
 
 use App\Domain\Access\AccessReview;
 use App\Domain\Access\AccessService;
-use App\Filament\Pages\AccessReviewPage;
-use App\Filament\Pages\CompanyWideAccess;
-use App\Filament\Pages\ItActivity;
-use App\Filament\Pages\StaffCards;
-use App\Filament\Resources\Users\UserResource;
 use App\Models\AuditEvent;
 use App\Models\Branch;
 use App\Models\Industry;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Office\Rules\AccessReviewRules;
+use App\Office\Rules\CompanyWideAccessRules;
+use App\Office\Rules\ItActivityRules;
+use App\Office\Rules\StaffCardsRules;
+use App\Office\Rules\UserRules;
 use App\Security\ScopeType;
 use App\Security\SecurityLevel;
 use App\Support\ClientInfo;
@@ -82,20 +82,20 @@ final class AccessPagesScreen
 
     public static function canCompanyWide(): bool
     {
-        return CompanyWideAccess::canAccess();
+        return CompanyWideAccessRules::canAccess();
     }
 
     // Who can do what ----------------------------------------------------------------------------------------------
 
     public static function canReview(): bool
     {
-        return AccessReviewPage::canAccess();
+        return AccessReviewRules::canAccess();
     }
 
     public function review(): array
     {
         $r = app(AccessReview::class)->build($this->user->tenant_id);
-        $open = UserResource::canViewAny();
+        $open = UserRules::canViewAny();
 
         return [
             'counts' => $r['counts'], 'can_open' => $open,
@@ -119,16 +119,16 @@ final class AccessPagesScreen
 
     public static function canActivity(): bool
     {
-        return ItActivity::canAccess();
+        return ItActivityRules::canAccess();
     }
 
     /** @param  array<string, mixed>  $p  who (tech | support), when (7 | 30 | 90 | all), q, page, per */
     public function activity(array $p): array
     {
         [$per, $page] = self::paging($p);
-        $people = ItActivity::technicalPeople();
+        $people = ItActivityRules::technicalPeople();
         $support = User::where('tenant_id', $this->user->tenant_id)->where('security_level', '>=', SecurityLevel::Platform->value)->pluck('id')->all();
-        $q = ItActivity::query();
+        $q = ItActivityRules::query();
         match ($p['who'] ?? '') {
             'tech' => $q->whereIn('actor_id', $people ?: ['00000000-0000-0000-0000-000000000000']),
             'support' => $q->whereIn('actor_id', $support ?: ['00000000-0000-0000-0000-000000000000']),
@@ -164,7 +164,7 @@ final class AccessPagesScreen
 
     public static function canCards(): bool
     {
-        return StaffCards::canAccess();
+        return StaffCardsRules::canAccess();
     }
 
     public static function cardsQuery(): Builder
@@ -190,7 +190,7 @@ final class AccessPagesScreen
         return self::page($per, $page, (clone $q)->count()) + [
             'layouts' => array_map(fn ($k, $v) => ['id' => $k, 'label' => $v], array_keys(StaffCard::LAYOUTS), StaffCard::LAYOUTS),
             'rows' => $q->orderBy('name')->orderBy('id')->forPage($page, $per)->get()->map(fn (User $u) => [
-                'id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'photo' => $u->getFilamentAvatarUrl(),
+                'id' => $u->id, 'name' => $u->name, 'username' => $u->username, 'photo' => $u->avatarUrl(),
                 'roles' => $u->roleAssignments->map(fn ($g) => ($g->role?->name ?? '?').' · '.$g->scopeLabel())->all(),
                 'pin' => $u->pin_hash !== null, 'card' => $u->badge_hash !== null, 'card_on' => $u->badge_issued_at ? substr((string) $u->badge_issued_at, 0, 10) : null,
             ])->all(),

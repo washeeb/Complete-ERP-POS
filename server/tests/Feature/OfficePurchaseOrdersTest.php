@@ -1,7 +1,11 @@
 <?php
 
+use App\Domain\Inventory\BinService;
+use App\Domain\Purchasing\PurchaseOrderService;
 use App\Domain\Purchasing\SupplierService;
 use App\Models\Account;
+use App\Models\Bin;
+use App\Models\GoodsReceipt;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\Warehouse;
@@ -123,4 +127,20 @@ it('makes a draft from a CSV list, adds a supplier from the form and reads a pac
 it('lets a teller see nothing', function () {
     $teller = staff($this->owner, 'efua', 3, 'cashier', ScopeType::Branch, $this->b['HQ']->id);
     $this->actingAs(withMfa($teller), 'web')->getJson('/office-api/purchase-orders')->assertForbidden();
+});
+
+it('receives an order into a bin of a store that keeps bins', function () {
+    app(BinService::class)->setUseBins(actorFor($this->owner), $this->hq, true);
+    $a1 = app(BinService::class)->saveBin(actorFor($this->owner), new Bin, ['warehouse_id' => $this->hq->id, 'code' => 'A-01']);
+    $po = app(PurchaseOrderService::class)->saveDraft(actorFor($this->buyer), new PurchaseOrder, ['supplier_id' => $this->supplier->id, 'warehouse_id' => $this->hq->id,
+        'lines' => [['product_uom_id' => $this->ctn->id, 'qty' => '10', 'unit_cost' => '240']]]);
+    app(PurchaseOrderService::class)->submit(actorFor($this->buyer), $po);
+    app(PurchaseOrderService::class)->approve(actorFor($this->gm), $po);
+
+    $this->actingAs(withMfa($this->keeper), 'web');
+    $this->postJson("/office-api/purchase-orders/{$po->id}/action", ['action' => 'receive', 'supplier_ref' => 'DN-1',
+        'lines' => [['purchase_order_line_id' => $po->lines[0]->id, 'qty' => '10', 'bin_id' => $a1->id]]])->assertOk();
+
+    expect(GoodsReceipt::sole()->status)->toBe('posted')
+        ->and((string) DB::table('stock_bin_levels')->where('bin_id', $a1->id)->value('on_hand'))->toBe('240.000');
 });

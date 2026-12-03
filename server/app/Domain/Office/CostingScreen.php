@@ -7,13 +7,6 @@ use App\Domain\Inventory\StockCostRuns;
 use App\Domain\Purchasing\SpendAnalytics;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\EstimatedCosts;
-use App\Filament\Pages\SpendAnalyticsPage;
-use App\Filament\Resources\LandedCosts\LandedCostResource;
-use App\Filament\Resources\StockCostRuns\StockCostRunResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\GoLivePlan;
@@ -26,8 +19,15 @@ use App\Models\StockCostRun;
 use App\Models\StockCostRunLine;
 use App\Models\Supplier;
 use App\Models\User;
+use App\Office\Rules\EstimatedCostsRules;
+use App\Office\Rules\LandedCostRules;
+use App\Office\Rules\SpendAnalyticsRules;
+use App\Office\Rules\StockCostRunRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
@@ -80,7 +80,7 @@ final class CostingScreen
 
     public static function canLanded(): bool
     {
-        return LandedCostResource::canViewAny();
+        return LandedCostRules::canViewAny();
     }
 
     public static function canSpread(): bool
@@ -90,7 +90,7 @@ final class CostingScreen
 
     public function landedQuery(): Builder
     {
-        return LandedCostResource::getEloquentQuery();
+        return LandedCostRules::getEloquentQuery();
     }
 
     /** @param  array<string, mixed>  $p  q (number or a charge's description), page, per */
@@ -136,12 +136,12 @@ final class CostingScreen
 
     public static function canRuns(): bool
     {
-        return StockCostRunResource::canViewAny();
+        return StockCostRunRules::canViewAny();
     }
 
     public function runsQuery(): Builder
     {
-        return StockCostRunResource::getEloquentQuery();
+        return StockCostRunRules::getEloquentQuery();
     }
 
     private static function factor(StockCostRun $r): string
@@ -164,7 +164,7 @@ final class CostingScreen
         $waiting = (clone $q)->reorder()->where('stock_cost_runs.status', 'submitted')->count();
 
         return $this->m() + ['total' => $total, 'waiting' => $waiting, 'page' => $page, 'per' => $per, 'statuses' => self::choices(StockCostRun::STATUSES),
-            'can_create' => StockCostRunResource::canCreate(),
+            'can_create' => StockCostRunRules::canCreate(),
             'rows' => $q->orderByDesc('stock_cost_runs.created_at')->forPage($page, $per)->get()->map(fn (StockCostRun $r) => ['id' => $r->id, 'number' => $r->number,
                 'status' => $r->status, 'status_label' => StockCostRun::STATUSES[$r->status] ?? $r->status, 'tone' => self::RUN_TONE[$r->status] ?? 'informative',
                 'factor' => self::factor($r), 'effective_on' => $r->effective_on?->toDateString(), 'stock_value' => (int) $r->stock_value_minor,
@@ -259,7 +259,7 @@ final class CostingScreen
 
     public static function canEstimates(): bool
     {
-        return EstimatedCosts::canAccess();
+        return EstimatedCostsRules::canAccess();
     }
 
     private const DELIVERED = 'EXISTS (SELECT 1 FROM goods_receipt_lines g JOIN goods_receipts gr ON gr.id = g.goods_receipt_id WHERE g.product_id = stock_cost_run_lines.product_id AND gr.status = ? AND gr.posted_at > r.posted_at)';
@@ -267,8 +267,8 @@ final class CostingScreen
     /** @param  array<string, mixed>  $p  delivered (yes / no / empty), page, per */
     public function estimates(array $p): array
     {
-        $row = (new EstimatedCosts)->getSubheading();
-        $q = EstimatedCosts::baseQuery();
+        $row = EstimatedCostsRules::summary();
+        $q = EstimatedCostsRules::baseQuery();
         match ($p['delivered'] ?? '') {
             'yes' => $q->whereRaw(self::DELIVERED, ['posted']),
             'no' => $q->whereRaw('NOT '.self::DELIVERED, ['posted']),
@@ -279,7 +279,7 @@ final class CostingScreen
         $money = fn ($v) => $v === null ? null : (int) round((float) $v);
 
         return $this->m() + ['summary' => $row, 'total' => $total, 'page' => $page, 'per' => $per,
-            'rows' => EstimatedCosts::withRealCost($q)->with('product', 'warehouse')->orderByDesc('stock_cost_run_lines.created_at')->orderBy('stock_cost_run_lines.id')
+            'rows' => EstimatedCostsRules::withRealCost($q)->with('product', 'warehouse')->orderByDesc('stock_cost_run_lines.created_at')->orderBy('stock_cost_run_lines.id')
                 ->forPage($page, $per)->get()->map(fn (StockCostRunLine $l) => ['id' => $l->id, 'product' => $l->product?->name ?? '—', 'store' => $l->warehouse?->name,
                     'price' => $money($l->price_minor), 'estimate' => $money($l->new_cost_minor), 'real' => $money($l->real_cost),
                     'difference' => $l->real_cost && $l->new_cost_minor ? number_format(((float) $l->real_cost / $l->new_cost_minor - 1) * 100, 1).'%' : null,
@@ -290,7 +290,7 @@ final class CostingScreen
 
     public static function canSpend(): bool
     {
-        return SpendAnalyticsPage::canAccess();
+        return SpendAnalyticsRules::canAccess();
     }
 
     /** @return array{0: string, 1: string, 2: ?string} */

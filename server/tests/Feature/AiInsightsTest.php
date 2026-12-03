@@ -28,14 +28,7 @@ use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\Copilot as CopilotPage;
-use App\Filament\Pages\Insights;
-use App\Filament\Resources\AiAlerts\AiAlertResource;
-use App\Filament\Resources\AiRequests\AiRequestResource;
-use App\Filament\Resources\Products\ProductResource;
-use App\Filament\Resources\SupplierBills\SupplierBillResource;
 use App\Models\AiAlert;
-use App\Models\AiDocument;
 use App\Models\AiRequest;
 use App\Models\Customer;
 use App\Models\PriceList;
@@ -44,6 +37,7 @@ use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Models\Till;
 use App\Models\Warehouse;
+use App\Office\Rules\InsightsRules;
 use App\Security\ScopeType;
 use App\Support\Qty;
 use App\Support\Settings;
@@ -52,7 +46,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 use Tests\Support\FakeAiProvider;
 
 beforeEach(function () {
@@ -338,23 +331,17 @@ it('reads a supplier invoice into a bill form for a person to check, and drafts 
 
 it('shows the insight and AI screens to managers only', function () {
     app(InsightAlerts::class)->run($this->tenant->id);
-    $this->actingAs(withMfa($this->owner));
-    foreach (array_keys(Insights::TABS) as $tab) {
-        $this->get(Insights::getUrl(['tab' => $tab]))->assertOk();
+    $this->actingAs(withMfa($this->owner), 'web');
+    foreach (array_keys(InsightsRules::TABS) as $tab) {
+        $this->getJson("/office-api/insights?tab={$tab}")->assertOk();
     }
-    foreach ([AiAlertResource::getUrl(), CopilotPage::getUrl(), AiRequestResource::getUrl(), SupplierBillResource::getUrl(), ProductResource::getUrl('edit', ['record' => $this->milo])] as $url) {
-        $this->get($url)->assertOk();
+    foreach (['/office-api/ask', '/office-api/alerts', '/office-api/ai-usage'] as $url) {
+        $this->getJson($url)->assertOk();
     }
-    $this->get(CopilotPage::getUrl())->assertSee('switch on a local model');
-    $doc = AiDocument::create(['tenant_id' => $this->tenant->id, 'kind' => 'supplier_invoice', 'file_path' => 'ai-documents/x.png', 'file_name' => 'x.png', 'status' => 'read',
-        'created_by_name' => 'Owner', 'form' => ['supplier_invoice_no' => 'INV-889', 'branch_id' => $this->hq->id, 'bill_date' => now()->toDateString(), 'stock_lines' => [],
-            'expense_lines' => [['account_id' => null, 'description' => 'Delivery charge', 'amount' => '150.00', 'tax_group_id' => null]]]]);
-    $this->get(SupplierBillResource::getUrl('create', ['scan' => $doc->id]))->assertOk()->assertSee('Filled in from the scanned invoice')->assertSee('INV-889');
-    Livewire::test(CopilotPage::class)->call('quick', 'sales_month_branch')->assertSee('Sales')->call('ask')->assertOk();
     $this->flushSession();
-    $this->actingAs(withMfa($this->cashier));
-    foreach ([Insights::getUrl(), CopilotPage::getUrl(), AiAlertResource::getUrl(), AiRequestResource::getUrl()] as $url) {
-        $this->get($url)->assertForbidden();
+    $this->actingAs(withMfa($this->cashier), 'web');
+    foreach (['/office-api/insights', '/office-api/ask', '/office-api/alerts', '/office-api/ai-usage'] as $url) {
+        $this->getJson($url)->assertForbidden();
     }
 });
 

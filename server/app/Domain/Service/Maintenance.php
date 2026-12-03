@@ -29,11 +29,11 @@ use App\Models\Ticket;
 use App\Models\TicketMessage;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Notifications\BellNotice;
 use App\Security\Authorizer;
 use App\Support\Qty;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
-use Filament\Notifications\Notification;
 
 /**
  * Maintenance (paid add-on "service"; interface stage 4).
@@ -220,7 +220,7 @@ final class Maintenance
         }
         $title = ($o->priority === 'urgent' ? 'Urgent: ' : '')."{$o->number} {$a->name}: {$o->title}";
         if ($assignee) {
-            Notification::make()->title($title)->body(MaintenanceOrder::KINDS[$kind])->sendToDatabase($assignee);
+            BellNotice::send($assignee, $title, MaintenanceOrder::KINDS[$kind]);
         } else {
             $this->notifier->toPermission($a->tenant_id, 'maintenance.work', $a->branch_id, $title, MaintenanceOrder::KINDS[$kind], url('/office/maintenance/orders/'.$o->id), topic: 'service');
         }

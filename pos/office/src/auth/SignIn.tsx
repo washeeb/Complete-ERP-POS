@@ -4,6 +4,7 @@ import {
 import { ArrowDownloadRegular, CopyRegular, FingerprintRegular, ShieldCheckmarkRegular, SignOutRegular } from '@fluentui/react-icons'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, xsrf, type AuthChallenge, type AuthState } from '../api'
+import { PoweredByLine } from '../shell/Frame'
 import { themes } from '../theme'
 
 const useStyles = makeStyles({
@@ -32,12 +33,16 @@ function useSystemDark(): boolean {
   return dark
 }
 
-function Frame({ color, children }: { color: string; children: ReactNode }) {
+function Frame({ color, children, poweredBy = null }: { color: string; children: ReactNode; poweredBy?: AuthState['powered_by'] }) {
   const dark = useSystemDark()
   const theme = useMemo(() => themes(color), [color])
   const s = useStyles()
   useEffect(() => { document.documentElement.style.colorScheme = dark ? 'dark' : 'light' }, [dark])
-  return <FluentProvider theme={dark ? theme.dark : theme.light}><main className={s.page}><div className={s.card}>{children}</div></main></FluentProvider>
+  return (
+    <FluentProvider theme={dark ? theme.dark : theme.light}>
+      <main className={s.page}><div><div className={s.card}>{children}</div><PoweredByLine p={poweredBy} dark={dark} /></div></main>
+    </FluentProvider>
+  )
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -109,7 +114,7 @@ export function SignInApp() {
 
   if (!st) return <Frame color="#0f5c8c">{error ? <MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar> : <Spinner label="Opening…" />}</Frame>
   return (
-    <Frame color={st.color || '#0f5c8c'}>
+    <Frame color={st.color || '#0f5c8c'} poweredBy={st.powered_by}>
       {(dark ? st.logo_dark ?? st.logo : st.logo) && <img src={(dark ? st.logo_dark ?? st.logo : st.logo)!} alt={st.company} className={s.logo} />}
       <h1 className={s.title}>{challenge ? 'Two-step sign-in' : `Sign in to ${st.company}`}</h1>
       {st.tagline && !challenge && <Text className={s.tagline} size={200}>{st.tagline}</Text>}

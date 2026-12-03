@@ -5,17 +5,13 @@ use App\Domain\Access\AccessService;
 use App\Domain\Access\SentForApproval;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\AccessRequests\Pages\ListAccessRequests;
-use App\Filament\Resources\Users\Pages\CreateUser;
 use App\Models\AccessRequest;
 use App\Models\AuditEvent;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Models\User;
 use App\Security\ScopeType;
-use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Hash;
-use Livewire\Livewire;
 
 // Owner decision 2026-11-13: IT Admin asks; the owner or SyncLytics support approves; support acts directly and the
 // owner is told; unanswered requests lapse after 72 hours.
@@ -120,17 +116,4 @@ it('lets SyncLytics support act directly, and tells the owner each time', functi
     $this->access->grant(actorFor($support), $this->ama, Role::where('key', 'teller')->first(), ScopeType::Tenant, $this->tenant->id);
     expect(AccessRequest::count())->toBe(0)
         ->and($this->owner->notifications()->where('data->title', 'SyncLytics support changed access')->count())->toBe(1);
-});
-
-it('shows it on the screens: IT asks from the user page, the owner approves from the list', function () {
-    $this->actingAs($this->it, 'web');
-    Livewire::test(CreateUser::class)->fillForm(['name' => 'Esi Teller', 'username' => 'esi', 'email' => 'esi@demo.test', 'password' => 'a-good-long-password',
-        'security_level' => 2])->call('create')->assertRedirect()->assertNotified('Sent for approval');
-    $r = AccessRequest::sole();
-    Livewire::test(ListAccessRequests::class)->assertCanSeeTableRecords([$r])->assertTableActionHidden('approve', $r)->assertTableActionVisible('withdraw', $r);
-
-    $this->actingAs($this->owner, 'web');
-    Livewire::test(ListAccessRequests::class)->assertTableActionVisible('approve', $r)
-        ->callAction(TestAction::make('approve')->table($r), ['note' => 'Fine'])->assertNotified('Approved and done');
-    expect(User::where('username', 'esi')->exists())->toBeTrue();
 });

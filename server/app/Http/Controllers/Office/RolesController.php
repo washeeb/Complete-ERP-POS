@@ -7,11 +7,11 @@ use App\Domain\Access\AccessService;
 use App\Domain\Office\RolesScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
-use App\Filament\Resources\Roles\RoleResource;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\AccessRequest;
 use App\Models\Role;
+use App\Office\Rules\RoleRules;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -66,7 +66,7 @@ class RolesController extends Controller
     {
         $this->allowed(RolesScreen::canView());
         $r = (new RolesScreen($request->user()))->find($role) ?? abort(404);
-        abort_unless(RoleResource::canEdit($r), 403, 'You cannot change this role.');
+        abort_unless(RoleRules::canEdit($r), 403, 'You cannot change this role.');
         $d = $this->validated($request, false);
         $attributes = ['name' => $d['name'], 'description' => $d['description'] ?? null, 'security_level' => (int) $d['security_level']]; // technical is fixed once added
 

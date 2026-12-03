@@ -10,18 +10,17 @@ use App\Domain\Purchasing\DirectPurchases;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\DirectPurchases\DirectPurchaseResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Http\Controllers\Controller;
 use App\Models\DirectPurchase;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\Warehouse;
+use App\Office\Rules\DirectPurchaseRules;
 use App\Security\ReconfirmNeeded;
+use App\Support\Erp;
 use App\Support\IndustryContext;
+use App\Support\Ui\Fields;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +65,7 @@ class DirectPurchasesController extends Controller
     {
         $this->allowed();
         $d = $id ? $this->find($id) : null;
-        abort_unless($d ? DirectPurchaseResource::canEdit($d) : DirectPurchasesScreen::canCreate(), 403, $d ? 'This purchase can no longer be changed by you.' : 'You cannot enter supplier invoices.');
+        abort_unless($d ? DirectPurchaseRules::canEdit($d) : DirectPurchasesScreen::canCreate(), 403, $d ? 'This purchase can no longer be changed by you.' : 'You cannot enter supplier invoices.');
 
         return response()->json((new DirectPurchasesScreen($request->user()))->form($d));
     }
@@ -214,7 +213,7 @@ class DirectPurchasesController extends Controller
 
     private function find(string $id): DirectPurchase
     {
-        return DirectPurchaseResource::getEloquentQuery()->findOrFail($id);
+        return DirectPurchaseRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function act(Request $request, Closure $fn): JsonResponse
@@ -233,7 +232,6 @@ class DirectPurchasesController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(DirectPurchasesScreen::canView(), 403, 'You cannot see direct purchases.');
     }
 }

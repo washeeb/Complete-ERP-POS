@@ -17,7 +17,7 @@
     <table>
         <thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Amount</th></tr></thead>
         <tbody>@foreach ($doc->lines as $l)
-            <tr><td>{{ $l->name }}<br><span class="small muted">{{ $l->sku }}</span></td><td class="num">{{ \App\Filament\Support\Fields::qty($l->qty, $l->uom_code) }}</td>
+            <tr><td>{{ $l->name }}<br><span class="small muted">{{ $l->sku }}</span></td><td class="num">{{ \App\Support\Ui\Fields::qty($l->qty, $l->uom_code) }}</td>
                 <td class="num">{{ $m($l->unit_price_minor) }}</td><td class="num">{{ $m($l->total_minor) }}</td></tr>
         @endforeach</tbody>
         <tfoot>

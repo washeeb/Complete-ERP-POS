@@ -5,10 +5,6 @@ namespace App\Domain\Office;
 use App\Domain\Ai\AiGateway;
 use App\Domain\Projects\Projects;
 use App\Domain\Purchasing\OrderSender;
-use App\Filament\Resources\PurchaseOrders\PurchaseOrderResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
 use App\Models\Department;
 use App\Models\ProductUom;
 use App\Models\Project;
@@ -16,8 +12,12 @@ use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\PurchaseOrderRules;
+use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Qty;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -38,17 +38,17 @@ final class PurchaseOrdersScreen
 
     public static function canView(): bool
     {
-        return PurchaseOrderResource::canViewAny();
+        return PurchaseOrderRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return PurchaseOrderResource::canCreate();
+        return PurchaseOrderRules::canCreate();
     }
 
     public function filtered(array $p): Builder
     {
-        $q = PurchaseOrderResource::getEloquentQuery();
+        $q = PurchaseOrderRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->where(fn (Builder $w) => $w->where('purchase_orders.number', 'ilike', "%{$search}%")
@@ -246,7 +246,7 @@ final class PurchaseOrdersScreen
     {
         $s = Fields::stockOf($unitId, $warehouseId);
 
-        return ['rule' => PurchaseOrderResource::packRule($supplierId, $unitId),
+        return ['rule' => PurchaseOrderRules::packRule($supplierId, $unitId),
             'available' => $s ? Fields::qty((string) round($s['qty'], 3), $s['unit']) : null];
     }
 

@@ -7,7 +7,6 @@ use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -21,7 +20,6 @@ class MergeController extends Controller
 
     private function kind(string $kind, Request $request): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(isset(MergeService::KINDS[$kind]), 404);
         abort_unless($this->merges->allowed($request->user(), $kind), 403, 'You cannot see this.');
     }

@@ -46,8 +46,8 @@ export function UserForm({ options, user, onClose, onDone, save }: {
       run={guard(async () => onDone(await save({ ...v, security_level: Number(v.security_level), phone: v.phone || null, password: v.password || null, reason: v.reason || null })))}>
       <div className={s.two}>
         <TextField label="Full name" required value={v.name} maxLength={120} onChange={put('name')} />
-        <TextField label="Username" required hint="Used to sign in on a till and in the back office." value={v.username} maxLength={60} onChange={put('username')} />
-        <TextField label="E-mail" required value={v.email} maxLength={255} onChange={put('email')} />
+        <TextField label="Username" required hint="Used to sign in on a till and in the back office." value={v.username} maxLength={60} autoComplete="off" onChange={put('username')} />
+        <TextField label="E-mail" required value={v.email} maxLength={255} autoComplete="off" onChange={put('email')} />
         <TextField label="Mobile (WhatsApp) number" hint="Where sign-in codes go by WhatsApp. Without it, codes go by e-mail." value={v.phone} maxLength={30} onChange={put('phone')} />
         <Choose label="How they sign in to the back office" required options={options.signin_methods} value={v.signin_method} onChange={put('signin_method')}
           hint={`Password only is allowed up to supervisors (L${options.password_only_max}). Tills use the PIN.`} />

@@ -4,14 +4,12 @@ use App\Domain\Access\AccessService;
 use App\Domain\Devices\DeviceService;
 use App\Domain\Messaging\PhonePush;
 use App\Domain\Pos\TillApprovals;
-use App\Filament\Pages\TillRequests;
 use App\Models\PushSubscription;
 use App\Models\Till;
 use App\Models\TillApproval;
 use App\Models\TillDrawerEvent;
 use App\Security\ScopeType;
 use Illuminate\Support\Str;
-use Livewire\Livewire;
 
 // Owner request 2026-11-15: a branch manager approves till actions from wherever they are, so their PIN is not typed at
 // the till; a manager at the till can still approve there, with their staff card and PIN.
@@ -44,8 +42,8 @@ it('lets the manager approve from their phone; the till goes on once with that a
         ->and($this->cashier->notifications()->count())->toBe(0);
 
     $this->actingAs(withMfa($this->manager->fresh()), 'web');
-    Livewire::test(TillRequests::class, ['id' => $id])->assertCanSeeTableRecords([TillApproval::find($id)])
-        ->callTableAction('approve', TillApproval::find($id))->assertNotified('Approved: the till goes on');
+    expect(collect($this->getJson('/office-api/till-requests')->assertOk()->json('rows'))->pluck('id'))->toContain($id);
+    $this->postJson("/office-api/till-requests/{$id}/decide", ['yes' => true])->assertOk()->assertJsonPath('status', 'approved');
 
     ($this->api)()->getJson("/api/v1/pos/approvals/{$id}")->assertOk()->assertJsonPath('approval.status', 'approved')->assertJsonPath('approval.decided_by', $this->manager->name);
     ($this->noSale)(['request_id' => $id])->assertCreated()->assertJsonPath('event.approved_by', $this->manager->name);
@@ -56,7 +54,7 @@ it('lets the manager approve from their phone; the till goes on once with that a
 it('tells the till when the manager declines, with why', function () {
     $id = ($this->ask)()->json('approval.id');
     $this->actingAs(withMfa($this->manager->fresh()), 'web');
-    Livewire::test(TillRequests::class, ['id' => $id])->callTableAction('decline', TillApproval::find($id), ['note' => 'Use the float bag'])->assertNotified('Declined');
+    $this->postJson("/office-api/till-requests/{$id}/decide", ['yes' => false, 'note' => 'Use the float bag'])->assertOk()->assertJsonPath('status', 'declined');
 
     ($this->api)()->getJson("/api/v1/pos/approvals/{$id}")->assertJsonPath('approval.status', 'declined')->assertJsonPath('approval.note', 'Use the float bag');
     ($this->noSale)(['request_id' => $id])->assertStatus(422)->assertJson(['error' => 'approval_failed']);
@@ -96,9 +94,8 @@ it('runs out after ten minutes, and an approval only covers what was asked', fun
 it('sends the request to the phones the manager turned notifications on for', function () {
     PhonePush::$sent = [];
     $this->actingAs(withMfa($this->manager->fresh()), 'web');
-    Livewire::test(TillRequests::class)->assertSee('Turn on notifications')
-        ->call('savePush', 'https://fcm.googleapis.com/fcm/send/abc123', str_repeat('B', 87), str_repeat('a', 22), 'Chrome on Android')
-        ->assertNotified('Notifications are on for this device');
+    $this->postJson('/office-api/till-requests/push', ['endpoint' => 'https://fcm.googleapis.com/fcm/send/abc123', 'public_key' => str_repeat('B', 87),
+        'auth_token' => str_repeat('a', 22), 'device' => 'Chrome on Android'])->assertOk();
     expect(PushSubscription::where('user_id', $this->manager->id)->count())->toBe(1);
 
     ($this->ask)()->assertCreated();

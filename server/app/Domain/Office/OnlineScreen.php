@@ -5,11 +5,6 @@ namespace App\Domain\Office;
 use App\Domain\Channels\Connectors\ConnectorRegistry;
 use App\Domain\Channels\OnlineOrderService;
 use App\Domain\Channels\WhatsappOrders;
-use App\Filament\Resources\SalesChannels\SalesChannelResource;
-use App\Filament\Resources\SalesOrders\SalesOrderResource;
-use App\Filament\Resources\WhatsappOrders\WhatsappOrderResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\ServiceUi;
 use App\Http\Controllers\StorefrontController;
 use App\Models\Branch;
 use App\Models\ChannelJob;
@@ -20,8 +15,13 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\WhatsappOrder;
+use App\Office\Rules\SalesChannelRules;
+use App\Office\Rules\SalesOrderRules;
+use App\Office\Rules\WhatsappOrderRules;
+use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Qty;
+use App\Support\Ui\ServiceUi;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -50,24 +50,24 @@ final class OnlineScreen
 
     public static function canOrders(): bool
     {
-        return SalesOrderResource::canViewAny();
+        return SalesOrderRules::canViewAny();
     }
 
     public static function canChannels(): bool
     {
-        return SalesChannelResource::canViewAny();
+        return SalesChannelRules::canViewAny();
     }
 
     public static function canWhatsapp(): bool
     {
-        return WhatsappOrderResource::canViewAny();
+        return WhatsappOrderRules::canViewAny();
     }
 
     // -------------------------------------------------------------------------------------------- Online orders
 
     public function ordersQuery(): Builder
     {
-        return SalesOrderResource::getEloquentQuery();
+        return SalesOrderRules::getEloquentQuery();
     }
 
     private static function orderTone(SalesOrder $o): string
@@ -100,7 +100,7 @@ final class OnlineScreen
             'channels' => self::choices(SalesChannel::orderBy('name')->pluck('name', 'id')->all()),
             'rows' => $q->orderByDesc('placed_at')->forPage($page, $per)->get()->map(fn (SalesOrder $o) => ['id' => $o->id, 'number' => $o->number, 'channel' => $o->channel?->name,
                 'placed' => $o->placed_at?->diffForHumans(), 'customer' => $o->customer_name, 'phone' => $o->customer_phone, 'branch' => $o->branch?->code,
-                'total' => Money::display((int) $o->total_minor, $o->currency_code), 'payment' => SalesOrderResource::PAYMENT_STATUSES[$o->payment_status] ?? $o->payment_status,
+                'total' => Money::display((int) $o->total_minor, $o->currency_code), 'payment' => SalesOrderRules::PAYMENT_STATUSES[$o->payment_status] ?? $o->payment_status,
                 'paid' => $o->payment_status === 'paid', 'status' => $o->status, 'status_label' => SalesOrder::STATUSES[$o->status] ?? $o->status, 'tone' => self::orderTone($o),
                 'short' => (bool) $o->short_stock && $o->isOpen()])->all()];
     }
@@ -113,7 +113,7 @@ final class OnlineScreen
         return ['id' => $o->id, 'number' => $o->number, 'status' => $o->status, 'status_label' => SalesOrder::STATUSES[$o->status] ?? $o->status, 'tone' => self::orderTone($o),
             'channel' => $o->channel?->name, 'placed' => $o->placed_at?->toIso8601String(), 'customer' => $o->customer_name, 'phone' => $o->customer_phone,
             'email' => $o->customer_email, 'fulfilment' => ($o->fulfilment === 'pickup' ? 'Pickup' : 'Delivery').' · '.$o->branch?->name,
-            'payment' => SalesOrderResource::PAYMENT_STATUSES[$o->payment_status] ?? $o->payment_status, 'paid' => $o->payment_status === 'paid',
+            'payment' => SalesOrderRules::PAYMENT_STATUSES[$o->payment_status] ?? $o->payment_status, 'paid' => $o->payment_status === 'paid',
             'payment_reference' => $o->payment_reference, 'total' => $m($o->total_minor), 'short' => (bool) $o->short_stock, 'note' => $o->note,
             'cancel_reason' => $o->status === 'cancelled' ? $o->cancel_reason : null, 'methods' => self::choices(OnlineOrderService::PAYMENT_METHODS),
             'lines' => $o->lines->map(fn ($l) => ['id' => $l->id, 'item' => "{$l->sku} · {$l->name}",
@@ -126,7 +126,7 @@ final class OnlineScreen
 
     public function channelsQuery(): Builder
     {
-        return SalesChannelResource::getEloquentQuery();
+        return SalesChannelRules::getEloquentQuery();
     }
 
     private static function address(SalesChannel $c): ?string
@@ -148,7 +148,7 @@ final class OnlineScreen
         $registry = app(ConnectorRegistry::class);
         $archive = new CompanyScreen($this->user);
 
-        return ['can_create' => SalesChannelResource::canCreate(),
+        return ['can_create' => SalesChannelRules::canCreate(),
             'rows' => $q->orderBy('name')->get()->map(function (SalesChannel $c) use ($registry, $archive) {
                 $waiting = ChannelJob::where('channel_id', $c->id)->where('status', 'pending')->count();
                 $failed = ChannelJob::where('channel_id', $c->id)->where('status', 'dead')->count();
@@ -198,7 +198,7 @@ final class OnlineScreen
 
     public static function from(WhatsappOrder $o): string
     {
-        return WhatsappOrderResource::from($o);
+        return WhatsappOrderRules::from($o);
     }
 
     /** @param  array<string, mixed>  $p  q, status (new by default; all), page, per */

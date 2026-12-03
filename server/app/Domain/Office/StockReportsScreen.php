@@ -4,16 +4,18 @@ namespace App\Domain\Office;
 
 use App\Domain\Inventory\TransferService;
 use App\Domain\Support\Actor;
-use App\Filament\Pages\ShrinkReport;
-use App\Filament\Pages\SlowStock;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
-use App\Filament\Support\FinanceUi;
 use App\Models\ProductUom;
 use App\Models\StockTransfer;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Reports\ShrinkReport;
+use App\Office\Reports\SlowStock;
+use App\Office\Rules\ShrinkReportRules;
+use App\Office\Rules\SlowStockRules;
+use App\Support\Erp;
 use App\Support\Qty;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -30,7 +32,7 @@ final class StockReportsScreen
 
     public static function canView(): bool
     {
-        return ShrinkReport::canAccess();
+        return ShrinkReportRules::canAccess();
     }
 
     private function m(int|float|string|null $v): string
@@ -99,7 +101,7 @@ final class StockReportsScreen
 
         return [
             'warehouse' => $page->warehouse, 'warehouses' => PurchaseOrdersScreen::choices($page->warehouses()), 'days' => $page->days,
-            'periods' => array_map(fn ($d, $l) => ['id' => (string) $d, 'label' => $l], array_keys(SlowStock::PERIODS), SlowStock::PERIODS),
+            'periods' => array_map(fn ($d, $l) => ['id' => (string) $d, 'label' => $l], array_keys(SlowStockRules::PERIODS), SlowStockRules::PERIODS),
             'count' => $rows->count(), 'value' => $this->m($rows->sum('value')), 'can_move' => $w && Erp::can('stock.transfer', $w),
             'rows' => $rows->map(fn ($r) => [
                 'id' => $r->product_id, 'sku' => $r->sku, 'name' => $r->name, 'on_hand' => Fields::qty($r->on_hand), 'value' => $this->m($r->value),
@@ -118,7 +120,7 @@ final class StockReportsScreen
                 : ($r['supplier'] ? "Ask {$r['supplier']} to take it back" : 'Mark it down or put it in a bundle')]], $d['rows']);
         $where = collect($d['warehouses'])->firstWhere('id', $d['warehouse'])['label'] ?? '';
 
-        return ['title' => 'Slow and dead stock', 'filters' => ["Store: {$where}", 'Not sold for: '.(SlowStock::PERIODS[$d['days']] ?? '')],
+        return ['title' => 'Slow and dead stock', 'filters' => ["Store: {$where}", 'Not sold for: '.(SlowStockRules::PERIODS[$d['days']] ?? '')],
             'sheets' => ReportTables::sheets([ReportTables::table('Slow and dead stock', ['Product', 'SKU', '#On hand', '#Value', 'Last sold', 'Suggestion'], $rows)], 'Nothing slow')];
     }
 

@@ -13,17 +13,16 @@ use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\PurchaseOrders\PurchaseOrderResource;
-use App\Filament\Support\Fields;
-use App\Filament\Support\QuickCreate;
 use App\Http\Controllers\Controller;
 use App\Models\PurchaseOrder;
 use App\Models\Supplier;
 use App\Models\Warehouse;
+use App\Office\Rules\PurchaseOrderRules;
 use App\Security\ReconfirmNeeded;
 use App\Support\Gs1;
+use App\Support\Ui\Fields;
+use App\Support\Ui\QuickCreate;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -61,7 +60,7 @@ class PurchaseOrdersController extends Controller
     {
         $this->allowed();
         $po = $id ? $this->find($id) : null;
-        abort_unless($po ? PurchaseOrderResource::canEdit($po) : PurchaseOrdersScreen::canCreate(), 403, $po ? 'Only a draft order can be changed.' : 'You cannot make purchase orders.');
+        abort_unless($po ? PurchaseOrderRules::canEdit($po) : PurchaseOrdersScreen::canCreate(), 403, $po ? 'Only a draft order can be changed.' : 'You cannot make purchase orders.');
 
         return response()->json((new PurchaseOrdersScreen($request->user()))->form($po));
     }
@@ -213,7 +212,7 @@ class PurchaseOrdersController extends Controller
 
     private function find(string $id): PurchaseOrder
     {
-        return PurchaseOrderResource::getEloquentQuery()->findOrFail($id);
+        return PurchaseOrderRules::getEloquentQuery()->findOrFail($id);
     }
 
     private function act(Request $request, Closure $fn): JsonResponse
@@ -232,7 +231,6 @@ class PurchaseOrdersController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(PurchaseOrdersScreen::canView(), 403, 'You cannot see purchase orders.');
     }
 }

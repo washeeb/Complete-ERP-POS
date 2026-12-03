@@ -2,16 +2,16 @@
 
 namespace App\Domain\Office;
 
-use App\Filament\Pages\ServiceLevels;
-use App\Filament\Resources\Tickets\TicketResource;
-use App\Filament\Support\ServiceUi;
 use App\Models\Branch;
 use App\Models\MaintenanceAsset;
 use App\Models\Message;
 use App\Models\ServiceLevel;
 use App\Models\Ticket;
 use App\Models\User;
+use App\Office\Rules\ServiceLevelsRules;
+use App\Office\Rules\TicketRules;
 use App\Support\Settings;
+use App\Support\Ui\ServiceUi;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -43,12 +43,12 @@ final class ServiceDeskScreen
 
     public static function canView(): bool
     {
-        return TicketResource::canViewAny();
+        return TicketRules::canViewAny();
     }
 
     public static function canCreate(): bool
     {
-        return TicketResource::canCreate();
+        return TicketRules::canCreate();
     }
 
     public static function canWork(): bool
@@ -58,12 +58,12 @@ final class ServiceDeskScreen
 
     public static function canLevels(): bool
     {
-        return ServiceLevels::canAccess();
+        return ServiceLevelsRules::canAccess();
     }
 
     public function query(): Builder
     {
-        return TicketResource::getEloquentQuery();
+        return TicketRules::getEloquentQuery();
     }
 
     private function from(Ticket $t): string

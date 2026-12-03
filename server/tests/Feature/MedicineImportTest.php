@@ -2,10 +2,7 @@
 
 use App\Domain\Imports\Importers\ProductsUpdateImporter;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Models\Product;
-use Filament\Facades\Filament;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -42,11 +39,10 @@ it('sets the medicine schedule and details from the products file, switching bat
 });
 
 it('sets the schedule of ticked products from the products list', function () {
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
-    Livewire::test(ListProducts::class)->callTableBulkAction('schedule', [$this->amox->id, $this->peth->id], ['drug_schedule' => 'controlled'])
-        ->assertNotified('2 product(s) updated');
+    $this->actingAs(withMfa($this->owner), 'web');
+    $this->postJson('/office-api/products/bulk', ['action' => 'schedule', 'schedule' => 'controlled', 'ids' => [$this->amox->id, $this->peth->id]])->assertOk();
     expect(Product::whereIn('id', [$this->amox->id, $this->peth->id])->pluck('drug_schedule')->unique()->all())->toBe(['controlled'])
         ->and($this->amox->fresh()->track_batches)->toBeTrue();
-    Livewire::test(ListProducts::class)->filterTable('drug_schedule', 'controlled')->assertCanSeeTableRecords([$this->amox, $this->peth]);
+    expect(collect($this->getJson('/office-api/products?schedule=controlled')->assertOk()->json('rows'))->pluck('id')->sort()->values()->all())
+        ->toBe(collect([$this->amox->id, $this->peth->id])->sort()->values()->all());
 });

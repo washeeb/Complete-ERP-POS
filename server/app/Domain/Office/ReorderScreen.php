@@ -4,11 +4,6 @@ namespace App\Domain\Office;
 
 use App\Domain\Purchasing\ReorderLevels;
 use App\Domain\Purchasing\ReorderService;
-use App\Filament\Pages\ReorderSuggestions;
-use App\Filament\Pages\SuggestedLevels;
-use App\Filament\Resources\ReorderRules\ReorderRuleResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\Fields;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\ReorderRule;
@@ -16,10 +11,15 @@ use App\Models\Supplier;
 use App\Models\SupplierProduct;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Office\Rules\ReorderRuleRules;
+use App\Office\Rules\ReorderSuggestionsRules;
+use App\Office\Rules\SuggestedLevelsRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Qty;
 use App\Support\Settings;
+use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -41,22 +41,22 @@ final class ReorderScreen
 
     public static function canRules(): bool
     {
-        return ReorderRuleResource::canViewAny();
+        return ReorderRuleRules::canViewAny();
     }
 
     public static function canSetRules(): bool
     {
-        return ReorderRuleResource::canCreate();
+        return ReorderRuleRules::canCreate();
     }
 
     public static function canOrder(): bool
     {
-        return ReorderSuggestions::canAccess();
+        return ReorderSuggestionsRules::canAccess();
     }
 
     public static function canSuggested(): bool
     {
-        return SuggestedLevels::canAccess();
+        return SuggestedLevelsRules::canAccess();
     }
 
     private static function levelWarehouses(): array
@@ -68,7 +68,7 @@ final class ReorderScreen
 
     public function rulesFiltered(array $p): Builder
     {
-        $q = ReorderRuleResource::getEloquentQuery();
+        $q = ReorderRuleRules::getEloquentQuery();
         $search = trim((string) ($p['q'] ?? ''));
         if ($search !== '') {
             $q->whereHas('product', fn (Builder $w) => $w->where('name', 'ilike', "%{$search}%")->orWhere('sku', 'ilike', "%{$search}%"));
@@ -98,7 +98,7 @@ final class ReorderScreen
         return [
             'id' => $r->id, 'product' => $r->product?->name, 'sku' => $r->product?->sku, 'store' => $r->warehouse?->code,
             'on_hand' => Fields::qty($page['on_hand'][$r->warehouse_id.'|'.$r->product_id] ?? null),
-            'min' => ReorderRuleResource::inBuyingUnit($r->product_id, $r->min_qty, $u), 'max' => ReorderRuleResource::inBuyingUnit($r->product_id, $r->max_qty, $u),
+            'min' => ReorderRuleRules::inBuyingUnit($r->product_id, $r->min_qty, $u), 'max' => ReorderRuleRules::inBuyingUnit($r->product_id, $r->max_qty, $u),
             'source' => $r->source, 'source_label' => ReorderLevels::SOURCES[$r->source] ?? $r->source, 'editable' => $editable,
         ];
     }
@@ -243,7 +243,7 @@ final class ReorderScreen
             $current[$whId] = app(ReorderLevels::class)->forWarehouse(Warehouse::find($whId), $list->pluck('product_id')->all());
         }
         $units = ReorderLevels::buyingUnits($rows->pluck('product_id')->unique()->values()->all());
-        $in = fn ($r, $v) => ReorderRuleResource::inBuyingUnit($r->product_id, $v, $units[$r->product_id] ?? null);
+        $in = fn ($r, $v) => ReorderRuleRules::inBuyingUnit($r->product_id, $v, $units[$r->product_id] ?? null);
 
         return [
             'warehouses' => PurchaseOrdersScreen::choices(self::levelWarehouses()),

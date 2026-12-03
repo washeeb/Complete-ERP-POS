@@ -96,15 +96,15 @@ export function Tags({ label, hint, className, value, onChange, placeholder }: B
 }
 
 /** A labelled text box (type="number" for figures). */
-export function TextField({ label, hint, required, disabled, className, value, onChange, type = 'text', placeholder, maxLength, min, max, step, prefix }: Base & {
+export function TextField({ label, hint, required, disabled, className, value, onChange, type = 'text', placeholder, maxLength, min, max, step, prefix, autoComplete }: Base & {
   value: string; onChange: (v: string) => void; type?: 'text' | 'number' | 'date' | 'datetime-local' | 'password'; placeholder?: string; maxLength?: number
-  min?: number; max?: number; step?: string; prefix?: string
+  min?: number; max?: number; step?: string; prefix?: string; autoComplete?: string
 }) {
   const s = useStyles()
   return (
     <Field label={label} hint={hint} required={required} className={mergeClasses(s.field, className)}>
       <Input className={s.full} value={value} type={type} placeholder={placeholder} maxLength={maxLength} min={min} max={max} step={step} disabled={disabled}
-        contentBefore={prefix} onChange={(_, d) => onChange(d.value)} />
+        autoComplete={autoComplete} contentBefore={prefix} onChange={(_, d) => onChange(d.value)} />
     </Field>
   )
 }

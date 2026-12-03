@@ -7,22 +7,22 @@ use App\Domain\Catalog\CatalogService;
 use App\Domain\Catalog\Labels;
 use App\Domain\Office\ProductForm;
 use App\Domain\Office\ProductsScreen;
+use App\Domain\Org\ArchiveService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Products\ProductResource;
-use App\Filament\Resources\StockCostRuns\StockCostRunResource;
-use App\Filament\Support\Erp;
-use App\Filament\Support\QuickCreate;
 use App\Http\Controllers\Controller;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Industry;
 use App\Models\Product;
 use App\Models\Uom;
+use App\Office\Rules\ProductRules;
+use App\Office\Rules\StockCostRunRules;
+use App\Support\Erp;
 use App\Support\IndustryContext;
+use App\Support\Ui\QuickCreate;
 use Closure;
-use Filament\Facades\Filament;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -57,6 +57,24 @@ class ProductsController extends Controller
         $this->allowed();
 
         return response()->json((new ProductsScreen($request->user()))->show($this->product($request, $id)));
+    }
+
+    /**
+     * Archive a product no longer used (with the reason), or restore it, through ArchiveService: its checks (no stock left,
+     * nothing open), permission, audit row and outbox event, as on every other list. Answers with the product again.
+     */
+    public function archive(Request $request, string $id, ArchiveService $archive): JsonResponse
+    {
+        $this->allowed();
+        $d = $request->validate(['action' => ['required', Rule::in(['archive', 'restore'])], 'reason' => ['required_if:action,archive', 'nullable', 'string', 'min:3', 'max:255']],
+            ['reason.*' => 'Say why (at least 3 letters).']);
+        $product = $this->product($request, $id);
+        $answer = $this->act($request, fn (Actor $actor) => $d['action'] === 'archive' ? $archive->archive($actor, $product, $d['reason']) : $archive->restore($actor, $product));
+        if ($answer->getStatusCode() !== 200) {
+            return $answer;
+        }
+
+        return response()->json((new ProductsScreen($request->user()))->show($product->fresh()));
     }
 
     /** Print labels for the ticked products (or one): the labels open in a new tab, ready to print. */
@@ -129,7 +147,7 @@ class ProductsController extends Controller
                     $skipped = [];
                     foreach ($products as $p) {
                         try {
-                            DB::transaction(fn () => ProductResource::changeUnit($actor, $p, $data));
+                            DB::transaction(fn () => ProductRules::changeUnit($actor, $p, $data));
                             $done++;
                         } catch (DomainException $e) {
                             $skipped[] = "{$p->name}: {$e->getMessage()}";
@@ -147,10 +165,9 @@ class ProductsController extends Controller
         $this->allowed();
         $data = $request->validate(['to' => ['required', Rule::in(['prices', 'cost_run'])]] + $this->pickRules());
         if ($data['to'] === 'cost_run') {
-            abort_unless(StockCostRunResource::canCreate(), 403, 'You cannot start a cost run.');
+            abort_unless(StockCostRunRules::canCreate(), 403, 'You cannot start a cost run.');
         }
         $ids = $this->picked($request)->pluck('id')->all();
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         if ($data['to'] === 'prices') {
             session()->put('price_list.products', $ids);
 
@@ -276,7 +293,6 @@ class ProductsController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(ProductsScreen::canView(), 403, 'You cannot see products.');
     }
 }

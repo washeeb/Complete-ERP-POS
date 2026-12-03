@@ -6,11 +6,10 @@ use App\Domain\Pos\DisplayImages;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
-use App\Filament\Support\Erp;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\DisplayImage;
-use Filament\Facades\Filament;
+use App\Support\Erp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -29,7 +28,6 @@ class CustomerScreenController extends Controller
 
     private function allowed(): void
     {
-        Filament::setCurrentPanel(Filament::getPanel('admin'));
         abort_unless(self::can(), 403, 'You cannot see this.');
     }
 
