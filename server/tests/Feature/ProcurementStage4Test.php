@@ -10,10 +10,6 @@ use App\Domain\Purchasing\PurchaseOrderService;
 use App\Domain\Purchasing\PurchaseRequestService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\PurchaseAgreements\PurchaseAgreementResource;
-use App\Filament\Resources\PurchaseOrders\PurchaseOrderResource;
-use App\Filament\Resources\PurchaseRequests\PurchaseRequestResource;
-use App\Filament\Resources\SupplierBills\SupplierBillResource;
 use App\Models\Account;
 use App\Models\Department;
 use App\Models\PurchaseAgreement;
@@ -128,11 +124,11 @@ it('shows the agreement, order and request screens with service lines', function
         'starts_on' => today()->toDateString(), 'ends_on' => today()->addYear()->toDateString(),
         'lines' => [['account_id' => $this->repairs->id, 'description' => 'Quarterly service', 'uom_code' => 'JOB', 'unit_cost' => '450.00']]]);
     $po = ($this->service)();
-    $this->actingAs(withMfa($this->owner));
-    foreach ([PurchaseAgreementResource::getUrl('index'), PurchaseAgreementResource::getUrl('create'), PurchaseAgreementResource::getUrl('edit', ['record' => $a]),
-        PurchaseOrderResource::getUrl('edit', ['record' => $po]), PurchaseRequestResource::getUrl('create'), SupplierBillResource::getUrl('create')] as $url) {
-        $this->get($url)->assertOk();
+    $this->actingAs(withMfa($this->owner), 'web');
+    foreach (['/office-api/agreements', '/office-api/agreements/form', "/office-api/agreements/{$a->id}/form", "/office-api/purchase-orders/{$po->id}/form",
+        '/office-api/purchase-requests/form', '/office-api/supplier-bills/form'] as $url) {
+        $this->getJson($url)->assertOk();
     }
-    $this->get(PurchaseAgreementResource::getUrl('view', ['record' => $a]))->assertOk()->assertSee('Generator care 2027')->assertSee('Quarterly service');
-    $this->get(PurchaseOrderResource::getUrl('view', ['record' => $po]))->assertOk()->assertSee('Servicing of the generator')->assertSee('Operations');
+    expect(json_encode($this->getJson("/office-api/agreements/{$a->id}")->assertOk()->json()))->toContain('Generator care 2027')->toContain('Quarterly service')
+        ->and(json_encode($this->getJson("/office-api/purchase-orders/{$po->id}")->assertOk()->json()))->toContain('Servicing of the generator')->toContain('Operations');
 });
