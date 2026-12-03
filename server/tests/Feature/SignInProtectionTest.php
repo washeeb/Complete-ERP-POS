@@ -39,8 +39,10 @@ it('always asks the owner and IT for a second step, whatever the company rule', 
 });
 
 it('lets IT in only with the authenticator app or a passkey, never a code by message alone', function () {
-    $this->actingAs($this->it, 'web')->get(UserResource::getUrl())->assertRedirect(); // to set up the authenticator
-    $this->actingAs(withMfa($this->it), 'web')->get(UserResource::getUrl())->assertOk();
+    $this->actingAs($this->it, 'web')->get('/office/users')->assertRedirect(); // to set up the authenticator
+    $this->getJson('/office-api/users')->assertForbidden();
+    $this->actingAs(withMfa($this->it), 'web')->get('/office/users')->assertOk();
+    $this->getJson('/office-api/users')->assertOk();
 
     $yaw = staff(supportAccount($this->owner), 'yaw', 4);
     $yaw->forceFill(['signin_method' => 'code'])->saveQuietly();

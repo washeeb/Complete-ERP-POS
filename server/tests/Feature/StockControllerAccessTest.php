@@ -5,20 +5,14 @@ use App\Domain\Purchasing\PurchaseRequestService;
 use App\Domain\Purchasing\ReorderService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
-use App\Filament\Resources\PurchaseRequests\Pages\CreatePurchaseRequest;
-use App\Filament\Resources\PurchaseRequests\Pages\ListPurchaseRequests;
-use App\Filament\Resources\PurchaseRequests\Pages\ViewPurchaseRequest;
-use App\Filament\Resources\ReorderRules\ReorderRuleResource;
 use App\Models\Bin;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -28,7 +22,6 @@ beforeEach(function () {
     $this->controller = withMfa(staff($this->owner, 'ama', 3, 'stock_controller', ScopeType::Tenant, $this->tenant->id));
     $this->buyer = withMfa(staff($this->owner, 'kofi', 2, 'purchasing_officer', ScopeType::Branch, $this->branches['HQ']->id));
     $this->supplier = app(SupplierService::class)->save(actorFor($this->owner), new Supplier, ['code' => 'NESTLE', 'name' => 'Nestlé Ghana', 'phone' => '0302000000']);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
 });
 
 it('lets a stock controller set reorder levels and create bins, but not switch a store to bins', function () {
@@ -41,7 +34,7 @@ it('lets a stock controller set reorder levels and create bins, but not switch a
     app(BinService::class)->saveBin($a, new Bin, ['warehouse_id' => $this->hq->id, 'code' => 'A-01-01', 'name' => 'Front shelf']);
     expect(Bin::where('code', 'A-01-01')->exists())->toBeTrue();
 
-    $this->actingAs($this->controller, 'web')->get(ReorderRuleResource::getUrl('index'))->assertOk();
+    $this->actingAs($this->controller, 'web')->getJson('/office-api/reorder-rules')->assertOk();
 
     // The morning low-stock alert reaches whoever sets reorder levels, as well as the buyers.
     Artisan::call('erp:reorder-levels', ['--alerts' => true]);
@@ -52,11 +45,9 @@ it('lets a stock controller set reorder levels and create bins, but not switch a
 it('asks the buyers to order: a buyer turns the request into a draft purchase order, or rejects it', function () {
     $ctn = $this->milo->units->firstWhere('is_base', false);
     $this->actingAs($this->controller, 'web');
-    Livewire::test(ListPurchaseRequests::class)->assertOk();
-    Livewire::test(CreatePurchaseRequest::class)
-        ->fillForm(['warehouse_id' => $this->hq->id, 'needed_by' => now()->addDays(3)->toDateString(), 'note' => 'Running low before the weekend',
-            'lines' => [['product_uom_id' => $ctn->id, 'qty' => '4', 'note' => 'Large tins']]])
-        ->assertSee('In stock now')->call('create')->assertHasNoFormErrors();
+    $this->getJson('/office-api/purchase-requests')->assertOk();
+    $this->postJson('/office-api/purchase-requests', ['warehouse_id' => $this->hq->id, 'needed_by' => now()->addDays(3)->toDateString(), 'note' => 'Running low before the weekend',
+        'lines' => [['kind' => 'stock', 'product_uom_id' => $ctn->id, 'qty' => '4', 'note' => 'Large tins']]])->assertOk();
     $r = PurchaseRequest::sole();
     expect($r->number)->toStartWith('PRQ')->and($r->status)->toBe('requested')->and($r->lines()->sole()->uom_code)->toBe('CTN')
         ->and(DB::table('notifications')->where('notifiable_id', $this->buyer->id)->where('data', 'like', "%{$r->number}%")->count())->toBe(1);
@@ -64,10 +55,12 @@ it('asks the buyers to order: a buyer turns the request into a draft purchase or
     // The person who asked cannot order it themselves.
     expect(fn () => app(PurchaseRequestService::class)->order(actorFor($this->controller), $r, $this->supplier))->toThrow(AccessDenied::class);
 
+    $this->flushSession();
     app('auth')->forgetGuards();
     $this->actingAs($this->buyer, 'web');
-    Livewire::test(ViewPurchaseRequest::class, ['record' => $r->id])->assertActionVisible('order')->assertActionHidden('cancel')
-        ->callAction('order', ['supplier_id' => $this->supplier->id]);
+    expect($this->getJson("/office-api/purchase-requests/{$r->id}")->assertOk()->json('actions'))->toMatchArray(['cancel' => false])
+        ->and($this->getJson("/office-api/purchase-requests/{$r->id}")->json('actions.order'))->not->toBeNull();
+    $this->postJson("/office-api/purchase-requests/{$r->id}/action", ['action' => 'order', 'supplier_id' => $this->supplier->id])->assertOk();
     $po = PurchaseOrder::sole();
     expect($r->fresh()->status)->toBe('ordered')->and($r->fresh()->purchase_order_id)->toBe($po->id)
         ->and($po->status)->toBe('draft')->and($po->lines()->sole()->product_uom_id)->toBe($ctn->id)->and((string) $po->lines()->sole()->qty)->toStartWith('4');
