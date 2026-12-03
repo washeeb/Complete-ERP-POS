@@ -18,7 +18,6 @@ use App\Domain\Modules\ModuleService;
 use App\Domain\Org\OrgService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
-use App\Filament\Pages\LicensePage;
 use App\Models\Customer;
 use App\Models\License;
 use App\Models\Role;
@@ -26,7 +25,6 @@ use App\Models\Till;
 use App\Models\User;
 use App\Security\Authorizer;
 use App\Security\ScopeType;
-use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -61,9 +59,8 @@ it('starts unactivated: nothing can be changed until a genuine key for this inst
         ->and(fn () => newCustomer($this))->toThrow(LicenseException::class, 'not activated');
 
     // The back office sends everyone to the licence page.
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner))->get('/admin')->assertRedirect(LicensePage::getUrl());
-    $this->get(LicensePage::getUrl())->assertOk()->assertSee('Not activated')->assertSee('SYNREQ-');
+    $this->actingAs(withMfa($this->owner), 'web')->getJson('/office-api/me')->assertOk()->assertJsonPath('licence', '/office/licence');
+    expect(json_encode($this->getJson('/office-api/system/licence')->assertOk()->json()))->toContain('Not activated')->toContain('SYNREQ-');
 
     // A key signed with someone else's key, or for another installation, is refused.
     $pair = sodium_crypto_sign_keypair();
@@ -293,10 +290,10 @@ it('does not count the practice company\'s logins against the licensed users', f
 
 it('says what the licence covers in words, not codes, and when a limit is reached', function () {
     relicense(['branches' => 2, 'features' => ['finance', 'hr', 'crm', 'iot'], 'modules' => ['pharmacy', 'grocery', 'retail_wholesale']]);
-    $this->actingAs(withMfa($this->owner))->get(LicensePage::getUrl())->assertOk()
-        ->assertSeeInOrder(['Branches, including head office', 'Limit reached'])
-        ->assertSeeInOrder(['Features', 'Finance, HR and payroll'])
-        ->assertSeeInOrder(['Paid add-ons', 'CRM, Sensors'])
-        ->assertSeeInOrder(['Industry modules', 'Pharmacy', 'Grocery / Supermarket', 'Retail &amp; Wholesale (not available yet)'], false)
-        ->assertDontSee('retail_wholesale');
+    $r = $this->actingAs(withMfa($this->owner), 'web')->getJson('/office-api/system/licence')->assertOk();
+    expect($r->json('usage.0'))->toMatchArray(['label' => 'Branches, including head office', 'used' => 2, 'max' => 2, 'full' => true]); // shown as Limit reached
+    $page = json_encode($r->json(), JSON_UNESCAPED_UNICODE);
+    expect($page)->toContain('Finance, HR and payroll')->toContain('CRM, Sensors')
+        ->not->toContain('retail_wholesale');
+    expect(collect($r->json('covers'))->firstWhere('label', 'Industry modules')['value'])->toBe('Pharmacy, Grocery / Supermarket, Retail & Wholesale (not available yet)');
 });
