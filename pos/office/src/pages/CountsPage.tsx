@@ -11,6 +11,7 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, PeriodButtons, usePageStyles, when } from '../list/ListParts'
 import { serialize, str, useQueryParams, type Params } from '../list/query'
 import { useList } from '../list/useList'
+import { ItemFinder } from '../list/FilterPanel'
 import { navigate } from '../nav'
 
 const useStyles = makeStyles({
@@ -62,6 +63,7 @@ export function CountsPage() {
       <PageHead title="Stock counts" hint="Count a warehouse or a bin; once someone else approves the count, the differences go into stock." />
       <div className={s.bar}>
         <SearchBox className={s.search} placeholder="Count number" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search counts" />
+        <ItemFinder params={params} onApply={set} />
         <PeriodButtons value={str(params, 'period')} onChange={(v) => set({ period: v })} />
         <Dropdown aria-label="Status" placeholder="Any status" value={str(params, 'status') ? label(options?.statuses, str(params, 'status')) : 'Any status'}
           selectedOptions={[str(params, 'status')]} onOptionSelect={(_, d) => set({ status: d.optionValue ?? '' })} style={{ minWidth: 160 }}>

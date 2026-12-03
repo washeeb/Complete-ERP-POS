@@ -10,6 +10,7 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
+import { ItemFinder } from '../list/FilterPanel'
 import { navigate } from '../nav'
 
 const useStyles = makeStyles({
@@ -60,6 +61,7 @@ export function SupplierBillsPage() {
       <PageHead title="Supplier bills" hint="Supplier invoices, matched to what was received (or confirmed on an order), or charged straight to an expense account." />
       <div className={s.bar}>
         <SearchBox className={s.search} placeholder="Number, their invoice or supplier" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search supplier bills" />
+        <ItemFinder params={params} onApply={set} />
         <Dropdown aria-label="Status" value={str(params, 'status') ? label(options?.statuses, str(params, 'status')) : 'Any status'} selectedOptions={[str(params, 'status')]}
           onOptionSelect={(_, d) => set({ status: d.optionValue ?? '' })} style={{ minWidth: 180 }}>
           <Option value="">Any status</Option>{(options?.statuses ?? []).map((o) => <Option key={o.id} value={o.id}>{o.label}</Option>)}

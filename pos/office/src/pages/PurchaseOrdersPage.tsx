@@ -10,6 +10,7 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, usePageStyles, when } from '../list/ListParts'
 import { list, serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
+import { ItemFinder } from '../list/FilterPanel'
 import { navigate } from '../nav'
 
 const useStyles = makeStyles({
@@ -62,6 +63,7 @@ export function PurchaseOrdersPage() {
       <PageHead title="Purchase orders" hint="What you order from suppliers: drafts, those waiting for approval, and those on their way. Open one to approve it, send it or receive the goods." />
       <div className={s.bar}>
         <SearchBox className={s.search} placeholder="Order number or supplier" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search purchase orders" />
+        <ItemFinder params={params} onApply={set} />
         <Dropdown aria-label="Status" multiselect placeholder="Any status" value={statuses.map((x) => label(options?.statuses, x)).join(', ')} selectedOptions={statuses}
           onOptionSelect={(_, d) => set({ status: d.selectedOptions })} style={{ minWidth: 170 }}>
           {(options?.statuses ?? []).map((o) => <Option key={o.id} value={o.id}>{o.label}</Option>)}

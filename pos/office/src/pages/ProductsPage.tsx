@@ -1,9 +1,9 @@
 import {
   Badge, Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Dropdown, Field, Link, makeStyles, Menu, MenuItem, MenuList,
-  MenuPopover, MenuTrigger, MessageBar, MessageBarBody, Option, Popover, PopoverSurface, PopoverTrigger, SearchBox, Tag, TagGroup, Text, tokens,
+  MenuPopover, MenuTrigger, MessageBar, MessageBarBody, Option, SearchBox, Tag, TagGroup, Text, tokens,
 } from '@fluentui/react-components'
 import {
-  AddRegular, ArrowSwapRegular, ArrowUploadRegular, CalculatorRegular, CalendarLtrRegular, FilterRegular, MoreHorizontalRegular, QrCodeRegular,
+  AddRegular, ArrowSwapRegular, ArrowUploadRegular, CalculatorRegular, CalendarLtrRegular, MoreHorizontalRegular, QrCodeRegular,
   ScalesRegular, ShieldCheckmarkRegular, TextBulletListSquareRegular,
 } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
@@ -14,6 +14,7 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams, type Params } from '../list/query'
 import { useList } from '../list/useList'
+import { FilterPanel } from '../list/FilterPanel'
 import { navigate } from '../nav'
 import { ProductAction, type ProductActionKind } from './ProductActions'
 
@@ -21,7 +22,7 @@ const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
   search: { flex: '1 1 260px', maxWidth: '420px' },
   grow: { flex: '1 1 auto' },
-  filters: { display: 'grid', gap: '10px', width: '300px' },
+  filters: { display: 'grid', gap: '12px' },
   muted: { color: tokens.colorNeutralForeground3 },
   ticked: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', padding: '8px 12px', marginBottom: '10px', borderRadius: tokens.borderRadiusLarge,
     backgroundColor: tokens.colorBrandBackground2, border: `1px solid ${tokens.colorBrandStroke2}` },
@@ -208,7 +209,6 @@ function Filters({ options, params, stock, onApply }: { options: ProductsOptions
   const s = useStyles()
   const keys = ['industry', 'category', 'active', 'schedule', 'stock', 'show']
   const read = () => Object.fromEntries(keys.map((k) => [k, str(params, k)]))
-  const [open, setOpen] = useState(false)
   const [f, setF] = useState<Record<string, string>>(read)
   const count = keys.filter((k) => str(params, k)).length
   const pick = (k: string, lbl: string, opts: { id: string; label: string }[], all: string) => (
@@ -220,22 +220,15 @@ function Filters({ options, params, stock, onApply }: { options: ProductsOptions
     </Field>
   )
   return (
-    <Popover open={open} onOpenChange={(_, d) => { setOpen(d.open); if (d.open) setF(read()) }} positioning="below-start" trapFocus>
-      <PopoverTrigger disableButtonEnhancement><Button icon={<FilterRegular />}>Filters{count ? ` (${count})` : ''}</Button></PopoverTrigger>
-      <PopoverSurface>
-        <div className={s.filters}>
-          {(options?.industries.length ?? 0) > 0 && pick('industry', 'Industry', options!.industries, 'All industries')}
-          {pick('category', 'Category', options?.categories ?? [], 'All categories')}
-          {pick('active', 'For sale', [{ id: '1', label: 'For sale' }, { id: '0', label: 'Not for sale' }], 'Both')}
-          {(options?.schedules.length ?? 0) > 0 && pick('schedule', 'Medicine schedule', options!.schedules, 'Any')}
-          {stock && pick('stock', 'Stock', [{ id: 'out', label: 'Out of stock' }], 'Any')}
-          {pick('show', 'Show', SHOW, 'In use')}
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-            <Button onClick={() => { onApply(Object.fromEntries(keys.map((k) => [k, '']))); setOpen(false) }}>Clear all</Button>
-            <Button appearance="primary" onClick={() => { onApply(f); setOpen(false) }}>Apply</Button>
-          </div>
-        </div>
-      </PopoverSurface>
-    </Popover>
+    <FilterPanel count={count} onOpen={() => setF(read())} onClear={() => onApply(Object.fromEntries(keys.map((k) => [k, ''])))} onApply={() => onApply(f)}>
+      <div className={s.filters}>
+        {(options?.industries.length ?? 0) > 0 && pick('industry', 'Industry', options!.industries, 'All industries')}
+        {pick('category', 'Category', options?.categories ?? [], 'All categories')}
+        {pick('active', 'For sale', [{ id: '1', label: 'For sale' }, { id: '0', label: 'Not for sale' }], 'Both')}
+        {(options?.schedules.length ?? 0) > 0 && pick('schedule', 'Medicine schedule', options!.schedules, 'Any')}
+        {stock && pick('stock', 'Stock', [{ id: 'out', label: 'Out of stock' }], 'Any')}
+        {pick('show', 'Show', SHOW, 'In use')}
+      </div>
+    </FilterPanel>
   )
 }

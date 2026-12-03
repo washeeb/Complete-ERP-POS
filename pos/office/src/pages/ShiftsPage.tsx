@@ -1,5 +1,4 @@
-import { Badge, Button, Checkbox, Dropdown, Field, Input, makeStyles, Option, Popover, PopoverSurface, PopoverTrigger, Tag, TagGroup, Text, tokens } from '@fluentui/react-components'
-import { FilterRegular } from '@fluentui/react-icons'
+import { Badge, Button, Checkbox, Dropdown, Field, Input, makeStyles, Option, Tag, TagGroup, Text, tokens } from '@fluentui/react-components'
 import { useEffect, useState } from 'react'
 import { api, type ShiftRow, type ShiftsOptions } from '../api'
 import { money } from '../home/format'
@@ -8,12 +7,13 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, overShortColour, PageHead, PeriodButtons, usePageStyles, when } from '../list/ListParts'
 import { serialize, str, useQueryParams, type Params } from '../list/query'
 import { useList } from '../list/useList'
+import { FilterPanel } from '../list/FilterPanel'
 import { navigate } from '../nav'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
-  filters: { display: 'grid', gap: '10px', width: '320px' },
-  pair: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' },
+  filters: { display: 'grid', gap: '12px' },
+  pair: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', '& > *': { minWidth: 0 } },
   muted: { color: tokens.colorNeutralForeground3 },
 })
 
@@ -89,47 +89,39 @@ function Filters({ options, params, onApply }: { options: ShiftsOptions | null; 
   const s = useStyles()
   const read = () => ({ status: str(params, 'status'), branch: str(params, 'branch'), teller: str(params, 'teller'), os_min: str(params, 'os_min'),
     os_max: str(params, 'os_max'), from: str(params, 'from'), to: str(params, 'to'), vault_waiting: str(params, 'vault_waiting') })
-  const [open, setOpen] = useState(false)
   const [f, setF] = useState(read)
   const count = Object.values(read()).filter(Boolean).length
   return (
-    <Popover open={open} onOpenChange={(_, d) => { setOpen(d.open); if (d.open) setF(read()) }} positioning="below-end" trapFocus>
-      <PopoverTrigger disableButtonEnhancement><Button icon={<FilterRegular />}>Filters{count ? ` (${count})` : ''}</Button></PopoverTrigger>
-      <PopoverSurface>
-        <div className={s.filters}>
-          <Field label="Shifts">
-            <Dropdown value={f.status === 'open' ? 'Open only' : f.status === 'closed' ? 'Closed only' : 'Open and closed'} selectedOptions={[f.status]}
-              onOptionSelect={(_, d) => setF({ ...f, status: d.optionValue ?? '' })}>
-              <Option value="">Open and closed</Option><Option value="open">Open only</Option><Option value="closed">Closed only</Option>
-            </Dropdown>
-          </Field>
-          <Field label="Branch">
-            <Dropdown placeholder="All branches" value={options?.branches.find((b) => b.id === f.branch)?.label ?? ''} selectedOptions={f.branch ? [f.branch] : []}
-              onOptionSelect={(_, d) => setF({ ...f, branch: d.optionValue ?? '' })}>
-              <Option value="">All branches</Option>{(options?.branches ?? []).map((b) => <Option key={b.id} value={b.id}>{b.label}</Option>)}
-            </Dropdown>
-          </Field>
-          <Field label="Teller">
-            <Dropdown placeholder="Everyone" value={options?.tellers.find((t) => t.id === f.teller)?.label ?? ''} selectedOptions={f.teller ? [f.teller] : []}
-              onOptionSelect={(_, d) => setF({ ...f, teller: d.optionValue ?? '' })}>
-              <Option value="">Everyone</Option>{(options?.tellers ?? []).map((t) => <Option key={t.id} value={t.id}>{t.label}</Option>)}
-            </Dropdown>
-          </Field>
-          <div className={s.pair}>
-            <Field label="Over / short from" hint="minus for short"><Input type="number" value={f.os_min} onChange={(_, d) => setF({ ...f, os_min: d.value })} /></Field>
-            <Field label="to"><Input type="number" value={f.os_max} onChange={(_, d) => setF({ ...f, os_max: d.value })} /></Field>
-          </div>
-          <div className={s.pair}>
-            <Field label="Opened from"><Input type="date" value={f.from} onChange={(_, d) => setF({ ...f, from: d.value })} /></Field>
-            <Field label="until"><Input type="date" value={f.to} onChange={(_, d) => setF({ ...f, to: d.value })} /></Field>
-          </div>
-          <Checkbox label="Vaults waiting for the manager's count" checked={!!f.vault_waiting} onChange={(_, d) => setF({ ...f, vault_waiting: d.checked ? '1' : '' })} />
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-            <Button onClick={() => { onApply({ status: '', branch: '', teller: '', os_min: '', os_max: '', from: '', to: '', vault_waiting: '' }); setOpen(false) }}>Clear all</Button>
-            <Button appearance="primary" onClick={() => { onApply({ ...f, period: f.from || f.to ? '' : str(params, 'period') }); setOpen(false) }}>Apply</Button>
-          </div>
+    <FilterPanel count={count} onOpen={() => setF(read())} onClear={() => onApply({ status: '', branch: '', teller: '', os_min: '', os_max: '', from: '', to: '', vault_waiting: '' })} onApply={() => onApply({ ...f, period: f.from || f.to ? '' : str(params, 'period') })}>
+      <div className={s.filters}>
+        <Field label="Shifts">
+          <Dropdown value={f.status === 'open' ? 'Open only' : f.status === 'closed' ? 'Closed only' : 'Open and closed'} selectedOptions={[f.status]}
+            onOptionSelect={(_, d) => setF({ ...f, status: d.optionValue ?? '' })}>
+            <Option value="">Open and closed</Option><Option value="open">Open only</Option><Option value="closed">Closed only</Option>
+          </Dropdown>
+        </Field>
+        <Field label="Branch">
+          <Dropdown placeholder="All branches" value={options?.branches.find((b) => b.id === f.branch)?.label ?? ''} selectedOptions={f.branch ? [f.branch] : []}
+            onOptionSelect={(_, d) => setF({ ...f, branch: d.optionValue ?? '' })}>
+            <Option value="">All branches</Option>{(options?.branches ?? []).map((b) => <Option key={b.id} value={b.id}>{b.label}</Option>)}
+          </Dropdown>
+        </Field>
+        <Field label="Teller">
+          <Dropdown placeholder="Everyone" value={options?.tellers.find((t) => t.id === f.teller)?.label ?? ''} selectedOptions={f.teller ? [f.teller] : []}
+            onOptionSelect={(_, d) => setF({ ...f, teller: d.optionValue ?? '' })}>
+            <Option value="">Everyone</Option>{(options?.tellers ?? []).map((t) => <Option key={t.id} value={t.id}>{t.label}</Option>)}
+          </Dropdown>
+        </Field>
+        <div className={s.pair}>
+          <Field label="Over / short from" hint="minus for short"><Input type="number" value={f.os_min} onChange={(_, d) => setF({ ...f, os_min: d.value })} /></Field>
+          <Field label="to"><Input type="number" value={f.os_max} onChange={(_, d) => setF({ ...f, os_max: d.value })} /></Field>
         </div>
-      </PopoverSurface>
-    </Popover>
+        <div className={s.pair}>
+          <Field label="Opened from"><Input type="date" value={f.from} onChange={(_, d) => setF({ ...f, from: d.value })} /></Field>
+          <Field label="until"><Input type="date" value={f.to} onChange={(_, d) => setF({ ...f, to: d.value })} /></Field>
+        </div>
+        <Checkbox label="Vaults waiting for the manager's count" checked={!!f.vault_waiting} onChange={(_, d) => setF({ ...f, vault_waiting: d.checked ? '1' : '' })} />
+      </div>
+    </FilterPanel>
   )
 }

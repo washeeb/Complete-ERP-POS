@@ -55,7 +55,9 @@ it('lists invoices with what is still owed, filters them and exports the list', 
         ->and($this->getJson('/office-api/invoices?overdue=1')->json('total'))->toBe(1)
         ->and($this->getJson('/office-api/invoices?min=500')->json('rows.0.number'))->toBe($a->number)
         ->and($this->getJson('/office-api/invoices?status=credited')->json('total'))->toBe(0)
-        ->and($this->getJson('/office-api/invoices?sort=open_minor&dir=desc')->json('rows.0.number'))->toBe($b->number);
+        ->and($this->getJson('/office-api/invoices?sort=open_minor&dir=desc')->json('rows.0.number'))->toBe($b->number)
+        ->and($this->getJson("/office-api/invoices?item={$this->ctn->product_id}")->json('total'))->toBe(2) // with this item (2026-12-03)
+        ->and($this->getJson('/office-api/invoices?item='.makeProduct($this->owner, 'TEA', 'Lipton tea', retail: '5.00')->id)->json('total'))->toBe(0);
 
     $show = $this->getJson("/office-api/invoices/{$a->id}")->assertOk()->json();
     expect($show)->toMatchArray(['number' => $a->number, 'open' => 0, 'total' => 66000, 'ref' => 'KP-PO-7'])

@@ -60,6 +60,7 @@ final class AdjustmentsScreen
         if (filled($p['warehouse'] ?? null)) {
             $q->where('warehouse_id', (string) $p['warehouse']);
         }
+        ItemFilter::apply($q, $p); // with this item on a line (2026-12-03)
         $tz = $this->user->tenant?->timezone ?: 'UTC';
         $today = CarbonImmutable::now($tz)->startOfDay();
         $period = (string) ($p['period'] ?? '');

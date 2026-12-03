@@ -37,6 +37,7 @@ use App\Http\Controllers\Office\ExpenseClaimsController as OfficeExpenseClaimsCo
 use App\Http\Controllers\Office\ExpiryController as OfficeExpiryController;
 use App\Http\Controllers\Office\ExportController as OfficeExportController;
 use App\Http\Controllers\Office\FashionController as OfficeFashionController;
+use App\Http\Controllers\Office\FindController as OfficeFindController;
 use App\Http\Controllers\Office\FrameController as OfficeFrameController;
 use App\Http\Controllers\Office\GoLiveController as OfficeGoLiveController;
 use App\Http\Controllers\Office\GoodsReceiptsController as OfficeGoodsReceiptsController;
@@ -194,6 +195,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('stock', [OfficeStockController::class, 'levels']);
     Route::get('stock/options', [OfficeStockController::class, 'levelsOptions']);
     Route::get('stock/find', [OfficeStockController::class, 'find']);
+    Route::get('find/products', [OfficeFindController::class, 'products']);
     Route::get('stock/sheet', [OfficeStockController::class, 'sheet']);
     Route::post('stock/adjust', [OfficeStockController::class, 'adjust']);
     Route::get('stock/movements', [OfficeStockController::class, 'movements']);
