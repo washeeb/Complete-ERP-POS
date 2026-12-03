@@ -1,9 +1,7 @@
 <?php
 
 use App\Domain\Customers\CustomerService;
-use App\Filament\Resources\Customers\Pages\ListCustomers;
 use App\Models\Customer;
-use Livewire\Livewire;
 
 // Filament hands a filter (and modifyQueryUsing) the table's query only by the parameter name $query. Named anything else
 // ($q), it receives an empty query: the filter did nothing, or the list crashed (found 2026-11-15: Customers → Owes money
@@ -33,5 +31,5 @@ it('filters the customer list to those who owe money', function () {
     $clear = $svc->save(actorFor($owner), new Customer, ['name' => 'Clear Ltd', 'phone' => '0244000002']);
 
     $this->actingAs(withMfa($owner), 'web');
-    Livewire::test(ListCustomers::class)->filterTable('owing')->assertCanSeeTableRecords([$owes])->assertCanNotSeeTableRecords([$clear]);
+    expect(collect($this->getJson('/office-api/customers?owing=1')->assertOk()->json('rows'))->pluck('id')->all())->toBe([$owes->id]);
 });

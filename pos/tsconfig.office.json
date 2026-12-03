@@ -18,5 +18,5 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["office/src"],
-  "exclude": ["office/src/office-routes.test.ts"]
+  "exclude": ["office/src/office-routes.test.ts", "office/src/pages/UserForm.test.ts"]
 }
