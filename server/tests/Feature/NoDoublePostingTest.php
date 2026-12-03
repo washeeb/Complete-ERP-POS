@@ -2,13 +2,10 @@
 
 use App\Domain\Imports\ImportService;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ImportData;
 use App\Models\Customer;
 use App\Models\DataImport;
 use App\Models\Industry;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [, $this->owner] = installCompany();
@@ -29,15 +26,17 @@ it('refuses to import the same file a second time unless asked to', function () 
     expect(app(ImportService::class)->run(actorFor($this->owner), 'customers', $this->path, 'customers.csv', [], null, false)->status)->toBe('checked');
 });
 
-it('starts the import page clean after an import, and warns before the same file goes in again', function () {
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
-    $page = Livewire::test(ImportData::class)->set('type', 'customers')->set('industry', Industry::value('id')) // customers belong to an industry
-        ->set('file', UploadedFile::fake()->createWithContent('customers.csv', $this->csv))->call('import');
-    expect($page->get('file'))->toBeNull()->and($page->get('preview'))->toBeNull()->and($page->get('fileKey'))->toBe(1);
+it('warns before the same file goes in again, and imports it again only when asked', function () {
+    $this->actingAs(withMfa($this->owner), 'web');
+    $send = function (string $name, array $extra = []) {
+        $token = $this->post('/office-api/system/import/upload', ['type' => 'customers', 'file' => UploadedFile::fake()->createWithContent($name, $this->csv)],
+            ['Accept' => 'application/json'])->assertOk()->json('token');
 
-    $page->set('file', UploadedFile::fake()->createWithContent('customers-again.csv', $this->csv))->call('import')->assertNotified('Already imported');
-    expect(DataImport::where('status', 'imported')->count())->toBe(1)->and($page->get('duplicateNote'))->toContain('already imported');
-    $page->set('importAgain', true)->call('import');
+        return $this->postJson('/office-api/system/import/run', ['type' => 'customers', 'token' => $token, 'industry' => Industry::value('id'), 'commit' => true] + $extra)->assertOk();
+    };
+    expect($send('customers.csv')->json('duplicate'))->toBeNull();
+    expect($send('customers-again.csv')->json('duplicate'))->toContain('already imported')
+        ->and(DataImport::where('status', 'imported')->count())->toBe(1);
+    $send('customers-again.csv', ['import_again' => true]);
     expect(DataImport::where('status', 'imported')->count())->toBe(2);
 });

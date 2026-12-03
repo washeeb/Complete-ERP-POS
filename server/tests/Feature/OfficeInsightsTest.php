@@ -1,7 +1,6 @@
 <?php
 
 use App\Domain\Inventory\InventoryService;
-use App\Filament\Pages\Insights;
 use App\Models\Warehouse;
 use App\Office\Rules\InsightsRules;
 use App\Security\ScopeType;
