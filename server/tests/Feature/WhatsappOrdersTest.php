@@ -6,8 +6,6 @@ use App\Domain\Customers\CustomerService;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Messaging\ProviderSetup;
 use App\Domain\Support\AccessDenied;
-use App\Filament\Resources\WhatsappOrders\Pages\ViewWhatsappOrder;
-use App\Filament\Resources\WhatsappOrders\WhatsappOrderResource;
 use App\Models\Customer;
 use App\Models\MessageProvider;
 use App\Models\SalesChannel;
@@ -15,11 +13,9 @@ use App\Models\Warehouse;
 use App\Models\WhatsappOrder;
 use App\Security\ScopeType;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -38,7 +34,6 @@ beforeEach(function () {
         'graph.facebook.com/v20.0/media-1' => Http::response(['url' => 'https://lookaside.fbsbx.com/whatsapp/media-1', 'mime_type' => 'image/jpeg', 'file_size' => 5]),
         'lookaside.fbsbx.com/*' => Http::response('JPEG!', 200, ['Content-Type' => 'image/jpeg']),
     ]);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
 });
 
 /** What Meta posts for one customer message, signed like Meta does. */
@@ -125,10 +120,9 @@ it('shows the entry and its photo to staff, not to others', function () {
     metaPost($this, ['id' => 'wamid.2', 'type' => 'image', 'image' => ['id' => 'media-1', 'mime_type' => 'image/jpeg']]);
     $o = WhatsappOrder::sole();
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(ViewWhatsappOrder::class, ['record' => $o->id])->assertOk()->assertSee($o->number)->assertSee('Photo from the customer');
-    $this->get(WhatsappOrderResource::getUrl('index'))->assertOk();
+    expect(json_encode($this->getJson("/office-api/online/whatsapp/{$o->id}")->assertOk()->json(), JSON_UNESCAPED_UNICODE))->toContain($o->number);
+    $this->getJson('/office-api/online/whatsapp')->assertOk();
     $this->get(route('whatsapp.file', ['order' => $o->id, 'index' => 0]))->assertOk();
-
     $this->flushSession();
     $cashier = withMfa(staff($this->owner, 'kojo', 3, 'cashier', ScopeType::Branch, $this->hq->id));
     $this->actingAs($cashier, 'web')->get(route('whatsapp.file', ['order' => $o->id, 'index' => 0]))->assertForbidden();

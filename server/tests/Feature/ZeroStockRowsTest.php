@@ -3,12 +3,9 @@
 use App\Domain\Catalog\CatalogService;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Org\OrgService;
-use App\Filament\Resources\StockLevels\Pages\ListStockLevels;
 use App\Models\Uom;
 use App\Models\Warehouse;
-use Filament\Facades\Filament;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -34,9 +31,9 @@ it('lists a new product on Stock on hand at 0 in every store, before anything mo
     $ws = app(OrgService::class)->saveWarehouse(actorFor($this->owner), new Warehouse, ['branch_id' => $this->branches['HQ']->id, 'code' => 'HQ-2', 'name' => 'Back store']);
     expect(DB::table('stock_levels')->where('warehouse_id', $ws->id)->where('product_id', $p->id)->exists())->toBeTrue();
 
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
-    $this->actingAs(withMfa($this->owner));
+    $this->actingAs(withMfa($this->owner), 'web');
     $never = makeProduct($this->owner, 'MAX', 'MAXMOX /LETAP (Amoxyllin) 250mg', retail: '5.00');
-    Livewire::test(ListStockLevels::class)->searchTable('MAXMOX')->assertSee('MAXMOX /LETAP')
-        ->filterTable('level', 'out')->assertSee('MAXMOX /LETAP')->assertDontSee('Gyprone Plus Tabs');
+    expect(json_encode($this->getJson('/office-api/stock?q=MAXMOX')->assertOk()->json('rows'), JSON_UNESCAPED_SLASHES))->toContain('MAXMOX /LETAP');
+    $out = json_encode($this->getJson("/office-api/stock?level=out&warehouse={$this->hq->id}")->assertOk()->json('rows'), JSON_UNESCAPED_SLASHES);
+    expect($out)->toContain('MAXMOX /LETAP')->not->toContain('GYPRONE PLUS TABS');
 });
