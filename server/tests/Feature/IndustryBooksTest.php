@@ -4,15 +4,12 @@ use App\Domain\Finance\FinancialReports;
 use App\Domain\Finance\HeadOfficeShare;
 use App\Domain\Finance\JournalService;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\FinancialReports as ReportsPage;
 use App\Models\Account;
 use App\Models\Industry;
 use App\Models\JournalEntry;
 use App\Support\Settings;
-use Filament\Facades\Filament;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Livewire\Livewire;
 
 afterEach(fn () => Carbon::setTestNow());
 
@@ -96,13 +93,11 @@ it('shares head office costs by sales only when switched on, once a month, to th
 
 it('shows profit by industry and the share button on the reports screen', function () {
     app(Settings::class)->set(actorFor($this->owner), 'finance.share_head_office_costs', true);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($this->accountant), 'web');
-    $page = Livewire::test(ReportsPage::class, ['report' => 'industries', 'from' => now()->startOfMonth()->toDateString(), 'to' => $this->day])
-        ->assertSee('Pharmacy')->assertSee('Company (head office and shared)')->assertSee('2,800.00');
-    $page->callAction('shareHeadOffice')->assertNotified('Head office costs shared');
+    $from = now()->startOfMonth()->toDateString();
+    $report = json_encode($this->getJson("/office-api/financial-reports?report=industries&from={$from}&to={$this->day}")->assertOk()->json(), JSON_UNESCAPED_UNICODE);
+    expect($report)->toContain('Pharmacy')->toContain('Company (head office and shared)')->toContain('2,800.00');
+    $this->postJson('/office-api/financial-reports/share-head-office', ['to' => $this->day])->assertOk();
     expect(JournalEntry::where('kind', 'allocation')->count())->toBe(1);
-
-    Livewire::test(ReportsPage::class, ['report' => 'pl', 'industry' => $this->grocery, 'from' => now()->startOfMonth()->toDateString(), 'to' => $this->day])
-        ->assertSee('1,000.00');
+    expect(json_encode($this->getJson("/office-api/financial-reports?report=pl&industry={$this->grocery}&from={$from}&to={$this->day}")->assertOk()->json()))->toContain('1,000.00');
 });

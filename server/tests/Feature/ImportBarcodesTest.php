@@ -3,12 +3,9 @@
 use App\Domain\Imports\CsvFile;
 use App\Domain\Imports\Importer;
 use App\Domain\Support\DomainException;
-use App\Filament\Pages\ImportData;
 use App\Models\Barcode;
 use App\Support\Exports\Exporter;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
-use Livewire\Livewire;
 
 it('repairs barcodes Excel changed, and refuses ones it shortened', function () {
     expect(Importer::barcode('="0012345678905"'))->toBe('0012345678905')
@@ -28,17 +25,15 @@ it('repairs barcodes Excel changed, and refuses ones it shortened', function () 
 
 it('imports product barcodes with their leading zeros, and offers the files as Excel', function () {
     [, $owner] = installCompany();
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
     $this->actingAs(withMfa($owner), 'web');
     $csv = "sku,name,barcodes,price_retail\n"
         .",Zero lead,=\"0012345678905\",25\n"
         .",Lost zero,12345678905,5\n"
         .",Shortened,6.00107E+12,15\n";
-    Livewire::test(ImportData::class, ['type' => 'products'])
-        ->set('file', UploadedFile::fake()->createWithContent('products.csv', $csv))
-        ->set('skipErrors', true)->call('import');
+    $token = $this->post('/office-api/system/import/upload', ['type' => 'products', 'file' => UploadedFile::fake()->createWithContent('products.csv', $csv)],
+        ['Accept' => 'application/json'])->assertOk()->json('token');
+    $this->postJson('/office-api/system/import/run', ['type' => 'products', 'token' => $token, 'commit' => true, 'skip_errors' => true])->assertOk();
     expect(Barcode::pluck('code')->sort()->values()->all())->toBe(['0012345678905', '012345678905']);
-
-    Livewire::test(ImportData::class, ['type' => 'products'])->call('downloadTemplate', 'xlsx')->assertFileDownloaded();
-    Livewire::test(ImportData::class, ['type' => 'products'])->call('downloadCurrent', 'xlsx')->assertFileDownloaded();
+    $this->get('/office-api/system/import/download/template?type=products&format=xlsx')->assertOk()->assertDownload();
+    $this->get('/office-api/system/import/download/current?type=products&format=xlsx')->assertOk()->assertDownload();
 });

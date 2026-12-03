@@ -5,8 +5,6 @@ use App\Domain\Customers\CustomerService;
 use App\Domain\Imports\ImportService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\DomainException;
-use App\Filament\Resources\Categories\Pages\ListCategories;
-use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Device;
@@ -16,9 +14,7 @@ use App\Models\Supplier;
 use App\Models\Till;
 use App\Security\ScopeType;
 use App\Support\IndustryContext;
-use Filament\Facades\Filament;
 use Illuminate\Http\UploadedFile;
-use Livewire\Livewire;
 
 /** Owner 2026-11-09: the supermarket's categories and users showed in the pharmacy, and the other way round. */
 beforeEach(function () {
@@ -32,23 +28,21 @@ beforeEach(function () {
     $this->grocery = Industry::where('module_key', 'grocery')->firstOrFail();
     $this->pharmacyClerk = staff($this->owner, 'phstock', 3, 'stock_controller', ScopeType::Branch, $this->b['P1']->id);
     $this->groceryClerk = staff($this->owner, 'smstock', 3, 'stock_controller', ScopeType::Branch, $this->b['G1']->id);
-    Filament::setCurrentPanel(Filament::getPanel('admin'));
 });
 
 it('keeps each industry\'s categories to itself, with shared ones seen by both', function () {
     $this->actingAs(withMfa($this->groceryClerk), 'web');
     $snacks = app(CatalogService::class)->saveSimple(actorFor($this->groceryClerk), new Category, ['name' => 'Snacks']);
     expect($snacks->industry_id)->toBe($this->grocery->id);
-
     $this->actingAs(withMfa($this->owner), 'web');
     $bags = app(CatalogService::class)->saveSimple(actorFor($this->owner), new Category, ['name' => 'Bags', 'industry_id' => IndustryContext::SHARED]);
     // The same name may exist in each industry.
     app(CatalogService::class)->saveSimple(actorFor($this->owner), new Category, ['name' => 'Snacks', 'industry_id' => $this->pharmacy->id]);
-
     $this->actingAs(withMfa($this->pharmacyClerk), 'web');
     expect(Category::pluck('name')->sort()->values()->all())->toBe(['BAGS', 'SNACKS'])
         ->and(Category::whereKey($snacks->id)->exists())->toBeFalse();
-    Livewire::test(ListCategories::class)->assertCanNotSeeTableRecords([$snacks])->assertCanSeeTableRecords([$bags]);
+    $ids = collect($this->getJson('/office-api/lists/categories')->assertOk()->json('rows'))->pluck('id');
+    expect($ids)->not->toContain($snacks->id)->toContain($bags->id);
 });
 
 it('gives each industry its own customers, also at the till', function () {
@@ -90,9 +84,10 @@ it('lets a supplier be shared on purpose, and keeps codes unique across industri
 it('shows an industry only its own staff, and company-wide people only under All industries', function () {
     // The users list needs company-wide user admin; such a person narrows it with the industry switcher.
     $this->actingAs(withMfa($this->owner), 'web');
-    Livewire::test(ListUsers::class)->assertCanSeeTableRecords([$this->pharmacyClerk, $this->groceryClerk, $this->owner]);
+    expect(collect($this->getJson('/office-api/users')->assertOk()->json('rows'))->pluck('id'))->toContain($this->pharmacyClerk->id)->toContain($this->groceryClerk->id)->toContain($this->owner->id);
     IndustryContext::set($this->grocery->id);
-    Livewire::test(ListUsers::class)->assertCanSeeTableRecords([$this->groceryClerk])->assertCanNotSeeTableRecords([$this->pharmacyClerk, $this->owner]);
+    expect(collect($this->getJson('/office-api/users')->assertOk()->json('rows'))->pluck('id'))->toContain($this->groceryClerk->id)
+        ->not->toContain($this->pharmacyClerk->id)->not->toContain($this->owner->id);
 });
 
 it('creates missing categories in the imported products\' own industry', function () {
