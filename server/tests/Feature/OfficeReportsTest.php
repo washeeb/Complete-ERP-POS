@@ -1,11 +1,8 @@
 <?php
 
-use App\Filament\Widgets\Panels\MyApprovals;
 use App\Office\Rules\MyApprovalsRules;
 use App\Security\ScopeType;
-use App\Support\OfficeUrl;
 use App\Support\RequestMemo;
-use Filament\Facades\Filament;
 
 /*
  * Classic removal, part 3 (second half): the new back office no longer borrows the classic report pages. Their figures and
@@ -16,7 +13,6 @@ use Filament\Facades\Filament;
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
     $this->branches = setUpBranches($this->owner);
-    Filament::setCurrentPanel('admin');
 });
 
 it('gives the Home the same approvals as the classic dashboard, linked to the new back office', function (string $role, int $level, ?string $scope) {
@@ -24,10 +20,8 @@ it('gives the Home the same approvals as the classic dashboard, linked to the ne
         : staff($this->owner, 'u'.$level.$role, $level, $role, $scope === 'branch' ? ScopeType::Branch : null, $scope === 'branch' ? $this->branches['HQ']->id : null);
     $this->actingAs(withMfa($user->fresh()), 'web');
     app()->forgetInstance(RequestMemo::class);
-
-    $classic = array_map(fn ($i) => ['label' => $i['label'], 'count' => $i['count'], 'url' => $i['url'] === null ? null : (string) OfficeUrl::from($i['url'])],
-        (new MyApprovals)->items());
-
+    // The classic dashboard's list, frozen when it went (part 4).
+    $classic = json_decode(file_get_contents(base_path('tests/fixtures/office-approvals.json')), true)[$role.'|'.$level];
     expect(MyApprovalsRules::items())->toBe($classic);
 })->with([
     'owner' => ['owner', 9, null],

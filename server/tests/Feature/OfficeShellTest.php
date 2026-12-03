@@ -99,9 +99,7 @@ it('keeps each person\'s arrangement of Home, and only what makes sense', functi
     $this->postJson('/office-api/home-layout', ['layout' => null])->assertOk()->assertJsonPath('layout', null); // back to the standard Home
 });
 
-it('lands everyone in the new back office after signing in, their own home inside it, with the classic one a click away', function () {
+it('lands everyone in the new back office after signing in', function () {
     $resp = fn ($u) => (new HomeLoginResponse)->toResponse(tap(Request::create('/'), fn ($r) => $r->setUserResolver(fn () => $u)))->getTargetUrl();
     expect($resp($this->owner))->toEndWith('/office/');
-    $this->actingAs($this->owner, 'web');
-    $this->get('/admin/sales')->assertOk()->assertSee('New back office');
 });
