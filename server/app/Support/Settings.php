@@ -313,19 +313,19 @@ final class Settings
             'help' => 'Used when the AI assistant is "Another cloud model". Its API key goes in the server settings (.env: AI_CLOUD_API_KEY), never on screen. Free plans limit how many questions a day; the cloud budget below applies to Claude only.',
         ],
         'ai.cloud_model' => [
-            'type' => 'string', 'who' => 'technical', 'default' => '', 'max' => 120, 'group' => 'AI',
+            'type' => 'string', 'who' => 'technical', 'default' => '', 'max' => 120, 'group' => 'AI', 'empty_means' => ['ai.cloud_service', 'model'],
             'label' => 'Other cloud model: model name',
-            'help' => 'Leave empty for the service\'s usual model. Services rename their models from time to time: copy the exact name from the service\'s model list. For the copilot it must support tools (function calling).',
+            'help' => 'Empty uses the service\'s usual model, shown greyed in the box. Services rename and retire models: to use another, copy its exact name from the service\'s model list. For the copilot it must support tools (function calling).',
         ],
         'ai.cloud_vision_model' => [
-            'type' => 'string', 'who' => 'technical', 'default' => '', 'max' => 120, 'group' => 'AI',
+            'type' => 'string', 'who' => 'technical', 'default' => '', 'max' => 120, 'group' => 'AI', 'empty_means' => ['ai.cloud_service', 'vision'],
             'label' => 'Other cloud model: model for reading invoices (images)',
-            'help' => 'Leave empty for the service\'s usual one, or the same as above when that model reads images.',
+            'help' => 'Empty uses the service\'s usual one, shown greyed in the box. It must read pictures.',
         ],
         'ai.cloud_url' => [
-            'type' => 'string', 'who' => 'technical', 'default' => '', 'max' => 200, 'group' => 'AI',
+            'type' => 'string', 'who' => 'technical', 'default' => '', 'max' => 200, 'group' => 'AI', 'empty_means' => ['ai.cloud_service', 'url'],
             'label' => 'Other cloud model: service address',
-            'help' => 'Only for "Other OpenAI-compatible service": the address ending in /v1 (the part before /chat/completions).',
+            'help' => 'Only for "Other OpenAI-compatible service": the address ending in /v1 (the part before /chat/completions). The services listed above have their own, shown greyed in the box.',
         ],
         'ai.ollama_url' => [
             'type' => 'string', 'who' => 'technical', 'default' => 'http://127.0.0.1:11434', 'max' => 200, 'group' => 'AI',

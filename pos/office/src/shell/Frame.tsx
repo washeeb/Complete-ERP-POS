@@ -1,5 +1,6 @@
 import { Link, makeStyles, MessageBar, MessageBarBody, ProgressBar, Spinner, Text, Toast, ToastBody, ToastTitle, tokens, useToastController } from '@fluentui/react-components'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { api, type Frame } from '../api'
 import { BUSY, CONNECTION, type ConnectionNotice, progress, type Progress } from '../connection'
 import { navigate } from '../nav'
@@ -37,7 +38,7 @@ const useStyles = makeStyles({
   bars: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS, marginBottom: tokens.spacingVerticalM },
   practice: { backgroundColor: '#7c3aed', color: '#fff', fontWeight: tokens.fontWeightSemibold, textAlign: 'center', letterSpacing: '.02em',
     padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalL}`, borderRadius: tokens.borderRadiusMedium },
-  footer: { display: 'flex', justifyContent: 'center', alignItems: 'center', gap: tokens.spacingHorizontalS, padding: `${tokens.spacingVerticalL} 0 ${tokens.spacingVerticalS}`,
+  footer: { display: 'flex', justifyContent: 'center', marginTop: 'auto', flexShrink: 0, alignItems: 'center', gap: tokens.spacingHorizontalS, padding: `${tokens.spacingVerticalL} 0 ${tokens.spacingVerticalS}`,
     fontSize: tokens.fontSizeBase200, opacity: 0.75, color: tokens.colorNeutralForeground2 },
   logo: { height: '14px', width: 'auto' },
   card: { position: 'fixed', right: '16px', bottom: '16px', zIndex: 60, minWidth: '280px', maxWidth: 'min(420px, calc(100vw - 32px))', display: 'flex', flexDirection: 'column',
@@ -69,7 +70,30 @@ export function FrameBanners() {
 /** "Powered by …" with the product's lettermark (the light-lettered one on the dark theme); none when white-labelled. */
 export function PoweredBy() {
   const frame = useFrame()
-  return <PoweredByLine p={frame?.powered_by ?? null} dark={document.documentElement.dataset.theme === 'dark'} />
+  const mark = useRef<HTMLSpanElement>(null)
+  // Each page scrolls inside itself, so a line after it stayed pinned to the foot of the window. It goes at the end of
+  // the page that scrolls instead, and shows once scrolled to the very bottom (owner, 2026-12-04). It has its own box
+  // there, put back at the end whenever the page adds something below it (what loads later is added at the end).
+  const box = useMemo(() => Object.assign(document.createElement('div'), { style: 'display: contents' }), [])
+  useEffect(() => {
+    const host = mark.current?.parentElement
+    if (!host) return
+    let page: HTMLElement | null = null
+    const last = new MutationObserver(() => { if (page && page.lastElementChild !== box) page.appendChild(box) })
+    const find = () => {
+      const now = (Array.from(host.children) as HTMLElement[]).find((el) => el !== mark.current && el !== box && /auto|scroll/.test(getComputedStyle(el).overflowY)) ?? null
+      if (now === page && box.parentElement) return
+      last.disconnect()
+      page = now
+      ;(page ?? host).appendChild(box) // no scrolling page (a message or a spinner): under it, as before
+      if (page) last.observe(page, { childList: true })
+    }
+    find()
+    const watch = new MutationObserver(find)
+    watch.observe(host, { childList: true })
+    return () => { watch.disconnect(); last.disconnect(); box.remove() }
+  }, [box])
+  return <><span ref={mark} hidden />{createPortal(<PoweredByLine p={frame?.powered_by ?? null} dark={document.documentElement.dataset.theme === 'dark'} />, box)}</>
 }
 
 /** The "Powered by" line itself; the sign-in page shows it too, from its own answer (nobody is signed in yet). */

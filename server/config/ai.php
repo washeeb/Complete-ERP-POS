@@ -10,7 +10,7 @@ return [
     // OpenAI-compatible services: address and usual models [text, vision]. Services rename models; Setup → Settings → AI
     // can name another. Free plans change too: see each service's pricing page.
     'cloud_services' => [
-        'gemini' => ['url' => 'https://generativelanguage.googleapis.com/v1beta/openai', 'model' => 'gemini-2.5-flash', 'vision' => 'gemini-2.5-flash'],
+        'gemini' => ['url' => 'https://generativelanguage.googleapis.com/v1beta/openai', 'model' => 'gemini-3.8-flash', 'vision' => 'gemini-3.8-flash'],
         'groq' => ['url' => 'https://api.groq.com/openai/v1', 'model' => 'llama-3.3-70b-versatile', 'vision' => 'meta-llama/llama-4-scout-17b-16e-instruct'],
         'openrouter' => ['url' => 'https://openrouter.ai/api/v1', 'model' => 'meta-llama/llama-3.3-70b-instruct:free', 'vision' => 'google/gemma-3-27b-it:free'],
         'mistral' => ['url' => 'https://api.mistral.ai/v1', 'model' => 'mistral-small-latest', 'vision' => 'mistral-small-latest'],

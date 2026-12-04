@@ -11,7 +11,7 @@ import { themes } from '../theme'
 const useStyles = makeStyles({
   page: { minHeight: '100vh', display: 'grid', placeItems: 'center', padding: '24px 16px', backgroundColor: tokens.colorNeutralBackground2, boxSizing: 'border-box' },
   card: { width: '100%', maxWidth: '420px', backgroundColor: tokens.colorNeutralBackground1, borderRadius: tokens.borderRadiusXLarge, boxShadow: tokens.shadow16,
-    padding: '28px 24px', display: 'grid', gap: '14px', boxSizing: 'border-box' },
+    padding: '28px 24px', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: '14px', boxSizing: 'border-box' }, // a long message wraps inside the card
   logo: { maxHeight: '48px', maxWidth: '220px', objectFit: 'contain', justifySelf: 'center' },
   title: { fontSize: tokens.fontSizeBase500, fontWeight: tokens.fontWeightSemibold, margin: 0, textAlign: 'center' },
   tagline: { textAlign: 'center', color: tokens.colorNeutralForeground3 },
