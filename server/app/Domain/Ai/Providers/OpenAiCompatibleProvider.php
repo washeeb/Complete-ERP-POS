@@ -12,11 +12,14 @@ use Throwable;
 /**
  * Any service that speaks the OpenAI chat-completions format: Google Gemini, Groq, OpenRouter, Mistral, OpenAI and
  * others (several have free plans). Cloud: names, phones and e-mails are masked before anything is sent, as for Claude.
- * The cost is not known for free plans, so it is logged as 0 and the monthly budget does not apply.
+ * The cost is not known for free plans, so it is logged as 0 and the monthly budget does not apply. A busy service is
+ * asked again (BusyRetry); still busy, a lighter model of the same service answers when one is set (config/ai.php
+ * `fallback`), and the usage log names the model that answered.
  */
 final class OpenAiCompatibleProvider implements AiProvider
 {
-    public function __construct(private readonly string $service, private readonly string $url, private readonly string $key, private readonly string $model) {}
+    public function __construct(private readonly string $service, private readonly string $url, private readonly string $key, private string $model,
+        private readonly ?string $fallback = null) {}
 
     public function name(): string
     {
@@ -55,23 +58,32 @@ final class OpenAiCompatibleProvider implements AiProvider
             $out[$last]['content'] = [['type' => 'text', 'text' => (string) $out[$last]['content']],
                 ...array_map(fn ($i) => ['type' => 'image_url', 'image_url' => ['url' => "data:{$i['mime']};base64,{$i['data']}"]], $images)];
         }
-        $body = ['model' => $this->model, 'messages' => $out, 'temperature' => 0.2]
+        $body = ['messages' => $out, 'temperature' => 0.2]
             + ($tools ? ['tools' => array_map(fn ($t) => ['type' => 'function', 'function' => $t], $tools)] : [])
             + ($json ? ['response_format' => ['type' => 'json_object']] : []);
+        $label = (string) config("ai.cloud_services.{$this->service}.label", $this->service);
+        $post = fn () => Http::timeout(120)->acceptJson()->withToken($this->key)->post(rtrim($this->url, '/').'/chat/completions', ['model' => $this->model] + $body);
         try {
-            $r = Http::timeout(120)->acceptJson()->withToken($this->key)->post(rtrim($this->url, '/').'/chat/completions', $body);
+            $r = BusyRetry::send($post);
+            if (BusyRetry::busy($r) && $this->fallback && $this->fallback !== $this->model) {
+                $this->model = $this->fallback; // the rest of this conversation turn stays on it
+                $r = BusyRetry::send($post);
+            }
         } catch (Throwable) {
-            throw new AiUnavailable("The {$this->service} AI service could not be reached. Check the server's internet connection.");
+            throw new AiUnavailable("The {$label} AI service could not be reached. Check the server's internet connection.");
         }
         if ($r->status() === 429) {
-            throw new AiUnavailable("The {$this->service} AI service says the limit is reached for now (free plans allow a number of questions a minute or a day). Try again later.");
+            throw new AiUnavailable("The {$label} AI service says the limit is reached for now (free plans allow a number of questions a minute or a day). Try again later.");
         }
         if (in_array($r->status(), [401, 403], true)) {
-            throw new AiUnavailable("The {$this->service} AI service refused the API key (.env: AI_CLOUD_API_KEY).");
+            throw new AiUnavailable("The {$label} AI service refused the API key (.env: AI_CLOUD_API_KEY).");
+        }
+        if (BusyRetry::busy($r)) {
+            throw new AiUnavailable("The {$label} AI service is busy right now and stayed busy after trying again. Ask again in a minute; the quick questions work without AI.");
         }
         if (! $r->successful()) {
             $err = $r->json('error.message') ?? $r->json('0.error.message') ?? $r->body();
-            throw new AiUnavailable("The {$this->service} AI service answered with an error: ".Str::limit((string) $err, 200));
+            throw new AiUnavailable("The {$label} AI service answered with an error: ".Str::limit((string) $err, 200));
         }
         $msg = $r->json('choices.0.message') ?? [];
         $calls = array_map(fn ($c) => ['id' => (string) ($c['id'] ?? Str::uuid7()), 'name' => $c['function']['name'] ?? '',

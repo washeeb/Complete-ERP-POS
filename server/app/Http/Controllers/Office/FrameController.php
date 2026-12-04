@@ -45,8 +45,8 @@ class FrameController extends Controller
      */
     public static function poweredBy(): ?array
     {
-        return ($text = Branding::poweredByShort()) ? ['text' => $text, 'logo' => (string) config('brand.logo'), 'logo_dark' => (string) config('brand.logo_dark'),
-            'website' => config('brand.website') ?: null] : null;
+        return ($text = Branding::poweredByShort()) ? ['text' => $text, 'product' => (string) config('brand.name'), 'logo' => (string) config('brand.logo'),
+            'logo_dark' => (string) config('brand.logo_dark'), 'website' => config('brand.website') ?: null] : null;
     }
 
     /** @return list<array{kind: string, tone: string, text: string, link: ?string, link_label: ?string}> */

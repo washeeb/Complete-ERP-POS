@@ -98,7 +98,7 @@ final class AiGateway
             throw new AiUnavailable('Name the model to use for this service (Setup → Settings → AI).');
         }
 
-        return new OpenAiCompatibleProvider($service, $url, $key, $model);
+        return new OpenAiCompatibleProvider($service, $url, $key, $model, $preset['fallback'] ?? null);
     }
 
     /** Millionths of a US dollar spent on cloud AI this calendar month. */

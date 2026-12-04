@@ -1,13 +1,12 @@
-import { Link, makeStyles, MessageBar, MessageBarBody, ProgressBar, Spinner, Text, Toast, ToastBody, ToastTitle, tokens, useToastController } from '@fluentui/react-components'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { Link, makeStyles, mergeClasses, MessageBar, MessageBarBody, ProgressBar, Spinner, Text, Toast, ToastBody, ToastTitle, tokens, useToastController } from '@fluentui/react-components'
+import { useEffect, useState } from 'react'
 import { api, type Frame } from '../api'
 import { BUSY, CONNECTION, type ConnectionNotice, progress, type Progress } from '../connection'
 import { navigate } from '../nav'
 
 /**
  * What the classic back office showed around every page (classic removal part 4): the notices across the top (licence,
- * practice company, SyncLytics support connected, the owner still doing IT's work) and "Powered by" at the bottom. Read
+ * practice company, SyncLytics support connected, the owner still doing IT's work) and "Powered by" under the company name. Read
  * when the back office opens and every two minutes, so a notice comes and goes without reloading.
  */
 let shared: Frame | null = null
@@ -38,9 +37,14 @@ const useStyles = makeStyles({
   bars: { display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalXS, marginBottom: tokens.spacingVerticalM },
   practice: { backgroundColor: '#7c3aed', color: '#fff', fontWeight: tokens.fontWeightSemibold, textAlign: 'center', letterSpacing: '.02em',
     padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalL}`, borderRadius: tokens.borderRadiusMedium },
-  footer: { display: 'flex', justifyContent: 'center', marginTop: 'auto', flexShrink: 0, alignItems: 'center', gap: tokens.spacingHorizontalS, padding: `${tokens.spacingVerticalL} 0 ${tokens.spacingVerticalS}`,
+  footer: { display: 'flex', justifyContent: 'center', alignItems: 'center', gap: tokens.spacingHorizontalS, padding: `${tokens.spacingVerticalL} 0 ${tokens.spacingVerticalS}`,
     fontSize: tokens.fontSizeBase200, opacity: 0.75, color: tokens.colorNeutralForeground2 },
   logo: { height: '14px', width: 'auto' },
+  mark: { display: 'inline-block', fontSize: tokens.fontSizeBase100, lineHeight: '14px', color: tokens.colorNeutralForeground3,
+    textDecoration: 'none', whiteSpace: 'nowrap', ':hover': { color: tokens.colorNeutralForeground2 }, ':focus-visible': { outline: `2px solid ${tokens.colorStrokeFocus2}` },
+    '@media (max-width: 760px)': { display: 'none' } }, // a phone has no room for it beside the menu
+  // The lettermark SVG has only a viewBox (536 × 160): without the ratio, a shrink-to-fit box draws it 0 wide.
+  markLogo: { display: 'inline-block', height: '11px', width: 'auto', aspectRatio: '536 / 160', marginLeft: '4px', verticalAlign: '-2px' },
   card: { position: 'fixed', right: '16px', bottom: '16px', zIndex: 60, minWidth: '280px', maxWidth: 'min(420px, calc(100vw - 32px))', display: 'flex', flexDirection: 'column',
     gap: tokens.spacingVerticalS, padding: "${tokens.spacingVerticalM} ${tokens.spacingHorizontalM}", borderRadius: tokens.borderRadiusXLarge,
     backgroundColor: tokens.colorNeutralBackground1, boxShadow: tokens.shadow28 },
@@ -67,33 +71,19 @@ export function FrameBanners() {
   )
 }
 
-/** "Powered by …" with the product's lettermark (the light-lettered one on the dark theme); none when white-labelled. */
-export function PoweredBy() {
-  const frame = useFrame()
-  const mark = useRef<HTMLSpanElement>(null)
-  // Each page scrolls inside itself, so a line after it stayed pinned to the foot of the window. It goes at the end of
-  // the page that scrolls instead, and shows once scrolled to the very bottom (owner, 2026-12-04). It has its own box
-  // there, put back at the end whenever the page adds something below it (what loads later is added at the end).
-  const box = useMemo(() => Object.assign(document.createElement('div'), { style: 'display: contents' }), [])
-  useEffect(() => {
-    const host = mark.current?.parentElement
-    if (!host) return
-    let page: HTMLElement | null = null
-    const last = new MutationObserver(() => { if (page && page.lastElementChild !== box) page.appendChild(box) })
-    const find = () => {
-      const now = (Array.from(host.children) as HTMLElement[]).find((el) => el !== mark.current && el !== box && /auto|scroll/.test(getComputedStyle(el).overflowY)) ?? null
-      if (now === page && box.parentElement) return
-      last.disconnect()
-      page = now
-      ;(page ?? host).appendChild(box) // no scrolling page (a message or a spinner): under it, as before
-      if (page) last.observe(page, { childList: true })
-    }
-    find()
-    const watch = new MutationObserver(find)
-    watch.observe(host, { childList: true })
-    return () => { watch.disconnect(); last.disconnect(); box.remove() }
-  }, [box])
-  return <><span ref={mark} hidden />{createPortal(<PoweredByLine p={frame?.powered_by ?? null} dark={document.documentElement.dataset.theme === 'dark'} />, box)}</>
+/**
+ * "Powered by" and the product's lettermark, small and greyed under the company name in the back office's header,
+ * aligned right (owner, 2026-12-04: the line at the foot of every page went). Opens the publisher's site; none when
+ * white-labelled.
+ */
+export function PoweredByMark({ className }: { className?: string }) {
+  const s = useStyles()
+  const p = useFrame()?.powered_by
+  if (!p) return null
+  const inner = <>Powered by<img className={s.markLogo} src={document.documentElement.dataset.theme === 'dark' ? p.logo_dark : p.logo} alt={p.product ?? ''} height={11} /></>
+  return p.website
+    ? <a className={mergeClasses(s.mark, className)} href={p.website} target="_blank" rel="noopener noreferrer" title={p.text}>{inner}</a>
+    : <span className={mergeClasses(s.mark, className)} title={p.text}>{inner}</span>
 }
 
 /** The "Powered by" line itself; the sign-in page shows it too, from its own answer (nobody is signed in yet). */

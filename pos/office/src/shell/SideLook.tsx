@@ -12,6 +12,7 @@ import { CreateMenu } from './CreateMenu'
 import { Search } from './Search'
 import { Bell } from './Bell'
 import { Calculator } from './Calculator'
+import { PoweredByMark } from './Frame'
 import { ScopePicker } from './ScopePicker'
 import { UserMenu } from './UserMenu'
 
@@ -35,7 +36,9 @@ const useStyles = makeStyles({
     display: 'flex', alignItems: 'center', gap: '12px', flex: '0 0 52px', height: '52px', padding: '0 16px', backgroundColor: tokens.colorNeutralBackground1,
     borderBottom: `1px solid ${tokens.colorNeutralStroke2}`, '@media (max-width: 760px)': { gap: '6px', padding: '0 8px' },
   },
-  name: { flex: '0 1 auto', minWidth: 0, '@media (max-width: 760px)': { display: 'none' } },
+  // The company's name with "Powered by" under it, aligned to the name's right edge.
+  name: { flex: '0 1 auto', minWidth: 0, display: 'flex', flexDirection: 'column', alignItems: 'flex-end', '@media (max-width: 760px)': { display: 'none' } },
+  nameText: { maxWidth: '100%' },
   grow: { flex: '1 1 auto', minWidth: 0, display: 'flex', justifyContent: 'center' }, // the search gives way on a phone
   panel: { boxSizing: 'border-box', width: 'min(300px, calc(100vw - 96px))', maxHeight: '80vh', overflowY: 'auto', padding: '10px' },
   panelTitle: { display: 'block', padding: '4px 8px 6px', fontSize: tokens.fontSizeBase400, fontWeight: tokens.fontWeightSemibold },
@@ -94,7 +97,10 @@ export function SideLook({ me, menu, current, page, todo, atHome, atTodo, onLook
       </nav>
       <div className={s.col}>
         <header className={s.top}>
-          <Text weight="semibold" size={400} truncate wrap={false} className={s.name}>{me.company.name}</Text>
+          <div className={s.name}>
+            <Text weight="semibold" size={400} truncate wrap={false} className={s.nameText}>{me.company.name}</Text>
+            <PoweredByMark />
+          </div>
           <div className={s.grow}><Search menu={menu} /></div>
           <ScopePicker me={me} />
           <Calculator />
