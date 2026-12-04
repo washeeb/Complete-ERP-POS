@@ -48,6 +48,8 @@ it('saves a draft with its lines, shows what it would do, and posts it to the le
     $this->getJson("/office-api/adjustments/{$id}/form")->assertForbidden(); // posted: never edited, corrected by another adjustment
     $list = $this->getJson('/office-api/adjustments?status=posted')->assertOk()->json();
     expect($list['rows'][0]['value'])->toBe(-9000)->and($list['total'])->toBe(1);
+    expect($this->getJson("/office-api/adjustments?item={$this->milo->id}")->json('total'))->toBe(1) // with this item (2026-12-03)
+        ->and($this->getJson('/office-api/adjustments?item='.makeProduct($this->owner, 'TEA', 'Lipton tea', retail: '5.00')->id)->json('total'))->toBe(0);
     $this->get("/office-api/adjustments/{$id}/voucher?format=csv")->assertOk();
     expect($this->get('/office-api/export/adjustments?format=csv')->streamedContent())->toContain('DR-7');
 });

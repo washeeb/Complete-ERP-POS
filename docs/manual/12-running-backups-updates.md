@@ -70,9 +70,15 @@ What's there:
 **Till sales (rebuilt).** **Sales → Till sales** lists every sale and return, newest first.
 - **Search** by receipt, teller or customer.
 - Choose **Today**, **7**, **30** or **90 days**, or **All**.
-- **Filters** narrows by branch, teller, how it was paid, amount, dates, or returns only. Each filter in use shows as a small chip; its **×** takes it off.
+- **Filters** opens a panel on the right. It narrows by an item on the sale (type part of its name or SKU, or scan its barcode), the batch number, the customer's phone (spaces don't matter), branch, teller, how it was paid, amount, dates, or returns only. Press **Apply** at the bottom; it stays in view however long the panel is. Each filter in use shows as a small chip; its **×** takes it off.
 - The cards above the list show how many sales, their total and how they were paid.
-- Press a heading to sort by it.
+- Press a heading to sort by it, **Paid by** too (cash sales together, then cash and mobile money, and so on).
+
+**Why:** a customer asking about "the paracetamol I bought last week", or a recalled batch, is found in seconds without reading through every receipt.
+
+**Finding documents by item.** Every list of documents with items on them can be narrowed to the ones with a given item: invoices, stock adjustments and the stock ledger in their **Filters** panel; stock counts, stock requests, transfers, purchase orders, goods received, direct purchases, supplier bills, quotes and orders, and returns with the **Item** button beside the search. The same panel opens in every list, on a phone too.
+
+**Why:** "which counts or transfers had this item?" is the first question when a quantity looks wrong.
 - Press a sale to see it in full, with **Print copy** and, for a walk-in who left a phone number, **Save as customer**.
 
 **Till shifts (rebuilt).** **Sales → Till shifts** shows each shift: the till, who opened it, the sales, the float, the cash expected, counted and over or short, and the mobile money and card checks.

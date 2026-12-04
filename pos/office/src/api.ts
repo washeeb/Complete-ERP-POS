@@ -1433,6 +1433,8 @@ export const api = {
   stock: (query: string, signal?: AbortSignal) => call<StockList>(`/office-api/stock?${query}`, { signal }),
   stockOptions: () => call<StockOptions>('/office-api/stock/options'),
   stockFind: (q: string, signal?: AbortSignal) => call<{ results: StockFind[] }>(`/office-api/stock/find?q=${encodeURIComponent(q)}`, { signal }),
+  // Items for the lists' "with this item" filters (2026-12-03); archived ones too, since old documents carry them.
+  findProducts: (q: string, signal?: AbortSignal) => call<{ results: { id: string; label: string; detail?: string }[] }>(`/office-api/find/products?q=${encodeURIComponent(q)}`, { signal }),
   /** The stock sheet opens as a download (PDF or CSV). */
   stockSheetUrl: (p: { warehouse: string; category: string; show_qty: boolean; format: 'pdf' | 'csv'; zero: boolean }) =>
     `/office-api/stock/sheet?${new URLSearchParams({ warehouse: p.warehouse, category: p.category, show_qty: p.show_qty ? '1' : '0', format: p.format, zero: p.zero ? '1' : '0' })}`,

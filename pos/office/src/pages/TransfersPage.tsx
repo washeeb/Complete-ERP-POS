@@ -7,6 +7,7 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, PeriodButtons, usePageStyles, when } from '../list/ListParts'
 import { serialize, str, useQueryParams, type Params } from '../list/query'
 import { useList } from '../list/useList'
+import { ItemFinder } from '../list/FilterPanel'
 import { navigate } from '../nav'
 
 const useStyles = makeStyles({
@@ -64,6 +65,7 @@ export function TransfersPage() {
       <PageHead title="Transfers" hint="Stock moved between warehouses: dispatched by the sender, received by the other side with what actually arrived." />
       <div className={s.bar}>
         <SearchBox className={s.search} placeholder="Transfer number" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search transfers" />
+        <ItemFinder params={params} onApply={set} />
         <PeriodButtons value={str(params, 'period')} onChange={(v) => set({ period: v })} />
         {pick('status', 'Any status', options?.statuses, 140)}
         {pick('from_wh', 'From any warehouse', options?.warehouses)}

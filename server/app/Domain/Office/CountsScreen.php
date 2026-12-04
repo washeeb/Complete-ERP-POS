@@ -61,6 +61,8 @@ final class CountsScreen
             $q->where('started_at', '>=', $today->subDays((int) $period - 1)->utc());
         }
 
+        ItemFilter::apply($q, $p);
+
         return $q;
     }
 

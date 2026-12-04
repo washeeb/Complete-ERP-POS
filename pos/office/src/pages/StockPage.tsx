@@ -1,8 +1,8 @@
 import {
   Button, Combobox, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Dropdown, Field, Input, makeStyles, Menu, MenuItem, MenuList,
-  MenuPopover, MenuTrigger, MessageBar, MessageBarBody, Option, Popover, PopoverSurface, PopoverTrigger, Radio, RadioGroup, SearchBox, Tag, TagGroup, Text, tokens,
+  MenuPopover, MenuTrigger, MessageBar, MessageBarBody, Option, Radio, RadioGroup, SearchBox, Tag, TagGroup, Text, tokens,
 } from '@fluentui/react-components'
-import { AddRegular, ArrowUploadRegular, ClipboardTextLtrRegular, FilterRegular, HistoryRegular, MoreHorizontalRegular } from '@fluentui/react-icons'
+import { AddRegular, ArrowUploadRegular, ClipboardTextLtrRegular, HistoryRegular, MoreHorizontalRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type Option as Choice, type StockFind, type StockOptions, type StockRow } from '../api'
 import { DataTable, Pager, type Column } from '../list/DataTable'
@@ -10,13 +10,14 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams, type Params } from '../list/query'
 import { useList } from '../list/useList'
+import { FilterPanel } from '../list/FilterPanel'
 import { navigate } from '../nav'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
   search: { flex: '1 1 260px', maxWidth: '420px' },
   grow: { flex: '1 1 auto' },
-  filters: { display: 'grid', gap: '10px', width: '300px' },
+  filters: { display: 'grid', gap: '12px' },
   form: { display: 'grid', gap: '10px' },
   pair: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', '& > *': { minWidth: 0 } },
   muted: { color: tokens.colorNeutralForeground3 },
@@ -125,24 +126,16 @@ function Filters({ options, params, onApply }: { options: StockOptions | null; p
   const s = useStyles()
   const keys = ['warehouse', 'category', 'level']
   const read = () => Object.fromEntries(keys.map((k) => [k, str(params, k)]))
-  const [open, setOpen] = useState(false)
   const [f, setF] = useState<Record<string, string>>(read)
   const count = keys.filter((k) => str(params, k)).length
   return (
-    <Popover open={open} onOpenChange={(_, d) => { setOpen(d.open); if (d.open) setF(read()) }} positioning="below-start" trapFocus>
-      <PopoverTrigger disableButtonEnhancement><Button icon={<FilterRegular />}>Filters{count ? ` (${count})` : ''}</Button></PopoverTrigger>
-      <PopoverSurface>
-        <div className={s.filters}>
-          <Pick label="Warehouse" options={options?.warehouses ?? []} value={f.warehouse} onChange={(v) => setF({ ...f, warehouse: v })} all="All warehouses" />
-          <Pick label="Category" options={options?.categories ?? []} value={f.category} onChange={(v) => setF({ ...f, category: v })} all="All categories" />
-          <Pick label="Stock" options={LEVELS} value={f.level} onChange={(v) => setF({ ...f, level: v })} all="Any" />
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-            <Button onClick={() => { onApply({ warehouse: '', category: '', level: '' }); setOpen(false) }}>Clear all</Button>
-            <Button appearance="primary" onClick={() => { onApply(f); setOpen(false) }}>Apply</Button>
-          </div>
-        </div>
-      </PopoverSurface>
-    </Popover>
+    <FilterPanel count={count} onOpen={() => setF(read())} onClear={() => onApply({ warehouse: '', category: '', level: '' })} onApply={() => onApply(f)}>
+      <div className={s.filters}>
+        <Pick label="Warehouse" options={options?.warehouses ?? []} value={f.warehouse} onChange={(v) => setF({ ...f, warehouse: v })} all="All warehouses" />
+        <Pick label="Category" options={options?.categories ?? []} value={f.category} onChange={(v) => setF({ ...f, category: v })} all="All categories" />
+        <Pick label="Stock" options={LEVELS} value={f.level} onChange={(v) => setF({ ...f, level: v })} all="Any" />
+      </div>
+    </FilterPanel>
   )
 }
 

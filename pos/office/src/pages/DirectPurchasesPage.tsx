@@ -8,6 +8,7 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
+import { ItemFinder } from '../list/FilterPanel'
 import { navigate } from '../nav'
 
 const useStyles = makeStyles({
@@ -56,6 +57,7 @@ export function DirectPurchasesPage() {
       <PageHead title="Direct purchases" hint="Goods that arrive with a supplier's invoice and no purchase order, paid on delivery, on credit or on consignment." />
       <div className={s.bar}>
         <SearchBox className={s.search} placeholder="Number, invoice or supplier" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search direct purchases" />
+        <ItemFinder params={params} onApply={set} />
         <Dropdown aria-label="Status" value={str(params, 'status') ? label(options?.statuses, str(params, 'status')) : 'Any status'} selectedOptions={[str(params, 'status')]}
           onOptionSelect={(_, d) => set({ status: d.optionValue ?? '' })} style={{ minWidth: 170 }}>
           <Option value="">Any status</Option>{(options?.statuses ?? []).map((o) => <Option key={o.id} value={o.id}>{o.label}</Option>)}
