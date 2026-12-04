@@ -172,8 +172,8 @@ export function ProgressCard() {
   const n = (v: number) => v.toLocaleString()
   return (
     <div className={s.card} role="status" aria-live="polite">
-      <div className={s.cardHead}><Spinner size="tiny" /><Text weight="semibold">{p.label} — {n(p.done)} of {n(p.total)}</Text></div>
-      <ProgressBar value={Math.min(1, p.done / p.total)} thickness="large" />
+      <div className={s.cardHead}><Spinner size="tiny" /><Text weight="semibold">{p.counted === false ? `${p.label}…` : `${p.label} — ${n(p.done)} of ${n(p.total)}`}</Text></div>
+      <ProgressBar value={p.counted === false ? undefined : Math.min(1, p.done / p.total)} thickness="large" />
       <Text size={200}>
         {quiet ? 'The server has not reported for a while. If no message appears, check the history before trying again.'
           : p.left ? `${p.left}. Please keep this page open.` : 'Please keep this page open.'}

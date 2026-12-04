@@ -130,6 +130,8 @@ Instead of Claude you can use another cloud service. Google Gemini, Groq, OpenRo
 
 **When the service is busy:** free plans are sometimes "experiencing high demand". With **Ask a busy AI service again** on (Setup → Settings → AI; on unless you switch it off), the ERP asks again by itself after 2 and then 5 seconds; if it is still busy, a lighter model of the same service answers instead (the usage log shows it). Only when that is busy too does the page say so: ask again a minute later. *Why:* these moments usually pass within seconds, so nobody should have to press Ask again for them. A daily or per-minute **limit** is not retried: waiting a few seconds does not lift it. Switch it off only if you would rather see the busy message at once.
 
+**When the service is slow:** while the answer is worked out, a small card at the bottom right says *Asking Google Gemini…* (or the service in use), so the page keeps waiting instead of giving up after a minute. If the service takes more than about 2½ minutes, the ERP stops asking and shows the figures it has found so far; ask again for the wording.
+
 The usual models (checked 2026-12-04; services retire models, so the boxes show today's greyed):
 
 | Service | Questions | Invoice photos | Lighter model when busy |

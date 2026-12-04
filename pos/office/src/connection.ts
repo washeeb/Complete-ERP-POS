@@ -43,7 +43,7 @@ const busy = (by: number) => { inflight = Math.max(0, inflight + by); window.dis
 const say = (n: ConnectionNotice) => window.dispatchEvent(new CustomEvent<ConnectionNotice>(CONNECTION, { detail: n }))
 
 /** Long work of this person still going (an import reporting its progress): then a slow answer is not a stalled line. */
-export type Progress = { label: string; done: number; total: number; left: string | null; background: boolean }
+export type Progress = { label: string; done: number; total: number; left: string | null; background: boolean; counted?: boolean }
 export async function progress(): Promise<Progress | null> {
   const r = await fetch('/progress-status', { headers: { Accept: 'application/json' }, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000) })
   return await r.json() as Progress | null
