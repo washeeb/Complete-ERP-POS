@@ -8,6 +8,7 @@ import { FavouritesMenu, RecentMenu } from './QuickMenus'
 import { menuShade, onColor } from '../theme'
 import { AreaPanel } from './AreaPanel'
 import { CreateMenu } from './CreateMenu'
+import { PoweredByMark } from './Frame'
 import { Search } from './Search'
 import { Bell } from './Bell'
 import { Calculator } from './Calculator'
@@ -21,7 +22,9 @@ const useStyles = makeStyles({
     flex: '0 0 52px', height: '52px', padding: '0 16px', backgroundColor: tokens.colorNeutralBackground1, borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
     '@media (max-width: 760px)': { gridTemplateColumns: 'auto 1fr auto', gap: '8px', padding: '0 8px' },
   },
-  brand: { display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: 'inherit', font: 'inherit' },
+  // The company (logo and name, home on click) with "Powered by" under it, aligned to the name's right edge.
+  brandCol: { display: 'flex', flexDirection: 'column', alignItems: 'flex-end', minWidth: 0, justifySelf: 'start', maxWidth: '100%' },
+  brand: { display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, maxWidth: '100%', cursor: 'pointer', background: 'none', border: 'none', padding: 0, color: 'inherit', font: 'inherit' },
   logo: { height: '30px', maxWidth: '140px', objectFit: 'contain' },
   right: { display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' },
   bar: { display: 'flex', alignItems: 'stretch', flex: '0 0 40px', height: '40px', padding: '0 8px', overflowX: 'auto', scrollbarWidth: 'none' },
@@ -56,10 +59,13 @@ export function TopLook({ me, menu, current, page, todo, atHome, atTodo, onLook,
   return (
     <div className={s.root}>
       <header className={s.top}>
-        <button type="button" className={s.brand} onClick={() => navigate('/office/')} aria-label={`${me.company.name}: home`}>
-          {me.company.logo ? <img className={s.logo} src={me.company.logo} alt="" /> : null}
-          <Text weight="semibold" size={400} truncate wrap={false} className={me.company.logo ? s.hideSmall : undefined}>{me.company.name}</Text>
-        </button>
+        <div className={s.brandCol}>
+          <button type="button" className={s.brand} onClick={() => navigate('/office/')} aria-label={`${me.company.name}: home`}>
+            {me.company.logo ? <img className={s.logo} src={me.company.logo} alt="" /> : null}
+            <Text weight="semibold" size={400} truncate wrap={false} className={me.company.logo ? s.hideSmall : undefined}>{me.company.name}</Text>
+          </button>
+          <PoweredByMark />
+        </div>
         <Search menu={menu} />
         <div className={s.right}>
           <span className={s.hideSmall}><CreateMenu menu={menu} /></span>

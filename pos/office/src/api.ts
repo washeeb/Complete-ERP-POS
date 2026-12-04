@@ -28,7 +28,7 @@ export type Me = {
 }
 /** A notice across the top of every page: the licence, the practice company, support connected, the owner doing IT's work. */
 export type FrameBanner = { kind: 'licence' | 'practice' | 'support' | 'owner_technical'; tone: 'error' | 'warning' | 'info' | 'practice'; text: string; link: string | null; link_label: string | null }
-export type Frame = { banners: FrameBanner[]; powered_by: { text: string; logo: string; logo_dark: string; website: string | null } | null; can_let_support_connect: boolean }
+export type Frame = { banners: FrameBanner[]; powered_by: { text: string; product?: string; logo: string; logo_dark: string; website: string | null } | null; can_let_support_connect: boolean }
 export type Scope = {
   industry: string; branch: string
   industries: { id: string; label: string; branches: { id: string; label: string }[] }[]

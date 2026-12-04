@@ -261,7 +261,7 @@ import { TodoPage } from './pages/TodoPage'
 import { adminEquivalent, adminPathFor, appPathFor, areaOf } from './paths'
 import { LeaveDialog } from './shell/LeaveDialog'
 import { NoAccessBar } from './shell/NoAccessBar'
-import { ConnectionNotices, FrameBanners, PoweredBy, ProgressCard } from './shell/Frame'
+import { ConnectionNotices, FrameBanners, ProgressCard } from './shell/Frame'
 import { SideLook } from './shell/SideLook'
 import { TopLook } from './shell/TopLook'
 import { themes } from './theme'
@@ -652,7 +652,6 @@ function Shell({ me, menu, setMe }: { me: Me; menu: Menu; setMe: (m: Me) => void
                                                                                                                 : route.page === 'customer-screen' ? <CustomerScreenPage />
                       : <GoToNew admin={admin} />}
         <LeaveDialog />
-        <PoweredBy />
       </Look>
       <Toaster toasterId={toaster} position="top-end" />
       <ConnectionNotices toaster={toaster} />

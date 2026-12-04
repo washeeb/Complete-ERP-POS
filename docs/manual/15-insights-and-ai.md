@@ -128,6 +128,8 @@ Instead of Claude you can use another cloud service. Google Gemini, Groq, OpenRo
 
 **Check:** ask a question in **Insights → Ask your business**; **Insights → AI usage log** shows the service and model that answered.
 
+**When the service is busy:** free plans are sometimes "experiencing high demand". The ERP asks again by itself after 2 and then 5 seconds; with Google Gemini, if it is still busy, the lighter *gemini-3.5-flash-lite* answers instead (the usage log shows it). Only when that is busy too does the page say so: ask again a minute later. *Why:* these moments usually pass within seconds, so nobody should have to press Ask again for them. A daily or per-minute **limit** is not retried: waiting a few seconds does not lift it.
+
 **Note:** the monthly cloud budget applies to Claude only. Free plans cost nothing; with a paid service (e.g. OpenAI) set a spending limit in that service's own account. Invoice scanning with these services reads photos (JPG, PNG), not PDFs.
 
 ## 15.3 Using the AI features safely
