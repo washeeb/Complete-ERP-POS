@@ -54,10 +54,10 @@ final class OllamaProvider implements AiProvider
         try {
             $r = Http::timeout(180)->acceptJson()->post(rtrim($this->url, '/').'/api/chat', $body);
         } catch (Throwable) {
-            throw new AiUnavailable("The local AI model is not reachable at {$this->url}. Is Ollama running? (See the installation guide, AI chapter.)");
+            throw new AiUnavailable("The local AI model is not reachable at {$this->url}. Is Ollama running? (See the installation guide, AI chapter.)", 'unreachable');
         }
         if (! $r->successful()) {
-            throw new AiUnavailable('The local AI model answered with an error: '.Str::limit((string) ($r->json('error') ?? $r->body()), 200));
+            throw new AiUnavailable('The local AI model answered with an error: '.Str::limit((string) ($r->json('error') ?? $r->body()), 200), 'error');
         }
         $msg = $r->json('message') ?? [];
         $calls = array_map(fn ($c) => ['id' => (string) Str::uuid7(), 'name' => $c['function']['name'] ?? '',

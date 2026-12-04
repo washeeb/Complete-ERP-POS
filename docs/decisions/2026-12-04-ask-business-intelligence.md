@@ -1,0 +1,5 @@
+## Ask your business: product name, live steps, charts, export, suggestions (2026-12-04)
+- **Owner:** "Make it asking ZionEX Business Intelligence. Keep the AI model behind the scenes"; chose all four extras (live steps, follow-up suggestions, automatic charts, export and copy), all free.
+- **Found:** the Gemini error was ours (thought signature dropped); and the free gemini-3.8-flash allows only 20 requests a day per model, so a pharmacy using Ask your business would run dry by mid-morning.
+- **Decided:** the name is the product's (white-label brands get theirs); service errors are reworded by reason, setup messages stay as they are; a limit or a hang goes to the lighter model at once (limits are per model on free plans), still never waiting on a limit; charts are drawn in the browser from the same table (no new figures, nothing recomputed); CSV made in the browser (the figures are already on the page); suggestions come from the model's last line rather than a second request (no extra quota).
+- **Why:** staff trust what they can follow (steps, the table behind the chart); free quotas are small, so nothing should spend a request it does not need.

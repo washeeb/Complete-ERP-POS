@@ -1103,8 +1103,8 @@ export type ModifierList = { can_create: boolean; industries: Option[] | null; d
 export type TipsVoids = { currency: string; exponent: number; from: string; to: string; tips: { name: string; bills: number; tips: number }[]
   voids: { id: string; bill: string; added: string | null; item: string; fired: boolean; reason: string | null; by: string | null; added_by: string | null }[] }
 export type AnswerTable = { title: string; columns: string[]; rows: (string | number | null)[][]; note?: string | null }
-export type AskAnswer = { content: string; tables: AnswerTable[]; notice: string | null }
-export type AskData = { status: string | null; quick: Option[] }
+export type AskAnswer = { content: string; tables: AnswerTable[]; notice: string | null; suggestions?: string[] }
+export type AskData = { status: string | null; name?: string; quick: Option[] }
 export type AlertList = { total: number; page: number; per: number; status: string; statuses: Option[]; kinds: Option[]; severities: Option[]; can_refresh: boolean
   rows: { id: string; severity: string; tone: string; kind: string; title: string; detail: string | null; seen: string | null; status: string; status_label: string
     handled: string | null; open: boolean }[] }
