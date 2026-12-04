@@ -46,7 +46,8 @@ export function MovementsPage() {
     { key: 'entered', label: 'Entered', end: true, render: (r) => r.entered },
     { key: 'qty', label: 'Base qty', end: true, render: (r) => (
       <Text weight="semibold" style={{ color: r.in ? 'var(--zx-good)' : 'var(--zx-bad)' }}>{r.in && !r.qty.startsWith('-') ? '+' : ''}{r.qty} <Text size={200} className={s.muted}>{r.unit}</Text></Text>) },
-    { key: 'by', label: 'By', render: (r) => r.by ?? '—' },
+    { key: 'prepared_by', label: 'Prepared by', render: (r) => r.prepared_by ?? r.by ?? '—' },
+    { key: 'by', label: 'Posted by', render: (r) => r.by ?? '—' },
   ]
   const chips: { key: string; text: string; clear: Params }[] = [
     ...(str(params, 'product') ? [{ key: 'product', text: `Product: ${data?.product ?? '…'}`, clear: { product: '', product_name: '' } }] : []),
@@ -54,7 +55,7 @@ export function MovementsPage() {
     ...(list(params, 'warehouses').length ? [{ key: 'warehouses', text: `Warehouse: ${names(options?.warehouses, list(params, 'warehouses'))}`, clear: { warehouses: [] } }] : []),
     ...(list(params, 'categories').length ? [{ key: 'categories', text: `Category: ${names(options?.categories, list(params, 'categories'))}`, clear: { categories: [] } }] : []),
     ...(list(params, 'brands').length ? [{ key: 'brands', text: `Brand: ${names(options?.brands, list(params, 'brands'))}`, clear: { brands: [] } }] : []),
-    ...(str(params, 'by') ? [{ key: 'by', text: `By: ${names(options?.people, [str(params, 'by')])}`, clear: { by: '' } }] : []),
+    ...(str(params, 'by') ? [{ key: 'by', text: `Posted by: ${names(options?.people, [str(params, 'by')])}`, clear: { by: '' } }] : []),
     ...(str(params, 'from') || str(params, 'to') ? [{ key: 'dates', text: `${str(params, 'from') || '…'} to ${str(params, 'to') || 'today'}`, clear: { from: '', to: '' } }] : []),
   ]
 
@@ -104,7 +105,7 @@ function Filters({ options, params, productName, onApply }: { options: Movements
         {many('warehouses', 'Warehouse', options?.warehouses ?? [])}
         {many('categories', 'Category', options?.categories ?? [])}
         {many('brands', 'Brand', options?.brands ?? [])}
-        <Field label="By">
+        <Field label="Posted by">
           <Dropdown placeholder="Anyone" value={options?.people.find((p) => p.id === f.by)?.label ?? ''} selectedOptions={f.by ? [f.by] : []} onOptionSelect={(_, d) => setF({ ...f, by: d.optionValue ?? '' })}>
             <Option value="">Anyone</Option>
             {(options?.people ?? []).map((p) => <Option key={p.id} value={p.id}>{p.label}</Option>)}

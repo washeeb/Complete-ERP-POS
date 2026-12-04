@@ -119,7 +119,7 @@ export type ProductDetail = {
   pricing_note: string | null; below_cost: boolean
   stock_shown: boolean; stock: { where: string; on_hand: string; low: boolean }[]; stock_total: string | null
   batches: { batch: string; expires: string | null; on_hand: string; expired: boolean }[]
-  movements: { at: string | null; type: string; qty: string; in: boolean; where: string | null; reason: string | null; by: string | null }[]
+  movements: { at: string | null; type: string; qty: string; in: boolean; where: string | null; reason: string | null; by: string | null; prepared_by: string | null }[]
   archived: boolean; archive_note: string | null
   actions: { edit: string | null; labels: boolean; change_unit: boolean; archive: { blockers: string[] } | null; restore: boolean }
   change_unit_note: string | null
@@ -150,7 +150,9 @@ export type StockOptions = {
 export type StockFind = { id: string; label: string; batches: boolean; units: Option[] }
 export type MovementRow = {
   id: string; at: string | null; warehouse: string | null; product_id: string; product: string | null; sku: string | null; type: string
-  entered: string; qty: string; unit: string | null; in: boolean; reason: string | null; by: string | null
+  entered: string; qty: string; unit: string | null; in: boolean; reason: string | null
+  /** by: who posted it; prepared_by: who made the entry (the same person when nobody else did, 2026-12-03). */
+  by: string | null; prepared_by: string | null
 }
 export type MovementsList = { total: number; page: number; per: number; sort: string; dir: 'asc' | 'desc'; product: string | null; rows: MovementRow[] }
 export type MovementsOptions = { types: Option[]; warehouses: Option[]; categories: Option[]; brands: Option[]; people: Option[]; per: number[] }
@@ -673,7 +675,7 @@ export type MyDay = {
   warehouses: Option[]; warehouse: string | null; cards: MyDayCard[]; currency?: string; exponent?: number
   cycle: { on: false } | { on: true; per_day: number; started: { number: string; status: string; open: string } | null
     due: { name: string; sku: string; class: string; last_counted: string | null; often_wrong: boolean }[]; wrong: string[]; can_start: boolean }
-  checks: { usual: number | null; larger: { when: string; name: string; sku: string; reason: string; by: string; value: number; open: string | null }[]
+  checks: { usual: number | null; larger: { when: string; name: string; sku: string; reason: string; by: string; posted_by: string; value: number; open: string | null }[]
     again: { name: string; sku: string; times: number; value: number }[]; duplicates: { name: string; skus: string }[] } | null
 }
 export type SpendLine = { kind: 'stock' | 'service'; product_uom_id: string; label: string | null; account_id: string; description: string; uom_code: string }
@@ -941,7 +943,7 @@ export type SerialRow = { id: string; serial: string; product: string | null; st
 export type SerialList = { total: number; page: number; per: number; statuses: Option[]; can_register: boolean; gaps: number; warehouses: Option[]; rows: SerialRow[] }
 export type SerialDetail = { id: string; serial: string; product: string | null; sku: string | null; status: string; status_label: string; tone: string; where: string | null
   sold: string | null; receipt: string | null; sale_open: string | null; customer: string | null; warranty: string | null; in_warranty: boolean | null
-  history: { id: string; when: string; what: string; where: string; reason: string | null; by: string | null }[] }
+  history: { id: string; when: string; what: string; where: string; reason: string | null; by: string | null; posted_by: string | null }[] }
 export type MfgTable = { headings: string[]; rows: (string | number)[][]; numeric: number[] }
 export type MfgOrderRow = { id: string; number: string; product: string | null; warehouse: string | null; planned: string; done: string; due: string | null
   status: string; status_label: string; tone: string }

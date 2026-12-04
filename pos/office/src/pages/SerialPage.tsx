@@ -6,6 +6,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { BackLink } from '../list/BackLink'
+import { whoDid } from './ProductPage'
 
 /**
  * One serial / IMEI number (part 36), as the current page: the product, where it is, when and to whom it was sold, the
@@ -45,7 +46,7 @@ export function SerialPage({ id, onTitle }: { id: string; onTitle: (t: string) =
             <TableHeader><TableRow><TableHeaderCell>When</TableHeaderCell><TableHeaderCell>What</TableHeaderCell><TableHeaderCell>Where</TableHeaderCell>
               <TableHeaderCell>Reason</TableHeaderCell><TableHeaderCell>By</TableHeaderCell></TableRow></TableHeader>
             <TableBody>{d.history.map((h) => (
-              <TableRow key={h.id}><TableCell>{h.when}</TableCell><TableCell>{h.what}</TableCell><TableCell>{h.where}</TableCell><TableCell>{h.reason ?? ''}</TableCell><TableCell>{h.by ?? ''}</TableCell></TableRow>
+              <TableRow key={h.id}><TableCell>{h.when}</TableCell><TableCell>{h.what}</TableCell><TableCell>{h.where}</TableCell><TableCell>{h.reason ?? ''}</TableCell><TableCell>{whoDid(h.by, h.posted_by) ?? ''}</TableCell></TableRow>
             ))}</TableBody>
           </Table>
         )}

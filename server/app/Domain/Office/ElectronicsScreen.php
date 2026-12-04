@@ -3,6 +3,7 @@
 namespace App\Domain\Office;
 
 use App\Domain\Electronics\RepairService;
+use App\Domain\Inventory\Preparers;
 use App\Domain\Inventory\SerialRegistry;
 use App\Models\Branch;
 use App\Models\Customer;
@@ -160,10 +161,19 @@ final class ElectronicsScreen
             'receipt' => $n->sale_id ? Sale::whereKey($n->sale_id)->value('receipt_no') : null, 'sale_open' => $n->sale_id ? "/office/sales/{$n->sale_id}" : null,
             'customer' => $n->customer_id ? Customer::whereKey($n->customer_id)->value('name') : null, 'warranty' => $n->warranty_until?->toDateString(),
             'in_warranty' => $n->warranty_until ? $n->inWarranty() : null,
-            'history' => DB::table('stock_movement_serials as l')->join('stock_movements as m', 'm.id', '=', 'l.stock_movement_id')->join('warehouses as w', 'w.id', '=', 'm.warehouse_id')
-                ->where('l.serial_number_id', $n->id)->orderBy('m.occurred_at')->get(['m.id', 'm.occurred_at', 'm.type', 'm.reason', 'm.actor_name', 'w.code'])
-                ->map(fn ($m) => ['id' => $m->id, 'when' => Carbon::parse($m->occurred_at)->format('j M Y H:i'), 'what' => str_replace('_', ' ', $m->type),
-                    'where' => $m->code, 'reason' => $m->reason, 'by' => $m->actor_name])->all()];
+            'history' => $this->serialHistory($n->id)];
+    }
+
+    /** The serial's stock movements; `by` is who made each entry, `posted_by` who posted it (Preparers, 2026-12-03). */
+    private function serialHistory(string $serialId): array
+    {
+        $rows = DB::table('stock_movement_serials as l')->join('stock_movements as m', 'm.id', '=', 'l.stock_movement_id')->join('warehouses as w', 'w.id', '=', 'm.warehouse_id')
+            ->where('l.serial_number_id', $serialId)->orderBy('m.occurred_at')
+            ->get(['m.id', 'm.product_id', 'm.occurred_at', 'm.type', 'm.reason', 'm.actor_name', 'm.source_type', 'm.source_id', 'w.code']);
+        $prepared = Preparers::forMovements($rows);
+
+        return $rows->map(fn ($m) => ['id' => $m->id, 'when' => Carbon::parse($m->occurred_at)->format('j M Y H:i'), 'what' => str_replace('_', ' ', $m->type),
+            'where' => $m->code, 'reason' => $m->reason, 'by' => $prepared[$m->id] ?? $m->actor_name, 'posted_by' => $m->actor_name])->all();
     }
 
     /** Products tracked by serial number, for registering numbers. */

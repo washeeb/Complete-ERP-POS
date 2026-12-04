@@ -36,6 +36,12 @@ const SCHEDULE: Record<string, [string, 'danger' | 'warning' | 'informative']> =
 const END = { style: { justifyContent: 'flex-end' } } // a numeric column's heading sits over its numbers
 const day = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 
+/** Who made a stock entry and who posted it: one name when it is the same person (2026-12-03). */
+export function whoDid(prepared: string | null, posted: string | null): string | null {
+  if (!posted) return prepared
+  return prepared && prepared !== posted ? `prepared by ${prepared}, posted by ${posted}` : posted
+}
+
 /**
  * One product (release 3): what the current form holds, to read at a glance (details, medicine, units and barcodes,
  * prices with how they are set), and what the form does not show: the stock in each warehouse the person may see, the
@@ -180,7 +186,7 @@ export function ProductPage({ id, onTitle }: { id: string; onTitle: (t: string) 
                   <TableBody>{p.movements.map((x, i) => (
                     <TableRow key={i}>
                       <TableCell>{when(x.at)}</TableCell>
-                      <TableCell>{x.type}{(x.reason || x.by) && <Text block size={200} className={s.muted}>{[x.reason, x.by].filter(Boolean).join(' · ')}</Text>}</TableCell>
+                      <TableCell>{x.type}{(x.reason || x.by) && <Text block size={200} className={s.muted}>{[x.reason, whoDid(x.prepared_by, x.by)].filter(Boolean).join(' · ')}</Text>}</TableCell>
                       <TableCell>{x.where ?? '—'}</TableCell>
                       <TableCell className={s.end}><Text weight="semibold" style={{ color: x.in ? 'var(--zx-good)' : undefined }}>{x.in && !x.qty.startsWith('-') ? '+' : ''}{x.qty}</Text></TableCell>
                     </TableRow>

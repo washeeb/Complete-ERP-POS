@@ -136,6 +136,8 @@ The same customer, supplier, product, category or brand is easily entered twice:
 
 **Why:** stock adjustments are where stock losses are hidden. A second person checking large adjustments, a reason on every line and a permanent record of who did what are the standard controls.
 
+**Prepared by and posted by.** The **Stock ledger** shows two names on every line. **Prepared by** is the person who made the entry: whoever typed the adjustment, counted the product, started the transfer or entered the purchase. **Posted by** is the person who approved and posted it. When one person did both, the same name shows twice. The same names appear in the ledger export, on a product's page, in a serial number's history and under **Losses larger than usual** on **My day**. **Why:** a manager who approves a loss did not cause it. Showing only the person who posted an entry would put every loss on the approver.
+
 The adjustment page shows each line's stock **before**, the **change** and **after**, and the value. **Export → Adjustment voucher (PDF)** prints it with a signature line for the approver.
 
 **Note:** a posted adjustment cannot be changed or deleted. To correct it, post another adjustment. The quick **Opening stock / adjustment** button on *Stock on hand* still exists for a single product.

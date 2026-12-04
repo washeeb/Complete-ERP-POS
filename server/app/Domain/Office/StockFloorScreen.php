@@ -348,7 +348,7 @@ final class StockFloorScreen
             'exponent' => $this->money()['exponent'],
             'checks' => ['usual' => $larger->first()?->usual !== null ? (int) $larger->first()->usual : null,
                 'larger' => $larger->map(fn ($r) => ['when' => substr((string) $r->when, 0, 10), 'name' => $r->name, 'sku' => $r->sku, 'reason' => $r->reason ?? 'Count shortage',
-                    'by' => $r->by, 'value' => (int) $r->value, 'open' => $link($r)])->values()->all(),
+                    'by' => $r->by, 'posted_by' => $r->posted_by, 'value' => (int) $r->value, 'open' => $link($r)])->values()->all(),
                 'again' => $checks->againAndAgain($w->id)->map(fn ($r) => ['name' => $r->name, 'sku' => $r->sku, 'times' => (int) $r->times, 'value' => (int) $r->value])->values()->all(),
                 'duplicates' => $checks->possibleDuplicates($w->tenant_id)->map(fn ($r) => ['name' => $r->name, 'skus' => $r->skus])->values()->all()]];
     }
