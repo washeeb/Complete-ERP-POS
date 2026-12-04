@@ -1,0 +1,7 @@
+## One filter panel for every list, and finding documents by item
+- **Found:** the Filters popover on Till sales was 320px wide with dropdowns and date fields that would not shrink, so its contents ran past its right edge; on a short screen Apply fell below the window. Six other lists used the same popover. The layout check never opened it, and it was checking a wrong address for the stock ledger.
+- **Decided:** a side panel (drawer) on the right for every list: full width on a phone, fields fill it and may shrink, the body scrolls, Clear all and Apply sit in a footer that never scrolls away. Nothing is applied until Apply, so a half-chosen filter never reloads a long list. The layout check now opens each panel at every size and look.
+- **Find by item:** one finder (`/office-api/find/products`) and one server rule (`ItemFilter`) shared by every document list, rather than a filter written per screen. Archived items are offered, since old documents still carry them. The item's name travels in the address with its id, only so the chip can name it after a reload; the server ignores it.
+- **Phone:** compared on digits only and without the leading 0, because walk-in phones are kept as typed and customer phones in the +233 form.
+- **Paid by sort:** by the sale's ways of paying joined in a fixed order, so sales paid the same way sit together.
+- **Not done here:** filters on lists that have none yet (customers, suppliers, journals) are left to the parts that touch them.

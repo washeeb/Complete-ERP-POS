@@ -1,13 +1,12 @@
 import {
-  Badge, Button, Checkbox, Dropdown, Field, Input, makeStyles, Option, Popover, PopoverSurface, PopoverTrigger, SearchBox, Tag, TagGroup,
-  Text, ToggleButton, tokens,
+  Badge, Checkbox, Dropdown, Field, Input, makeStyles, Option, SearchBox, Tag, TagGroup, Text, ToggleButton, tokens,
 } from '@fluentui/react-components'
-import { FilterRegular } from '@fluentui/react-icons'
 import { useEffect, useMemo, useState } from 'react'
 import { api, type SaleRow, type SalesList, type SalesOptions } from '../api'
 import { money } from '../home/format'
 import { DataTable, Pager, type Column } from '../list/DataTable'
 import { ExportMenu } from '../list/ExportMenu'
+import { FilterHint, FilterPair, FilterPanel, ItemFilter } from '../list/FilterPanel'
 import { list, serialize, str, useQueryParams } from '../list/query'
 import { navigate } from '../nav'
 
@@ -24,8 +23,6 @@ const useStyles = makeStyles({
   cards: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '10px', marginBottom: '12px' },
   card: { padding: '12px 14px', borderRadius: tokens.borderRadiusLarge, backgroundColor: tokens.colorNeutralBackground1, border: `1px solid ${tokens.colorNeutralStroke2}` },
   big: { display: 'block', fontSize: '20px', fontWeight: tokens.fontWeightBold, fontVariantNumeric: 'tabular-nums' },
-  filters: { display: 'grid', gap: '10px', width: '320px' },
-  pair: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' },
   methods: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0 8px' },
 })
 
@@ -68,7 +65,7 @@ export function SalesPage() {
     { key: 'at', label: 'Sold at', sort: 'occurred_at', render: (r) => (r.occurred_at ? when(r.occurred_at) : '—') },
     { key: 'where', label: 'Branch · till', render: (r) => [r.branch, r.till].filter(Boolean).join(' · ') || '—' },
     { key: 'teller', label: 'Teller', sort: 'cashier_name', render: (r) => r.cashier ?? '—' },
-    { key: 'paid', label: 'Paid by', render: (r) => r.paid_by.join(' + ') || '—' },
+    { key: 'paid', label: 'Paid by', sort: 'paid_by', render: (r) => r.paid_by.join(' + ') || '—' },
     { key: 'total', label: 'Total', sort: 'total_minor', end: true, render: (r) => <Text weight="semibold">{m(r.total)}</Text> },
   ], [data]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -80,6 +77,9 @@ export function SalesPage() {
     ...(list(params, 'methods').length ? [{ key: 'methods', text: `Paid by: ${list(params, 'methods').map((x) => label(options?.methods, x)).join(', ')}`, clear: { methods: [] } }] : []),
     ...(str(params, 'min') || str(params, 'max') ? [{ key: 'amount', text: `Total ${str(params, 'min') || '0'} – ${str(params, 'max') || 'any'}`, clear: { min: '', max: '' } }] : []),
     ...(str(params, 'from') || str(params, 'to') ? [{ key: 'dates', text: `${str(params, 'from') || '…'} to ${str(params, 'to') || 'today'}`, clear: { from: '', to: '' } }] : []),
+    ...(str(params, 'item') ? [{ key: 'item', text: `With ${str(params, 'item_name') || 'an item'}`, clear: { item: '', item_name: '' } }] : []),
+    ...(str(params, 'batch') ? [{ key: 'batch', text: `Batch: ${str(params, 'batch')}`, clear: { batch: '' } }] : []),
+    ...(str(params, 'phone') ? [{ key: 'phone', text: `Phone: ${str(params, 'phone')}`, clear: { phone: '' } }] : []),
     ...(str(params, 'kind') ? [{ key: 'kind', text: str(params, 'kind') === 'return' ? 'Returns only' : 'Sales only', clear: { kind: '' } }] : []),
   ]
 
@@ -93,7 +93,7 @@ export function SalesPage() {
       </div>
 
       <div className={s.bar}>
-        <SearchBox className={s.search} placeholder="Receipt, teller or customer" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search sales" />
+        <SearchBox className={s.search} placeholder="Receipt, teller, customer or phone" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search sales" />
         <div className={s.seg} role="group" aria-label="When">
           {PERIODS.map(([k, l]) => <ToggleButton key={k || 'all'} size="small" checked={str(params, 'period') === k} onClick={() => set({ period: k })}>{l}</ToggleButton>)}
         </div>
@@ -127,63 +127,59 @@ export function SalesPage() {
   )
 }
 
-/** Filters: branch, teller, how it was paid, amount, dates, returns. Applied together. */
+const KEYS = ['branch', 'teller', 'min', 'max', 'from', 'to', 'kind', 'item', 'item_name', 'batch', 'phone'] as const
+type F = Record<(typeof KEYS)[number], string> & { methods: string[] }
+
+/** Filters: branch, teller, how it was paid, amount, dates, returns; an item on the sale, its batch, the customer's phone. */
 function Filters({ options, params, onApply }: { options: SalesOptions | null; params: Record<string, string | string[]>; onApply: (p: Record<string, string | string[]>) => void }) {
   const s = useStyles()
-  const [open, setOpen] = useState(false)
-  const [f, setF] = useState(() => ({ branch: str(params, 'branch'), teller: str(params, 'teller'), methods: list(params, 'methods'), min: str(params, 'min'),
-    max: str(params, 'max'), from: str(params, 'from'), to: str(params, 'to'), kind: str(params, 'kind') }))
-  const count = ['branch', 'teller', 'min', 'max', 'from', 'to', 'kind'].filter((k) => str(params, k)).length + (list(params, 'methods').length ? 1 : 0)
+  const read = (): F => ({ ...(Object.fromEntries(KEYS.map((k) => [k, str(params, k)])) as Record<(typeof KEYS)[number], string>), methods: list(params, 'methods') })
+  const [f, setF] = useState<F>(read)
+  const count = KEYS.filter((k) => k !== 'item_name' && str(params, k)).length + (list(params, 'methods').length ? 1 : 0)
   return (
-    <Popover open={open} onOpenChange={(_, d) => {
-      setOpen(d.open)
-      if (d.open) setF({ branch: str(params, 'branch'), teller: str(params, 'teller'), methods: list(params, 'methods'), min: str(params, 'min'), max: str(params, 'max'), from: str(params, 'from'), to: str(params, 'to'), kind: str(params, 'kind') })
-    }} positioning="below-end" trapFocus>
-      <PopoverTrigger disableButtonEnhancement><Button icon={<FilterRegular />}>Filters{count ? ` (${count})` : ''}</Button></PopoverTrigger>
-      <PopoverSurface>
-        <div className={s.filters}>
-          <Field label="Branch">
-            <Dropdown placeholder="All branches" value={options?.branches.find((b) => b.id === f.branch)?.label ?? ''} selectedOptions={f.branch ? [f.branch] : []}
-              onOptionSelect={(_, d) => setF({ ...f, branch: d.optionValue ?? '' })}>
-              <Option value="">All branches</Option>
-              {(options?.branches ?? []).map((b) => <Option key={b.id} value={b.id}>{b.label}</Option>)}
-            </Dropdown>
-          </Field>
-          <Field label="Teller">
-            <Dropdown placeholder="Everyone" value={options?.tellers.find((t) => t.id === f.teller)?.label ?? ''} selectedOptions={f.teller ? [f.teller] : []}
-              onOptionSelect={(_, d) => setF({ ...f, teller: d.optionValue ?? '' })}>
-              <Option value="">Everyone</Option>
-              {(options?.tellers ?? []).map((t) => <Option key={t.id} value={t.id}>{t.label}</Option>)}
-            </Dropdown>
-          </Field>
-          <Field label="Paid by">
-            <div className={s.methods}>
-              {(options?.methods ?? []).map((mth) => (
-                <Checkbox key={mth.id} label={mth.label} checked={f.methods.includes(mth.id)}
-                  onChange={(_, d) => setF({ ...f, methods: d.checked ? [...f.methods, mth.id] : f.methods.filter((x) => x !== mth.id) })} />
-              ))}
-            </div>
-          </Field>
-          <div className={s.pair}>
-            <Field label="Total from"><Input type="number" min={0} value={f.min} onChange={(_, d) => setF({ ...f, min: d.value })} /></Field>
-            <Field label="to"><Input type="number" min={0} value={f.max} onChange={(_, d) => setF({ ...f, max: d.value })} /></Field>
-          </div>
-          <div className={s.pair}>
-            <Field label="Sold from"><Input type="date" value={f.from} onChange={(_, d) => setF({ ...f, from: d.value })} /></Field>
-            <Field label="until"><Input type="date" value={f.to} onChange={(_, d) => setF({ ...f, to: d.value })} /></Field>
-          </div>
-          <Field label="Show">
-            <Dropdown value={f.kind === 'return' ? 'Returns only' : f.kind === 'sale' ? 'Sales only' : 'Sales and returns'} selectedOptions={[f.kind]}
-              onOptionSelect={(_, d) => setF({ ...f, kind: d.optionValue ?? '' })}>
-              <Option value="">Sales and returns</Option><Option value="sale">Sales only</Option><Option value="return">Returns only</Option>
-            </Dropdown>
-          </Field>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-            <Button onClick={() => { onApply({ branch: '', teller: '', methods: [], min: '', max: '', from: '', to: '', kind: '' }); setOpen(false) }}>Clear all</Button>
-            <Button appearance="primary" onClick={() => { onApply({ ...f, period: f.from || f.to ? '' : str(params, 'period') }); setOpen(false) }}>Apply</Button>
-          </div>
+    <FilterPanel count={count} onOpen={() => setF(read())}
+      onClear={() => onApply({ ...Object.fromEntries(KEYS.map((k) => [k, ''])), methods: [] })}
+      onApply={() => onApply({ ...f, period: f.from || f.to ? '' : str(params, 'period') })}>
+      <ItemFilter id={f.item} name={f.item_name} onChange={(item, name) => setF({ ...f, item, item_name: name })} />
+      <Field label="Batch number"><Input value={f.batch} onChange={(_, d) => setF({ ...f, batch: d.value })} placeholder="All or part of it" /></Field>
+      <Field label="Customer phone"><Input type="tel" value={f.phone} onChange={(_, d) => setF({ ...f, phone: d.value })} placeholder="Any part; spaces don't matter" /></Field>
+      <Field label="Branch">
+        <Dropdown placeholder="All branches" value={options?.branches.find((b) => b.id === f.branch)?.label ?? ''} selectedOptions={f.branch ? [f.branch] : []}
+          onOptionSelect={(_, d) => setF({ ...f, branch: d.optionValue ?? '' })}>
+          <Option value="">All branches</Option>
+          {(options?.branches ?? []).map((b) => <Option key={b.id} value={b.id}>{b.label}</Option>)}
+        </Dropdown>
+      </Field>
+      <Field label="Teller">
+        <Dropdown placeholder="Everyone" value={options?.tellers.find((t) => t.id === f.teller)?.label ?? ''} selectedOptions={f.teller ? [f.teller] : []}
+          onOptionSelect={(_, d) => setF({ ...f, teller: d.optionValue ?? '' })}>
+          <Option value="">Everyone</Option>
+          {(options?.tellers ?? []).map((t) => <Option key={t.id} value={t.id}>{t.label}</Option>)}
+        </Dropdown>
+      </Field>
+      <Field label="Paid by">
+        <div className={s.methods}>
+          {(options?.methods ?? []).map((mth) => (
+            <Checkbox key={mth.id} label={mth.label} checked={f.methods.includes(mth.id)}
+              onChange={(_, d) => setF({ ...f, methods: d.checked ? [...f.methods, mth.id] : f.methods.filter((x) => x !== mth.id) })} />
+          ))}
         </div>
-      </PopoverSurface>
-    </Popover>
+      </Field>
+      <FilterPair>
+        <Field label="Total from"><Input type="number" min={0} value={f.min} onChange={(_, d) => setF({ ...f, min: d.value })} /></Field>
+        <Field label="to"><Input type="number" min={0} value={f.max} onChange={(_, d) => setF({ ...f, max: d.value })} /></Field>
+      </FilterPair>
+      <FilterPair>
+        <Field label="Sold from"><Input type="date" value={f.from} onChange={(_, d) => setF({ ...f, from: d.value })} /></Field>
+        <Field label="until"><Input type="date" value={f.to} onChange={(_, d) => setF({ ...f, to: d.value })} /></Field>
+      </FilterPair>
+      <FilterHint>Dates replace Today, 7, 30 or 90 days.</FilterHint>
+      <Field label="Show">
+        <Dropdown value={f.kind === 'return' ? 'Returns only' : f.kind === 'sale' ? 'Sales only' : 'Sales and returns'} selectedOptions={[f.kind]}
+          onOptionSelect={(_, d) => setF({ ...f, kind: d.optionValue ?? '' })}>
+          <Option value="">Sales and returns</Option><Option value="sale">Sales only</Option><Option value="return">Returns only</Option>
+        </Dropdown>
+      </Field>
+    </FilterPanel>
   )
 }

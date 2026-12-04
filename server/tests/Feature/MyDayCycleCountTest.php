@@ -36,6 +36,9 @@ function postCount($t, array $counted): StockCount
     }
     $count = $svc->submit($t->a, $count->fresh());
     $manager = withMfa(staff($t->owner, 'mgr'.random_int(100, 999), 4, 'warehouse_manager'));
+    foreach ($svc->unexplained($count->fresh()) as $line) { // every difference needs a reason before posting (2026-12-03)
+        $svc->explain(actorFor($manager), $count->fresh(), $line, 'miscount');
+    }
     $svc->post(actorFor($manager), $count->fresh());
 
     return $count->fresh();

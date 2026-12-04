@@ -37,6 +37,7 @@ use App\Http\Controllers\Office\ExpenseClaimsController as OfficeExpenseClaimsCo
 use App\Http\Controllers\Office\ExpiryController as OfficeExpiryController;
 use App\Http\Controllers\Office\ExportController as OfficeExportController;
 use App\Http\Controllers\Office\FashionController as OfficeFashionController;
+use App\Http\Controllers\Office\FindController as OfficeFindController;
 use App\Http\Controllers\Office\FrameController as OfficeFrameController;
 use App\Http\Controllers\Office\GoLiveController as OfficeGoLiveController;
 use App\Http\Controllers\Office\GoodsReceiptsController as OfficeGoodsReceiptsController;
@@ -195,6 +196,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('stock', [OfficeStockController::class, 'levels']);
     Route::get('stock/options', [OfficeStockController::class, 'levelsOptions']);
     Route::get('stock/find', [OfficeStockController::class, 'find']);
+    Route::get('find/products', [OfficeFindController::class, 'products']);
     Route::get('stock/sheet', [OfficeStockController::class, 'sheet']);
     Route::post('stock/adjust', [OfficeStockController::class, 'adjust']);
     Route::get('stock/movements', [OfficeStockController::class, 'movements']);
@@ -217,6 +219,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('counts/{id}', [OfficeCountsController::class, 'show'])->whereUuid('id');
     Route::post('counts/{id}/record', [OfficeCountsController::class, 'record'])->whereUuid('id');
     Route::post('counts/{id}/action', [OfficeCountsController::class, 'action'])->whereUuid('id');
+    Route::post('counts/{id}/explain', [OfficeCountsController::class, 'explain'])->whereUuid('id');
     Route::get('counts/{id}/sheet', [OfficeCountsController::class, 'sheet'])->whereUuid('id');
     Route::get('transfers', [OfficeTransfersController::class, 'index']);
     Route::get('transfers/options', [OfficeTransfersController::class, 'options']);

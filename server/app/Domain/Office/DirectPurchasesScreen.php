@@ -64,6 +64,8 @@ final class DirectPurchasesScreen
             $q->where('direct_purchases.settlement', $p['settlement']);
         }
 
+        ItemFilter::apply($q, $p);
+
         return $q;
     }
 

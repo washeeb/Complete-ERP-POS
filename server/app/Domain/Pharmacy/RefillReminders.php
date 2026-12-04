@@ -2,6 +2,7 @@
 
 namespace App\Domain\Pharmacy;
 
+use App\Domain\Branding\Branding;
 use App\Domain\Messaging\Messenger;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -143,7 +144,7 @@ final class RefillReminders
             $entity = $branch?->legal_entity_id ? LegalEntity::withoutGlobalScopes()->find($branch->legal_entity_id)
                 : ($branch?->industry_id ? LegalEntity::withoutGlobalScopes()->find(Industry::withoutGlobalScopes()->whereKey($branch->industry_id)->value('legal_entity_id')) : null);
             $first = collect($reminders)->min('runs_out_on');
-            $vars = ['customer' => $customer->name, 'company' => $entity?->name ?? $tenant->name, 'branch' => $branch?->name ?? '',
+            $vars = ['customer' => $customer->name, 'company' => $branch ? Branding::nameForBranch($tenant, $branch->id) : ($entity?->name ?? $tenant->name), 'branch' => $branch?->name ?? '',
                 'phone' => $branch?->phone ?? '', 'medicines' => collect($reminders)->pluck('product_name')->unique()->implode(', '),
                 'runs_out' => Carbon::parse($first)->format('j M')];
             $key = 'refill:'.$customer->id.':'.$first->toDateString();

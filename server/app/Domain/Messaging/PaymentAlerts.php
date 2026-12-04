@@ -2,6 +2,7 @@
 
 namespace App\Domain\Messaging;
 
+use App\Domain\Branding\Branding;
 use App\Models\Branch;
 use App\Models\Sale;
 use App\Models\SalePayment;
@@ -114,7 +115,7 @@ final class PaymentAlerts
             }
             $m = fn (int $v) => Money::display($v, $tenant->currency_code);
             $lines = $mine->map(fn ($r) => self::label((object) ['method' => $r->method, 'provider' => $r->provider]).": {$m((int) $r->total)} ({$r->n})")->implode("\n");
-            $vars = ['company' => $tenant->name, 'date' => $from->format('j M Y').' · '.$branch->name, 'total' => $m((int) $mine->sum('total')),
+            $vars = ['company' => Branding::nameForBranch($tenant, $branch->id), 'date' => $from->format('j M Y').' · '.$branch->name, 'total' => $m((int) $mine->sum('total')),
                 'count' => (string) $mine->sum('n'), 'lines' => $lines];
             $this->toPeople($tenant->id, $people, 'payment_summary', $vars, "Mobile money and card, {$vars['date']}: {$vars['total']}", $lines, null, 'SUM-'.$from->format('Ymd'));
             $told += $people->count();
