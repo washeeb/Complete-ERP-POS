@@ -218,6 +218,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('counts/{id}', [OfficeCountsController::class, 'show'])->whereUuid('id');
     Route::post('counts/{id}/record', [OfficeCountsController::class, 'record'])->whereUuid('id');
     Route::post('counts/{id}/action', [OfficeCountsController::class, 'action'])->whereUuid('id');
+    Route::post('counts/{id}/explain', [OfficeCountsController::class, 'explain'])->whereUuid('id');
     Route::get('counts/{id}/sheet', [OfficeCountsController::class, 'sheet'])->whereUuid('id');
     Route::get('transfers', [OfficeTransfersController::class, 'index']);
     Route::get('transfers/options', [OfficeTransfersController::class, 'options']);

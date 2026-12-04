@@ -105,7 +105,11 @@ it('runs receive → put-away → transfer → count end to end, with the ledger
     $counts->record(actorFor($this->baKeeper), $count, $this->milo, $this->pc, '45');
     $counts->submit(actorFor($this->baKeeper), $count->fresh());
     expect(fn () => $counts->post(actorFor($this->baKeeper), $count->fresh()))->toThrow(AccessDenied::class);
+    // Short, so the approver says why before posting (2026-12-03).
+    expect(fn () => $counts->post(actorFor($this->baManager), $count->fresh()))->toThrow(DomainException::class, 'Give a reason');
+    $counts->explain(actorFor($this->baManager), $count->fresh(), $count->lines()->first(), 'damaged', 'One tin dented, thrown away');
     $r = $counts->post(actorFor($this->baManager), $count->fresh());
+    expect(DB::table('stock_movements')->where('source_id', $count->id)->value('reason'))->toBe("Stock count {$count->number} · Damaged: One tin dented, thrown away");
     expect($r['lines'])->toBe(1)->and($r['value_minor'])->toBe(-1008) // −1.008 pc × GHS 10
         ->and(whQty($this->ba, $this->milo->id))->toBe('45.000')
         ->and(app(StockLedger::class)->check())->toBe([]);

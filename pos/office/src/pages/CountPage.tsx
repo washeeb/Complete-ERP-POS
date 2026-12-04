@@ -1,12 +1,12 @@
 import {
   Badge, Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Dropdown, Field, Input, makeStyles, Menu, MenuItem, MenuList, MenuPopover,
-  MenuTrigger, MessageBar, MessageBarBody, Option, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
+  MenuTrigger, MessageBar, MessageBarBody, Option, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, Textarea, tokens,
 } from '@fluentui/react-components'
 import {
   AddRegular, ArrowDownloadRegular, ArrowUploadRegular, CheckmarkCircleRegular, DeleteRegular, DismissCircleRegular, EditRegular, SendRegular,
 } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { api, type CountDetail, type Option as Choice } from '../api'
+import { api, type CountDetail, type CountLine, type Option as Choice } from '../api'
 import { UnitPicker } from '../form/UnitPicker'
 import { download } from '../list/ExportMenu'
 import { usePageStyles } from '../list/ListParts'
@@ -33,6 +33,18 @@ type Ask = { action: 'submit' | 'post' | 'cancel'; title: string; text: string; 
 /** Short is red, over is amber, exact is green; no difference yet (not counted) has no colour. */
 export const diffColour = (d: string | null) => (d === null ? undefined : d === '0' ? 'var(--zx-good)' : d.startsWith('-') ? 'var(--zx-bad)' : 'var(--zx-warn)')
 
+/**
+ * What still stops the count going ahead (2026-12-03): lines short or over without a reason. A count that shows the
+ * expected figures needs them before it is submitted; a blind one before it is approved. Empty when nothing is missing.
+ */
+export function reasonsWanted(c: Pick<CountDetail, 'status' | 'unexplained' | 'reasons_at_submit'>): string {
+  if (!c.unexplained) return ''
+  const lines = c.unexplained === 1 ? '1 line is' : `${c.unexplained} lines are`
+  if (c.status === 'counting' && c.reasons_at_submit) return `${lines} short or over without a reason. Give each one a reason before submitting.`
+  if (c.status === 'submitted') return `${lines} short or over without a reason. Give each one a reason before it is approved.`
+  return ''
+}
+
 /** Lines that name the same product twice: only the later count would stand (a recount replaces). */
 export function repeated(items: { product_id: string }[]): number[] {
   return items.flatMap((it, i) => (it.product_id && items.findIndex((x) => x.product_id === it.product_id) < i ? [i + 1] : []))
@@ -52,6 +64,7 @@ export function CountPage({ id, onTitle }: { id: string; onTitle: (t: string) =>
   const [ask, setAsk] = useState<Ask | null>(null)
   const [entering, setEntering] = useState(false)
   const [done, setDone] = useState('')
+  const [explaining, setExplaining] = useState<CountLine | null>(null)
   const load = useCallback(() => {
     api.count(id).then((x) => { setC(x); onTitle(`Count ${x.number}`) }).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }, [id, onTitle])
@@ -59,6 +72,7 @@ export function CountPage({ id, onTitle }: { id: string; onTitle: (t: string) =>
 
   if (error && !c) return <div className={page.page}><MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar></div>
   if (!c) return <div className={page.page}><Spinner label="Opening the count…" /></div>
+  const wanted = reasonsWanted(c)
   const sheet = (format: 'pdf' | 'csv') => download(api.countSheetUrl(c.id, format), `${c.number}.${format}`).then((p) => p && setError(p))
 
   return (
@@ -72,9 +86,9 @@ export function CountPage({ id, onTitle }: { id: string; onTitle: (t: string) =>
         </h1>
         <div className={s.actions}>
           {c.actions.count && <Button appearance="primary" icon={<EditRegular />} onClick={() => setEntering(true)}>Enter counts</Button>}
-          {c.actions.submit && <Button icon={<SendRegular />} onClick={() => setAsk({ action: 'submit', title: 'Submit for approval', reason: false, go: 'Submit',
+          {c.actions.submit && <Button icon={<SendRegular />} disabled={c.reasons_at_submit && c.unexplained > 0} onClick={() => setAsk({ action: 'submit', title: 'Submit for approval', reason: false, go: 'Submit',
             text: 'Products nobody counted are left unchanged (not set to zero). Someone else then approves the count and posts the differences.' })}>Submit for approval</Button>}
-          {c.actions.post && <Button appearance="primary" icon={<CheckmarkCircleRegular />} onClick={() => setAsk({ action: 'post', title: 'Approve and post', reason: false, go: 'Approve and post',
+          {c.actions.post && <Button appearance="primary" icon={<CheckmarkCircleRegular />} disabled={c.unexplained > 0} onClick={() => setAsk({ action: 'post', title: 'Approve and post', reason: false, go: 'Approve and post',
             text: 'Books the differences into stock as count movements.' })}>Approve and post</Button>}
           {c.actions.cancel && <Button icon={<DismissCircleRegular />} onClick={() => setAsk({ action: 'cancel', title: 'Cancel the count', reason: true, go: 'Cancel it',
             text: 'Nothing is booked; the count stays on record as cancelled, with your reason.' })}>Cancel count</Button>}
@@ -90,6 +104,7 @@ export function CountPage({ id, onTitle }: { id: string; onTitle: (t: string) =>
       </div>
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
+      {wanted && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>{wanted}</MessageBarBody></MessageBar>}
       {c.blind && !c.shows_expected && <MessageBar intent="info" style={{ marginBottom: 12 }}><MessageBarBody>
         A blind count: the expected quantities stay hidden until it is submitted, so what is counted is what is there.
       </MessageBarBody></MessageBar>}
@@ -105,6 +120,7 @@ export function CountPage({ id, onTitle }: { id: string; onTitle: (t: string) =>
               <TableHeaderCell>Product</TableHeaderCell><TableHeaderCell>Bin</TableHeaderCell>
               <TableHeaderCell className={s.end} button={END}>Counted</TableHeaderCell>
               {c.shows_expected && <><TableHeaderCell className={s.end} button={END}>Expected</TableHeaderCell><TableHeaderCell className={s.end} button={END}>Difference</TableHeaderCell></>}
+              <TableHeaderCell>Why</TableHeaderCell>
               <TableHeaderCell>Counted by</TableHeaderCell>
             </TableRow></TableHeader>
             <TableBody>{c.lines.map((l, i) => (
@@ -117,6 +133,7 @@ export function CountPage({ id, onTitle }: { id: string; onTitle: (t: string) =>
                   <TableCell className={s.end}><Text weight="semibold" style={{ color: diffColour(l.difference) }}>
                     {l.difference === null ? '—' : `${l.difference.startsWith('-') || l.difference === '0' ? '' : '+'}${l.difference}`}</Text></TableCell>
                 </>}
+                <TableCell><Why line={l} can={c.actions.explain} onEdit={() => setExplaining(l)} /></TableCell>
                 <TableCell>{l.by ?? '—'}</TableCell>
               </TableRow>
             ))}</TableBody>
@@ -125,6 +142,8 @@ export function CountPage({ id, onTitle }: { id: string; onTitle: (t: string) =>
       </Panel>
 
       {entering && <EnterCounts c={c} onClose={() => setEntering(false)} onSaved={(next, n) => { setC(next); setEntering(false); setError(''); setDone(`${n} count(s) saved.`) }} />}
+      {explaining && <Explain c={c} line={explaining} onClose={() => setExplaining(null)}
+        onSaved={(next) => { setC(next); setExplaining(null); setError(''); setDone('Reason saved.') }} />}
       {ask && <Confirm id={c.id} ask={ask} onClose={() => setAsk(null)}
         onDone={(next, text) => { setC(next); setAsk(null); setError(''); setDone(text) }} />}
     </div>
@@ -212,6 +231,64 @@ function Confirm({ id, ask, onClose, onDone }: { id: string; ask: Ask; onClose: 
                 .then((c) => onDone(c, ask.action === 'post' ? `Posted: ${c.posted_lines ?? 0} difference(s) booked into stock.` : ask.action === 'submit' ? 'Submitted for approval.' : 'Cancelled.'))
                 .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false))
             }}>{busy ? 'Working…' : ask.go}</Button>
+          </DialogActions>
+        </DialogBody>
+      </DialogSurface>
+    </Dialog>
+  )
+}
+
+/** The reason on a line, who gave it, and the button to give or change it; "Reason needed" where it is short or over without one. */
+function Why({ line, can, onEdit }: { line: CountLine; can: boolean; onEdit: () => void }) {
+  const s = useStyles()
+  return (
+    <div>
+      {line.reason_label ? <Text block weight="semibold">{line.reason_label}</Text>
+        : line.needs_reason ? <Badge appearance="tint" color="danger">Reason needed</Badge> : !can && <Text className={s.muted}>—</Text>}
+      {line.note && <Text block size={200}>{line.note}</Text>}
+      {line.reason_by && <Text block size={200} className={s.muted}>by {line.reason_by}</Text>}
+      {can && line.counted !== null && <Button size="small" appearance={line.needs_reason ? 'primary' : 'transparent'} onClick={onEdit}>
+        {line.reason ? 'Change' : line.needs_reason ? 'Give a reason' : 'Add a note'}</Button>}
+    </div>
+  )
+}
+
+/** Why a line is short or over: one reason from the list, and a note ("Other" needs one). */
+function Explain({ c, line, onClose, onSaved }: { c: CountDetail; line: CountLine; onClose: () => void; onSaved: (c: CountDetail) => void }) {
+  const s = useStyles()
+  const [reason, setReason] = useState(line.reason ?? '')
+  const [note, setNote] = useState(line.note ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const ready = !!reason && (reason !== 'other' || note.trim() !== '')
+  const save = (r: string | null, n: string) => {
+    setBusy(true)
+    setError('')
+    api.explainCount(c.id, line.id, r, n).then(onSaved).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false))
+  }
+  return (
+    <Dialog open onOpenChange={(_, d) => !d.open && onClose()}>
+      <DialogSurface style={{ maxWidth: 480 }}>
+        <DialogBody>
+          <DialogTitle>Why: {line.product}</DialogTitle>
+          <DialogContent>
+            {line.difference !== null && <Text block className={s.muted} style={{ marginBottom: 10 }}>
+              Counted {line.counted}, expected {line.expected}: {line.difference.startsWith('-') ? `${line.difference.slice(1)} short` : line.difference === '0' ? 'exact' : `${line.difference} over`}.</Text>}
+            <Field label="Reason" required>
+              <Dropdown placeholder="Choose the reason" value={c.reasons.find((r) => r.id === reason)?.label ?? ''} selectedOptions={reason ? [reason] : []}
+                onOptionSelect={(_, d) => setReason(d.optionValue ?? '')}>
+                {c.reasons.map((r) => <Option key={r.id} value={r.id}>{r.label}</Option>)}
+              </Dropdown>
+            </Field>
+            <Field label="Note" hint={reason === 'other' ? 'Say what the other reason is.' : 'Optional: what was found, where, by whom.'} required={reason === 'other'} style={{ marginTop: 10 }}>
+              <Textarea value={note} maxLength={500} resize="vertical" onChange={(_, d) => setNote(d.value)} />
+            </Field>
+            {error && <Text block style={{ color: tokens.colorPaletteRedForeground1, marginTop: 8 }}>{error}</Text>}
+          </DialogContent>
+          <DialogActions>
+            {line.reason && <Button disabled={busy} onClick={() => save(null, '')}>Clear the reason</Button>}
+            <Button onClick={onClose}>Back</Button>
+            <Button appearance="primary" disabled={busy || !ready} onClick={() => save(reason, note.trim())}>{busy ? 'Saving…' : 'Save'}</Button>
           </DialogActions>
         </DialogBody>
       </DialogSurface>

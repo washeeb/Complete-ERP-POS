@@ -211,8 +211,10 @@ it('imports counted quantities into a stock count from its count sheet', functio
     $sheet = iterator_to_array($importer->exportRows($this->o, [], $count), false);
     expect($sheet[0][0])->toBe('RICE-5')->and($sheet[0][6])->toBe('40'); // expected shown on a non-blind count
 
-    $done = $this->imports->run($this->o, 'stock_count', importCsvFile([['sku', 'counted_qty', 'barcode'], ['', '37', '6001067000017']]), 'count.csv', [], $count, true);
-    expect($done->summary['added'])->toBe(1)->and((string) $count->lines()->first()->counted_qty)->toBe('37.000');
+    $done = $this->imports->run($this->o, 'stock_count', importCsvFile([['sku', 'counted_qty', 'barcode', 'reason', 'note'], ['', '37', '6001067000017', 'Expired', '3 past date']]), 'count.csv', [], $count, true);
+    $line = $count->lines()->first();
+    expect($done->summary['added'])->toBe(1)->and((string) $line->counted_qty)->toBe('37.000')
+        ->and($line->reason)->toBe('expired')->and($line->reason_note)->toBe('3 past date'); // the reason by its code or its name
 });
 
 it('gives the import template and exports an adjustment voucher', function () {
