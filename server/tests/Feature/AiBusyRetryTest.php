@@ -55,3 +55,26 @@ it('asks Claude again when it is overloaded', function () {
     expect((new ClaudeProvider('k', 'claude-sonnet-5-5'))->chat('sys', [['role' => 'user', 'content' => 'hi']])->text)->toBe('ok');
     Http::assertSentCount(2);
 });
+
+it('asks once when "Ask a busy AI service again" is off', function () use ($busy) {
+    Http::fake(['*' => $busy()]);
+    $p = new OpenAiCompatibleProvider('gemini', 'https://generativelanguage.googleapis.com/v1beta/openai', 'k', 'gemini-3.8-flash', 'gemini-3.5-flash-lite', retry: false);
+    expect(fn () => $p->chat('sys', [['role' => 'user', 'content' => 'hi']]))->toThrow(AiUnavailable::class, 'busy right now. Ask again');
+    Http::assertSentCount(1);
+    Sleep::assertNeverSlept();
+});
+
+it('sends what a model needs with it, and only to that model', function () use ($answer) {
+    Http::fake(['*' => $answer('ok')]);
+    (new OpenAiCompatibleProvider('openai', 'https://api.openai.com/v1', 'k', 'gpt-6-luna'))->chat('sys', [['role' => 'user', 'content' => 'hi']]);
+    (new OpenAiCompatibleProvider('openai', 'https://api.openai.com/v1', 'k', 'gpt-4o-mini'))->chat('sys', [['role' => 'user', 'content' => 'hi']]);
+    $sent = collect(Http::recorded())->map(fn ($x) => [$x[0]['model'], $x[0]['reasoning_effort'] ?? null])->all();
+    expect($sent)->toBe([['gpt-6-luna', 'none'], ['gpt-4o-mini', null]]);
+});
+
+it('gives every listed service a text model, a picture model and the address, and a lighter model takes the same kind of work', function () {
+    foreach (config('ai.cloud_services') as $id => $s) {
+        expect($s['label'] ?? '')->not->toBe('', $id)->and($s['url'])->toStartWith('https://')->and($s['model'])->not->toBe('')->and($s['vision'])->not->toBe('');
+        expect(($s['fallback'] ?? null) !== $s['model'] && ($s['vision_fallback'] ?? null) !== $s['vision'])->toBeTrue($id);
+    }
+});

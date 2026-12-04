@@ -1,0 +1,4 @@
+## AI models re-checked; busy retry setting (branch `ai-models-busy-setting`)
+- `config/ai.php` `cloud_services`: every default re-checked on the services' model and deprecation pages 2026-12-04 (see the table in manual ch. 15). New keys: `vision_fallback` (gateway passes it for the vision purpose, `fallback` otherwise) and `options` per model (OpenAI `gpt-6-luna` => `reasoning_effort: none`, needed for function calling on Chat Completions). Groq has no production vision model: `qwen/qwen3.8-27b` is preview. OpenRouter's free model endpoints were inferred from their provider lists (no explicit status). Mistral's free "Experiment" plan terms were not found on its pages.
+- Setting `ai.busy_retry` (bool, technical, default true). `BusyRetry::send($send, $retry)`; ClaudeProvider and OpenAiCompatibleProvider take `retry`; off = one try and no lighter model.
+- Tests: AiBusyRetryTest (setting off, per-model options, every service listed completely).

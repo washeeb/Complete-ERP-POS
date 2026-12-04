@@ -76,7 +76,7 @@ final class AiGateway
             throw new AiUnavailable('This month’s cloud AI budget is used up. It starts again on the 1st; built-in insights still work.');
         }
 
-        return new ClaudeProvider($key, (string) $this->settings->get('ai.claude_model', $tenantId));
+        return new ClaudeProvider($key, (string) $this->settings->get('ai.claude_model', $tenantId), (bool) $this->settings->get('ai.busy_retry', $tenantId));
     }
 
     /** "Another cloud model": an OpenAI-compatible service with the key from .env (AI_CLOUD_API_KEY). */
@@ -98,7 +98,8 @@ final class AiGateway
             throw new AiUnavailable('Name the model to use for this service (Setup → Settings → AI).');
         }
 
-        return new OpenAiCompatibleProvider($service, $url, $key, $model, $preset['fallback'] ?? null);
+        return new OpenAiCompatibleProvider($service, $url, $key, $model, $preset[$purpose === 'vision' ? 'vision_fallback' : 'fallback'] ?? null,
+            (bool) $this->settings->get('ai.busy_retry', $tenantId));
     }
 
     /** Millionths of a US dollar spent on cloud AI this calendar month. */
