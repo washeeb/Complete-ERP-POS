@@ -1830,3 +1830,106 @@ One branch, PR and release per stage. Paid = licence option, hidden until licens
 - The office sends `X-Zx-Input-Age` (seconds since the last click or key, from localStorage `zx-last-input`, pos/office/src/idle.ts) with every request. The middleware takes last use = max(session, now − age). On time-out it answers `office-api` calls with 401 `signed_out_idle` and redirects office pages to `/office/sign-in`. `me.idle_minutes` (15 for IT/support, otherwise null) starts the page's own timer, which calls `api.signOut()`.
 - Tests: tests/Feature/OfficeSessionGuardsTest.php (3 of 4 failed before the change).
 - Laravel 13.45 for the advisory that failed `composer audit` in CI.
+
+## Stock count reasons (branch `office-count-reasons`, plan 2026-12-03 part 2)
+- Migration `2027_01_22_100001_count_line_reasons`: `stock_count_lines.reason` (code), `reason_note` (500), `reason_by_name`, `reason_at`. Lines travel inside the count's sync snapshot, so no sync change.
+- `StockCountLine::REASONS` (code => label) and `differs()`. `StockCountService::explain($actor, $count, $line, ?reason, ?note)` (stock.count or stock.count.approve; counting or submitted; "other" needs a note; empty reason clears; audit `stock_count.explained`, outbox). `unexplained($count)`; submit of a non-blind count and every post refuse with error code `reasons_missing`.
+- `StockLedger::post` entries may carry their own `reason`; count posting gives each movement "Stock count N · Reason: note".
+- Office: `POST /office-api/counts/{id}/explain` (`line_id`, `reason`, `note`). `CountsScreen::show` lines carry `id`, `reason`, `reason_label`, `note`, `reason_by`, `needs_reason`; the count carries `reasons`, `unexplained`, `reasons_at_submit`, `actions.explain`.
+- `CountPage.tsx`: "Why" column, `Explain` dialog, `reasonsWanted()` warning, Submit/Approve disabled while reasons are missing.
+- Import: `StockCountImporter` columns `reason` (code or label) and `note`; the count sheet gives them back.
+- Tests: OfficeCountsTest (non-blind at submit, blind at approval, permissions), PurchasingWmsTest, MyDayCycleCountTest, DataExchangeTest; CountPage.test.ts.
+
+## Filters panel and find by item (branch `office-filters-find`, plan 2026-12-03 part 1)
+- `pos/office/src/list/FilterPanel.tsx`: `FilterPanel` (button + right OverlayDrawer, scrolling body, Clear all/Apply footer; prop `label` renames the button), `FilterPair`, `FilterHint`, `ItemFilter` (SearchPicker on `api.findProducts`, keeps `item` + `item_name` in the address so the chip names the item after a reload), `ItemFinder` (an "Item" button with only that field, for lists without a Filters panel).
+- Popovers replaced in Sales, Shifts, Products, Stock, Movements, Invoices, Adjustments. `ItemFinder` added beside the search in Counts, Requests, Transfers, Purchase orders, Goods receipts, Direct purchases, Supplier bills, Customer orders, Returns.
+- Server: `GET /office-api/find/products?q=` (`Office\FindController`, only for people with one of `FindController::ITEM_LISTS`; archived items included, listed last). `App\Domain\Office\ItemFilter::apply($q, $p)` (whereHas `lines.product_id`) in every document screen's `filtered()`; Returns passes `item` to the sales filter.
+- `SalesScreen`: `item`, `batch` (stock_movements source_type `sale` → stock_batches.batch_no), `phone` (digits only, leading 0 dropped, walk-in or customer); sort `paid_by` (string_agg of the methods).
+- `npm run check:layout` now opens each list's Filters/Item panel and fails if it or Apply is outside the window; its stock ledger address was wrong (`/office/movements`), now `/office/stock/movements`, plus invoices, adjustments, shifts, stock, counts. `LAYOUT_SHOTS=<folder>` saves a screenshot of each panel.
+- Tests: OfficeSalesTest (item, phone, batch, paid-by sort, finder), OfficeItemFilterTest (12 lists), OfficeInvoicesTest, OfficeAdjustmentsTest.
+
+## Prepared by vs posted by (branch `office-prepared-by`, plan 2026-12-03 part 4)
+- `App\Domain\Inventory\Preparers`: derives who prepared each stock movement from its source document. `SOURCES` maps each source type to its table and the column naming the preparer:
+  - adjustment `created_by_name`
+  - count `started_by_name`, with each line's `counted_by_name` for that product taking precedence
+  - transfer `created_by_name`
+  - goods receipt `received_by_name`, with `direct_purchases.created_by_name` via `goods_receipt_id` taking precedence
+  - supplier return `prepared_by_name`
+  - work order `created_by_name`
+  - van settlement `started_by_name`
+  - sales are not mapped: the teller both rings and posts the sale.
+- `Preparers::forMovements($rows)` (batch) returns only the movements whose preparer differs from `actor_name`. `(new Preparers)->of($m)` memoizes per document, for exports.
+- Used in:
+  - `StockScreen::movementRow($m, ?$preparedBy)` (`prepared_by`)
+  - `ListExport::movements` ("Prepared by", "Posted by")
+  - `ProductsScreen` recent movements
+  - `StockChecks::largerThanUsual` (`by` = preparer, `posted_by`), shown on My day
+  - `ElectronicsScreen` serial history
+- Office: the Stock ledger has "Prepared by" and "Posted by" columns, and the person filter is labelled "Posted by". `whoDid(prepared, posted)` in ProductPage.tsx is used by the product page, My day and the serial page.
+- Test: `tests/Feature/StockPreparedByTest.php`.
+- Not changed:
+  - Invoices and credit notes: one person raises and posts them in one step.
+  - Automatic journals: posted by "Automatic posting", and the source document is linked.
+  - Supplier bills, direct purchases, adjustments and requests already showed both names.
+
+## Renamed-person hint in the new back office (branch `office-renamed-hint`, plan 2026-12-03 part 5; based on part 4's branch)
+- Server: `People::renamed(['field' => [userId, nameThen], ...])` returns `field => today's name`, only for renamed accounts. Rows and documents send it as `renamed`; PHP sends an empty map as `[]`.
+  - Lists: Access pages (IT activity), Returns, Insights AI, System (audit list and detail, problem reports), Devices (computers: key `user`), Restaurant, Expense claims, Pharmacy (`person()` removed), Sales (`teller` on the list, `cashier` on the detail), Shifts (`opened_by`, drawer `by`), Stock ledger (`by`), Requests, Counter (health checks), Distribution (visits `rep`).
+  - Documents: customer orders, goods receipts, payroll runs, purchase orders, supplier bills, supplier returns (StockFloorScreen), van settlements, direct purchases.
+  - Facts lists, keyed by label: adjustments and counts (`Submitted by`), requests (`Asked by`).
+- Office: `list/Person.tsx` provides `renamedNow(row, field)`, `RenamedHint` (a PersonEdit icon with a tooltip, focusable) and `Person`.
+  - `DataTable` adds the hint after a plain-text cell whose column key is in `renamed`.
+  - Cells made of several parts place `<Person>` themselves: IT activity, returns, expense claims, drawer, problem reports and shifts.
+  - Detail Facts use `<Person>`, and facts lists use `RenamedHint` by label.
+- Only fields that keep the account id get the hint, matching the 37 classic columns. Fields that keep only a name (e.g. payroll `approved_by`, adjustment `created_by`) cannot be traced.
+- Tests: `RenamedPeopleHintTest` (it needs `Once::flush()` after the rename because names are read once per request) and `list/Person.test.ts`.
+
+## Report letterhead by branch (branch `office-branch-branding`, plan 2026-12-03 part 3)
+- `App\Domain\Branding\Letterhead`:
+  - `for(tenant, ?branch, ?industry)` gives the shown name (`Branding::forTenant` company: trading name, then the legal entity, then the group), the branch, address and phone (HQ's when company-wide), TIN and VAT, the raster logo, and `legal`/`legal_tin` for the foot.
+  - `current(tenant)` reads the request's `branch` / `branch_id` (one uuid), then `industry`, then `BranchContext::selected()`, then `IndustryContext::selected()`, else the company.
+- `Exporter::pdf(..., ?string $branchId = null)` and `file(..., ?string $branchId)`. New `pdfHtml()` (public, for tests). The export log gains `letterhead` (the name printed). In `exports/table.blade.php`, the head shows the branch, address, phone, TIN and VAT, and the fixed foot reads "legal · TIN · Ref · Powered by". `$intro['branch']` is no longer printed (the letterhead covers it).
+- Branch passed explicitly by:
+  - ShiftsController::report
+  - CountsController::sheet
+  - StockController stock sheet
+  - DistributionController::sheet
+  - ManufacturingController::card
+  - ReturnsReportRules::slipPdf
+  - StockAdjustmentRules
+  - ReportService (a saved report's `branch_id`)
+- Messages use `Branding::nameForBranch`: OrderSender, RfqService, PaymentAlerts, RefillReminders. The `SensorsScreen` temperature log's `company` is the sensor's branch.
+- Printed documents (`print/*.blade.php`, `PrintController::companyOf`) already used the document's branch; unchanged.
+- Tests: ReportLetterheadTest.
+
+## Support console restored (branch `office-support-console`, plan 2026-12-03 part 6)
+- `App\Domain\Licensing\Vendor\SupportConsole`:
+  - `licences()`: not revoked and not replaced, sorted by state rank (fail, silent, warning, none, ok), then by oldest report.
+  - `row()`: client, reference, state and label, the top 3 problems plus tills, backups, the number of open reports, access, version and the last report.
+  - `detail()`: adds the checks, devices, reports and sent_at.
+  - `summary()`: for the app, with the counts, the rows (without backups), a `details_url` per row and `console_url`.
+- `LicenseSync::meta()` adds `support`. The app stores the whole meta on every pull, so no Rust change is needed.
+- Office:
+  - `GET /office-api/support-console` (q, show=attention) and `/support-console/{id}` (`SupportConsoleController`), both gated by `VendorLicensing::allowed`.
+  - Menu: System, "Support console" (order 181, Look subgroup "Safety & support").
+  - `SupportConsoleRules::canAccess` uses `VendorLicensing::allowed`. The badge counts clients that fail or are silent.
+  - Page: `SupportConsolePage.tsx`, where `?licence=` opens the report dialog.
+- SES Licensing app (`../SES-Licensing`, branch `support-console`):
+  - `Meta.support` types, plus `supportFor` and `needsLook` in model.ts;
+  - `HealthBadge` in ui.tsx;
+  - Dashboard: a `ClientSystems` card;
+  - Licences: a System column and a System line on the licence page;
+  - tests: support.test.ts, a screen test, and a date-pinned reminder test (it failed after 2026-11-15).
+- Tests:
+  - `SupportConsolePageTest` (new);
+  - `SupportConsoleTest` (the original, about the hourly report and states) is unchanged.
+
+## Signing in starts the idle clock (branch `support-signin-idle`)
+- `SignOutWhenIdle::started($request)` puts `erp.active_at` = now. `Office\SignInController::start()` (password and code) and `PasskeyLoginController` call it after `session()->regenerate()`.
+- `pos/office/src/auth/SignIn.tsx` calls `trackInput()`, so typing on the sign-in page refreshes `zx-last-input`.
+- Test: SignInProtectionTest "starts the idle clock at signing in…": an IT account signs in with the app code, and the first `/office-api/me` carries an input age of 3 hours. It failed (401) before the fix.
+
+## Ubuntu installer empties its release folder first (branch `ubuntu-clean-release-extract`)
+- `installer/ubuntu/install.sh` runs `rm -rf /tmp/${SLUG}-release` before `unzip -oq`. Before, files from earlier releases stayed in that folder and `rsync --delete` copied them into the server, because they were in the source. The Windows installer already emptied its `release-extract` folder first.
+- Found when release BG1RIQGG0 (classic back office removed) failed at `php artisan optimize` (views) on a client server: the old `resources/views/filament/*` views came back.
+- Chapter 13 has the recovery: empty the folder, then run the same install command again.

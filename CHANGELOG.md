@@ -2,6 +2,45 @@
 
 ## [Unreleased]
 ### Added
+- **Why a count is short or over.** Each line of a stock count takes a reason from a list (miscounted earlier, damaged, expired, sold but not recorded, theft suspected, supplier delivered short or over, other) and an optional note, with the name of who gave it. A line that is short or over needs a reason before the count is posted: on a count that shows the expected figures, before it is submitted; on a blind count, once it is submitted and the differences show.
+- The reason and note go into the stock ledger with each count movement, and can be given in the count's CSV (`reason`, `note` columns).
+- **Find by item** on Till sales and every list of documents with items on them (invoices, stock adjustments, the stock ledger, counts, requests, transfers, purchase orders, goods received, direct purchases, supplier bills, quotes and orders, returns): type part of a name or SKU, or scan a barcode.
+- Till sales can also be found by **batch number** and by the **customer's phone** (spaces don't matter), and sorted by **Paid by** again.
+- The export log records the name each PDF was printed under.
+- **The support console is back**, in two places. Each client installation's hourly health report (backups, disk, scheduler, tills with problems, open problem reports, support access) can be read again:
+  - **On the licence server:** **System → Support console** in the back office, for SyncLytics staff only. It lists every client worst first (Needs attention, Not reporting for 3 hours, Warning, No reports, OK), can show only the clients who need a call, and opens one client's whole report. The menu shows how many clients need a call.
+  - **In the SES Licensing app:** **Dashboard → Client systems** shows the counts and the clients who need a look. **Licences** has a **System** column, and each licence page shows its client's state with a link to the details on the licence server. The summary comes with every sync.
+- Only system health is shared, never business figures. Each client can still switch it off.
+### Fixed
+- **The Filters panel ran past the right edge of the screen and Apply was out of view.** Filters now open as a side panel the same on every list; it fits any screen or phone, scrolls when long, and keeps Clear all and Apply always in view.
+- **The stock ledger blamed the approver.** An adjustment typed by a storekeeper and approved by a manager showed only the manager, as if the manager had made it. The stock ledger now has two columns:
+  - **Prepared by:** who made the entry. For an adjustment, whoever typed it. For a count, whoever counted that product. For a transfer, receipt, return to a supplier, work order or van settlement, whoever started it. For a direct purchase, whoever entered it.
+  - **Posted by:** who approved and posted it.
+- When one person did both, both columns show the same name.
+- The change also reaches:
+  - the stock ledger export;
+  - a product's recent movements;
+  - a serial number's history;
+  - "Losses larger than usual" on My day, which now names whoever made the loss and adds who approved it.
+- Entries made before this update are covered too.
+- **The renamed-person hint is back.** Records keep the name a person had at the time. When an account has been renamed since, a small person icon shows beside the old name, and hovering over it (or tabbing to it) gives today's name.
+- The old back office had this hint, but the new one had lost it. It is back on every list and document that keeps the person's account:
+  - sales and money: till sales, shifts, the cash drawer, returns, customer orders, expense claims, payroll and restaurant bills;
+  - stock: the stock ledger, adjustments, counts and requests;
+  - buying: purchase orders, goods received, supplier bills and returns, and direct purchases;
+  - pharmacy and field work: prescriptions, van settlements, visits and health checks;
+  - system: computers, AI use, problem reports, IT activity and the audit log.
+- Prescriptions no longer write "(now …)" after the pharmacist's name. They show the same icon instead.
+- **Reports showed the group's name instead of the branch's.** A pharmacy's shift report, for example, carried "the group" on top. Every PDF report and list now carries the brand of what it is about:
+  - **One branch:** its trading name and logo, the branch, address, phone and TIN.
+  - **One industry:** the industry's brand.
+  - **Every branch:** the company's.
+- The legal name and TIN are in small print at the foot of each page.
+- Shift reports, count sheets, stock sheets, stock adjustments, return slips, van settlement sheets and job cards always use their own branch.
+- Messages to suppliers (purchase orders, requests for quotes), the pharmacy's refill reminders, a branch's payment alerts and the temperature log of a fridge now use the branch's trading name.
+- **SyncLytics support (and IT) could be sent straight back to the sign-in page after entering the authenticator code** (found on a client server). The browser still remembered the last click of an earlier visit, and the server took that as the last use and signed the account out at once for being idle. A private window worked. Signing in now counts as use, on the server and in the sign-in page.
+- **An Ubuntu update could stop at "views … FAIL" with `Unable to locate a class or view for component [filament::icon]`** (found updating a client server). The installer unpacks each release into a temporary folder and never emptied it, so files that a newer release deleted came back from older releases. It now empties that folder first. If an update stopped this way, empty the folder and run the same install command again (Chapter 13).
+### Added
 - **The product form rebuilt in the new back office (release 3, part 2).** **New product** and **Edit** now open the new form.
   - **Sections:** the product, then only the sections of the modules in use (medicine, serial numbers and warranty, returnable containers, consignment, health check, services and prepaid packs, restaurant station, choices and recipe), barcodes and units, and prices with the pricing rule's note.
   - **Adding without leaving the form:** **+** adds a missing category, brand or unit; one already there under that name is picked instead.

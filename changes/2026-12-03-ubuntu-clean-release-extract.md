@@ -1,2 +1,0 @@
-### Fixed
-- **An Ubuntu update could stop at "views … FAIL" with `Unable to locate a class or view for component [filament::icon]`** (found updating a client server). The installer unpacks each release into a temporary folder and never emptied it, so files that a newer release deleted came back from older releases. It now empties that folder first. If an update stopped this way, empty the folder and run the same install command again (Chapter 13).
