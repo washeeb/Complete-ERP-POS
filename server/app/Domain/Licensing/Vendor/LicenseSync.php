@@ -92,7 +92,8 @@ final class LicenseSync
     public static function meta(): array
     {
         return ['features' => VendorLicensing::FEATURES, 'addon_features' => VendorLicensing::ADDON_FEATURES, 'modules' => VendorLicensing::modules(),
-            'public_keys' => array_keys((array) config('license.public_keys')), 'server_url' => config('license.server.url') ?: config('app.url')];
+            'public_keys' => array_keys((array) config('license.public_keys')), 'server_url' => config('license.server.url') ?: config('app.url'),
+            'support' => SupportConsole::summary()]; // the support console's summary for the app's Client systems
     }
 
     /**
