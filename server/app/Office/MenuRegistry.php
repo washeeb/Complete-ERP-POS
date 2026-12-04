@@ -161,6 +161,7 @@ use App\Office\Rules\SupplierPaymentRules;
 use App\Office\Rules\SupplierReturnRules;
 use App\Office\Rules\SupplierRules;
 use App\Office\Rules\SupportAccessGrantRules;
+use App\Office\Rules\SupportConsoleRules;
 use App\Office\Rules\SupportReportRules;
 use App\Office\Rules\SyncPeerRules;
 use App\Office\Rules\SystemHealthRules;
@@ -378,6 +379,7 @@ final class MenuRegistry
             ['label' => 'WhatsApp orders', 'group' => 'Online', 'sort' => 2, 'order' => 178, 'icon' => 'o-chat-bubble-left-right', 'path' => '/office/online/whatsapp', 'admin' => '/admin/whatsapp-orders', 'class' => WhatsappOrderRules::class, 'badge' => true, 'create' => false, 'model' => 'WhatsApp order'],
             ['label' => 'Work centres', 'group' => 'Manufacturing', 'sort' => 5, 'order' => 179, 'icon' => 'o-cog-6-tooth', 'path' => '/office/manufacturing/centres', 'admin' => '/admin/work-centres', 'class' => WorkCentreRules::class, 'badge' => false, 'create' => false, 'model' => 'work centre'],
             ['label' => 'Work orders', 'group' => 'Manufacturing', 'sort' => 1, 'order' => 180, 'icon' => 'o-wrench-screwdriver', 'path' => '/office/manufacturing/orders', 'admin' => '/admin/work-orders', 'class' => WorkOrderRules::class, 'badge' => false, 'create' => false, 'model' => 'work order'],
+            ['label' => 'Support console', 'group' => 'System', 'sort' => 9, 'order' => 181, 'icon' => 'o-lifebuoy', 'path' => '/office/support-console', 'admin' => '/admin/support-console', 'class' => SupportConsoleRules::class, 'badge' => true, 'create' => false, 'model' => null],
         ];
     }
 }

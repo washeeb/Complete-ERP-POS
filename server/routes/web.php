@@ -86,6 +86,7 @@ use App\Http\Controllers\Office\SupplierBillsController as OfficeSupplierBillsCo
 use App\Http\Controllers\Office\SupplierInvoicesController as OfficeSupplierInvoicesController;
 use App\Http\Controllers\Office\SupplierPaymentsController as OfficeSupplierPaymentsController;
 use App\Http\Controllers\Office\SuppliersController as OfficeSuppliersController;
+use App\Http\Controllers\Office\SupportConsoleController as OfficeSupportConsoleController;
 use App\Http\Controllers\Office\SystemController as OfficeSystemController;
 use App\Http\Controllers\Office\TillFavouritesController as OfficeTillFavouritesController;
 use App\Http\Controllers\Office\TodayController as OfficeTodayController;
@@ -662,6 +663,8 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('system/problem-reports', [OfficeSystemController::class, 'reports']);
     Route::post('system/problem-reports/{id}/action', [OfficeSystemController::class, 'reportAction'])->whereUuid('id');
     Route::get('system/integrations', [OfficeSystemController::class, 'integrations']);
+    Route::get('support-console', [OfficeSupportConsoleController::class, 'index']);
+    Route::get('support-console/{id}', [OfficeSupportConsoleController::class, 'show'])->whereUuid('id');
     Route::get('system/api-clients', [OfficeConnectionsController::class, 'apiClients']);
     Route::post('system/api-clients', [OfficeConnectionsController::class, 'apiCreate']);
     Route::post('system/api-clients/{id}/action', [OfficeConnectionsController::class, 'apiAction'])->whereUuid('id');

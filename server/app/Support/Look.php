@@ -79,7 +79,7 @@ final class Look
             'Getting started' => ['Go-live', 'Modules', 'Settings', 'Import data (CSV / Excel)', 'Licence'],
             'Devices' => ['Devices', 'Computers'],
             'Connections' => ['Messaging', 'Mobile money', 'Integrations', 'API clients', 'Sync Center'],
-            'Safety & support' => ['Backups', 'Health', 'Audit log', 'Problem reports', 'Support access'],
+            'Safety & support' => ['Backups', 'Health', 'Audit log', 'Problem reports', 'Support access', 'Support console'],
         ],
     ];
 

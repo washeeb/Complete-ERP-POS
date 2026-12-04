@@ -819,6 +819,12 @@ export type AuditEntry = { seq: number; when: string | null; action: string; act
   reason: string | null; hash: string | null; changes: { field: string; value: string }[] }
 export type ProblemReport = { id: string; number: string; when: string | null; ago: string | null; from: string | null; source: string; page: string | null; message: string; status: string
   status_label: string; resolution: string | null; send_error: string | null; screenshot: string | null; context: string }
+/** Support console (licence server only): one client installation from its hourly health report. */
+export type SupportConsoleRow = { license_id: string; reference: string; client: string; state: 'fail' | 'silent' | 'warning' | 'ok' | 'none'; label: string; problems: string[]
+  backups: string | null; open_reports: number; access: string | null; version: string | null; last_report: string | null }
+export type SupportConsoleList = { rows: SupportConsoleRow[]; total: number; counts: Record<string, number>; labels: Record<string, string> }
+export type SupportConsoleDetail = SupportConsoleRow & { checks: { check: string; status: string; detail: string }[]; sent_at: string | null
+  devices: { active: number; with_problems: number; problems: string[] }; reports: { number: string; summary: string; opened_at: string | null }[] }
 export type ProblemReportList = { total: number; page: number; per: number; status: string; statuses: Option[]; sources: Option[]; sent_to: string; rows: ProblemReport[] }
 export type IntegrationsData = { counts: Record<string, number>
   cards: { id: string; title: string; state: string; state_label: string; always: boolean; what: string; detail: string; last_ok: string | null; failed: number; url: string | null; link: string | null }[] }
@@ -1958,6 +1964,8 @@ export const api = {
   auditLog: (query: string, signal?: AbortSignal) => call<AuditList>(`/office-api/system/audit?${query}`, { signal }),
   auditEntry: (id: string) => call<AuditEntry>(`/office-api/system/audit/${id}`),
   verifyAudit: () => call<{ good: boolean; message: string }>('/office-api/system/audit/verify', { method: 'POST' }),
+  supportConsole: (query: string, signal?: AbortSignal) => call<SupportConsoleList>(`/office-api/support-console?${query}`, { signal }),
+  supportConsoleShow: (id: string) => call<SupportConsoleDetail>(`/office-api/support-console/${id}`),
   problemReports: (query: string, signal?: AbortSignal) => call<ProblemReportList>(`/office-api/system/problem-reports?${query}`, { signal }),
   problemReportAction: (id: string, action: 'close' | 'resend', resolution = '') =>
     call<{ message: string; good: boolean; report: ProblemReport }>(`/office-api/system/problem-reports/${id}/action`, { method: 'POST', body: JSON.stringify({ action, resolution }) }),

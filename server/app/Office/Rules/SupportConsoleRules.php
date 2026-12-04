@@ -2,9 +2,11 @@
 
 namespace App\Office\Rules;
 
+use App\Domain\Licensing\Vendor\SupportConsole;
+use App\Domain\Licensing\Vendor\VendorLicensing;
 use App\Models\Vendor\VendorLicense;
 
-/** Who may open and use SupportConsole's screens, and which records they see (moved from the classic class, part 3). */
+/** Who may open the support console (Licences → Support console on the licence server), and each client's state. */
 class SupportConsoleRules
 {
     /** A report older than this means the server (or its internet, or its scheduler) is down. */
@@ -26,10 +28,10 @@ class SupportConsoleRules
 
     protected static bool $shouldRegisterNavigation = true;
 
-    /** The classic framework's default. */
+    /** Only SyncLytics staff on the licence server (restored 2026-12-03); a client's own server has no licences. */
     public static function canAccess(): bool
     {
-        return true;
+        return VendorLicensing::allowed(auth()->user());
     }
 
     /** The classic framework's default. */
@@ -38,9 +40,11 @@ class SupportConsoleRules
         return static::$shouldRegisterNavigation;
     }
 
-    /** The classic framework's default. */
+    /** How many clients need a call: a failing check, or no report for SILENT_HOURS. */
     public static function getNavigationBadge(): ?string
     {
-        return null;
+        $n = SupportConsole::licences()->filter(fn (VendorLicense $l) => in_array(self::state($l), ['fail', 'silent'], true))->count();
+
+        return $n ? (string) $n : null;
     }
 }

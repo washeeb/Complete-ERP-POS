@@ -44,7 +44,12 @@ Every hour head office also sends SyncLytics support a short **health report**: 
 
 **Why:** support sees a failed backup, a full disk or a silent till on its console and can call you before it becomes a problem. To stop it, ask IT or SyncLytics support: **Setup → Settings → Security → Share system health with SyncLytics support** → off (the daily licence check-in stays).
 
-**For SyncLytics (licence server):** the licence server keeps every client's hourly report. The screens at **/vendor** that listed them (the support console) were removed on 3 December 2026, with the other licence screens, because the **SES Licensing** app now does the licence work. **Why it matters:** until a new way to read the reports is added, support learns of a failed backup or a silent server from the client's **Report a problem** and the e-mailed pilot report.
+**For SyncLytics (licence server):** the licence server keeps every client's latest hourly report. You can read it in two places.
+
+- **SES Licensing app → Dashboard → Client systems:** a count of clients who *Need attention*, are *Not reporting* (no report for 3 hours), have a *Warning*, are *OK* or have sent *No reports*, and a list of the clients who need a look. **Licences** has a **System** column, and each licence page shows its client's state. The summary comes with every sync. **Why:** you see who needs a call where you already do the licence work.
+- **Licence server → System → Support console** (in the back office, only for SyncLytics staff on the licence server): every client, worst first. Click a client to see every check, the tills with problems and the open problem reports. **Details** in the app opens this page for that client. **Why:** the app shows a summary, and the full report stays on the server that received it.
+
+Only system health is shared, never sales, customers or prices, and each client can switch it off.
 
 **For SyncLytics (issuing licences):** licences are made with the **SES Licensing** desktop app on the owner's PC, which works without internet. Its own guide is the README in the `SES-Licensing` folder. If the licence server is running, connect the app once so the two stay the same:
 

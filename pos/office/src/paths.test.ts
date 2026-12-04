@@ -188,6 +188,7 @@ describe('addresses', () => {
     expect(appPathFor('/admin/licence')).toBe('/office/licence')
     expect(appPathFor('/admin/audit-events?tableSearch=Ama')).toBe('/office/audit-log?q=Ama')
     expect(appPathFor('/admin/problem-reports')).toBe('/office/problem-reports')
+    expect(appPathFor('/admin/support-console')).toBe('/office/support-console')
     expect(routeOf('/office/integrations')).toEqual({ page: 'integrations' })
     expect(appPathFor('/admin/api-clients')).toBe('/office/api-clients')
     expect(appPathFor('/admin/momo-charges')).toBe('/office/mobile-money')

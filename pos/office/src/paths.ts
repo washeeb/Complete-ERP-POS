@@ -227,6 +227,7 @@ const REBUILT: { admin: RegExp; app: (m: RegExpMatchArray, query: URLSearchParam
   { admin: /^\/admin\/till-favourites\/?$/, app: () => `${APP}/till-favourites` },
   { admin: /^\/admin\/duplicates\/?$/, app: () => `${APP}/duplicates` },
   { admin: /^\/admin\/customer-screen\/?$/, app: () => `${APP}/customer-screen` },
+  { admin: /^\/admin\/support-console\/?$/, app: () => `${APP}/support-console` },
   { admin: /^\/admin\/manage-settings\/?$/, app: () => `${APP}/settings` },
   { admin: /^\/admin\/manage-modules\/?$/, app: () => `${APP}/modules` },
   { admin: /^\/admin\/messaging\/?$/, app: () => `${APP}/messaging` },
@@ -333,7 +334,7 @@ export type Route = { page: 'home' } | { page: 'todo' } | { page: 'sales' } | { 
   | { page: 'landed-costs' } | { page: 'cost-runs' } | { page: 'cost-run'; id: string } | { page: 'cost-run-form' } | { page: 'estimated-costs' } | { page: 'spend-analytics' }
   | { page: 'branches' } | { page: 'branch'; id: string | null } | { page: 'industries' } | { page: 'legal-entities' } | { page: 'branding' } | { page: 'health-checks' } | { page: 'scale-items' }
   | { page: 'employees' } | { page: 'employee'; id: string | null } | { page: 'timesheets' } | { page: 'leave' } | { page: 'payroll' } | { page: 'payroll-run'; id: string } | { page: 'loans' } | { page: 'my-hr' }
-  | { page: 'system-health' } | { page: 'backups' } | { page: 'licence' } | { page: 'audit-log' } | { page: 'problem-reports' } | { page: 'integrations' }
+  | { page: 'system-health' } | { page: 'backups' } | { page: 'licence' } | { page: 'audit-log' } | { page: 'problem-reports' } | { page: 'support-console' } | { page: 'integrations' }
   | { page: 'api-clients' } | { page: 'mobile-money' } | { page: 'support-access' } | { page: 'sync-center' }
   | { page: 'go-live' } | { page: 'import' }
   | { page: 'svc-calendar' } | { page: 'svc-appointments' } | { page: 'svc-passes' } | { page: 'svc-memberships' } | { page: 'svc-plans' } | { page: 'svc-commissions' } | { page: 'svc-keys' }
@@ -656,6 +657,7 @@ export function routeOf(path: string, search = ''): Route {
   if (/^\/office\/till-favourites\/?$/.test(path)) return { page: 'till-favourites' }
   if (/^\/office\/duplicates\/?$/.test(path)) return { page: 'duplicates' }
   if (/^\/office\/customer-screen\/?$/.test(path)) return { page: 'customer-screen' }
+  if (/^\/office\/support-console\/?$/.test(path)) return { page: 'support-console' }
   const us = path.match(new RegExp(`^/office/users/(${UUID})/?$`))
   if (us) return { page: 'user', id: us[1] }
   const ev = path.match(new RegExp(`^/office/gra-evat/(${UUID})/?$`))
@@ -905,6 +907,7 @@ export function adminEquivalent(route: Route): string | null {
     case 'till-favourites': return '/admin/till-favourites'
     case 'duplicates': return '/admin/duplicates'
     case 'customer-screen': return '/admin/customer-screen'
+    case 'support-console': return '/admin/support-console'
     default: return null
   }
 }

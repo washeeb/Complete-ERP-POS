@@ -41,6 +41,7 @@ it('shows each person the menu and "+ New" list the classic panel showed them', 
         $this->tenant->forceFill(['setup_completed_at' => null])->save(); // "Set up your company" is in the menu
         $role = 'owner';
     }
+    config(['license.server.enabled' => false]); // a client's server, as the frozen menu was; the licence server adds Support console
     $user = $role === 'owner' ? $this->owner
         : staff($this->owner, 'u'.$level.$role, $level, $role, $scope === 'branch' ? ScopeType::Branch : null, $scope === 'branch' ? $this->branches['HQ']->id : null);
     $this->actingAs(withMfa($user->fresh()), 'web');
