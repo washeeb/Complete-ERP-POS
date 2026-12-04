@@ -42,10 +42,11 @@ it('books a table, changes the booking, cancels one and marks a no-show', functi
     $past = $this->postJson('/office-api/restaurant/bookings', ['branch_id' => $this->hq->id, 'guest_name' => 'Ama', 'party_size' => 2,
         'starts_at' => now()->addMinutes(30)->format('Y-m-d H:i')])->assertOk()->json('id');
     Reservation::whereKey($past)->update(['starts_at' => now()->subHour()]);
-    expect(collect($this->getJson('/office-api/restaurant/bookings')->json('rows'))->firstWhere('id', $past)['can_no_show'])->toBeTrue();
+    // Every booking, not only from today: an hour ago is yesterday when the test runs just after midnight.
+    expect(collect($this->getJson('/office-api/restaurant/bookings?upcoming=0')->json('rows'))->firstWhere('id', $past)['can_no_show'])->toBeTrue();
     $this->postJson("/office-api/restaurant/bookings/{$past}/action", ['action' => 'no_show'])->assertOk();
     expect(Reservation::find($past)->status)->toBe('no_show');
-    expect($this->getJson('/office-api/restaurant/bookings?status=no_show')->json('total'))->toBe(1);
+    expect($this->getJson('/office-api/restaurant/bookings?upcoming=0&status=no_show')->json('total'))->toBe(1);
 });
 
 it('keeps the floor plan, kitchen stations and modifiers, and archives and restores them', function () {
