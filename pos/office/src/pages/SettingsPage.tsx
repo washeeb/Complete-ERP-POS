@@ -55,6 +55,8 @@ export function SettingsPage() {
 
   if (!data) return <div className={page.page}>{error ? <MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar> : <Spinner label="Reading the settings…" />}</div>
   const valueOf = (d: SettingDef) => (d.key in values ? values[d.key] : d.value)
+  const valueOfKey = (key: string) => { const d = data.groups.flatMap((g) => g.settings).find((x) => x.key === key); return d ? valueOf(d) : undefined }
+  const emptyShows = (d: SettingDef) => (d.empty_means ? d.empty_means.values[String(valueOfKey(d.empty_means.setting) ?? '')] : undefined)
   const put = (d: SettingDef, v: unknown) => setValues((x) => { const n = { ...x }; if (v === d.value) delete n[d.key]; else n[d.key] = v; return n })
   const save = guard(async () => {
     setBusy(true); setError(''); setDone(null)
@@ -82,7 +84,7 @@ export function SettingsPage() {
       return (
         <Field key={d.key} label={d.label} hint={hint}>
           {d.rows ? <Textarea disabled={off} rows={d.rows} maxLength={d.max ?? undefined} value={String(v ?? '')} onChange={(_, x) => put(d, x.value)} />
-            : <Input disabled={off} maxLength={d.max ?? undefined} value={String(v ?? '')} onChange={(_, x) => put(d, x.value)} />}
+            : <Input disabled={off} maxLength={d.max ?? undefined} value={String(v ?? '')} placeholder={emptyShows(d)} onChange={(_, x) => put(d, x.value)} />}
         </Field>
       )
     }

@@ -355,7 +355,7 @@ it('uses another cloud model (Gemini, Groq, OpenRouter …) in the OpenAI format
 
     // Google Gemini by default, its usual model; no monthly budget needed (free plans).
     $p = $gw->provider($this->tenant->id);
-    expect($p)->toBeInstanceOf(OpenAiCompatibleProvider::class)->and($p->name())->toBe('gemini')->and($p->model())->toBe('gemini-2.5-flash')->and($p->isCloud())->toBeTrue()
+    expect($p)->toBeInstanceOf(OpenAiCompatibleProvider::class)->and($p->name())->toBe('gemini')->and($p->model())->toBe('gemini-3.8-flash')->and($p->isCloud())->toBeTrue()
         ->and($gw->provider($this->tenant->id, personal: true))->toBeInstanceOf(OllamaProvider::class); // personal data still stays local
 
     Http::fake(['generativelanguage.googleapis.com/*' => Http::response(['choices' => [['message' => ['role' => 'assistant', 'content' => null,
@@ -367,7 +367,7 @@ it('uses another cloud model (Gemini, Groq, OpenRouter …) in the OpenAI format
         [['name' => 'cash_position', 'description' => 'x', 'parameters' => ['type' => 'object', 'properties' => (object) []]]]);
     expect($r->toolCalls[0])->toBe(['id' => 'call_1', 'name' => 'cash_position', 'arguments' => ['branch' => 'HQ']])->and($r->tokensIn)->toBe(40)->and($p->costMicroUsd(40, 6))->toBe(0);
     Http::assertSent(fn ($req) => $req->url() === 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'
-        && $req->hasHeader('Authorization', 'Bearer test-key') && $req['model'] === 'gemini-2.5-flash'
+        && $req->hasHeader('Authorization', 'Bearer test-key') && $req['model'] === 'gemini-3.8-flash'
         && $req['tools'][0]['function']['name'] === 'cash_position' && $req['messages'][2]['tool_calls'][0]['function']['arguments'] === '{}'
         && $req['messages'][3]['tool_call_id'] === 'c0' && $req['messages'][3]['content'] === '{}' && $req['messages'][1]['content'] === 'cash?');
 

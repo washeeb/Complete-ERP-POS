@@ -520,7 +520,9 @@ export type ActivityList = { total: number; page: number; per: number; rows: Act
 export type CardRow = { id: string; name: string; username: string; photo: string | null; roles: string[]; pin: boolean; card: boolean; card_on: string | null }
 export type CardList = { total: number; page: number; per: number; layouts: Option[]; rows: CardRow[] }
 export type SettingDef = { key: string; label: string; help: string; type: 'bool' | 'string' | 'choice' | 'int'; value: unknown; options: Option[] | null
-  min: number | null; max: number | null; rows: number | null; may_change: boolean; who: string | null }
+  min: number | null; max: number | null; rows: number | null; may_change: boolean; who: string | null
+  /** What an empty box stands for, by the value of another setting (e.g. each AI service's usual model). */
+  empty_means?: { setting: string; values: Record<string, string> } | null }
 export type SettingsData = { groups: { group: string; settings: SettingDef[] }[] }
 export type ModuleItem = { key: string; name: string; description: string; status_label: string; available: boolean; status: 'enabled' | 'reserved' | 'disabled' }
 export type ModulesData = { branch_id: string | null; branches: Option[]; sections: { label: string; modules: ModuleItem[] }[] }

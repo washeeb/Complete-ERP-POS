@@ -52,3 +52,12 @@ it('shows a branch\'s modules and switches one on and off', function () {
     $this->getJson('/office-api/modules')->assertForbidden();
     $this->postJson('/office-api/modules', ['branch_id' => $branch, 'modules' => [$mod['key'] => 'enabled']])->assertForbidden();
 });
+
+it('shows what an empty AI model or address box stands for, by the cloud service chosen', function () {
+    $this->actingAs($this->owner, 'web');
+    $all = collect($this->getJson('/office-api/settings')->assertOk()->json('groups'))->flatMap(fn ($x) => $x['settings'])->keyBy('key');
+    expect($all['ai.cloud_model']['empty_means'])->toBe(['setting' => 'ai.cloud_service', 'values' => array_map(fn ($s) => $s['model'], config('ai.cloud_services'))])
+        ->and($all['ai.cloud_vision_model']['empty_means']['values']['gemini'])->toBe(config('ai.cloud_services.gemini.vision'))
+        ->and($all['ai.cloud_url']['empty_means']['values']['groq'])->toBe('https://api.groq.com/openai/v1')
+        ->and($all['ai.ollama_model']['empty_means'])->toBeNull(); // it has its own default, nothing to show
+});

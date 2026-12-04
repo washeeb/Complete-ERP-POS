@@ -123,7 +123,7 @@ Instead of Claude you can use another cloud service. Google Gemini, Groq, OpenRo
    - OpenRouter: openrouter.ai → **Keys** (choose models ending in *:free*);
    - Mistral: console.mistral.ai → **API Keys**.
 2. Put it in the server's `.env` as `AI_CLOUD_API_KEY=...`, then run `php artisan optimize`. *Why `.env`:* keys are never stored in the database or shown on screen.
-3. **Setup → Settings → AI:** choose **Another cloud model**, then the **service**. Leave the model names empty to use the service's usual model, or copy an exact name from the service's model list (services rename their models from time to time). For **Other OpenAI-compatible service**, also give its address ending in `/v1`.
+3. **Setup → Settings → AI:** choose **Another cloud model**, then the **service**. The model and address boxes then show, greyed, what the service uses when they are left empty (for Google Gemini: *gemini-3.8-flash*, which also reads invoice photos). Leave them empty, or copy another exact name from the service's model list. *Why:* services rename and retire models (Google retired *gemini-2.5-flash* on 1 December 2026); the greyed name shows what is used today. For **Other OpenAI-compatible service**, also give its address ending in `/v1`.
 4. Keep **Keep personal data on your server** on, as for Claude. Names, phones and e-mails are masked before anything is sent.
 
 **Check:** ask a question in **Insights → Ask your business**; **Insights → AI usage log** shows the service and model that answered.

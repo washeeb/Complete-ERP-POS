@@ -57,6 +57,7 @@ final class SettingsScreen
                 'key' => $key, 'label' => $d['label'], 'help' => $d['help'], 'type' => $d['type'], 'value' => $values->get($key, $this->user->tenant_id),
                 'options' => isset($d['options']) ? array_map(fn ($k, $v) => ['id' => (string) $k, 'label' => (string) $v], array_keys($d['options']), $d['options']) : null,
                 'min' => $d['min'] ?? null, 'max' => $d['max'] ?? null, 'rows' => $d['rows'] ?? null, 'may_change' => $may,
+                'empty_means' => self::emptyMeans($d),
                 'who' => $may ? null : match (Settings::who($key)) {
                     'superadmin' => 'Changed by SyncLytics support', 'technical' => 'Changed by IT', default => 'Changed by the owner'
                 },
@@ -64,6 +65,22 @@ final class SettingsScreen
         }
 
         return ['groups' => array_map(fn ($g, $items) => ['group' => $g, 'settings' => $items], array_keys($groups), $groups)];
+    }
+
+    /**
+     * What an empty box stands for, by the choice it follows: the model and address each cloud service uses when none is
+     * typed (config/ai.php), so the box shows it greyed instead of looking unset.
+     *
+     * @return array{setting: string, values: array<string, string>}|null
+     */
+    private static function emptyMeans(array $d): ?array
+    {
+        if (! isset($d['empty_means'])) {
+            return null;
+        }
+        [$setting, $field] = $d['empty_means'];
+
+        return ['setting' => $setting, 'values' => array_filter(array_map(fn ($service) => (string) ($service[$field] ?? ''), config('ai.cloud_services', [])))];
     }
 
     /** @return array<string, string> branch id => "CODE · Name", the branches this person may set modules for */
