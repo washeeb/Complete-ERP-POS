@@ -4,7 +4,10 @@
 //   - the page scrolls sideways,
 //   - a list is squashed (its table shorter than a third of the window while it has rows to show),
 //   - the menu is out of reach after scrolling (the bar across the top, or the side menu),
-//   - a menu panel opens outside the window.
+//   - a menu panel opens outside the window,
+//   - a bar pinned to the top or bottom of a page (save bar, Ask box, Settings bar…) does not reach that edge and both
+//     sides: the page then shows beneath or beside it ("hangs"; owner reports 2026-11-26, 2026-12-04). Short pages get a
+//     tall spacer for the measurement, so every pinned bar is checked whether or not the page has enough to scroll.
 // Run from the pos folder with the dev server on 8010: npm run check:layout. Signs in with the development owner from
 // the git-ignored .local-secrets/dev-owner.txt (nothing printed). Run it after any change to the look, menus or lists.
 import { createHmac } from 'node:crypto'
@@ -18,7 +21,8 @@ const base = process.env.LAYOUT_BASE ?? 'http://127.0.0.1:8010'
 const secrets = Object.fromEntries(readFileSync(resolve(here, '../../.local-secrets/dev-owner.txt'), 'utf8').split(/\r?\n/)
   .map((l) => l.match(/^([a-z_]+):\s*(.+)$/)).filter(Boolean).map((m) => [m[1], m[2].trim()]))
 const PAGES = ['/office/products', '/office/audit-log', '/office/profile', '/office/stock/movements', '/office/sales', '/office/customers/new',
-  '/office/invoices', '/office/adjustments', '/office/shifts', '/office/stock', '/office/counts'] // the last five: each list's Filters (or Item) panel
+  '/office/invoices', '/office/adjustments', '/office/shifts', '/office/stock', '/office/counts', // these five: each list's Filters (or Item) panel
+  '/office/ask', '/office/settings'] // the Ask box pinned to the bottom, the Settings bar to the top
 const LOOKS = ['top', 'side']
 const SIZES = [[1920, 1000], [1366, 720], [1280, 720], [390, 800]] // desktop, laptop, phone (a phone always gets the side menu)
 
@@ -71,20 +75,42 @@ try {
           const hidden = !!box && box.tagName !== 'MAIN' && box.scrollHeight > box.clientHeight + 2 && !box.contains(document.querySelector('[role=region][aria-label=Save]'))
           const nav = document.querySelector('nav[aria-label="Menu"]')
           const n = nav ? nav.getBoundingClientRect() : null
-          // The save bar of a form: flush with the bottom of the window while the form scrolls (owner report 2026-11-26).
-          const save = document.querySelector('[role=region][aria-label=Save]')
-          let sc = save; while (sc && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement
-          const saveGap = save && sc && sc.scrollHeight - sc.clientHeight - sc.scrollTop > 40 ? Math.round(sc.getBoundingClientRect().bottom - save.getBoundingClientRect().bottom) : null
+          // Every bar pinned to the top or bottom of its page (position: sticky, at least 60% of the page wide) is flush
+          // with that edge and both sides while the page scrolls under it.
+          const edges = []
+          for (const el of document.querySelectorAll('body *')) {
+            const cs = getComputedStyle(el)
+            if (cs.position !== 'sticky' || !el.offsetParent || el.closest('[role=dialog], table')) continue
+            const side = cs.bottom !== 'auto' ? 'bottom' : cs.top !== 'auto' ? 'top' : null
+            let sc = el.parentElement; while (sc && sc !== document.body && !/(auto|scroll)/.test(getComputedStyle(sc).overflowY)) sc = sc.parentElement
+            if (!side || !sc || sc === document.body || el.getBoundingClientRect().width < sc.clientWidth * 0.6) continue
+            const spacer = document.createElement('div'); spacer.style.cssText = 'height: 3000px; flex: none'
+            const was = sc.scrollTop
+            const o = sc.getBoundingClientRect()
+            const left = o.left + sc.clientLeft, right = left + sc.clientWidth, top = o.top + sc.clientTop, bottom = top + sc.clientHeight
+            // Scrolled so the bar's own column has started above the window: a sticky bar never leaves its column, so
+            // above that point it simply sits in its place (My profile on a phone, under the menu of the page).
+            if (side === 'bottom') { el.before(spacer); sc.scrollTop = 0; sc.scrollTop = Math.max(0, el.parentElement.getBoundingClientRect().top - top + 1) }
+            else { el.after(spacer); sc.scrollTop = 1500 }
+            const b = el.getBoundingClientRect()
+            const gap = Math.round(side === 'bottom' ? bottom - b.bottom : b.top - top)
+            // A bar inside a column (My profile: menu on the left) reaches the column's edges, not the page's.
+            const box = el.parentElement.getBoundingClientRect(), pad = getComputedStyle(sc)
+            const inL = Math.max(0, box.left - left - parseFloat(pad.paddingLeft)), inR = Math.max(0, right - box.right - parseFloat(pad.paddingRight))
+            const sides = Math.round(Math.max(b.left - left - inL, right - b.right - inR))
+            if (Math.abs(gap) > 1 || sides > 1) edges.push(`${el.getAttribute('aria-label') ?? el.tagName.toLowerCase()} pinned to the ${side} is ${gap}px from it and ${sides}px from a side`)
+            spacer.remove(); sc.scrollTop = was
+          }
           // The top row's controls (search, Create, industry, bell, your name) never cover one another.
           const ctl = [...(document.querySelector('header')?.querySelectorAll('button, input, select') ?? [])].map((e) => e.getBoundingClientRect()).filter((r) => r.width && r.height)
           const overlap = ctl.some((a, i) => ctl.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1 && !(a.left >= b.left && a.right <= b.right) && !(b.left >= a.left && b.right <= a.right)))
-          return { sideways: document.documentElement.scrollWidth - innerWidth, innerHeight, innerWidth, rows, saveGap, overlap, hidden, boxHeight: box ? box.clientHeight : 0,
+          return { sideways: document.documentElement.scrollWidth - innerWidth, innerHeight, innerWidth, rows, edges, overlap, hidden, boxHeight: box ? box.clientHeight : 0,
             table: table ? table.getBoundingClientRect().height : null, nav: n ? { top: n.top, bottom: n.bottom, left: n.left, right: n.right } : null }
         })
         const where = `${look} ${w}×${h} ${path}`
         if (r.sideways > 1) problems.push(`${where}: the page scrolls sideways by ${r.sideways}px`)
         if (r.overlap) problems.push(`${where}: controls in the top row cover one another`)
-        if (r.saveGap !== null && Math.abs(r.saveGap) > 1) problems.push(`${where}: the save bar hangs ${r.saveGap}px above the bottom of the window`)
+        for (const e of r.edges) problems.push(`${where}: ${e}`)
         if (r.table !== null && r.rows > 5 && r.hidden && r.boxHeight < r.innerHeight / 3) problems.push(`${where}: list squashed to ${Math.round(r.boxHeight)}px, hiding rows`)
         if (look === 'side' && r.nav && (r.nav.bottom < 100 || r.nav.left < 0)) problems.push(`${where}: the side menu is out of reach after scrolling`)
         if (look === 'top' && r.nav && (r.nav.bottom < 0 || r.nav.top > r.innerHeight)) problems.push(`${where}: the menu bar is off the screen`)

@@ -6,6 +6,7 @@ import { api, type AnswerTable, type AskAnswer, type AskData } from '../api'
 import { progress } from '../connection'
 import { HBars, TimeChart } from '../home/charts'
 import { PageHead, usePageStyles } from '../list/ListParts'
+import { edgeBottom } from '../shell/edgeBar'
 import { chartOf, csvName, tableCsv, tableText } from './askChart'
 import { useProcStyles } from './ProcurementParts'
 
@@ -29,8 +30,10 @@ const useStyles = makeStyles({
   next: { color: tokens.colorNeutralForeground3, fontSize: tokens.fontSizeBase200, marginRight: '2px' },
   copy: { marginLeft: 'auto' },
   working: { display: 'flex', alignItems: 'center', gap: '8px', color: tokens.colorNeutralForeground2 },
-  ask: { display: 'flex', gap: '8px', alignItems: 'center', position: 'sticky', bottom: 0, padding: '10px 0', backgroundColor: tokens.colorNeutralBackground2 },
-  input: { flex: '1 1 auto', minWidth: 0 },
+  // The question box stays at the foot of the window, flush with its edges (owner 2026-12-04: it hung above the bottom
+  // with the answers showing beneath it).
+  ask: { ...edgeBottom, display: 'flex', gap: '8px', alignItems: 'center', '@media (max-width: 560px)': { flexWrap: 'wrap' } },
+  input: { flex: '1 1 auto', minWidth: 0, '@media (max-width: 560px)': { flexBasis: '100%' } }, // a phone: the question gets the whole row
 })
 
 type Msg = { role: 'user' | 'assistant'; content: string; tables?: AnswerTable[]; notice?: string | null; suggestions?: string[] }
@@ -189,7 +192,7 @@ export function AskPage() {
         {busy && <div className={c.working}><Spinner size="tiny" /><Text>{step ? `${step}…` : 'Working…'}</Text></div>}
         <div ref={end} />
       </div>
-      <form className={c.ask} onSubmit={ask}>
+      <form className={c.ask} data-edge="bottom" aria-label="Ask" onSubmit={ask}>
         <Input className={c.input} aria-label="Your question" placeholder={`Ask ${name} about the business…`} maxLength={1000} value={question} onChange={(_, e) => setQuestion(e.value)} />
         <Button type="submit" appearance="primary" icon={<SendRegular />} disabled={busy || question.trim() === ''}>Ask</Button>
         {chat.length > 0 && <Button icon={<ArrowResetRegular />} disabled={busy} onClick={() => setChat([])}>New chat</Button>}
