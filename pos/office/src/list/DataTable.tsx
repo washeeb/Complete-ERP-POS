@@ -3,6 +3,7 @@ import {
 } from '@fluentui/react-components'
 import { ChevronLeftRegular, ChevronRightRegular } from '@fluentui/react-icons'
 import type { ReactNode } from 'react'
+import { RenamedHint, renamedNow } from './Person'
 
 const useStyles = makeStyles({
   wrap: { position: 'relative', overflowX: 'auto', backgroundColor: tokens.colorNeutralBackground1, borderRadius: tokens.borderRadiusXLarge,
@@ -18,12 +19,18 @@ const useStyles = makeStyles({
   pagerRight: { display: 'flex', alignItems: 'center', gap: '6px' },
 })
 
-export type Column<T> = { key: string; label: string; sort?: string; end?: boolean; width?: number | string; render: (row: T) => ReactNode }
+/** A plain name gets the renamed hint after it; a cell built of several parts places `<Person>` itself. */
+function withHint(cell: ReactNode, now: string | undefined): ReactNode {
+  return now && typeof cell === 'string' ? <>{cell}<RenamedHint now={now} /></> : cell
+}
+
+export type Column<T> ={ key: string; label: string; sort?: string; end?: boolean; width?: number | string; render: (row: T) => ReactNode }
 
 /**
  * A list as a Fluent table: headers sort (click again to turn the order round), a row opens with a click or Enter, a
  * thin bar shows while the next page loads. Rows keep their place while loading, so the page does not jump. With
- * `selected`, each row has a tick box (and the heading one ticks the whole page) for actions on several rows.
+ * `selected`, each row has a tick box (and the heading one ticks the whole page) for actions on several rows. A column
+ * whose key is in the row's `renamed` (field => today's name) shows the renamed-person hint after it.
  */
 export function DataTable<T extends { id: string }>({ label, columns, rows, sort, dir, loading, empty, onSort, onOpen, selected, onSelect }: {
   label: string; columns: Column<T>[]; rows: T[]; sort: string; dir: 'asc' | 'desc'; loading: boolean; empty: ReactNode
@@ -65,7 +72,7 @@ export function DataTable<T extends { id: string }>({ label, columns, rows, sort
                   <Checkbox aria-label="Tick this row" checked={selected.has(r.id)} onChange={(_, d) => onSelect([r.id], d.checked === true)} />
                 </TableCell>
               )}
-              {columns.map((c) => <TableCell key={c.key} className={mergeClasses(c.end && s.end)}>{c.render(r)}</TableCell>)}
+              {columns.map((c) => <TableCell key={c.key} className={mergeClasses(c.end && s.end)}>{withHint(c.render(r), renamedNow(r, c.key))}</TableCell>)}
             </TableRow>
           ))}
         </TableBody>

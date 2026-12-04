@@ -9,6 +9,7 @@ use App\Office\Rules\GoodsReceiptRules;
 use App\Office\Rules\WaybillRules;
 use App\Support\Erp;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -115,7 +116,7 @@ final class GoodsReceiptsScreen
                 'open' => PurchaseOrdersScreen::canView() ? "/office/purchase-orders/{$g->purchase_order_id}" : null] : null,
             'supplier' => ['name' => $g->supplier?->name, 'open' => SuppliersScreen::canView() && $g->supplier_id ? "/office/suppliers/{$g->supplier_id}" : null],
             'warehouse' => $g->warehouse ? "{$g->warehouse->code} · {$g->warehouse->name}" : null, 'ref' => $g->supplier_ref,
-            'received_by' => $g->received_by_name, 'received_at' => $g->received_at?->toIso8601String(), 'approved_by' => $g->approved_by_name,
+            'received_by' => $g->received_by_name, 'received_at' => $g->received_at?->toIso8601String(), 'approved_by' => $g->approved_by_name, 'renamed' => People::renamed(['received_by' => [$g->received_by, $g->received_by_name], 'approved_by' => [$g->approved_by, $g->approved_by_name]]),
             'value' => (int) $g->net_minor, 'reversal' => $g->status === 'reversed' ? ['reason' => $g->reversal_reason, 'by' => $g->reversed_by_name] : null, 'note' => $g->note,
             'lines' => $g->lines->map(fn ($l) => ['sku' => $l->sku, 'name' => $l->name, 'qty' => Fields::qty($l->qty, $l->uom_code), 'cost' => (int) $l->unit_cost_minor,
                 'value' => (int) $l->net_minor, 'bin' => $l->bin?->code, 'serials' => array_values((array) ($l->serials ?? []))])->values()->all(),

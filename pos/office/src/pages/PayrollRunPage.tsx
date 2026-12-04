@@ -11,6 +11,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { BackLink } from '../list/BackLink'
+import { Person, renamedNow } from '../list/Person'
 
 /**
  * One month's payroll (part 21), as the current page: gross, PAYE, SSNIT, net, who prepared, approved and paid it, the
@@ -62,7 +63,7 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
           <Fact label="PAYE">{m(r.paye)}</Fact>
           <Fact label="SSNIT (employee + employer)">{m(r.ssnit)}</Fact>
           <Fact label="Net pay"><b>{m(r.net)}</b></Fact>
-          <Fact label="Prepared by">{r.prepared_by ?? '—'}</Fact>
+          <Fact label="Prepared by"><Person name={r.prepared_by} now={renamedNow(r, 'prepared_by')} /></Fact>
           <Fact label="Approved by">{r.approved_by ?? '—'}</Fact>
           <Fact label="Paid">{r.paid ?? '—'}</Fact>
           <Fact label="Tax and SSNIT rules">{r.profile ?? '—'}{r.checked && <Text size={200} block className={s.muted}>{r.checked}</Text>}</Fact>

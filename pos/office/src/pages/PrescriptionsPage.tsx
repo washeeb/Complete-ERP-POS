@@ -8,6 +8,7 @@ import { PageHead, usePageStyles, when } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { navigate } from '../nav'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -86,7 +87,7 @@ function PrescriptionDialog({ id, onClose }: { id: string; onClose: () => void }
                 {fact('Facility', rx.facility)}
                 {fact('Prescription ref.', rx.reference)}
                 {fact('Written on', rx.issued_on && new Date(rx.issued_on).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }))}
-                {fact('Pharmacist', <>{rx.pharmacist}{rx.offline && <Text block size={200} className={s.muted}>Approved on the till while offline</Text>}</>)}
+                {fact('Pharmacist', <><Person name={rx.pharmacist} now={renamedNow(rx, 'pharmacist')} />{rx.offline && <Text block size={200} className={s.muted}>Approved on the till while offline</Text>}</>)}
               </div>
               <Text block weight="semibold" className={s.head}>Medicines</Text>
               {rx.medicines.length ? <ul className={s.list}>{rx.medicines.map((m, i) => <li key={i}>{m}</li>)}</ul> : <Text className={s.muted}>None recorded</Text>}

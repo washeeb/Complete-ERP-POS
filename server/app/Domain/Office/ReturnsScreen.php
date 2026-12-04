@@ -8,6 +8,7 @@ use App\Models\SalePayment;
 use App\Models\User;
 use App\Office\Rules\ReturnsReportRules;
 use App\Support\Money;
+use App\Support\People;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -75,7 +76,7 @@ final class ReturnsScreen
     {
         return [
             'id' => $r->id, 'receipt_no' => $r->receipt_no, 'occurred_at' => $r->occurred_at?->toIso8601String(), 'branch' => $r->branch?->code,
-            'by' => $r->cashier_name, 'approved_by' => $r->discount_approved_by_name,
+            'by' => $r->cashier_name, 'approved_by' => $r->discount_approved_by_name, 'renamed' => People::renamed(['by' => [$r->cashier_id, $r->cashier_name]]),
             'reason' => (ReturnService::REASONS[$r->return_reason_code] ?? null) ?: $r->return_reason_code, 'details' => $r->return_reason,
             'items' => $r->lines->map(fn ($l) => self::qty($l->qty).' '.$l->uom_code.' '.$l->name)->implode(', '),
             'to' => $r->lines->contains('returned_to', 'quarantine') ? 'Quarantine' : 'Shelf',

@@ -13,6 +13,7 @@ import { usePageStyles, when } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, SR_TONE } from './SupplierReturnsPage'
 import { BackLink } from '../list/BackLink'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -82,8 +83,8 @@ export function SupplierReturnPage({ id, onTitle }: { id: string; onTitle: (t: s
           <Fact label="Reason">{d.reason}</Fact>
           <Fact label="The supplier gives">{d.settlement_label}</Fact>
           <Fact label="Value at cost"><Text weight="semibold">{m(d.value)}</Text></Fact>
-          <Fact label="Prepared by">{d.prepared_by ?? '—'}{d.prepared_at && <Text block size={200} className={s.muted}>{when(d.prepared_at)}</Text>}</Fact>
-          <Fact label="Approved and sent by">{d.approved_by ?? '—'}{d.approved_at && <Text block size={200} className={s.muted}>{when(d.approved_at)}</Text>}</Fact>
+          <Fact label="Prepared by"><Person name={d.prepared_by} now={renamedNow(d, 'prepared_by')} />{d.prepared_at && <Text block size={200} className={s.muted}>{when(d.prepared_at)}</Text>}</Fact>
+          <Fact label="Approved and sent by"><Person name={d.approved_by} now={renamedNow(d, 'approved_by')} />{d.approved_at && <Text block size={200} className={s.muted}>{when(d.approved_at)}</Text>}</Fact>
           <Fact label="Supplier's reference">{d.settlement_ref ?? 'not settled yet'}{d.settled && <Text block size={200} className={s.muted}>{d.settled}</Text>}</Fact>
           {d.refund !== null && <Fact label="Refund received">{m(d.refund)}</Fact>}
         </div>

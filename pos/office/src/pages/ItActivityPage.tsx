@@ -5,6 +5,7 @@ import { DataTable, Pager, type Column } from '../list/DataTable'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -37,7 +38,7 @@ export function ItActivityPage() {
   const when = str(params, 'when') || '30'
   const columns: Column<ActivityRow>[] = [
     { key: 'when', label: 'When', render: (r) => at(r.when) },
-    { key: 'who', label: 'Who', render: (r) => <>{r.who ?? '—'}{r.who_kind && <Text block size={200} className={s.muted}>{r.who_kind}</Text>}</> },
+    { key: 'who', label: 'Who', render: (r) => <><Person name={r.who} now={renamedNow(r, 'who')} />{r.who_kind && <Text block size={200} className={s.muted}>{r.who_kind}</Text>}</> },
     { key: 'what', label: 'What', render: (r) => <><Badge appearance="tint">{r.what}</Badge><Text block size={200} className={s.muted}>{r.record}</Text></> },
     { key: 'details', label: 'Details', render: (r) => r.details ?? '—' },
   ]

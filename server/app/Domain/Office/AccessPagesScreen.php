@@ -18,6 +18,7 @@ use App\Office\Rules\UserRules;
 use App\Security\ScopeType;
 use App\Security\SecurityLevel;
 use App\Support\ClientInfo;
+use App\Support\People;
 use App\Support\Plain;
 use App\Support\StaffCard;
 use Illuminate\Database\Eloquent\Builder;
@@ -145,7 +146,7 @@ final class AccessPagesScreen
 
         return self::page($per, $page, (clone $q)->count()) + [
             'rows' => $q->orderByDesc('seq')->forPage($page, $per)->get()->map(fn (AuditEvent $e) => [
-                'id' => $e->id, 'when' => $e->occurred_at?->toIso8601String(), 'who' => $e->actor_name,
+                'id' => $e->id, 'when' => $e->occurred_at?->toIso8601String(), 'who' => $e->actor_name, 'renamed' => People::renamed(['who' => [$e->actor_id, $e->actor_name]]),
                 'who_kind' => in_array($e->actor_id, $support, true) ? 'SyncLytics support' : (in_array($e->actor_id, $people, true) ? 'IT' : ($e->actor_id ? null : Plain::source($e->source))),
                 'what' => Plain::action($e->action), 'record' => Plain::record($e->subject_type),
                 'details' => trim(collect($e->changes)->take(4)->map(fn ($pair, $key) => Plain::field((string) $key).': '

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Office\Rules\DirectPurchaseRules;
 use App\Office\Rules\StockAdjustmentRules;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Settings;
 use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
@@ -131,7 +132,7 @@ final class AdjustmentsScreen
         return [
             'currency' => $this->currency(), 'exponent' => Money::exponent($this->currency()),
             'id' => $a->id, 'number' => $a->number, 'status' => $a->status, 'status_label' => StockAdjustment::STATUSES[$a->status] ?? $a->status,
-            'kind' => $a->kind, 'facts' => array_filter([
+            'kind' => $a->kind, 'renamed' => People::renamed(['Submitted by' => [$a->submitted_by, $a->submitted_by_name]]), 'facts' => array_filter([
                 'Warehouse' => "{$a->warehouse?->code} · {$a->warehouse?->name}",
                 'Reason' => InventoryService::ADJUSTMENT_REASONS[$a->reason_code] ?? $a->reason_code,
                 'Reference' => $a->reference ?: '—', 'Prepared by' => $a->created_by_name,

@@ -9,6 +9,7 @@ import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { Pick } from './CrmLeadsPage'
 import { Fact, ToneBadge, useProcStyles } from './ProcurementParts'
+import { Person, renamedNow } from '../list/Person'
 
 type Row = BillList['rows'][number]
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
@@ -60,7 +61,7 @@ export function BillsPage() {
             <DialogContent>
               <div className={s.facts} style={{ marginBottom: 12 }}>
                 <Fact label="Where">{bill.where}</Fact>
-                <Fact label="Waiter">{bill.waiter}</Fact>
+                <Fact label="Waiter"><Person name={bill.waiter} now={renamedNow(bill, 'waiter')} /></Fact>
                 <Fact label="Status">{bill.status_label}</Fact>
                 <Fact label="Guests">{bill.guests}</Fact>
                 <Fact label="Opened">{when(bill.opened)}</Fact>

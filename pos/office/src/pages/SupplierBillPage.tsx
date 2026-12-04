@@ -13,6 +13,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { SB_TONE } from './SupplierBillsPage'
 import { BackLink } from '../list/BackLink'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -79,7 +80,7 @@ export function SupplierBillPage({ id, onTitle }: { id: string; onTitle: (t: str
           <Fact label="Tax">{m(b.tax)}</Fact>
           <Fact label="Total">{m(b.total)}</Fact>
           <Fact label="Difference from order prices"><span style={b.variance ? { color: 'var(--zx-warn)' } : undefined}>{m(b.variance)}</span></Fact>
-          <Fact label="Entered by">{b.created_by ?? '—'}</Fact>
+          <Fact label="Entered by"><Person name={b.created_by} now={renamedNow(b, 'created_by')} /></Fact>
           <Fact label="Approved / rejected by">{b.decided_by ?? '—'}</Fact>
         </div>
         {b.variance_reason && <Text block style={{ marginTop: 10 }}><Text weight="semibold">Reason: </Text>{b.variance_reason}</Text>}

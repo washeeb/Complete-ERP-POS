@@ -24,6 +24,7 @@ use App\Office\Rules\SupportReportRules;
 use App\Office\Rules\SystemHealthRules;
 use App\Support\ClientInfo;
 use App\Support\Erp;
+use App\Support\People;
 use App\Support\Plain;
 use App\Support\UserPrefs;
 use BaconQrCode\Renderer\Image\SvgImageBackEnd;
@@ -185,7 +186,7 @@ final class SystemScreen
         return ['total' => $total, 'page' => $page, 'per' => $per, 'sources' => self::choices(self::SOURCES), 'computers' => self::choices($computers),
             'can_verify' => Erp::can('audit.verify'),
             'rows' => $q->orderByDesc('seq')->forPage($page, $per)->get()->map(fn (AuditEvent $e) => ['id' => $e->id, 'seq' => (int) $e->seq, 'when' => $this->when($e->occurred_at),
-                'by' => $e->actor_name, 'action' => Plain::action($e->action), 'record' => Plain::record($e->subject_type), 'source' => Plain::source($e->source),
+                'by' => $e->actor_name, 'renamed' => People::renamed(['by' => [$e->actor_id, $e->actor_name]]), 'action' => Plain::action($e->action), 'record' => Plain::record($e->subject_type), 'source' => Plain::source($e->source),
                 'computer' => ClientInfo::summary($e->client), 'ip' => $e->ip, 'reason' => $e->reason])->all()];
     }
 
@@ -194,7 +195,7 @@ final class SystemScreen
     {
         $c = $e->client ?? [];
 
-        return ['seq' => (int) $e->seq, 'when' => $this->when($e->occurred_at), 'action' => Plain::action($e->action), 'action_key' => $e->action, 'by' => $e->actor_name,
+        return ['seq' => (int) $e->seq, 'when' => $this->when($e->occurred_at), 'action' => Plain::action($e->action), 'action_key' => $e->action, 'by' => $e->actor_name, 'renamed' => People::renamed(['by' => [$e->actor_id, $e->actor_name]]),
             'source' => Plain::source($e->source), 'node' => $e->origin_node, 'record' => Plain::record($e->subject_type), 'record_id' => $e->subject_id, 'ip' => $e->ip,
             'ip_lookup' => ClientInfo::lookupUrl($e->ip), 'computer' => ($k = $c['computer_key'] ?? null) ? (Computer::labels()[$k] ?? 'Not listed') : null,
             'computer_name' => $c['computer'] ?? null, 'mac' => $c['mac'] ?? null, 'local_ip' => $c['local_ip'] ?? null, 'browser' => $c['browser'] ?? null, 'app' => $c['app'] ?? null,
@@ -235,7 +236,7 @@ final class SystemScreen
 
     public function report(SupportReport $r): array
     {
-        return ['id' => $r->id, 'number' => $r->number, 'when' => $this->when($r->created_at), 'ago' => $r->created_at?->diffForHumans(), 'from' => $r->user_name,
+        return ['id' => $r->id, 'number' => $r->number, 'when' => $this->when($r->created_at), 'ago' => $r->created_at?->diffForHumans(), 'from' => $r->user_name, 'renamed' => People::renamed(['from' => [$r->user_id, $r->user_name]]),
             'source' => SupportReport::SOURCES[$r->source] ?? $r->source, 'page' => $r->page, 'message' => $r->message, 'status' => $r->status,
             'status_label' => SupportReport::STATUSES[$r->status] ?? $r->status, 'resolution' => $r->resolution, 'send_error' => $r->send_error,
             'screenshot' => $r->screenshot_path ? "/support-screenshot/{$r->id}" : null,

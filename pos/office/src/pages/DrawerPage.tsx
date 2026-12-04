@@ -8,6 +8,7 @@ import { Cards, PageHead, PeriodButtons, usePageStyles, when } from '../list/Lis
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { navigate } from '../nav'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'flex-end', gap: '8px 12px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -36,7 +37,7 @@ export function DrawerPage() {
     { key: 'what', label: 'What', render: (r) => <Badge appearance="tint" color={COLOUR[r.kind] ?? 'subtle'}>{r.kind_label}</Badge> },
     { key: 'amount', label: 'Amount', end: true, render: (r) => <Text weight="semibold">{m(r.amount)}</Text> },
     { key: 'why', label: 'Spent on · why', render: (r) => <>{r.spent_on && <Text block weight="semibold">{r.spent_on}</Text>}{r.reason ?? '—'}{r.payee && <Text block size={200} className={s.muted}>Paid to {r.payee}</Text>}</> },
-    { key: 'by', label: 'By', render: (r) => <>{r.by ?? '—'}{r.offline && <Text block size={200} className={s.muted}>while offline</Text>}</> },
+    { key: 'by', label: 'By', render: (r) => <><Person name={r.by} now={renamedNow(r, 'by')} />{r.offline && <Text block size={200} className={s.muted}>while offline</Text>}</> },
     { key: 'approved', label: 'Approved by', render: (r) => r.approved_by ?? '—' },
     { key: 'receipt', label: 'Receipt', render: (r) => (r.receipt ? <Link href={r.receipt} target="_blank" rel="noopener" onClick={(e) => e.stopPropagation()}>Open</Link> : '—') },
   ]

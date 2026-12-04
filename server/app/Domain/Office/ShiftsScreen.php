@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Office\Rules\ShiftRules;
 use App\Support\Erp;
 use App\Support\Money;
+use App\Support\People;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -110,7 +111,7 @@ final class ShiftsScreen
 
         return [
             'id' => $s->id, 'where' => "{$s->branch?->code} · {$s->till?->code}", 'status' => $s->status, 'shift_name' => $s->shift_name,
-            'opened_by' => $s->opened_by_name, 'sellers' => ShiftRules::sellers($s), 'opened_at' => $s->opened_at?->toIso8601String(),
+            'opened_by' => $s->opened_by_name, 'renamed' => People::renamed(['opened_by' => [$s->opened_by, $s->opened_by_name]]), 'sellers' => ShiftRules::sellers($s), 'opened_at' => $s->opened_at?->toIso8601String(),
             'closed_at' => $s->closed_at?->toIso8601String(), 'left_open' => ShiftRules::leftOpen($s),
             'vault' => $s->vault?->name, 'vault_waiting' => $s->vault_id && ! $s->isOpen() && ! $s->checked_at,
             'sales' => (int) $s->sales_count, 'takings' => (int) $t['total_minor'],
@@ -181,7 +182,7 @@ final class ShiftsScreen
         return [
             'id' => $e->id, 'occurred_at' => $e->occurred_at?->toIso8601String(), 'where' => "{$e->shift?->branch?->code} · {$e->shift?->till?->code}",
             'kind' => $e->kind, 'kind_label' => TillDrawerEvent::KINDS[$e->kind] ?? $e->kind, 'amount' => $e->kind === 'no_sale' ? null : (int) $e->amount_minor,
-            'spent_on' => $e->account?->name, 'reason' => $e->reason, 'payee' => $e->payee, 'by' => $e->user_name, 'approved_by' => $e->approved_by_name,
+            'spent_on' => $e->account?->name, 'reason' => $e->reason, 'payee' => $e->payee, 'by' => $e->user_name, 'approved_by' => $e->approved_by_name, 'renamed' => People::renamed(['by' => [$e->user_id, $e->user_name]]),
             'receipt' => $e->expense_claim_id && $e->receipt_path ? route('expense.receipt', $e->expense_claim_id) : null, 'offline' => (bool) $e->offline,
             'shift_id' => $e->shift_id,
         ];

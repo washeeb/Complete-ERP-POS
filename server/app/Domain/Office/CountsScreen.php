@@ -9,6 +9,7 @@ use App\Models\Warehouse;
 use App\Office\Rules\StockCountRules;
 use App\Support\Erp;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Qty;
 use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
@@ -125,6 +126,7 @@ final class CountsScreen
         return [
             'currency' => $currency, 'exponent' => Money::exponent($currency),
             'id' => $c->id, 'number' => $c->number, 'status' => $c->status, 'status_label' => StockCount::STATUSES[$c->status] ?? $c->status, 'blind' => (bool) $c->blind,
+            'renamed' => People::renamed(['Submitted by' => [$c->submitted_by, $c->submitted_by_name]]),
             'facts' => array_filter([
                 'Warehouse' => "{$c->warehouse?->code} · {$c->warehouse?->name}", 'Counting' => $c->bin ? "Bin {$c->bin->code}" : 'Whole warehouse',
                 'Type' => $c->blind ? 'Blind' : 'Expected figures shown',

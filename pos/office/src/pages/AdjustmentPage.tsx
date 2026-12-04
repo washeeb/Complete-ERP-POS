@@ -14,6 +14,7 @@ import { navigate } from '../nav'
 import { takeFlash } from '../flash'
 import { ADJ_STATUS } from './AdjustmentsPage'
 import { BackLink } from '../list/BackLink'
+import { RenamedHint, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -91,7 +92,7 @@ export function AdjustmentPage({ id, onTitle }: { id: string; onTitle: (t: strin
       </MessageBarBody></MessageBar>}
 
       <Panel title="Details">
-        <div className={s.facts}>{Object.entries(a.facts).map(([k, v]) => <div key={k}><Text size={200} block className={s.muted}>{k}</Text><Text weight="semibold">{v}</Text></div>)}</div>
+        <div className={s.facts}>{Object.entries(a.facts).map(([k, v]) => <div key={k}><Text size={200} block className={s.muted}>{k}</Text><Text weight="semibold">{v}<RenamedHint now={renamedNow(a, k)} /></Text></div>)}</div>
         {a.note && <Text block style={{ marginTop: 10 }}>{a.note}</Text>}
       </Panel>
       {a.disposal && (

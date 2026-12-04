@@ -13,6 +13,7 @@ import { usePageStyles, when } from '../list/ListParts'
 import { navigate } from '../nav'
 import { appPathFor } from '../paths'
 import { BackLink } from '../list/BackLink'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -110,7 +111,7 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
           <Fact label="Customer">{o.customer.open ? <Link onClick={() => navigate(o.customer.open!)}>{o.customer.name}</Link> : o.customer.name ?? '—'}</Fact>
           <Fact label="Supplied from">{o.warehouse ?? '—'}</Fact>
           <Fact label="Customer's reference">{o.customer_ref ?? '—'}</Fact>
-          <Fact label="Entered by">{o.created_by ?? '—'}{o.created_at && <Text block size={200} className={s.muted}>{when(o.created_at)}</Text>}</Fact>
+          <Fact label="Entered by"><Person name={o.created_by} now={renamedNow(o, 'created_by')} />{o.created_at && <Text block size={200} className={s.muted}>{when(o.created_at)}</Text>}</Fact>
           {o.released_by && <Fact label="Credit hold released by">{o.released_by}</Fact>}
           {o.close_reason && <Fact label="Closed because">{o.close_reason}</Fact>}
         </div>

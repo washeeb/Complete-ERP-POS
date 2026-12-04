@@ -11,6 +11,7 @@ use App\Office\Rules\HealthReadingsRules;
 use App\Office\Rules\ScaleItemsRules;
 use App\Support\Erp;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Ui\FinanceUi;
 
 /**
@@ -81,7 +82,7 @@ final class CounterScreen
                 'taken_at' => $r->taken_at?->toIso8601String(), 'person' => $r->customer?->name ?? 'Walk-in', 'customer_id' => $r->customer_id,
                 'kind' => HealthReading::KINDS[$r->kind] ?? $r->kind, 'reading' => $r->summary(), 'flag' => $r->flag,
                 'flag_label' => HealthReading::FLAGS[$r->flag] ?? (string) $r->flag, 'tone' => self::FLAG_TONE[$r->flag] ?? 'subtle',
-                'note' => $r->note, 'branch' => $r->branch?->code, 'by' => $r->taken_by_name])->all()];
+                'note' => $r->note, 'branch' => $r->branch?->code, 'by' => $r->taken_by_name, 'renamed' => People::renamed(['by' => [$r->taken_by, $r->taken_by_name]])])->all()];
     }
 
     /** What Record a reading and Add a fee service offer. */

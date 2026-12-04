@@ -10,6 +10,7 @@ use App\Models\SalePayment;
 use App\Models\User;
 use App\Support\Erp;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Qty;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -105,7 +106,7 @@ final class SalesScreen
     {
         return [
             'id' => $s->id, 'receipt_no' => $s->receipt_no, 'occurred_at' => $s->occurred_at?->toIso8601String(), 'kind' => $s->kind,
-            'branch' => $s->branch?->code, 'till' => $s->till?->name, 'cashier' => $s->cashier_name, 'total' => (int) $s->total_minor,
+            'branch' => $s->branch?->code, 'till' => $s->till?->name, 'cashier' => $s->cashier_name, 'renamed' => People::renamed(['teller' => [$s->cashier_id, $s->cashier_name]]), 'total' => (int) $s->total_minor,
             'paid_by' => $s->payments->pluck('method')->unique()->map(fn ($m) => SalePayment::METHODS[$m] ?? $m)->values()->all(),
         ];
     }
@@ -157,7 +158,7 @@ final class SalesScreen
         return [
             'currency' => $s->currency_code, 'exponent' => Money::exponent($s->currency_code),
             'id' => $s->id, 'receipt_no' => $s->receipt_no, 'occurred_at' => $s->occurred_at?->toIso8601String(), 'kind' => $s->kind, 'return_reason' => $s->return_reason,
-            'cashier' => $s->cashier_name, 'where' => $s->till ? "{$s->branch?->code} · till {$s->till->code}" : "{$s->branch?->code} · back office",
+            'cashier' => $s->cashier_name, 'renamed' => People::renamed(['cashier' => [$s->cashier_id, $s->cashier_name]]), 'where' => $s->till ? "{$s->branch?->code} · till {$s->till->code}" : "{$s->branch?->code} · back office",
             'net' => $m($s->net_minor), 'tax' => $m($s->tax_minor), 'total' => $m($s->total_minor), 'change' => $m($s->change_minor), 'discount' => $m($s->discount_minor),
             'discount_note' => trim(($s->coupon_code ? "coupon {$s->coupon_code} " : '').($s->discount_approved_by_name ? "approved by {$s->discount_approved_by_name}" : '')) ?: null,
             'points' => (int) $s->points_earned,

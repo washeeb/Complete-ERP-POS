@@ -16,6 +16,7 @@ import { takeFlash } from '../flash'
 import { appPathFor } from '../paths'
 import { PO_TONE } from './PurchaseOrdersPage'
 import { BackLink } from '../list/BackLink'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -128,8 +129,8 @@ export function PurchaseOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
         <div className={s.facts}>
           <Fact label="Supplier">{po.supplier.open ? <Link onClick={() => navigate(po.supplier.open!)}>{po.supplier.name}</Link> : po.supplier.name}</Fact>
           <Fact label="Deliver to">{po.warehouse ?? '—'}</Fact>
-          <Fact label="Created by">{po.created_by ?? '—'}{po.created_at && <Text block size={200} className={s.muted}>{when(po.created_at)}</Text>}</Fact>
-          <Fact label="Approved by">{po.approved_by ?? '—'}</Fact>
+          <Fact label="Created by"><Person name={po.created_by} now={renamedNow(po, 'created_by')} />{po.created_at && <Text block size={200} className={s.muted}>{when(po.created_at)}</Text>}</Fact>
+          <Fact label="Approved by"><Person name={po.approved_by} now={renamedNow(po, 'approved_by')} /></Fact>
           {po.sent !== null && <Fact label="Sent to supplier">{po.sent ? `${when(po.sent.at)} · ${po.sent.via} to ${po.sent.to}` : 'Not sent yet'}
             {po.sent && po.sent.by && <Text block size={200} className={s.muted}>by {po.sent.by}</Text>}</Fact>}
           {po.confirmed !== null && <Fact label="Supplier confirmed">{po.confirmed ? `Delivery on ${day(po.confirmed.promised_on)} (confirmed ${when(po.confirmed.at)})` : 'Not yet'}
