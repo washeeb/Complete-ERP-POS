@@ -95,3 +95,25 @@ it('keeps sales to the branches the person may see', function () {
     $this->getJson("/office-api/sales/{$this->cash['id']}")->assertForbidden();
     expect(Sale::count())->toBe(2);
 });
+
+it('finds sales by an item on them, by phone in any spacing, and sorts by how they were paid (2026-12-03)', function () {
+    $this->actingAs($this->owner, 'web');
+    $other = makeProduct($this->owner, 'TEA-100', 'Lipton tea', retail: '12.00');
+    $ids = fn (array $q) => collect($this->getJson('/office-api/sales?'.http_build_query($q))->assertOk()->json('rows'))->pluck('id')->all();
+    expect($ids(['item' => $this->milo->id]))->toHaveCount(2)
+        ->and($ids(['item' => $other->id]))->toBe([])
+        ->and($ids(['item' => 'not-an-id']))->toHaveCount(2) // ignored, not an error
+        ->and($ids(['phone' => '024 411 1222']))->toBe([$this->momo['id']])
+        ->and($ids(['phone' => '0277']))->toBe([])
+        ->and($ids(['batch' => 'NO-SUCH-BATCH']))->toBe([])
+        ->and($ids(['sort' => 'paid_by', 'dir' => 'asc']))->toBe([$this->cash['id'], $this->momo['id']])
+        ->and($ids(['sort' => 'paid_by', 'dir' => 'desc']))->toBe([$this->momo['id'], $this->cash['id']]);
+});
+
+it('offers items to filter by as you type, archived ones too, only to people who see an item list', function () {
+    $this->actingAs($this->owner, 'web');
+    expect($this->getJson('/office-api/find/products?q=mi')->assertOk()->json('results.0'))->toMatchArray(['id' => $this->milo->id, 'label' => $this->milo->name])
+        ->and($this->getJson('/office-api/find/products?q=m')->json('results'))->toBe([]);
+    $this->actingAs(withMfa(staff($this->owner, 'it', 4, 'it_admin')), 'web');
+    $this->getJson('/office-api/find/products?q=milo')->assertForbidden(); // IT gets no business lists
+});

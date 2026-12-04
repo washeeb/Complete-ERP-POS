@@ -68,6 +68,8 @@ final class TransfersScreen
             $q->where('created_at', '>=', $today->subDays((int) $period - 1)->utc());
         }
 
+        ItemFilter::apply($q, $p);
+
         return $q;
     }
 

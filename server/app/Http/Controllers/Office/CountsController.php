@@ -13,6 +13,7 @@ use App\Models\Bin;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\StockCount;
+use App\Models\StockCountLine;
 use App\Models\Warehouse;
 use App\Office\Rules\StockCountRules;
 use App\Support\Exports\Exporter;
@@ -83,6 +84,22 @@ class CountsController extends Controller
         });
     }
 
+    /** Why a line is short or over (2026-12-03): a reason from the list and an optional note; an empty reason clears it. */
+    public function explain(Request $request, string $id, StockCountService $svc): JsonResponse
+    {
+        $this->allowed();
+        $d = $request->validate(['line_id' => ['required', 'uuid'], 'reason' => ['nullable', 'string', Rule::in(array_keys(StockCountLine::REASONS))],
+            'note' => ['nullable', 'string', 'max:500']]);
+        $count = $this->find($id);
+        $line = StockCountLine::where('stock_count_id', $count->id)->findOrFail($d['line_id']);
+
+        return $this->act($request, function (Actor $actor) use ($svc, $count, $line, $d) {
+            $svc->explain($actor, $count, $line, $d['reason'] ?? null, $d['note'] ?? null);
+
+            return (new CountsScreen($actor->user))->show($count->fresh());
+        });
+    }
+
     /** Submit for approval, approve and post (the differences into stock), or cancel with a reason. */
     public function action(Request $request, string $id, StockCountService $svc): JsonResponse
     {
@@ -113,7 +130,7 @@ class CountsController extends Controller
             'note' => $count->warehouse->code.' · '.$count->warehouse->name.($count->blind ? ' · Blind count: expected quantities are not shown.' : '')
                 .' · Counted by: ____________________  Checked by: ____________________'];
 
-        return $request->query('format') === 'csv' ? $exporter->csv($actor, $sheet['title'], [$sheet]) : $exporter->pdf($actor, $sheet['title'], [$sheet]);
+        return $request->query('format') === 'csv' ? $exporter->csv($actor, $sheet['title'], [$sheet]) : $exporter->pdf($actor, $sheet['title'], [$sheet], branchId: $count->branch_id);
     }
 
     private function find(string $id): StockCount

@@ -1,7 +1,6 @@
 import {
-  Badge, Button, Dropdown, Field, Input, makeStyles, Option, Popover, PopoverSurface, PopoverTrigger, SearchBox, Tag, TagGroup, Text, ToggleButton, tokens,
+  Badge, Dropdown, Field, Input, makeStyles, Option, SearchBox, Tag, TagGroup, Text, ToggleButton, tokens,
 } from '@fluentui/react-components'
-import { FilterRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type InvoiceOptions, type InvoiceRow } from '../api'
 import { money } from '../home/format'
@@ -10,14 +9,14 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, PeriodButtons, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams, type Params } from '../list/query'
 import { useList } from '../list/useList'
+import { FilterPanel, ItemFilter } from '../list/FilterPanel'
 import { navigate } from '../nav'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
   search: { flex: '1 1 200px', maxWidth: '300px' },
   muted: { color: tokens.colorNeutralForeground3 },
-  filters: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: '10px', width: 'min(420px, 80vw)' },
-  foot: { display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '12px' },
+  filters: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '12px' },
 })
 
 const day = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
@@ -55,6 +54,7 @@ export function InvoicesPage() {
     { key: 'status', label: 'Status', render: (r) => <Badge appearance="tint" color={r.status === 'credited' ? 'subtle' : 'brand'}>{statusLabel(r.status)}</Badge> },
   ]
   const chips: { key: string; text: string; clear: Params }[] = [
+    ...(str(params, 'item') ? [{ key: 'item', text: `With ${str(params, 'item_name') || 'an item'}`, clear: { item: '', item_name: '' } }] : []),
     ...(str(params, 'min') || str(params, 'max') ? [{ key: 'amount', text: `Total ${str(params, 'min') || '0'} – ${str(params, 'max') || 'any'}`, clear: { min: '', max: '' } }] : []),
     ...(str(params, 'from') || str(params, 'to') ? [{ key: 'dates', text: `Issued ${str(params, 'from') || '…'} to ${str(params, 'to') || 'today'}`, clear: { from: '', to: '' } }] : []),
   ]
@@ -100,25 +100,18 @@ export function InvoicesPage() {
 /** Issued between two days, and the total between two amounts. Applied together. */
 function Filters({ params, onApply }: { params: Params; onApply: (p: Params) => void }) {
   const s = useStyles()
-  const read = () => ({ from: str(params, 'from'), to: str(params, 'to'), min: str(params, 'min'), max: str(params, 'max') })
-  const [open, setOpen] = useState(false)
+  const read = () => ({ from: str(params, 'from'), to: str(params, 'to'), min: str(params, 'min'), max: str(params, 'max'), item: str(params, 'item'), item_name: str(params, 'item_name') })
   const [f, setF] = useState(read)
-  const count = ['from', 'to', 'min', 'max'].filter((k) => str(params, k)).length
+  const count = ['from', 'to', 'min', 'max', 'item'].filter((k) => str(params, k)).length
   return (
-    <Popover open={open} onOpenChange={(_, d) => { setOpen(d.open); if (d.open) setF(read()) }} positioning="below-start" trapFocus>
-      <PopoverTrigger disableButtonEnhancement><Button icon={<FilterRegular />}>Filters{count ? ` (${count})` : ''}</Button></PopoverTrigger>
-      <PopoverSurface>
-        <div className={s.filters}>
-          <Field label="Issued from"><Input type="date" value={f.from} onChange={(_, d) => setF({ ...f, from: d.value })} /></Field>
-          <Field label="until"><Input type="date" value={f.to} onChange={(_, d) => setF({ ...f, to: d.value })} /></Field>
-          <Field label="Total from"><Input type="number" min={0} value={f.min} onChange={(_, d) => setF({ ...f, min: d.value })} /></Field>
-          <Field label="up to"><Input type="number" min={0} value={f.max} onChange={(_, d) => setF({ ...f, max: d.value })} /></Field>
-        </div>
-        <div className={s.foot}>
-          <Button onClick={() => { onApply({ from: '', to: '', min: '', max: '' }); setOpen(false) }}>Clear</Button>
-          <Button appearance="primary" onClick={() => { onApply({ ...f, period: f.from || f.to ? '' : str(params, 'period') }); setOpen(false) }}>Apply</Button>
-        </div>
-      </PopoverSurface>
-    </Popover>
+    <FilterPanel count={count} onOpen={() => setF(read())} onClear={() => onApply({ from: '', to: '', min: '', max: '', item: '', item_name: '' })} onApply={() => onApply({ ...f, period: f.from || f.to ? '' : str(params, 'period') })}>
+      <ItemFilter id={f.item} name={f.item_name} onChange={(item, name) => setF({ ...f, item, item_name: name })} />
+      <div className={s.filters}>
+        <Field label="Issued from"><Input type="date" value={f.from} onChange={(_, d) => setF({ ...f, from: d.value })} /></Field>
+        <Field label="until"><Input type="date" value={f.to} onChange={(_, d) => setF({ ...f, to: d.value })} /></Field>
+        <Field label="Total from"><Input type="number" min={0} value={f.min} onChange={(_, d) => setF({ ...f, min: d.value })} /></Field>
+        <Field label="up to"><Input type="number" min={0} value={f.max} onChange={(_, d) => setF({ ...f, max: d.value })} /></Field>
+      </div>
+    </FilterPanel>
   )
 }

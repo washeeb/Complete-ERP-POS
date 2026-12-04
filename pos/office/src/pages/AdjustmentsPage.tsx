@@ -1,8 +1,8 @@
 import {
-  Badge, Button, Dropdown, Field, makeStyles, Menu, MenuItem, MenuList, MenuPopover, MenuTrigger, Option, Popover, PopoverSurface, PopoverTrigger, SearchBox, Tag, TagGroup,
+  Badge, Button, Dropdown, Field, makeStyles, Menu, MenuItem, MenuList, MenuPopover, MenuTrigger, Option, SearchBox, Tag, TagGroup,
   Text, tokens,
 } from '@fluentui/react-components'
-import { AddRegular, ArrowUploadRegular, DocumentCheckmarkRegular, FilterRegular, MoreHorizontalRegular } from '@fluentui/react-icons'
+import { AddRegular, ArrowUploadRegular, DocumentCheckmarkRegular, MoreHorizontalRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type AdjOptions, type AdjRow, type Option as Choice } from '../api'
 import { money } from '../home/format'
@@ -11,13 +11,14 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, PeriodButtons, usePageStyles, when } from '../list/ListParts'
 import { serialize, str, useQueryParams, type Params } from '../list/query'
 import { useList } from '../list/useList'
+import { FilterPanel, ItemFilter } from '../list/FilterPanel'
 import { navigate } from '../nav'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
   search: { flex: '1 1 240px', maxWidth: '360px' },
   grow: { flex: '1 1 auto' },
-  filters: { display: 'grid', gap: '10px', width: '300px' },
+  filters: { display: 'grid', gap: '12px' },
   muted: { color: tokens.colorNeutralForeground3 },
 })
 
@@ -59,6 +60,7 @@ export function AdjustmentsPage() {
       k === 'status' ? options?.statuses : k === 'kind' ? options?.kinds : k === 'reason' ? options?.reasons : options?.warehouses, str(params, k))}`,
     clear: { [k]: '' },
   }))
+  if (str(params, 'item')) chips.push({ key: 'item', text: `With ${str(params, 'item_name') || 'an item'}`, clear: { item: '', item_name: '' } })
 
   return (
     <div className={page.page}>
@@ -101,11 +103,10 @@ export function AdjustmentsPage() {
 
 function Filters({ options, params, onApply }: { options: AdjOptions | null; params: Params; onApply: (p: Params) => void }) {
   const s = useStyles()
-  const keys = ['status', 'kind', 'reason', 'warehouse'] as const
+  const keys = ['status', 'kind', 'reason', 'warehouse', 'item', 'item_name'] as const
   const read = () => Object.fromEntries(keys.map((k) => [k, str(params, k)])) as Record<(typeof keys)[number], string>
-  const [open, setOpen] = useState(false)
   const [f, setF] = useState(read)
-  const count = keys.filter((k) => str(params, k)).length
+  const count = keys.filter((k) => k !== 'item_name' && str(params, k)).length
   const pick = (k: (typeof keys)[number], lbl: string, opts: Choice[], all: string) => (
     <Field label={lbl}>
       <Dropdown value={opts.find((o) => o.id === f[k])?.label ?? all} selectedOptions={[f[k]]} onOptionSelect={(_, d) => setF({ ...f, [k]: d.optionValue ?? '' })}>
@@ -115,20 +116,14 @@ function Filters({ options, params, onApply }: { options: AdjOptions | null; par
     </Field>
   )
   return (
-    <Popover open={open} onOpenChange={(_, d) => { setOpen(d.open); if (d.open) setF(read()) }} positioning="below-start" trapFocus>
-      <PopoverTrigger disableButtonEnhancement><Button icon={<FilterRegular />}>Filters{count ? ` (${count})` : ''}</Button></PopoverTrigger>
-      <PopoverSurface>
-        <div className={s.filters}>
-          {pick('status', 'Status', options?.statuses ?? [], 'Any')}
-          {pick('kind', 'Type', options?.kinds ?? [], 'Any')}
-          {pick('reason', 'Reason', options?.reasons ?? [], 'Any')}
-          {pick('warehouse', 'Warehouse', options?.warehouses ?? [], 'All warehouses')}
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-            <Button onClick={() => { onApply({ status: '', kind: '', reason: '', warehouse: '' }); setOpen(false) }}>Clear all</Button>
-            <Button appearance="primary" onClick={() => { onApply(f); setOpen(false) }}>Apply</Button>
-          </div>
-        </div>
-      </PopoverSurface>
-    </Popover>
+    <FilterPanel count={count} onOpen={() => setF(read())} onClear={() => onApply({ status: '', kind: '', reason: '', warehouse: '', item: '', item_name: '' })} onApply={() => onApply(f)}>
+      <ItemFilter id={f.item} name={f.item_name} onChange={(item, name) => setF({ ...f, item, item_name: name })} />
+      <div className={s.filters}>
+        {pick('status', 'Status', options?.statuses ?? [], 'Any')}
+        {pick('kind', 'Type', options?.kinds ?? [], 'Any')}
+        {pick('reason', 'Reason', options?.reasons ?? [], 'Any')}
+        {pick('warehouse', 'Warehouse', options?.warehouses ?? [], 'All warehouses')}
+      </div>
+    </FilterPanel>
   )
 }

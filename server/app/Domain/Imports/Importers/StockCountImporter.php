@@ -9,6 +9,7 @@ use App\Domain\Support\DomainException;
 use App\Models\Barcode;
 use App\Models\Bin;
 use App\Models\StockCount;
+use App\Models\StockCountLine;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -57,6 +58,8 @@ final class StockCountImporter extends Importer
             ['name' => 'barcode', 'required' => false, 'help' => 'Barcode (instead of the SKU).', 'example' => ''],
             ['name' => 'name', 'required' => false, 'help' => 'For information only (ignored).', 'example' => 'Perfumed rice 5 kg'],
             ['name' => 'expected_qty', 'required' => false, 'help' => 'For information only — empty on blind counts (ignored).', 'example' => ''],
+            ['name' => 'reason', 'required' => false, 'help' => 'Why it is short or over: '.implode(', ', array_keys(StockCountLine::REASONS)).'. Empty = no reason yet.', 'example' => 'damaged'],
+            ['name' => 'note', 'required' => false, 'help' => 'A short note on the reason (needed with "other").', 'example' => '2 bottles broken on the shelf'],
         ];
     }
 
@@ -72,7 +75,13 @@ final class StockCountImporter extends Importer
         $unit = StockRows::unit($product, $row, $fromBarcode);
         $binId = self::has($row, 'bin') ? (Bin::where('warehouse_id', $context->warehouse_id)->where('code', strtoupper($row['bin']))->value('id')
             ?? throw new DomainException("Unknown bin {$row['bin']} in this warehouse.")) : null;
-        $this->counts->record($actor, $context, $product, $unit, self::number($row['counted_qty'], 'counted_qty'), $binId);
+        $line = $this->counts->record($actor, $context, $product, $unit, self::number($row['counted_qty'], 'counted_qty'), $binId);
+        if (self::has($row, 'reason')) {
+            $reason = strtolower(trim($row['reason']));
+            $reason = isset(StockCountLine::REASONS[$reason]) ? $reason
+                : (array_search(strtolower($reason), array_map('strtolower', StockCountLine::REASONS), true) ?: throw new DomainException("Unknown reason {$row['reason']}."));
+            $this->counts->explain($actor, $context, $line, $reason, self::has($row, 'note') ? $row['note'] : null);
+        }
 
         return 'added';
     }
@@ -88,7 +97,7 @@ final class StockCountImporter extends Importer
             foreach ($context->lines()->with('product.baseUom', 'bin')->get()->sortBy(fn ($l) => ($l->bin?->code ?? '').'|'.$l->product->name) as $l) {
                 $barcode = Barcode::where('product_id', $l->product_id)->whereHas('productUom', fn ($q) => $q->where('is_base', true))->value('code');
                 yield [$l->product->sku, $l->counted_qty === null ? '' : rtrim(rtrim((string) $l->counted_qty, '0'), '.'), $l->product->baseUom?->code, $l->bin?->code,
-                    $barcode, $l->product->name, $context->blind ? '' : rtrim(rtrim((string) $l->expected_qty, '0'), '.')];
+                    $barcode, $l->product->name, $context->blind ? '' : rtrim(rtrim((string) $l->expected_qty, '0'), '.'), $l->reason ?? '', $l->reason_note ?? ''];
             }
         })();
     }

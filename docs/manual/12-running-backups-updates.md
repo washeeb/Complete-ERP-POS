@@ -70,9 +70,15 @@ What's there:
 **Till sales (rebuilt).** **Sales → Till sales** lists every sale and return, newest first.
 - **Search** by receipt, teller or customer.
 - Choose **Today**, **7**, **30** or **90 days**, or **All**.
-- **Filters** narrows by branch, teller, how it was paid, amount, dates, or returns only. Each filter in use shows as a small chip; its **×** takes it off.
+- **Filters** opens a panel on the right. It narrows by an item on the sale (type part of its name or SKU, or scan its barcode), the batch number, the customer's phone (spaces don't matter), branch, teller, how it was paid, amount, dates, or returns only. Press **Apply** at the bottom; it stays in view however long the panel is. Each filter in use shows as a small chip; its **×** takes it off.
 - The cards above the list show how many sales, their total and how they were paid.
-- Press a heading to sort by it.
+- Press a heading to sort by it, **Paid by** too (cash sales together, then cash and mobile money, and so on).
+
+**Why:** a customer asking about "the paracetamol I bought last week", or a recalled batch, is found in seconds without reading through every receipt.
+
+**Finding documents by item.** Every list of documents with items on them can be narrowed to the ones with a given item: invoices, stock adjustments and the stock ledger in their **Filters** panel; stock counts, stock requests, transfers, purchase orders, goods received, direct purchases, supplier bills, quotes and orders, and returns with the **Item** button beside the search. The same panel opens in every list, on a phone too.
+
+**Why:** "which counts or transfers had this item?" is the first question when a quantity looks wrong.
 - Press a sale to see it in full, with **Print copy** and, for a walk-in who left a phone number, **Save as customer**.
 
 **Till shifts (rebuilt).** **Sales → Till shifts** shows each shift: the till, who opened it, the sales, the float, the cash expected, counted and over or short, and the mobile money and card checks.
@@ -111,7 +117,7 @@ What's there:
 - **New stock adjustment** opens the form described in chapter 14 (section 14.3): each line shows what the warehouse holds now, what it will hold after, and the value. **Details** on a line holds the batch, expiry, unit cost, its own reason, a note and **Add a photo** (on a phone or tablet this opens the camera).
 - Press an adjustment to see it: who prepared, submitted and posted it, every line before and after, and the value. The buttons are what may be done next: **Edit** (a draft), **Submit for approval**, **Post** or **Approve and post**, **Send back to draft** or **Cancel** (both ask the reason), **Export** (the voucher to sign, or the lines as CSV) and **Add lines from CSV**.
 
-**Stock counts (rebuilt).** **Stock → Stock counts** lists the counts with their status (being counted, waiting for approval, posted, cancelled) and the value of the differences once posted. **Start a count** chooses the warehouse (or one bin) and whether it is blind. On the count: **Enter counts**, **Count sheet** (PDF or CSV), **Import counted quantities (CSV)**, **Submit for approval**, **Approve and post** (by someone else) and **Cancel count**. How to run a count is in chapter 14 (section 14.4).
+**Stock counts (rebuilt).** **Stock → Stock counts** lists the counts with their status (being counted, waiting for approval, posted, cancelled) and the value of the differences once posted. **Start a count** chooses the warehouse (or one bin) and whether it is blind. On the count: **Enter counts**, **Count sheet** (PDF or CSV), **Import counted quantities (CSV)**, **Submit for approval**, **Approve and post** (by someone else) and **Cancel count**. Each line short or over needs a reason (and may have a note) before the count is posted. How to run a count is in chapter 14 (section 14.4).
 
 **Transfers (rebuilt).** **Stock → Transfers** lists stock moved between warehouses: drafts, **in transit**, received and cancelled. Cards count those in transit and those **yours to receive** (in transit to a warehouse of yours). Filter by status, from and to warehouse, or **Differences only**.
 - **New transfer:** the warehouse it leaves from (one you may send from), the one it goes to, a note, and the lines. Each line shows what the sending warehouse has to send, and turns red if you ask for more. Serial-numbered items take one serial number per unit. Nothing moves while it is a draft.

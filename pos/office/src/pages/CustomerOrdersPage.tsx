@@ -8,6 +8,7 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, usePageStyles, when } from '../list/ListParts'
 import { list, serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
+import { ItemFinder } from '../list/FilterPanel'
 import { navigate } from '../nav'
 
 const useStyles = makeStyles({
@@ -60,6 +61,7 @@ export function CustomerOrdersPage() {
       <PageHead title="Quotes & orders" hint="Quotations and customer orders: turn a quote into an order, release a credit hold, deliver (each delivery raises its invoice)." />
       <div className={s.bar}>
         <SearchBox className={s.search} placeholder="Quote, order or customer" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search quotes and orders" />
+        <ItemFinder params={params} onApply={set} />
         <Dropdown aria-label="Status" multiselect placeholder="Any status" value={statuses.map((x) => label(options?.statuses, x)).join(', ')} selectedOptions={statuses}
           onOptionSelect={(_, d) => set({ status: d.selectedOptions })} style={{ minWidth: 170 }}>
           {(options?.statuses ?? []).map((o) => <Option key={o.id} value={o.id}>{o.label}</Option>)}

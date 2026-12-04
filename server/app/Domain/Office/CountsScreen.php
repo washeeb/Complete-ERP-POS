@@ -61,6 +61,8 @@ final class CountsScreen
             $q->where('started_at', '>=', $today->subDays((int) $period - 1)->utc());
         }
 
+        ItemFilter::apply($q, $p);
+
         return $q;
     }
 
@@ -135,15 +137,24 @@ final class CountsScreen
             'note' => $c->note,
             'shows_expected' => $expected,
             'lines' => $lines->map(fn (StockCountLine $l) => [
-                'sku' => $l->product?->sku, 'product' => $l->product?->name, 'unit' => $l->product?->baseUom?->code, 'bin' => $l->bin?->code,
+                'id' => $l->id, 'sku' => $l->product?->sku, 'product' => $l->product?->name, 'unit' => $l->product?->baseUom?->code, 'bin' => $l->bin?->code,
                 'counted' => $q($l->counted_qty), 'by' => $l->counted_by_name, 'expected' => $expected ? $q($l->expected_qty) : null,
                 'difference' => $expected && $l->counted_qty !== null
                     ? ProductsScreen::qty(Qty::format(Qty::toMilli((string) $l->counted_qty) - Qty::toMilli((string) $l->expected_qty))) : null,
+                // Why it is short or over (2026-12-03); "needs" only where the person can see the difference.
+                'reason' => $l->reason, 'reason_label' => $l->reason ? (StockCountLine::REASONS[$l->reason] ?? $l->reason) : null,
+                'note' => $l->reason_note, 'reason_by' => $l->reason_by_name,
+                'needs_reason' => $expected && $l->differs() && ! $l->reason,
             ])->all(),
+            'reasons' => self::opt(StockCountLine::REASONS),
+            'unexplained' => $expected ? $lines->filter(fn (StockCountLine $l) => $l->differs() && ! $l->reason)->count() : 0,
+            'reasons_at_submit' => ! $c->blind,
             'counted' => $lines->whereNotNull('counted_qty')->count(),
             'bins' => $count && $c->warehouse?->use_bins && ! $c->bin_id ? self::opt(Fields::bins($c->warehouse_id)) : [],
             'actions' => [
                 'count' => $count, 'submit' => $count,
+                'explain' => in_array($c->status, ['counting', 'submitted'], true)
+                    && (Erp::can('stock.count', $c->warehouse) || Erp::can('stock.count.approve', $c->warehouse)),
                 'post' => $c->status === 'submitted' && Erp::can('stock.count.approve', $c->warehouse),
                 'cancel' => in_array($c->status, ['counting', 'submitted'], true) && Erp::can('stock.count', $c->warehouse),
                 'import' => $c->status === 'counting' && Erp::canAnywhere('stock.count') ? '/office/import?'.http_build_query(['type' => 'stock_count', 'context' => $c->id]) : null,

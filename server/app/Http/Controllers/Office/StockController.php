@@ -80,7 +80,7 @@ class StockController extends Controller
             'rows' => $rows, 'note' => "{$warehouse->code} · {$warehouse->name} · stock standing at ".now()->format('j M Y H:i').' · Counted by: ______________  Checked by: ______________', 'numeric' => [5, 6, 7]];
         $actor = Actor::user($request->user(), 'web');
 
-        return $d['format'] === 'csv' ? $exporter->csv($actor, $sheet['title'], [$sheet], [$warehouse->code]) : $exporter->pdf($actor, $sheet['title'], [$sheet], [$warehouse->code], 'portrait');
+        return $d['format'] === 'csv' ? $exporter->csv($actor, $sheet['title'], [$sheet], [$warehouse->code]) : $exporter->pdf($actor, $sheet['title'], [$sheet], [$warehouse->code], 'portrait', branchId: $warehouse->branch_id);
     }
 
     /** Opening stock or an adjustment: one row in the stock ledger with the person's name and reason; nothing is overwritten. */

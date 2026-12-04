@@ -64,6 +64,8 @@ final class SupplierBillsScreen
             $q->where('supplier_bills.supplier_id', (string) $p['supplier']);
         }
 
+        ItemFilter::apply($q, $p);
+
         return $q;
     }
 

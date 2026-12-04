@@ -1,7 +1,6 @@
 import {
-  Button, Dropdown, Field, Input, makeStyles, Option, Popover, PopoverSurface, PopoverTrigger, SearchBox, Tag, TagGroup, Text, tokens,
+  Dropdown, Field, Input, makeStyles, Option, SearchBox, Tag, TagGroup, Text, tokens,
 } from '@fluentui/react-components'
-import { FilterRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type MovementRow, type MovementsOptions, type Option as Choice } from '../api'
 import { DataTable, Pager, type Column } from '../list/DataTable'
@@ -9,12 +8,13 @@ import { ExportMenu } from '../list/ExportMenu'
 import { PageHead, PeriodButtons, usePageStyles, when } from '../list/ListParts'
 import { list, serialize, str, useQueryParams, type Params } from '../list/query'
 import { useList } from '../list/useList'
+import { FilterPanel, ItemFilter } from '../list/FilterPanel'
 import { navigate } from '../nav'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
   search: { flex: '1 1 260px', maxWidth: '420px' },
-  filters: { display: 'grid', gap: '10px', width: '320px' },
+  filters: { display: 'grid', gap: '12px' },
   pair: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', '& > *': { minWidth: 0 } },
   muted: { color: tokens.colorNeutralForeground3 },
 })
@@ -50,7 +50,7 @@ export function MovementsPage() {
     { key: 'by', label: 'Posted by', render: (r) => r.by ?? '—' },
   ]
   const chips: { key: string; text: string; clear: Params }[] = [
-    ...(str(params, 'product') ? [{ key: 'product', text: `Product: ${data?.product ?? '…'}`, clear: { product: '' } }] : []),
+    ...(str(params, 'product') ? [{ key: 'product', text: `Product: ${data?.product ?? '…'}`, clear: { product: '', product_name: '' } }] : []),
     ...(list(params, 'types').length ? [{ key: 'types', text: `What: ${names(options?.types, list(params, 'types'))}`, clear: { types: [] } }] : []),
     ...(list(params, 'warehouses').length ? [{ key: 'warehouses', text: `Warehouse: ${names(options?.warehouses, list(params, 'warehouses'))}`, clear: { warehouses: [] } }] : []),
     ...(list(params, 'categories').length ? [{ key: 'categories', text: `Category: ${names(options?.categories, list(params, 'categories'))}`, clear: { categories: [] } }] : []),
@@ -65,7 +65,7 @@ export function MovementsPage() {
       <div className={s.bar}>
         <SearchBox className={s.search} placeholder="Product: SKU, name or barcode" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search the stock ledger" />
         <PeriodButtons value={str(params, 'period')} onChange={(v) => set({ period: v, from: '', to: '' })} />
-        <Filters options={options} params={params} onApply={set} />
+        <Filters options={options} params={params} productName={data?.product ?? null} onApply={set} />
         <ExportMenu list="movements" query={serialize(params)} total={data?.total ?? null} />
       </div>
       {chips.length > 0 && (
@@ -83,13 +83,12 @@ export function MovementsPage() {
 }
 
 /** Several of a kind (what, warehouse, category, brand), one person, dates. */
-function Filters({ options, params, onApply }: { options: MovementsOptions | null; params: Params; onApply: (p: Params) => void }) {
+function Filters({ options, params, productName, onApply }: { options: MovementsOptions | null; params: Params; productName: string | null; onApply: (p: Params) => void }) {
   const s = useStyles()
   const read = () => ({ types: list(params, 'types'), warehouses: list(params, 'warehouses'), categories: list(params, 'categories'), brands: list(params, 'brands'),
-    by: str(params, 'by'), from: str(params, 'from'), to: str(params, 'to') })
-  const [open, setOpen] = useState(false)
+    by: str(params, 'by'), from: str(params, 'from'), to: str(params, 'to'), product: str(params, 'product'), product_name: str(params, 'product_name') || productName || '' })
   const [f, setF] = useState(read)
-  const count = ['types', 'warehouses', 'categories', 'brands'].filter((k) => list(params, k).length).length + ['by', 'from', 'to'].filter((k) => str(params, k)).length
+  const count = ['types', 'warehouses', 'categories', 'brands'].filter((k) => list(params, k).length).length + ['by', 'from', 'to', 'product'].filter((k) => str(params, k)).length
   const many = (key: 'types' | 'warehouses' | 'categories' | 'brands', lbl: string, opts: Choice[]) => (
     <Field label={lbl}>
       <Dropdown multiselect placeholder="Any" value={f[key].map((id) => opts.find((o) => o.id === id)?.label ?? id).join(', ')} selectedOptions={f[key]}
@@ -99,30 +98,24 @@ function Filters({ options, params, onApply }: { options: MovementsOptions | nul
     </Field>
   )
   return (
-    <Popover open={open} onOpenChange={(_, d) => { setOpen(d.open); if (d.open) setF(read()) }} positioning="below-start" trapFocus>
-      <PopoverTrigger disableButtonEnhancement><Button icon={<FilterRegular />}>Filters{count ? ` (${count})` : ''}</Button></PopoverTrigger>
-      <PopoverSurface>
-        <div className={s.filters}>
-          {many('types', 'What', options?.types ?? [])}
-          {many('warehouses', 'Warehouse', options?.warehouses ?? [])}
-          {many('categories', 'Category', options?.categories ?? [])}
-          {many('brands', 'Brand', options?.brands ?? [])}
-          <Field label="Posted by">
-            <Dropdown placeholder="Anyone" value={options?.people.find((p) => p.id === f.by)?.label ?? ''} selectedOptions={f.by ? [f.by] : []} onOptionSelect={(_, d) => setF({ ...f, by: d.optionValue ?? '' })}>
-              <Option value="">Anyone</Option>
-              {(options?.people ?? []).map((p) => <Option key={p.id} value={p.id}>{p.label}</Option>)}
-            </Dropdown>
-          </Field>
-          <div className={s.pair}>
-            <Field label="From"><Input type="date" value={f.from} onChange={(_, d) => setF({ ...f, from: d.value })} /></Field>
-            <Field label="until"><Input type="date" value={f.to} onChange={(_, d) => setF({ ...f, to: d.value })} /></Field>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-            <Button onClick={() => { onApply({ types: [], warehouses: [], categories: [], brands: [], by: '', from: '', to: '' }); setOpen(false) }}>Clear all</Button>
-            <Button appearance="primary" onClick={() => { onApply({ ...f, period: f.from || f.to ? '' : str(params, 'period') }); setOpen(false) }}>Apply</Button>
-          </div>
+    <FilterPanel count={count} onOpen={() => setF(read())} onClear={() => onApply({ types: [], warehouses: [], categories: [], brands: [], by: '', from: '', to: '', product: '', product_name: '' })} onApply={() => onApply({ ...f, period: f.from || f.to ? '' : str(params, 'period') })}>
+      <ItemFilter label="Product" id={f.product} name={f.product_name} onChange={(product, name) => setF({ ...f, product, product_name: name })} />
+      <div className={s.filters}>
+        {many('types', 'What', options?.types ?? [])}
+        {many('warehouses', 'Warehouse', options?.warehouses ?? [])}
+        {many('categories', 'Category', options?.categories ?? [])}
+        {many('brands', 'Brand', options?.brands ?? [])}
+        <Field label="Posted by">
+          <Dropdown placeholder="Anyone" value={options?.people.find((p) => p.id === f.by)?.label ?? ''} selectedOptions={f.by ? [f.by] : []} onOptionSelect={(_, d) => setF({ ...f, by: d.optionValue ?? '' })}>
+            <Option value="">Anyone</Option>
+            {(options?.people ?? []).map((p) => <Option key={p.id} value={p.id}>{p.label}</Option>)}
+          </Dropdown>
+        </Field>
+        <div className={s.pair}>
+          <Field label="From"><Input type="date" value={f.from} onChange={(_, d) => setF({ ...f, from: d.value })} /></Field>
+          <Field label="until"><Input type="date" value={f.to} onChange={(_, d) => setF({ ...f, to: d.value })} /></Field>
         </div>
-      </PopoverSurface>
-    </Popover>
+      </div>
+    </FilterPanel>
   )
 }

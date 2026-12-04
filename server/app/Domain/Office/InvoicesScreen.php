@@ -81,6 +81,7 @@ final class InvoicesScreen
         if (is_numeric($p['max'] ?? null)) {
             $q->where('total_minor', '<=', Money::toMinor((string) $p['max'], $this->currency()));
         }
+        ItemFilter::apply($q, $p); // with this item on a line (2026-12-03)
 
         return $q;
     }

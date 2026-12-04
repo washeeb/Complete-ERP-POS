@@ -149,7 +149,7 @@ class DistributionController extends Controller
                 $s->van->code, $s->van->vehicle_reg, $s->business_date->format('j M Y'), FinanceUi::money($s->sales_minor),
                 $s->cash_expected_minor === null ? '—' : FinanceUi::money($s->cash_expected_minor), $s->cash_counted_minor === null ? '—' : FinanceUi::money($s->cash_counted_minor))];
 
-        return $exporter->pdf(Actor::user($request->user(), 'web'), $sheet['title'], [$sheet], [], 'portrait');
+        return $exporter->pdf(Actor::user($request->user(), 'web'), $sheet['title'], [$sheet], [], 'portrait', branchId: $s->branch_id);
     }
 
     // -------------------------------------------------------------------------------------------- Routes

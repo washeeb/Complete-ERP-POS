@@ -78,7 +78,8 @@ it('reminds a customer who agreed to texts a few days before a daily medicine ru
         ->and($r->fresh()->status)->toBe('sent')->and($r->fresh()->channel)->toBe('sms')
         ->and(RefillReminder::where('customer_id', $this->kofi->id)->value('status'))->toBe('no_contact');
     $msg = Message::where('template_key', 'refill_reminder')->sole();
-    expect($msg->body)->toContain('AMA OWUSU')->toContain('AMLODIPINE 5MG')->toContain('31 Oct');
+    expect($msg->body)->toContain('AMA OWUSU')->toContain('AMLODIPINE 5MG')->toContain('31 Oct')
+        ->toContain($this->hq->name)->not->toContain('{branch}')->not->toContain('{company}'); // every placeholder filled
 });
 
 it('replaces the reminder when the medicine is bought again, and lets staff send now or cancel', function () {

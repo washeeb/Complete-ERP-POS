@@ -3,6 +3,7 @@
 namespace App\Support\Exports;
 
 use App\Domain\Branding\Branding;
+use App\Domain\Branding\Letterhead;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Licensing\Watermark;
 use App\Domain\Support\Actor;
@@ -77,7 +78,7 @@ final class Exporter
      *
      * @return array{bytes: string, filename: string, mime: string}
      */
-    public function file(Actor $actor, string $format, string $name, array $sheets, array $filters = []): array
+    public function file(Actor $actor, string $format, string $name, array $sheets, array $filters = [], ?string $branchId = null): array
     {
         $this->guard();
         $bytes = match ($format) {
@@ -101,7 +102,7 @@ final class Exporter
 
                 return stream_get_contents($out);
             })(),
-            default => $this->pdfBytes($actor, $name, $sheets, $filters, 'landscape')[0],
+            default => $this->pdfBytes($actor, $name, $sheets, $filters, 'landscape', [], $branchId)[0],
         };
         $this->log($actor, $name, $format, $sheets, $filters);
 
@@ -110,15 +111,16 @@ final class Exporter
     }
 
     /**
-     * One or more sheets as an A4 PDF with the company name, filters, who printed it and page numbers.
+     * One or more sheets as an A4 PDF with the letterhead (Letterhead: the branch's brand when $branchId or the request names one
+     * branch, else the company's; the legal name at the foot), filters, who printed it and page numbers.
      * A sheet may have a 'foot' row (a total, in bold) and 'skip_empty' (left out when it has no rows). $intro puts a
      * summary above the sheets: 'tiles' (key figures, the first one large: label, value, tone good / warn / bad),
      * 'facts' (label => text) and 'sign' (signature lines printed at the end).
      */
-    public function pdf(Actor $actor, string $name, array $sheets, array $filters = [], string $orientation = 'landscape', array $intro = []): StreamedResponse
+    public function pdf(Actor $actor, string $name, array $sheets, array $filters = [], string $orientation = 'landscape', array $intro = [], ?string $branchId = null): StreamedResponse
     {
         $this->guard();
-        [$bytes, $prepared] = $this->pdfBytes($actor, $name, $sheets, $filters, $orientation, $intro);
+        [$bytes, $prepared] = $this->pdfBytes($actor, $name, $sheets, $filters, $orientation, $intro, $branchId);
         $this->log($actor, $name, 'pdf', $prepared, $filters);
 
         return new StreamedResponse(function () use ($bytes) {
@@ -127,7 +129,26 @@ final class Exporter
     }
 
     /** @return array{0: string, 1: array} the PDF and the sheets as printed */
-    private function pdfBytes(Actor $actor, string $name, array $sheets, array $filters, string $orientation, array $intro = []): array
+    private function pdfBytes(Actor $actor, string $name, array $sheets, array $filters, string $orientation, array $intro = [], ?string $branchId = null): array
+    {
+        [$html, $prepared] = $this->pdfHtml($actor, $name, $sheets, $filters, $intro, $branchId);
+        $pdf = new Dompdf(PdfOptions::make()); // no network, ₵ font, the app's own temp folder
+        $pdf->loadHtml($html, 'UTF-8');
+        $pdf->setPaper('A4', $orientation);
+        $pdf->render();
+        $canvas = $pdf->getCanvas();
+        $font = $pdf->getFontMetrics()->getFont('DejaVu Sans');
+        $canvas->page_text($canvas->get_width() - 110, $canvas->get_height() - 24, 'Page {PAGE_NUM} of {PAGE_COUNT}', $font, 7, [0.45, 0.45, 0.45]);
+
+        return [$pdf->output(), $prepared];
+    }
+
+    /**
+     * The page the PDF is made from (public so tests can read what is printed).
+     *
+     * @return array{0: string, 1: array} the HTML and the sheets as printed
+     */
+    public function pdfHtml(Actor $actor, string $name, array $sheets, array $filters = [], array $intro = [], ?string $branchId = null): array
     {
         $prepared = [];
         $truncated = false;
@@ -146,19 +167,14 @@ final class Exporter
             $prepared[] = ['rows' => $rows, 'numeric' => $sheet['numeric'] ?? self::guessNumeric($rows)] + $sheet;
         }
         $tenant = Tenant::find($actor->tenantId);
+        // The branch's (or industry's) brand on top when the report is about one, the company's otherwise; the legal name at the foot.
+        $head = $branchId ? Letterhead::for($actor->tenantId, $branchId) : Letterhead::current($actor->tenantId);
+        $this->printedAs = $head['name'];
         $html = view('exports.table', ['title' => $name, 'sheets' => $prepared, 'filters' => $filters, 'truncated' => $truncated, 'intro' => $intro,
-            'company' => Watermark::stamp($tenant?->name ?? ''), 'by' => $actor->name, 'at' => now()->setTimezone($tenant?->timezone ?: 'UTC'),
-            'ref' => Watermark::reference(), 'logo' => Branding::logoDataUri($actor->tenantId, svgOk: false), 'powered' => Branding::poweredBy()])->render();
+            'company' => Watermark::stamp($head['name']), 'head' => $head, 'by' => $actor->name, 'at' => now()->setTimezone($tenant?->timezone ?: 'UTC'),
+            'ref' => Watermark::reference(), 'logo' => $head['logo'], 'powered' => Branding::poweredBy()])->render();
 
-        $pdf = new Dompdf(PdfOptions::make()); // no network, ₵ font, the app's own temp folder
-        $pdf->loadHtml($html, 'UTF-8');
-        $pdf->setPaper('A4', $orientation);
-        $pdf->render();
-        $canvas = $pdf->getCanvas();
-        $font = $pdf->getFontMetrics()->getFont('DejaVu Sans');
-        $canvas->page_text($canvas->get_width() - 110, $canvas->get_height() - 24, 'Page {PAGE_NUM} of {PAGE_COUNT}', $font, 7, [0.45, 0.45, 0.45]);
-
-        return [$pdf->output(), $prepared];
+        return [$html, $prepared];
     }
 
     /** "Stock on hand" → "stock-on-hand-2026-10-22-1405.csv" */
@@ -208,6 +224,9 @@ final class Exporter
         }
     }
 
+    /** The name on the last PDF's letterhead, for the export log. */
+    private ?string $printedAs = null;
+
     private function log(Actor $actor, string $name, string $format, array $sheets, array $filters): void
     {
         $rows = 0;
@@ -215,6 +234,7 @@ final class Exporter
             $rows += is_countable($s['rows']) ? count($s['rows']) : 0;
         }
         DB::transaction(fn () => $this->audit->record($actor, 'data.exported', 'export', ['export' => [null, $name], 'format' => [null, $format],
-            'rows' => [null, $rows ?: 'streamed']] + ($filters ? ['filters' => [null, implode('; ', $filters)]] : [])));
+            'rows' => [null, $rows ?: 'streamed']] + ($filters ? ['filters' => [null, implode('; ', $filters)]] : [])
+            + ($format === 'pdf' && $this->printedAs ? ['letterhead' => [null, $this->printedAs]] : []))); // whose name it was printed under
     }
 }
