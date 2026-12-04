@@ -22,7 +22,7 @@ final class Progress
      * $background: the work runs on the server without anyone waiting on the request (a queued import). Its own page
      * shows it; the progress card leaves it alone, so a slow page refresh does not pop up someone else's figures.
      * $quiet: how long the work may go without reporting and still count as going (one call to a cloud AI service can
-     * take a minute or two). $counted false: the steps are not a count to show ("Asking Google Gemini…", no "1 of 5").
+     * take a minute or two). $counted false: the steps are not a count to show ("Asking ZionEX Business Intelligence…", no "1 of 5").
      */
     public static function start(string $label, int $total, ?string $userId = null, bool $background = false, int $quiet = 20, bool $counted = true): void
     {
@@ -30,7 +30,7 @@ final class Progress
             'started' => now()->getTimestamp(), 'background' => $background, 'quiet' => $quiet, 'counted' => $counted]);
     }
 
-    /** Report how many are done (cheap: written at most about every half second, and always at the end). */
+    /** Report how many are done (cheap: written at most about every half second, always at the end and when the label changes). */
     public static function tick(int $done, ?string $label = null, ?string $userId = null): void
     {
         $now = microtime(true);
@@ -39,7 +39,7 @@ final class Progress
         if (! $cur) {
             return;
         }
-        if ($now - $last < 0.5 && $done < $cur['total']) {
+        if ($now - $last < 0.5 && $done < $cur['total'] && ($label === null || $label === ($cur['label'] ?? null))) {
             return;
         }
         $last = $now;

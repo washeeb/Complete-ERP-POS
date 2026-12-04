@@ -57,6 +57,13 @@ The owner chose **no cloud AI for now**, so the AI assistant is **off**. Three f
 
 Without AI, *Ask your business* still offers **quick questions** (sales by branch, what will run out, who owes us…) answered straight from the reports.
 
+**How an answer looks.** On the page the assistant is called **ZionEX Business Intelligence**, whichever AI service answers behind it. *Why:* staff need the answer, not the name of the company that rents out the model; the service and model stay in **Setup → Settings → AI** and in the **AI usage log**, where whoever looks after the AI needs them. Each answer offers:
+
+- **What it is doing:** while it works, the page says *Asking ZionEX Business Intelligence…*, then for example *… is reading the sales figures* and *… is putting the answer together*. *Why:* a long wait with nothing moving looks like a fault.
+- **A chart:** a table with figures is drawn as bars (or as a line for days, weeks and months). **Show the table** switches to the exact figures and back. *Why:* who is ahead, and by how much, is seen at a glance; the table is one click away for checking.
+- **Excel (CSV):** saves the table as a file Excel opens. **Copy:** copies the answer and its tables, ready to paste into Excel (the columns stay apart) or a message.
+- **Ask next:** two or three follow-up questions to tap, such as *Compare with October*. *Why:* the next useful question is often the hardest one to think of.
+
 You can switch on a **local model**: it runs on your own server, so nothing leaves your network and there is no monthly bill.
 
 ### Requirements for a local model
@@ -128,9 +135,9 @@ Instead of Claude you can use another cloud service. Google Gemini, Groq, OpenRo
 
 **Check:** ask a question in **Insights → Ask your business**; **Insights → AI usage log** shows the service and model that answered.
 
-**When the service is busy:** free plans are sometimes "experiencing high demand". With **Ask a busy AI service again** on (Setup → Settings → AI; on unless you switch it off), the ERP asks again by itself after 2 and then 5 seconds; if it is still busy, a lighter model of the same service answers instead (the usage log shows it). Only when that is busy too does the page say so: ask again a minute later. *Why:* these moments usually pass within seconds, so nobody should have to press Ask again for them. A daily or per-minute **limit** is not retried: waiting a few seconds does not lift it. Switch it off only if you would rather see the busy message at once.
+**When the service is busy:** free plans are sometimes "experiencing high demand". With **Ask a busy AI service again** on (Setup → Settings → AI; on unless you switch it off), the ERP asks again by itself after 2 and then 5 seconds; if it is still busy, a lighter model of the same service answers instead (the usage log shows it). Only when that is busy too does the page say so: ask again a minute later. *Why:* these moments usually pass within seconds, so nobody should have to press Ask again for them. A daily or per-minute **limit** is not waited for (a few seconds do not lift it), but free plans count each model apart, so the lighter model is asked straight away. This matters: the free plan of Google's *gemini-3.8-flash* allows only **20 requests a day**, and one question uses two or three of them. After those, the lighter model answers until the count starts again at 08:00 Ghana time (07:00 from March to early November: midnight in California). A model that does not answer within a minute (it happens when the service is busy) is also handed to the lighter model. Switch the setting off only if you would rather see the busy message at once.
 
-**When the service is slow:** while the answer is worked out, a small card at the bottom right says *Asking Google Gemini…* (or the service in use), so the page keeps waiting instead of giving up after a minute. If the service takes more than about 2½ minutes, the ERP stops asking and shows the figures it has found so far; ask again for the wording.
+**When the service is slow:** while the answer is worked out, the page and a small card at the bottom right say *Asking ZionEX Business Intelligence…*, so the page keeps waiting instead of giving up after a minute. If the service takes more than about 2½ minutes, the ERP stops asking and shows the figures it has found so far; ask again for the wording.
 
 The usual models (checked 2026-12-04; services retire models, so the boxes show today's greyed):
 
@@ -160,5 +167,7 @@ The usual models (checked 2026-12-04; services retire models, so the boxes show 
 | *The local AI model is not reachable* | Start Ollama (Windows: open it from the Start menu; Ubuntu: `sudo systemctl start ollama`) and check the address in Settings → AI |
 | *The local AI model answered with an error: model not found* | Download the model named in Settings (`ollama pull <name>`) |
 | Answers are very slow | Normal without a graphics card; use a smaller model such as `qwen2.5:3b` (less accurate) |
+| *ZionEX Business Intelligence … could not answer that just now* (or *… has reached the number of questions its plan allows*) | Ask again, or later. **Insights → AI usage log** shows the AI service's own message for each failed question |
+| *Function call is missing a thought_signature* (before December 2026) | Fixed: install the latest update |
 | *This month's cloud AI budget is used up* | Wait for the 1st, raise the budget, or switch to the local model |
 | No alerts ever appear | Check the scheduler is running (Chapter 4/5) or press **Refresh now** |

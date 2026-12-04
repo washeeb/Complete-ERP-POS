@@ -64,7 +64,7 @@ final class InsightsAiScreen
     {
         $quick = app(Copilot::class)->quickFor(Actor::user($this->user, 'web'));
 
-        return ['status' => app(AiGateway::class)->unavailableReason($this->user->tenant_id),
+        return ['status' => app(AiGateway::class)->unavailableReason($this->user->tenant_id), 'name' => Copilot::name(),
             'quick' => collect($quick)->map(fn ($l, $k) => ['id' => (string) $k, 'label' => (string) $l])->values()->all()];
     }
 

@@ -37,10 +37,24 @@ it('says plainly when the service stays busy', function () use ($gemini, $busy) 
     Http::assertSentCount(3);
 });
 
-it('never asks again after a limit', function () use ($gemini) {
+it('never waits after a limit: the lighter model is asked once, as free plans count each model apart', function () use ($gemini) {
     Http::fake(['*' => Http::response(['error' => ['message' => 'quota']], 429)]);
     expect(fn () => $gemini()->chat('sys', [['role' => 'user', 'content' => 'hi']]))->toThrow(AiUnavailable::class, 'limit is reached');
+    expect(collect(Http::recorded())->map(fn ($x) => $x[0]['model'])->all())->toBe(['gemini-3.8-flash', 'gemini-3.5-flash-lite']);
+    Sleep::assertNeverSlept();
+});
+
+it('asks nothing more after a limit when there is no lighter model', function () use ($gemini) {
+    Http::fake(['*' => Http::response(['error' => ['message' => 'quota']], 429)]);
+    expect(fn () => $gemini(null)->chat('sys', [['role' => 'user', 'content' => 'hi']]))->toThrow(AiUnavailable::class, 'limit is reached');
     Http::assertSentCount(1);
+});
+
+it('lets the lighter model answer when the chosen one has used its daily share', function () use ($gemini, $answer) {
+    Http::fakeSequence()->push(['error' => ['message' => 'Quota exceeded for metric: generate_content_free_tier_requests, limit: 20, model: gemini-3.8-flash']], 429)
+        ->pushResponse($answer('from lite'));
+    $p = $gemini();
+    expect($p->chat('sys', [['role' => 'user', 'content' => 'hi']])->text)->toBe('from lite')->and($p->model())->toBe('gemini-3.5-flash-lite');
 });
 
 it('waits as long as the service asks, up to 10 seconds', function () use ($gemini, $answer) {
@@ -77,4 +91,22 @@ it('gives every listed service a text model, a picture model and the address, an
         expect($s['label'] ?? '')->not->toBe('', $id)->and($s['url'])->toStartWith('https://')->and($s['model'])->not->toBe('')->and($s['vision'])->not->toBe('');
         expect(($s['fallback'] ?? null) !== $s['model'] && ($s['vision_fallback'] ?? null) !== $s['vision'])->toBeTrue($id);
     }
+});
+
+it('lets the lighter model answer when the chosen one hangs, without waiting', function () use ($gemini, $answer) {
+    Http::fakeSequence()->pushFailedConnection('cURL error 28: Operation timed out after 60001 milliseconds')->pushResponse($answer('from lite'));
+    $p = $gemini();
+    expect($p->chat('sys', [['role' => 'user', 'content' => 'hi']])->text)->toBe('from lite')->and($p->model())->toBe('gemini-3.5-flash-lite');
+    Sleep::assertNeverSlept();
+});
+
+it('says it took too long, not "no internet", when every model hangs', function () use ($gemini) {
+    Http::fake(['*' => Http::failedConnection('cURL error 28: Operation timed out after 60001 milliseconds')]);
+    expect(fn () => $gemini()->chat('sys', [['role' => 'user', 'content' => 'hi']]))->toThrow(AiUnavailable::class, 'took too long to answer');
+    expect(fn () => $gemini(null)->chat('sys', [['role' => 'user', 'content' => 'hi']]))->toThrow(AiUnavailable::class, 'took too long to answer');
+});
+
+it('says "could not be reached" when there is no connection at all', function () use ($gemini) {
+    Http::fake(['*' => Http::failedConnection()]);
+    expect(fn () => $gemini()->chat('sys', [['role' => 'user', 'content' => 'hi']]))->toThrow(AiUnavailable::class, 'could not be reached');
 });

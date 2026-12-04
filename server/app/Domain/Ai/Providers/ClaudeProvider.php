@@ -72,13 +72,13 @@ final class ClaudeProvider implements AiProvider
             $r = BusyRetry::send(fn () => Http::timeout(120)->withHeaders(['x-api-key' => $this->key, 'anthropic-version' => '2023-06-01'])->acceptJson()
                 ->post('https://api.anthropic.com/v1/messages', $body), $this->retry);
         } catch (Throwable) {
-            throw new AiUnavailable('Claude is not reachable (no internet?). Built-in insights still work.');
+            throw new AiUnavailable('Claude is not reachable (no internet?). Built-in insights still work.', 'unreachable');
         }
         if (BusyRetry::busy($r)) {
-            throw new AiUnavailable('Claude is busy right now'.($this->retry ? ' and stayed busy after trying again' : '').'. Ask again in a minute; built-in insights still work.');
+            throw new AiUnavailable('Claude is busy right now'.($this->retry ? ' and stayed busy after trying again' : '').'. Ask again in a minute; built-in insights still work.', 'busy');
         }
         if (! $r->successful()) {
-            throw new AiUnavailable('Claude answered with an error: '.Str::limit((string) ($r->json('error.message') ?? $r->body()), 200));
+            throw new AiUnavailable('Claude answered with an error: '.Str::limit((string) ($r->json('error.message') ?? $r->body()), 200), 'error');
         }
         $text = '';
         $calls = [];

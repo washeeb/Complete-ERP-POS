@@ -410,8 +410,8 @@ it('tells the page it is still asking the AI, and stops at the time limit with t
     } finally {
         Progress::$onPut = null;
     }
-    expect($seen[0])->toMatchArray(['label' => 'Asking '.Copilot::serviceName($fake->name()), 'counted' => false, 'quiet' => 150])
-        ->and($r['tables'])->toHaveCount(1)->and($r['notice'])->toContain('slow')->and($fake->calls)->toHaveCount(1)
+    expect($seen[0])->toMatchArray(['label' => 'Asking '.Copilot::name(), 'counted' => false, 'quiet' => 150])
+        ->and($r['tables'])->toHaveCount(1)->and($r['notice'])->toContain('took too long')->and($fake->calls)->toHaveCount(1)
         ->and(Progress::current($this->owner->id))->toBeNull(); // cleared at the end
 
     // A quiet AI step still counts as going for 150 seconds (others: 20), and the card is told it is no count.

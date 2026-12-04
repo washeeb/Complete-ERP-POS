@@ -51,7 +51,8 @@ class InsightsAiController extends Controller
         try {
             $r = $copilot->ask(Actor::user($request->user(), 'web'), $d['question'], $history);
 
-            return response()->json(['content' => (string) $r['answer'], 'tables' => $r['tables'] ?? [], 'notice' => $r['notice'] ?? null]);
+            return response()->json(['content' => (string) $r['answer'], 'tables' => $r['tables'] ?? [], 'notice' => $r['notice'] ?? null,
+                'suggestions' => $r['suggestions'] ?? []]);
         } catch (AiUnavailable $e) {
             return response()->json(['content' => '', 'tables' => [], 'notice' => $e->getMessage().' Try one of the quick questions — they work without AI.']);
         } catch (DomainException $e) {
