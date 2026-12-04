@@ -5,12 +5,13 @@ import {
 import {
   ArrowUndoRegular, EyeRegular, PersonAddRegular, PrintRegular,
 } from '@fluentui/react-icons'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { api, type SaleDetail } from '../api'
 import { money } from '../home/format'
 import { navigate } from '../nav'
 import { ReturnGoods } from './ReturnGoods'
 import { BackLink } from '../list/BackLink'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   page: { flex: '1 1 auto', overflowY: 'auto', padding: '16px 20px 32px', '--zx-pad-t': '16px', '--zx-pad-x': '20px', '--zx-pad-b': '32px',
@@ -46,7 +47,7 @@ export function SalePage({ id, onTitle }: { id: string; onTitle: (t: string) => 
   if (error) return <div className={s.page}><MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar></div>
   if (!sale) return <div className={s.page}><Spinner label="Opening the sale…" /></div>
   const m = (v: number) => money(v, sale.currency, sale.exponent)
-  const fact = (label: string, value: string, big = false) => (
+  const fact = (label: string, value: ReactNode, big = false) => (
     <div className={s.fact}><Text size={200} className={s.muted}>{label}</Text><span className={big ? s.totalValue : s.value}>{value}</span></div>
   )
 
@@ -68,7 +69,7 @@ export function SalePage({ id, onTitle }: { id: string; onTitle: (t: string) => 
       <section className={s.panel}>
         <div className={s.facts}>
           {fact('Sold at', new Date(sale.occurred_at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }))}
-          {fact('Teller', sale.cashier ?? '—')}
+          {fact('Teller', <Person name={sale.cashier} now={renamedNow(sale, 'cashier')} />)}
           {fact('Where', sale.where)}
           {fact('Total', m(sale.total), true)}
           {fact('Before tax', m(sale.net))}

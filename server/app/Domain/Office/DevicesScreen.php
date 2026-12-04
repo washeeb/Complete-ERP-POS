@@ -15,6 +15,7 @@ use App\Office\Rules\ComputerRules;
 use App\Office\Rules\DeviceRules;
 use App\Support\ClientInfo;
 use App\Support\Erp;
+use App\Support\People;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -131,7 +132,7 @@ final class DevicesScreen
         return ['total' => (clone $q)->count(), 'page' => $page, 'per' => $per,
             'rows' => $q->orderByDesc('last_seen_at')->forPage($page, $per)->get()->map(fn (Computer $c) => [
                 'id' => $c->id, 'label' => $c->label(), 'name' => $c->name, 'machine' => trim(($c->last_client['computer'] ?? '').' '.($c->last_client['mac'] ?? '')) ?: null,
-                'last_user' => $c->last_user_name, 'last_seen' => $c->last_seen_at?->toIso8601String(), 'ip' => $c->last_ip, 'lookup' => ClientInfo::lookupUrl($c->last_ip),
+                'last_user' => $c->last_user_name, 'renamed' => People::renamed(['user' => [$c->last_user_id, $c->last_user_name]]), 'last_seen' => $c->last_seen_at?->toIso8601String(), 'ip' => $c->last_ip, 'lookup' => ClientInfo::lookupUrl($c->last_ip),
                 'browser' => $c->last_client['browser'] ?? null, 'first_seen' => $c->first_seen_at?->toDateString(),
                 'activity' => '/office/audit-log?'.http_build_query(['computer' => $c->computer_key]),
             ])->all()];

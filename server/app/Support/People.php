@@ -21,6 +21,25 @@ final class People
     }
 
     /**
+     * A row's `renamed`: for each field shown, today's name of the account when it was renamed since. Only renamed
+     * people are listed, so a row with none sends an empty map. The office shows a small icon with today's name.
+     *
+     * @param  array<string, array{0: ?string, 1: ?string}>  $people  field => [user id, name on the record]
+     * @return array<string, string>
+     */
+    public static function renamed(array $people): array
+    {
+        $out = [];
+        foreach ($people as $field => [$id, $then]) {
+            if (($now = self::renamedTo($id, $then)) !== null) {
+                $out[$field] = $now;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * Every change of an account's name or username, newest first.
      *
      * @return list<array{at: string, by: string, name: ?array, username: ?array}>

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Office\Rules\ExpenseClaimRules;
 use App\Support\Erp;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -72,7 +73,7 @@ final class ExpenseClaimsScreen
     public function rowOf(ExpenseClaim $c): array
     {
         return [
-            'id' => $c->id, 'number' => $c->number, 'spent_on' => $c->spent_on?->toDateString(), 'by' => $c->claimant_name, 'branch' => $c->branch?->code,
+            'id' => $c->id, 'number' => $c->number, 'spent_on' => $c->spent_on?->toDateString(), 'by' => $c->claimant_name, 'renamed' => People::renamed(['by' => [$c->claimant_id, $c->claimant_name]]), 'branch' => $c->branch?->code,
             'description' => $c->description, 'for' => $c->account?->name, 'amount' => (int) $c->amount_minor, 'status' => $c->status,
             'mine' => $c->claimant_id === $this->user->id,
         ];
@@ -113,7 +114,7 @@ final class ExpenseClaimsScreen
         return [
             'currency' => $currency, 'exponent' => Money::exponent($currency),
             'id' => $c->id, 'number' => $c->number, 'status' => $c->status, 'status_label' => ExpenseClaim::STATUSES[$c->status] ?? $c->status,
-            'by' => $c->claimant_name, 'branch' => $c->branch?->name, 'spent_on' => $c->spent_on?->toDateString(), 'for' => $c->account?->name,
+            'by' => $c->claimant_name, 'renamed' => People::renamed(['by' => [$c->claimant_id, $c->claimant_name], 'decided_by' => [$c->approved_by, $c->approved_by_name]]), 'branch' => $c->branch?->name, 'spent_on' => $c->spent_on?->toDateString(), 'for' => $c->account?->name,
             'amount' => (int) $c->amount_minor, 'payee' => $c->payee, 'description' => $c->description,
             'receipt' => $c->receipt_path ? route('expense.receipt', $c->id, false) : null,
             'decided_by' => $c->approved_by_name, 'rejection_reason' => $c->rejection_reason,

@@ -19,6 +19,7 @@ use App\Models\User;
 use App\Office\Rules\SupplierBillRules;
 use App\Support\Erp;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Ui\Fields;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
@@ -133,7 +134,7 @@ final class SupplierBillsScreen
             'supplier' => ['name' => $b->supplier?->name, 'open' => SuppliersScreen::canView() && $b->supplier_id ? "/office/suppliers/{$b->supplier_id}" : null],
             'invoice_no' => $b->supplier_invoice_no, 'bill_date' => $b->bill_date?->toDateString(), 'due_on' => $b->due_on?->toDateString(),
             'net' => (int) $b->net_minor, 'tax' => (int) $b->tax_minor, 'total' => (int) $b->total_minor, 'variance' => (int) $b->variance_minor,
-            'created_by' => $b->created_by_name, 'decided_by' => $b->approved_by_name, 'variance_reason' => $b->variance_reason, 'note' => $b->note,
+            'created_by' => $b->created_by_name, 'renamed' => People::renamed(['created_by' => [$b->created_by, $b->created_by_name]]), 'decided_by' => $b->approved_by_name, 'variance_reason' => $b->variance_reason, 'note' => $b->note,
             'lines' => $b->lines->map(fn ($l) => [
                 'description' => $l->account ? $l->account->label().' · '.$l->description : $l->description, 'qty' => Fields::qty($l->qty),
                 'price' => (int) $l->unit_cost_minor, 'order_price' => $l->order_cost_minor !== null && $l->order_cost_minor !== $l->unit_cost_minor ? (int) $l->order_cost_minor : null,

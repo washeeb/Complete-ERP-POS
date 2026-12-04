@@ -21,6 +21,7 @@ use App\Office\Rules\VisitRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Qty;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -175,7 +176,7 @@ final class DistributionScreen
             'tone' => self::SETTLEMENT_TONE[$s->status] ?? 'subtle', 'van' => $s->van?->name, 'reg' => $s->van?->vehicle_reg, 'day' => $s->business_date?->toDateString(),
             'rep' => User::whereKey($s->rep_user_id)->value('name'), 'sales' => (int) $s->sales_minor, 'cash_expected' => $s->cash_expected_minor === null ? null : (int) $s->cash_expected_minor,
             'cash_counted' => $s->cash_counted_minor === null ? null : (int) $s->cash_counted_minor,
-            'stock_variance' => $s->status === 'posted' ? (int) $s->stock_variance_minor : null, 'started_by' => $s->started_by_name, 'submitted_by' => $s->submitted_by_name,
+            'stock_variance' => $s->status === 'posted' ? (int) $s->stock_variance_minor : null, 'started_by' => $s->started_by_name, 'submitted_by' => $s->submitted_by_name, 'renamed' => People::renamed(['submitted_by' => [$s->submitted_by, $s->submitted_by_name]]),
             'posted_by' => $s->posted_by_name, 'note' => $s->note,
             'lines' => $lines->map(fn ($l) => ['product_id' => $l->product_id, 'sku' => $l->product->sku, 'name' => $l->product->name, 'expected' => self::qty($l->expected_qty),
                 'counted' => self::qty($l->counted_qty), 'difference' => $diff($l->counted_qty, $l->expected_qty), 'unload' => self::qty($l->unload_qty),
@@ -250,7 +251,7 @@ final class DistributionScreen
         $tz = $this->user->tenant?->timezone ?: 'UTC';
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'outcomes' => self::choices(Visit::OUTCOMES),
-            'rows' => $rows->map(fn (Visit $v) => ['id' => $v->id, 'when' => $v->occurred_at?->timezone($tz)->format('D j M, H:i'), 'rep' => $v->user_name,
+            'rows' => $rows->map(fn (Visit $v) => ['id' => $v->id, 'when' => $v->occurred_at?->timezone($tz)->format('D j M, H:i'), 'rep' => $v->user_name, 'renamed' => People::renamed(['rep' => [$v->user_id, $v->user_name]]),
                 'customer' => $customers[$v->customer_id] ?? null, 'route' => $routes[$v->route_id] ?? null, 'outcome' => Visit::OUTCOMES[$v->outcome] ?? $v->outcome,
                 'tone' => ['sold' => 'success', 'order' => 'informative', 'closed' => 'subtle'][$v->outcome] ?? 'warning', 'note' => $v->note,
                 'location' => $v->lat === null ? null : sprintf('%.5f, %.5f (±%d m)', $v->lat, $v->lng, (int) $v->accuracy_m),

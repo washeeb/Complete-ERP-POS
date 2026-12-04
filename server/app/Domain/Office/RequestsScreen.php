@@ -12,6 +12,7 @@ use App\Models\Warehouse;
 use App\Office\Rules\StockRequestRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
+use App\Support\People;
 use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -116,7 +117,7 @@ final class RequestsScreen
         return [
             'id' => $r->id, 'number' => $r->number, 'for' => $r->toWarehouse?->code, 'asked_of' => $r->fromWarehouse?->code, 'cross' => (bool) $r->cross_industry,
             'status' => $r->status, 'status_label' => self::statusLabel($r), 'lines' => (int) $r->lines_count,
-            'by' => $r->requested_by_name, 'created_at' => $r->created_at?->toIso8601String(),
+            'by' => $r->requested_by_name, 'renamed' => People::renamed(['by' => [$r->requested_by, $r->requested_by_name]]), 'created_at' => $r->created_at?->toIso8601String(),
         ];
     }
 
@@ -165,6 +166,7 @@ final class RequestsScreen
         return [
             'id' => $r->id, 'number' => $r->number, 'status' => $r->status, 'status_label' => self::statusLabel($r), 'waiting_for' => $stage,
             'cross' => (bool) $r->cross_industry,
+            'renamed' => People::renamed(['Asked by' => [$r->requested_by, $r->requested_by_name]]),
             'facts' => array_filter([
                 'For' => "{$r->toWarehouse?->code} · {$r->toWarehouse?->name}", 'Asked of' => "{$r->fromWarehouse?->code} · {$r->fromWarehouse?->name}",
                 'Asked by' => trim($r->requested_by_name.' · '.$when($r->created_at), ' ·'),

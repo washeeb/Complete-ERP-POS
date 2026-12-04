@@ -8,6 +8,7 @@ import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { Pick } from './CrmLeadsPage'
 import { Fact, ToneBadge, useProcStyles } from './ProcurementParts'
+import { Person, renamedNow } from '../list/Person'
 
 type Row = AiUsageList['rows'][number]
 const STATUS = [{ id: 'ok', label: 'OK' }, { id: 'error', label: 'Error' }]
@@ -58,7 +59,7 @@ export function AiUsagePage() {
             <DialogContent>
               <div className={s.facts} style={{ marginBottom: 12 }}>
                 <Fact label="When">{when(one.when)}</Fact>
-                <Fact label="Who">{one.who}</Fact>
+                <Fact label="Who"><Person name={one.who} now={renamedNow(one, 'who')} /></Fact>
                 <Fact label="Feature">{one.feature}</Fact>
                 <Fact label="Model">{one.model}</Fact>
                 <Fact label="Tokens in / out">{one.tokens}</Fact>

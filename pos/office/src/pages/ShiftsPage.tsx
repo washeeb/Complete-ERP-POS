@@ -9,6 +9,7 @@ import { serialize, str, useQueryParams, type Params } from '../list/query'
 import { useList } from '../list/useList'
 import { FilterPanel } from '../list/FilterPanel'
 import { navigate } from '../nav'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -33,7 +34,7 @@ export function ShiftsPage() {
 
   const columns: Column<ShiftRow>[] = [
     { key: 'till', label: 'Till', render: (r) => <><Text weight="semibold">{r.where}</Text>{r.shift_name && <Text block size={200} className={s.muted}>{r.shift_name}</Text>}</> },
-    { key: 'by', label: 'Opened by', render: (r) => <>{r.opened_by ?? '—'}{r.sellers && <Text block size={200} className={s.muted}>{r.sellers}</Text>}</> },
+    { key: 'by', label: 'Opened by', render: (r) => <><Person name={r.opened_by} now={renamedNow(r, 'opened_by')} />{r.sellers && <Text block size={200} className={s.muted}>{r.sellers}</Text>}</> },
     { key: 'opened', label: 'Opened', sort: 'opened_at', render: (r) => when(r.opened_at) },
     { key: 'closed', label: 'Closed', render: (r) => (r.status === 'open'
       ? (r.left_open

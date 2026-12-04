@@ -44,17 +44,6 @@ final class PharmacyScreen
         return array_map(fn ($k, $v) => ['id' => (string) $k, 'label' => (string) $v], array_keys($a), $a);
     }
 
-    /** The name a person had then, and the name their account has now when it was renamed. */
-    private static function person(?string $id, ?string $then): ?string
-    {
-        if ($then === null) {
-            return null;
-        }
-        $now = People::renamedTo($id, $then);
-
-        return $now ? "{$then} (now {$now})" : $then;
-    }
-
     /** @param  array<string, mixed>  $p  q, offline (yes | no), dir, page, per */
     public function prescriptions(array $p): array
     {
@@ -72,7 +61,7 @@ final class PharmacyScreen
         return ['total' => (clone $q)->count(), 'page' => $page, 'per' => $per, 'dir' => $dir,
             'rows' => $q->orderBy('created_at', $dir)->orderBy('id', $dir)->forPage($page, $per)->get()->map(fn (Prescription $r) => [
                 'id' => $r->id, 'number' => $r->number, 'dispensed_at' => $r->created_at?->toIso8601String(), 'patient' => $r->customer?->name,
-                'prescriber' => $r->prescriber_name, 'pharmacist' => self::person($r->pharmacist_id, $r->pharmacist_name),
+                'prescriber' => $r->prescriber_name, 'pharmacist' => $r->pharmacist_name, 'renamed' => People::renamed(['pharmacist' => [$r->pharmacist_id, $r->pharmacist_name]]),
                 'warnings' => count($r->warnings ?? []), 'offline' => (bool) $r->approved_offline,
             ])->all()];
     }
@@ -84,7 +73,7 @@ final class PharmacyScreen
         return ['id' => $r->id, 'number' => $r->number, 'dispensed_at' => ($r->sale?->occurred_at ?? $r->created_at)?->toIso8601String(),
             'patient' => $r->customer?->name, 'receipt' => $r->sale?->receipt_no, 'sale_id' => $r->sale_id && SaleRules::canViewAny() ? $r->sale_id : null,
             'prescriber' => $r->prescriber_name, 'prescriber_reg_no' => $r->prescriber_reg_no, 'facility' => $r->facility, 'reference' => $r->reference,
-            'issued_on' => $r->issued_on?->toDateString(), 'pharmacist' => self::person($r->pharmacist_id, $r->pharmacist_name), 'offline' => (bool) $r->approved_offline,
+            'issued_on' => $r->issued_on?->toDateString(), 'pharmacist' => $r->pharmacist_name, 'renamed' => People::renamed(['pharmacist' => [$r->pharmacist_id, $r->pharmacist_name]]), 'offline' => (bool) $r->approved_offline,
             'medicines' => $lines->map(fn ($l) => Fields::qty((string) $l->qty).' '.$l->uom_code.' × '.$l->name)->values()->all(),
             'warnings' => collect($r->warnings ?? [])->map(fn ($w) => ['severity' => ucfirst((string) ($w['severity'] ?? '')), 'message' => (string) ($w['message'] ?? '')])->all()];
     }

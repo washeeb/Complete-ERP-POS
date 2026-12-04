@@ -22,6 +22,7 @@ use App\Support\Codes;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use App\Support\People;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -185,14 +186,14 @@ final class RestaurantScreen
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(self::BILL_STATUS), 'kinds' => self::choices(DiningOrder::KINDS),
             'rows' => $q->orderByDesc('opened_at')->forPage($page, $per)->get()->map(fn (DiningOrder $o) => ['id' => $o->id, 'number' => $o->number,
-                'opened' => $o->opened_at?->toIso8601String(), 'where' => $o->label(), 'waiter' => $o->waiter_name, 'status' => $o->status,
+                'opened' => $o->opened_at?->toIso8601String(), 'where' => $o->label(), 'waiter' => $o->waiter_name, 'renamed' => People::renamed(['waiter' => [$o->waiter_id, $o->waiter_name]]), 'status' => $o->status,
                 'status_label' => self::BILL_STATUS[$o->status] ?? $o->status, 'tone' => ['open' => 'warning', 'closed' => 'success'][$o->status] ?? 'subtle',
                 'voids' => $o->items->where('status', 'void')->count()])->all()];
     }
 
     public function bill(DiningOrder $o): array
     {
-        return ['id' => $o->id, 'number' => $o->number, 'where' => $o->label(), 'waiter' => $o->waiter_name, 'status_label' => self::BILL_STATUS[$o->status] ?? $o->status,
+        return ['id' => $o->id, 'number' => $o->number, 'where' => $o->label(), 'waiter' => $o->waiter_name, 'renamed' => People::renamed(['waiter' => [$o->waiter_id, $o->waiter_name]]), 'status_label' => self::BILL_STATUS[$o->status] ?? $o->status,
             'opened' => $o->opened_at?->toIso8601String(), 'closed' => $o->closed_at?->toIso8601String(), 'guests' => $o->covers, 'note' => $o->note,
             'items' => $o->items->map(fn (DiningOrderItem $i) => ['id' => $i->id, 'qty' => self::qty($i->qty), 'name' => $i->name,
                 'extras' => collect($i->modifiers ?? [])->pluck('name')->push($i->note)->filter()->implode(', '), 'status' => $i->status,

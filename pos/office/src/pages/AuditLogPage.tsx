@@ -8,6 +8,7 @@ import { PageHead, usePageStyles, when } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { Fact, useProcStyles } from './ProcurementParts'
+import { Person, renamedNow } from '../list/Person'
 
 const SIGNINS: [string, string][] = [['', 'Everything'], ['auth', 'Back-office sign-ins and sign-outs'], ['pos', 'Till sign-ins']]
 
@@ -79,7 +80,7 @@ export function AuditLogPage() {
               <DialogContent>
                 <div className={s.facts}>
                   <Fact label="When">{when(open.when)}</Fact>
-                  <Fact label="By">{open.by ?? '—'}</Fact>
+                  <Fact label="By"><Person name={open.by} now={renamedNow(open, 'by')} /></Fact>
                   <Fact label="From">{open.source}</Fact>
                   <Fact label="Node">{open.node ?? '—'}</Fact>
                   <Fact label="Record">{open.record}</Fact>

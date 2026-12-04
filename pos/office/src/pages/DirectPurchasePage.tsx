@@ -13,6 +13,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { ProductAction } from './ProductActions'
 import { BackLink } from '../list/BackLink'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -103,7 +104,7 @@ export function DirectPurchasePage({ id, onTitle }: { id: string; onTitle: (t: s
           <Fact label="Payment">{d.settlement_label}{d.due_on && <Text block size={200} className={s.muted}>Due {day(d.due_on)}</Text>}</Fact>
           {d.method && <Fact label="Paid by">{d.method}{d.reference && <Text block size={200} className={s.muted}>{d.reference}</Text>}</Fact>}
           <Fact label="Prices">{d.prices_include_tax ? 'Include VAT and levies' : 'Before VAT'}</Fact>
-          <Fact label="Entered by">{d.created_by ?? '—'}</Fact>
+          <Fact label="Entered by"><Person name={d.created_by} now={renamedNow(d, 'created_by')} /></Fact>
           {d.posted_by && <Fact label="Posted by">{d.posted_by}</Fact>}
           {d.goods_receipt && <Fact label="Goods received">{d.goods_receipt.open ? <Link onClick={() => navigate(d.goods_receipt!.open!)}>{d.goods_receipt.number}</Link> : d.goods_receipt.number}</Fact>}
           {d.bill && <Fact label="Bill">{d.bill}</Fact>}

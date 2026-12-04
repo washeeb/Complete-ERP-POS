@@ -10,6 +10,7 @@ import { list, serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { ItemFinder } from '../list/FilterPanel'
 import { navigate } from '../nav'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -57,7 +58,7 @@ export function ReturnsPage() {
   const columns: Column<ReturnRow>[] = [
     { key: 'receipt', label: 'Return', sort: 'receipt_no', render: (r) => <Link onClick={(e) => { e.stopPropagation(); navigate(r.open) }}><Text font="monospace">{r.receipt_no}</Text></Link> },
     { key: 'when', label: 'When', sort: 'occurred_at', render: (r) => <>{when(r.occurred_at)}{r.branch && <Text block size={200} className={s.muted}>{r.branch}</Text>}</> },
-    { key: 'by', label: 'By', sort: 'cashier_name', render: (r) => <>{r.by ?? '—'}<Text block size={200} className={s.muted}>{r.approved_by ? `Approved by ${r.approved_by}` : 'Not approved'}</Text></> },
+    { key: 'by', label: 'By', sort: 'cashier_name', render: (r) => <><Person name={r.by} now={renamedNow(r, 'by')} /><Text block size={200} className={s.muted}>{r.approved_by ? `Approved by ${r.approved_by}` : 'Not approved'}</Text></> },
     { key: 'reason', label: 'Reason', render: (r) => <>{r.reason ?? '—'}{r.details && <Text block size={200} className={s.muted}>{r.details}</Text>}</> },
     { key: 'items', label: 'Items', render: (r) => <div className={s.items}>{r.items}<Text block size={200} className={s.muted}>Went to {r.to.toLowerCase()}</Text></div> },
     { key: 'refund', label: 'Refund', sort: 'total_minor', end: true, render: (r) => <><Text weight="semibold">{m(r.refund)}</Text><Text block size={200} className={s.muted}>{r.paid_by}</Text></> },

@@ -34,6 +34,7 @@ use App\Office\Rules\WaybillRules;
 use App\Support\Codes;
 use App\Support\Erp;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Qty;
 use App\Support\Ui\Fields;
 use App\Support\Ui\FinanceUi;
@@ -125,7 +126,7 @@ final class StockFloorScreen
         return $this->money() + ['id' => $r->id, 'number' => $r->number, 'status' => $r->status, 'status_label' => SupplierReturn::STATUSES[$r->status] ?? $r->status,
             'supplier' => $r->supplier?->name, 'supplier_open' => SuppliersScreen::canView() ? "/office/suppliers/{$r->supplier_id}" : null, 'store' => $r->warehouse?->name,
             'reason' => SupplierReturn::REASONS[$r->reason] ?? $r->reason, 'settlement' => $r->settlement, 'settlement_label' => SupplierReturn::SETTLEMENTS[$r->settlement] ?? $r->settlement,
-            'value' => (int) $r->total_minor, 'prepared_by' => $r->prepared_by_name, 'prepared_at' => $r->created_at?->toIso8601String(),
+            'value' => (int) $r->total_minor, 'prepared_by' => $r->prepared_by_name, 'renamed' => People::renamed(['prepared_by' => [$r->prepared_by, $r->prepared_by_name], 'approved_by' => [$r->approved_by, $r->approved_by_name]]), 'prepared_at' => $r->created_at?->toIso8601String(),
             'approved_by' => $r->approved_by_name, 'approved_at' => $r->posted_at?->toIso8601String(), 'settlement_ref' => $r->settlement_ref,
             'settled' => $r->settled_at ? "{$r->settled_by_name}, {$r->settled_at->format('j M Y')}" : null,
             'refund' => $r->settlement === 'refund' && $r->refund_minor !== null ? (int) $r->refund_minor : null, 'note' => $r->note,

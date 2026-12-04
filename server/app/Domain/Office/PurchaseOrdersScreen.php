@@ -15,6 +15,7 @@ use App\Models\Warehouse;
 use App\Office\Rules\PurchaseOrderRules;
 use App\Support\Erp;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Qty;
 use App\Support\Ui\Fields;
 use App\Support\Ui\FinanceUi;
@@ -148,7 +149,7 @@ final class PurchaseOrdersScreen
             'warehouse' => $wh ? "{$wh->code} · {$wh->name}" : null,
             'net' => (int) $po->net_minor, 'tax' => (int) $po->tax_minor, 'total' => (int) $po->total_minor,
             'expected_on' => $po->expected_on?->toDateString(), 'created_by' => $po->created_by_name, 'created_at' => $po->created_at?->toIso8601String(),
-            'approved_by' => $po->approved_by_name, 'rejected_reason' => $po->rejected_reason, 'close_reason' => $po->close_reason,
+            'approved_by' => $po->approved_by_name, 'renamed' => People::renamed(['created_by' => [$po->created_by, $po->created_by_name], 'approved_by' => [$po->approved_by, $po->approved_by_name]]), 'rejected_reason' => $po->rejected_reason, 'close_reason' => $po->close_reason,
             'sent' => $live ? ($po->sent_at ? ['at' => $po->sent_at->toIso8601String(), 'via' => OrderSender::CHANNELS[$po->sent_via] ?? $po->sent_via, 'to' => $po->sent_to,
                 'by' => $po->sent_by_name] : false) : null,
             'confirmed' => $live ? ($po->supplier_confirmed_at ? ['promised_on' => $po->supplier_promised_on?->toDateString(), 'at' => $po->supplier_confirmed_at->toIso8601String(),

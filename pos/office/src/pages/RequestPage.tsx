@@ -11,6 +11,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { REQUEST_STATUS } from './RequestsPage'
 import { BackLink } from '../list/BackLink'
+import { RenamedHint, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -84,7 +85,7 @@ export function RequestPage({ id, onTitle }: { id: string; onTitle: (t: string) 
 
       <Panel title="Details">
         <div className={s.facts}>
-          {Object.entries(r.facts).map(([k, v]) => <div key={k}><Text size={200} block className={s.muted}>{k}</Text><Text weight="semibold">{v}</Text></div>)}
+          {Object.entries(r.facts).map(([k, v]) => <div key={k}><Text size={200} block className={s.muted}>{k}</Text><Text weight="semibold">{v}<RenamedHint now={renamedNow(r, k)} /></Text></div>)}
           {r.transfer && (
             <div><Text size={200} block className={s.muted}>Transfer</Text>
               <Link onClick={() => navigate(`/office/transfers/${r.transfer!.id}`)}>{r.transfer.number}</Link> <Text size={200} className={s.muted}>{r.transfer.status_label}</Text></div>

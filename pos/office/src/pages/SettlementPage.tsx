@@ -11,6 +11,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { BackLink } from '../list/BackLink'
+import { Person, renamedNow } from '../list/Person'
 
 type Dialog = 'count' | 'submit' | 'post' | 'cancel'
 
@@ -72,7 +73,7 @@ export function SettlementPage({ id, onTitle }: { id: string; onTitle: (t: strin
           <Fact label="Cash handed in">{m(d.cash_counted)}{over !== null && <Text size={200} block className={s.muted}>Over / short: {m(over)}</Text>}</Fact>
           <Fact label="Stock difference (value)">{m(d.stock_variance)}</Fact>
           <Fact label="Started by">{d.started_by ?? '—'}</Fact>
-          <Fact label="Submitted by">{d.submitted_by ?? '—'}</Fact>
+          <Fact label="Submitted by"><Person name={d.submitted_by} now={renamedNow(d, 'submitted_by')} /></Fact>
           <Fact label="Settled by">{d.posted_by ?? '—'}</Fact>
         </div>
         {d.note && <Text block style={{ marginTop: 10 }}><b>Note:</b> {d.note}</Text>}

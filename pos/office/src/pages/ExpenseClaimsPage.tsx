@@ -9,6 +9,7 @@ import { Cards, PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { navigate } from '../nav'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -43,7 +44,7 @@ export function ExpenseClaimsPage() {
   const columns: Column<EcRow>[] = [
     { key: 'number', label: 'Number', sort: 'number', render: (r) => <Text font="monospace" weight="semibold">{r.number}</Text> },
     { key: 'date', label: 'Date', sort: 'spent_on', render: (r) => day(r.spent_on) },
-    { key: 'by', label: 'By', render: (r) => <>{r.by ?? '—'}{r.mine && <Text block size={200} className={s.muted}>you</Text>}</> },
+    { key: 'by', label: 'By', render: (r) => <><Person name={r.by} now={renamedNow(r, 'by')} />{r.mine && <Text block size={200} className={s.muted}>you</Text>}</> },
     { key: 'branch', label: 'Branch', render: (r) => r.branch ?? '—' },
     { key: 'description', label: 'Description', render: (r) => <>{r.description}{r.for && <Text block size={200} className={s.muted}>{r.for}</Text>}</> },
     { key: 'amount', label: 'Amount', sort: 'amount_minor', end: true, render: (r) => m(r.amount) },

@@ -14,6 +14,7 @@ import { navigate } from '../nav'
 import { appPathFor } from '../paths'
 import { ProductAction } from './ProductActions'
 import { BackLink } from '../list/BackLink'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -84,8 +85,8 @@ export function GoodsReceiptPage({ id, onTitle }: { id: string; onTitle: (t: str
           <Fact label="Supplier">{g.supplier.open ? <Link onClick={() => navigate(g.supplier.open!)}>{g.supplier.name}</Link> : (g.supplier.name ?? '—')}</Fact>
           <Fact label="Warehouse">{g.warehouse ?? '—'}</Fact>
           <Fact label="Supplier ref.">{g.ref ?? '—'}</Fact>
-          <Fact label="Received by">{g.received_by ?? '—'}{g.received_at && <Text block size={200} className={s.muted}>{when(g.received_at)}</Text>}</Fact>
-          <Fact label="Over-delivery accepted by">{g.approved_by ?? '—'}</Fact>
+          <Fact label="Received by"><Person name={g.received_by} now={renamedNow(g, 'received_by')} />{g.received_at && <Text block size={200} className={s.muted}>{when(g.received_at)}</Text>}</Fact>
+          <Fact label="Over-delivery accepted by"><Person name={g.approved_by} now={renamedNow(g, 'approved_by')} /></Fact>
           <Fact label="Value before tax">{m(g.value)}</Fact>
         </div>
         {g.note && <Text block style={{ marginTop: 10, whiteSpace: 'pre-wrap' }}>{g.note}</Text>}

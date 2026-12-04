@@ -25,6 +25,7 @@ use App\Office\Rules\TimesheetsRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
@@ -267,7 +268,7 @@ final class HrScreen
         return $this->m() + ['id' => $r->id, 'number' => $r->number, 'month' => $r->period_start?->format('F Y'), 'status' => $r->status,
             'status_label' => PayrollRun::STATUSES[$r->status] ?? $r->status, 'tone' => self::RUN_TONE[$r->status] ?? 'informative', 'pay_date' => $r->pay_date?->toDateString(),
             'gross' => $t('gross_minor'), 'paye' => $t('paye_minor'), 'ssnit' => $t('ssnit_employee_minor') + $t('ssnit_employer_minor'), 'net' => $t('net_minor'),
-            'prepared_by' => $r->prepared_by_name, 'approved_by' => $r->approved_by_name, 'paid' => $r->paid_by_name ? "{$r->paid_by_name}, ".$r->paid_on?->format('j M Y') : null,
+            'prepared_by' => $r->prepared_by_name, 'renamed' => People::renamed(['prepared_by' => [$r->prepared_by, $r->prepared_by_name]]), 'approved_by' => $r->approved_by_name, 'paid' => $r->paid_by_name ? "{$r->paid_by_name}, ".$r->paid_on?->format('j M Y') : null,
             'profile' => $r->profile?->name, 'checked' => $r->profile?->verified_at ? "Checked by {$r->profile->verified_by_name}" : null,
             'print' => ['payslips' => "/print/payroll/{$r->id}/payslips", 'sheet' => "/print/payroll/{$r->id}/pay-sheet", 'list' => "/print/payroll/{$r->id}/pay-list.csv"],
             'payslips' => $r->payslips->sortBy(fn ($p) => $p->employee['name'] ?? '')->values()->map(fn (Payslip $p) => ['id' => $p->id, 'employee' => $p->employee['name'] ?? '—',

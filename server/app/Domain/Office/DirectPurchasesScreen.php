@@ -19,6 +19,7 @@ use App\Office\Rules\DirectPurchaseRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Settings;
 use App\Support\Ui\Fields;
 use App\Support\Ui\FinanceUi;
@@ -133,7 +134,7 @@ final class DirectPurchasesScreen
             'printed_total' => $d->printed_total_minor === null ? null : (int) $d->printed_total_minor, 'prices_include_tax' => (bool) $d->prices_include_tax,
             'warehouse' => $d->warehouse ? "{$d->warehouse->code} · {$d->warehouse->name}" : null,
             'method' => $d->method ? (SupplierPayment::METHODS[$d->method] ?? $d->method) : null, 'reference' => $d->reference,
-            'created_by' => $d->created_by_name, 'posted_by' => $d->posted_by_name, 'reason' => $d->status === 'cancelled' ? $d->reason : null, 'note' => $d->note,
+            'created_by' => $d->created_by_name, 'renamed' => People::renamed(['created_by' => [$d->created_by, $d->created_by_name]]), 'posted_by' => $d->posted_by_name, 'reason' => $d->status === 'cancelled' ? $d->reason : null, 'note' => $d->note,
             'goods_receipt' => $d->goods_receipt_id ? ['number' => $d->goodsReceipt?->number,
                 'open' => GoodsReceiptsScreen::canView() ? "/office/goods-received/{$d->goods_receipt_id}" : null] : null,
             'bill' => $d->supplierBill?->number, 'payment' => $d->supplierPayment?->number,

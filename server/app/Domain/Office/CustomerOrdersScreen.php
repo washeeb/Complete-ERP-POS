@@ -12,6 +12,7 @@ use App\Office\Rules\CustomerOrderRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use App\Support\People;
 use App\Support\Qty;
 use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
@@ -138,7 +139,7 @@ final class CustomerOrdersScreen
             'customer' => ['name' => $o->customer?->name, 'open' => CustomersScreen::canView() ? "/office/customers/{$o->customer_id}" : null],
             'warehouse' => $wh ? "{$wh->code} · {$wh->name}" : null,
             'net' => (int) $o->net_minor, 'tax' => (int) $o->tax_minor, 'total' => (int) $o->total_minor,
-            'customer_ref' => $o->customer_ref, 'valid_until' => $o->valid_until?->toDateString(), 'created_by' => $o->created_by_name,
+            'customer_ref' => $o->customer_ref, 'valid_until' => $o->valid_until?->toDateString(), 'created_by' => $o->created_by_name, 'renamed' => People::renamed(['created_by' => [$o->created_by, $o->created_by_name]]),
             'created_at' => $o->created_at?->toIso8601String(), 'released_by' => $o->released_by_name,
             'hold_reason' => $o->status === 'on_hold' ? $o->hold_reason : null, 'close_reason' => $o->close_reason, 'note' => $o->note,
             'lines' => $o->lines->map(fn ($l) => ['sku' => $l->sku, 'name' => $l->name, 'ordered' => Fields::qty($l->qty, $l->uom_code),

@@ -12,6 +12,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { EC_TONE } from './ExpenseClaimsPage'
 import { BackLink } from '../list/BackLink'
+import { Person, renamedNow } from '../list/Person'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -72,12 +73,12 @@ export function ExpenseClaimPage({ id, onTitle }: { id: string; onTitle: (t: str
       <section className={s.panel} aria-label="The claim">
         <div className={s.facts}>
           <Fact label="Amount">{m(c.amount)}</Fact>
-          <Fact label="Claimed by">{c.by ?? '—'}</Fact>
+          <Fact label="Claimed by"><Person name={c.by} now={renamedNow(c, 'by')} /></Fact>
           <Fact label="Branch">{c.branch ?? '—'}</Fact>
           <Fact label="Date spent">{day(c.spent_on)}</Fact>
           <Fact label="What for">{c.for ?? '—'}</Fact>
           <Fact label="Paid to">{c.payee ?? '—'}</Fact>
-          <Fact label="Approved / rejected by">{c.decided_by ?? '—'}</Fact>
+          <Fact label="Approved / rejected by"><Person name={c.decided_by} now={renamedNow(c, 'decided_by')} /></Fact>
           <Fact label="Paid">{c.paid ? `${c.paid.by}, ${day(c.paid.on)} from ${c.paid.from ?? '—'}` : '—'}</Fact>
         </div>
         <Text block style={{ marginTop: 12 }}>{c.description}</Text>

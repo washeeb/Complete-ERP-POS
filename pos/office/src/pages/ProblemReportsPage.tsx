@@ -8,6 +8,7 @@ import { PageHead, usePageStyles, when } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { Fact, ToneBadge, useProcStyles } from './ProcurementParts'
+import { Person, renamedNow } from '../list/Person'
 
 /**
  * Setup → Problem reports (part 22): problems staff reported from the back office or a till ("Report a problem"), open
@@ -53,7 +54,7 @@ export function ProblemReportsPage() {
         columns={[
           { key: 'number', label: 'Number', render: (r) => <Text font="monospace" weight="semibold">{r.number}</Text> },
           { key: 'when', label: 'When', render: (r) => r.ago ?? '—' },
-          { key: 'from', label: 'From', render: (r) => <>{r.from ?? '—'}<Text size={200} block className={s.muted}>{r.source}</Text></> },
+          { key: 'from', label: 'From', render: (r) => <><Person name={r.from} now={renamedNow(r, 'from')} /><Text size={200} block className={s.muted}>{r.source}</Text></> },
           { key: 'message', label: 'What happened', render: (r) => (r.message.length > 80 ? `${r.message.slice(0, 80)}…` : r.message) },
           { key: 'status', label: 'Status', render: (r) => <><ToneBadge tone={r.status === 'open' ? 'warning' : 'success'} label={r.status_label} />{r.resolution && <Text size={200} block className={s.muted}>{r.resolution}</Text>}</> },
         ]} />
@@ -67,7 +68,7 @@ export function ProblemReportsPage() {
               <DialogContent>
                 {note && <MessageBar intent={note.good ? 'success' : 'warning'} style={{ marginBottom: 10 }}><MessageBarBody>{note.text}</MessageBarBody></MessageBar>}
                 <div className={s.facts}>
-                  <Fact label="When">{when(open.when)}</Fact><Fact label="From">{open.from ?? '—'}</Fact><Fact label="Source">{open.source}</Fact>
+                  <Fact label="When">{when(open.when)}</Fact><Fact label="From"><Person name={open.from} now={renamedNow(open, 'from')} /></Fact><Fact label="Source">{open.source}</Fact>
                   <Fact label="Page">{open.page ?? '—'}</Fact><Fact label="Status"><ToneBadge tone={open.status === 'open' ? 'warning' : 'success'} label={open.status_label} /></Fact>
                   <Fact label="E-mail to support">{open.send_error ?? 'Sent'}</Fact>
                 </div>

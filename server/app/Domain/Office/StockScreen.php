@@ -15,6 +15,7 @@ use App\Office\Rules\StockLevelRules;
 use App\Office\Rules\StockMovementRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
+use App\Support\People;
 use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -242,7 +243,7 @@ final class StockScreen
             'product' => $m->product?->name, 'sku' => $m->product?->sku, 'type' => StockMovementRules::TYPES[$m->type] ?? $m->type,
             'entered' => ProductsScreen::qty((string) $m->qty_entered).' '.$m->uom?->code, 'qty' => ProductsScreen::qty((string) $m->qty_base),
             'unit' => $m->product?->baseUom?->code, 'in' => (float) $m->qty_base >= 0, 'reason' => $m->reason, 'by' => $m->actor_name,
-            'prepared_by' => $preparedBy ?? $m->actor_name,
+            'prepared_by' => $preparedBy ?? $m->actor_name, 'renamed' => People::renamed(['by' => [$m->actor_id, $m->actor_name]]),
         ];
     }
 
