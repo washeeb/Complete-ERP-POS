@@ -327,6 +327,11 @@ final class Settings
             'label' => 'Other cloud model: service address',
             'help' => 'Only for "Other OpenAI-compatible service": the address ending in /v1 (the part before /chat/completions). The services listed above have their own, shown greyed in the box.',
         ],
+        'ai.busy_retry' => [
+            'type' => 'bool', 'who' => 'technical', 'default' => true, 'group' => 'AI',
+            'label' => 'Ask a busy AI service again',
+            'help' => 'When the cloud service answers that it is busy ("high demand", overloaded), ask again after 2 and then 5 seconds, then let a lighter model of the same service answer where there is one. The AI usage log shows which model answered. Off: the busy message shows at once.',
+        ],
         'ai.ollama_url' => [
             'type' => 'string', 'who' => 'technical', 'default' => 'http://127.0.0.1:11434', 'max' => 200, 'group' => 'AI',
             'label' => 'Ollama address',

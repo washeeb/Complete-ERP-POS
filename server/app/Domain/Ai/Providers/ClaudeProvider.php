@@ -12,7 +12,7 @@ use Throwable;
 /** Claude through the Anthropic Messages API. Used only when switched on, with a key and a monthly budget. */
 final class ClaudeProvider implements AiProvider
 {
-    public function __construct(private readonly string $key, private readonly string $model) {}
+    public function __construct(private readonly string $key, private readonly string $model, private readonly bool $retry = true) {}
 
     public function name(): string
     {
@@ -70,12 +70,12 @@ final class ClaudeProvider implements AiProvider
             + ($tools ? ['tools' => array_map(fn ($t) => ['name' => $t['name'], 'description' => $t['description'], 'input_schema' => $t['parameters']], $tools)] : []);
         try {
             $r = BusyRetry::send(fn () => Http::timeout(120)->withHeaders(['x-api-key' => $this->key, 'anthropic-version' => '2023-06-01'])->acceptJson()
-                ->post('https://api.anthropic.com/v1/messages', $body));
+                ->post('https://api.anthropic.com/v1/messages', $body), $this->retry);
         } catch (Throwable) {
             throw new AiUnavailable('Claude is not reachable (no internet?). Built-in insights still work.');
         }
         if (BusyRetry::busy($r)) {
-            throw new AiUnavailable('Claude is busy right now and stayed busy after trying again. Ask again in a minute; built-in insights still work.');
+            throw new AiUnavailable('Claude is busy right now'.($this->retry ? ' and stayed busy after trying again' : '').'. Ask again in a minute; built-in insights still work.');
         }
         if (! $r->successful()) {
             throw new AiUnavailable('Claude answered with an error: '.Str::limit((string) ($r->json('error.message') ?? $r->body()), 200));

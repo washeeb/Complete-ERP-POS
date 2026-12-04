@@ -7,6 +7,7 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Models\Tenant;
 use App\Security\Authorizer;
+use App\Support\Progress;
 use App\Support\Settings;
 
 /**
@@ -21,6 +22,12 @@ use App\Support\Settings;
 final class Copilot
 {
     public const MAX_STEPS = 5;
+
+    /**
+     * Seconds after which no further step is started: the figures found so far are shown instead (owner 2026-12-04, a
+     * question waited past the page's minute). Meanwhile the page is told the work is going (Progress), so it keeps waiting.
+     */
+    public const TIME_LIMIT = 150;
 
     /** Questions that work without any AI model: one report each. */
     public const QUICK = [
@@ -64,8 +71,35 @@ final class Copilot
         $messages[] = ['role' => 'user', 'content' => $masker->mask($question)];
         $tables = [];
         $notice = null;
+        $until = now()->getTimestamp() + self::TIME_LIMIT;
+        $who = $actor->user?->id;
+        Progress::start('Asking '.self::serviceName($provider->name()), self::MAX_STEPS, $who, quiet: 150, counted: false);
+        try {
+            return $this->steps($actor, $tenant, $provider, $masker, $definitions, $messages, $tables, $notice, $until, $who);
+        } finally {
+            Progress::finish($who);
+        }
+    }
 
+    /** "Google Gemini", "Claude", "the local model": for "Asking …" while the answer is worked out. */
+    public static function serviceName(string $provider): string
+    {
+        return match ($provider) {
+            'claude' => 'Claude',
+            'ollama' => 'the local model',
+            default => (string) config("ai.cloud_services.{$provider}.label", $provider),
+        };
+    }
+
+    /** The model's turns and the reports it asks for, until it answers, the steps run out or the time is up. */
+    private function steps(Actor $actor, Tenant $tenant, AiProvider $provider, Masker $masker, array $definitions, array $messages, array $tables, ?string $notice, int $until, ?string $who): array
+    {
         for ($step = 0; $step < self::MAX_STEPS; $step++) {
+            if ($step > 0 && now()->getTimestamp() > $until) {
+                return ['answer' => '', 'tables' => $this->display($tables, $masker), 'provider' => $provider->name(),
+                    'notice' => 'The AI service was slow, so it stopped here: these are the figures it found. Ask again for the wording.'];
+            }
+            Progress::tick($step, 'Asking '.self::serviceName($provider->name()), $who);
             try {
                 $reply = $this->gateway->chat($actor, 'copilot', $provider, $this->system($tenant), $messages, $definitions);
             } catch (AiUnavailable $e) {

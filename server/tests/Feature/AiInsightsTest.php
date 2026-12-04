@@ -39,6 +39,7 @@ use App\Models\Till;
 use App\Models\Warehouse;
 use App\Office\Rules\InsightsRules;
 use App\Security\ScopeType;
+use App\Support\Progress;
 use App\Support\Qty;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
@@ -389,4 +390,36 @@ it('uses another cloud model (Gemini, Groq, OpenRouter …) in the OpenAI format
     expect(fn () => $gw->provider($this->tenant->id))->toThrow(AiUnavailable::class, 'service address');
     $settings->set($this->o, 'ai.cloud_url', 'https://llm.example.com/v1');
     expect($gw->provider($this->tenant->id)->name())->toBe('custom');
+});
+
+it('tells the page it is still asking the AI, and stops at the time limit with the figures found', function () {
+    $seen = [];
+    Progress::$onPut = function (array $p) use (&$seen) {
+        $seen[] = $p;
+        if (count($seen) === 1) {
+            $this->travel(Copilot::TIME_LIMIT + 5)->seconds(); // the first model turn took long
+        }
+    };
+    try {
+        $fake = new FakeAiProvider([
+            new AiReply('', [['id' => 't1', 'name' => 'cash_position', 'arguments' => []]]),
+            new AiReply('Never asked: time is up.'),
+        ], cloud: true);
+        AiGateway::fake($fake);
+        $r = app(Copilot::class)->ask($this->o, 'Cash?');
+    } finally {
+        Progress::$onPut = null;
+    }
+    expect($seen[0])->toMatchArray(['label' => 'Asking '.Copilot::serviceName($fake->name()), 'counted' => false, 'quiet' => 150])
+        ->and($r['tables'])->toHaveCount(1)->and($r['notice'])->toContain('slow')->and($fake->calls)->toHaveCount(1)
+        ->and(Progress::current($this->owner->id))->toBeNull(); // cleared at the end
+
+    // A quiet AI step still counts as going for 150 seconds (others: 20), and the card is told it is no count.
+    $this->actingAs($this->owner);
+    Progress::start('Asking Google Gemini', 5, $this->owner->id, quiet: 150, counted: false);
+    $this->travel(120)->seconds();
+    expect(Progress::live($this->owner->id))->toMatchArray(['label' => 'Asking Google Gemini', 'counted' => false])->not->toHaveKey('quiet');
+    $this->travel(40)->seconds();
+    expect(Progress::live($this->owner->id))->toBeNull();
+    Progress::finish($this->owner->id);
 });

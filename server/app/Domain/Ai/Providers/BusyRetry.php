@@ -19,11 +19,14 @@ final class BusyRetry
     /** Waits before each retry, in milliseconds. */
     public const WAITS = [2000, 5000];
 
-    /** @param  callable(): Response  $send */
-    public static function send(callable $send): Response
+    /**
+     * @param  callable(): Response  $send
+     * @param  bool  $retry  Setup → Settings → AI "Ask a busy AI service again" (on unless switched off)
+     */
+    public static function send(callable $send, bool $retry = true): Response
     {
         $r = $send();
-        foreach (self::WAITS as $wait) {
+        foreach ($retry ? self::WAITS : [] as $wait) {
             if (! self::busy($r)) {
                 break;
             }

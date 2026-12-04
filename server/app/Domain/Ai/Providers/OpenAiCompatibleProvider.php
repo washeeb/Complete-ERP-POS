@@ -19,7 +19,7 @@ use Throwable;
 final class OpenAiCompatibleProvider implements AiProvider
 {
     public function __construct(private readonly string $service, private readonly string $url, private readonly string $key, private string $model,
-        private readonly ?string $fallback = null) {}
+        private readonly ?string $fallback = null, private readonly bool $retry = true) {}
 
     public function name(): string
     {
@@ -62,10 +62,11 @@ final class OpenAiCompatibleProvider implements AiProvider
             + ($tools ? ['tools' => array_map(fn ($t) => ['type' => 'function', 'function' => $t], $tools)] : [])
             + ($json ? ['response_format' => ['type' => 'json_object']] : []);
         $label = (string) config("ai.cloud_services.{$this->service}.label", $this->service);
-        $post = fn () => Http::timeout(120)->acceptJson()->withToken($this->key)->post(rtrim($this->url, '/').'/chat/completions', ['model' => $this->model] + $body);
+        $post = fn () => Http::timeout(120)->acceptJson()->withToken($this->key)->post(rtrim($this->url, '/').'/chat/completions',
+            ['model' => $this->model] + (array) config("ai.cloud_services.{$this->service}.options.{$this->model}", []) + $body);
         try {
-            $r = BusyRetry::send($post);
-            if (BusyRetry::busy($r) && $this->fallback && $this->fallback !== $this->model) {
+            $r = BusyRetry::send($post, $this->retry);
+            if ($this->retry && BusyRetry::busy($r) && $this->fallback && $this->fallback !== $this->model) {
                 $this->model = $this->fallback; // the rest of this conversation turn stays on it
                 $r = BusyRetry::send($post);
             }
@@ -79,7 +80,7 @@ final class OpenAiCompatibleProvider implements AiProvider
             throw new AiUnavailable("The {$label} AI service refused the API key (.env: AI_CLOUD_API_KEY).");
         }
         if (BusyRetry::busy($r)) {
-            throw new AiUnavailable("The {$label} AI service is busy right now and stayed busy after trying again. Ask again in a minute; the quick questions work without AI.");
+            throw new AiUnavailable("The {$label} AI service is busy right now".($this->retry ? ' and stayed busy after trying again' : '').'. Ask again in a minute; the quick questions work without AI.');
         }
         if (! $r->successful()) {
             $err = $r->json('error.message') ?? $r->json('0.error.message') ?? $r->body();
