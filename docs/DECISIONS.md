@@ -2274,3 +2274,102 @@ office only, so this was live.
 **Decided:** apply both middlewares to the office routes, in a small PR from main ahead of the rest of the classic removal, because production is affected today.
 
 **How idle is judged:** the new back office refreshes itself in the background (the to-do count every 30 s), so requests alone would keep the session alive forever. The page reports how long ago the person last clicked or typed. That moment is the last use, so the page's own refreshes keep nobody signed in. A request without the header (a page opened) counts as use, as before. Someone with the session could send a false age, but they could equally click, so this weakens nothing.
+
+## A reason for every stock count difference
+- **Found:** a count posted its differences with only "Stock count N" in the stock ledger; nobody could say why a product was short or over, and the owner asked for the stock controller to be able to say so.
+- **Decided:** a fixed list of reasons plus an optional note per line (owner's choice). A list, not free text, so shortfalls can be totalled by cause later (theft suspected vs damage vs paperwork); "other" must say what in the note.
+- **When it is required:** before posting, always, so no difference reaches the books unexplained. On a count that shows the expected figures, already before submitting, since the counter sees the difference. A blind count's counter cannot see the differences, so asking them would reveal the expected figures; there the reasons are given after submitting, by the counter or the approver, before approval.
+- **Where it shows:** on the count, on each count movement in the stock ledger (reason and note in its text), in the audit log (who gave or changed it), and in the count's CSV both ways.
+- A posted count's reasons cannot be changed (posted documents are not edited).
+
+## One filter panel for every list, and finding documents by item
+- **Found:** the Filters popover on Till sales was 320px wide with dropdowns and date fields that would not shrink, so its contents ran past its right edge; on a short screen Apply fell below the window. Six other lists used the same popover. The layout check never opened it, and it was checking a wrong address for the stock ledger.
+- **Decided:** a side panel (drawer) on the right for every list: full width on a phone, fields fill it and may shrink, the body scrolls, Clear all and Apply sit in a footer that never scrolls away. Nothing is applied until Apply, so a half-chosen filter never reloads a long list. The layout check now opens each panel at every size and look.
+- **Find by item:** one finder (`/office-api/find/products`) and one server rule (`ItemFilter`) shared by every document list, rather than a filter written per screen. Archived items are offered, since old documents still carry them. The item's name travels in the address with its id, only so the chip can name it after a reload; the server ignores it.
+- **Phone:** compared on digits only and without the leading 0, because walk-in phones are kept as typed and customer phones in the +233 form.
+- **Paid by sort:** by the sale's ways of paying joined in a fixed order, so sales paid the same way sit together.
+- **Not done here:** filters on lists that have none yet (customers, suppliers, journals) are left to the parts that touch them.
+
+# Who prepared a stock entry, not only who posted it (2026-12-03)
+
+**Found:**
+- The stock ledger's "By" was the movement's `actor_name`, that is, whoever posted it.
+- For an adjustment above the approval limit, that is the approving manager. A loss typed by a storekeeper therefore read as the manager's, both in the ledger and in "Losses larger than usual".
+- The same happens for counts (the poster is not the counter) and direct purchases (the poster is not whoever entered it).
+
+**Decided:** derive the preparer at read time from the document the movement came from (`Preparers`). Do not store it on the movement.
+
+**Why:**
+- `stock_movements` is append-only: a database trigger refuses UPDATE, so a back-fill column is impossible without breaking the ledger's guarantee.
+- Every document already records who made it, so reading it from there covers old and new movements alike and needs no migration.
+- The lookup costs one query per source type per page.
+
+**Not changed:**
+- Invoices and credit notes are raised and posted by the same person in one step.
+- Automatic journals are posted by "Automatic posting" and link to their source.
+- Documents with an approval step already show both names (adjustments, supplier bills, direct purchases, requests).
+
+# Renamed-person hint in the new back office (2026-12-03)
+
+**Found:** the classic screens had a hint on 37 person fields ("Account now named X"). The new back office showed only the recorded name; DECISIONS noted the hint as a follow-up. The owner asked to restore it.
+
+**Decided:** one generic mechanism rather than a per-page field.
+- The server sends `renamed` (field => today's name) on each row or document, filled only for renamed accounts.
+- The office's `DataTable` puts the icon after any plain cell whose column key is in it.
+- Composite cells and detail pages use `<Person>`.
+
+**Why:**
+- It keeps the owner's rule that renames are a hint and a history, not longer names.
+- It adds nothing to rows without renames.
+- A new list gets the hint by adding one `renamed` entry on the server.
+- `People::renamedTo` reads all account names once per request, so a page costs one query.
+
+**Not covered:** fields stored without the account's id. There is nothing to compare them with.
+
+## Whose name is on a report
+- **Found:** printed documents (receipts, invoices, statements, orders) already used their branch's brand, but every PDF report went through one exporter that printed the group's name and logo. So a pharmacy's shift report read as the group's. A few messages to suppliers and customers also used the group's or the legal entity's name instead of the trading name.
+- **Decided (owner's choice: branch brand plus a legal line):**
+  - The top carries the brand of what the report is about: its trading name and logo, the branch, address, phone and TIN.
+  - The legal name and TIN go in small print at the foot of every page, so it is always clear who stands behind the paper.
+- **How the scope is found, most specific first:**
+  1. A document's own branch (a shift, a count, an adjustment).
+  2. Else the report's branch filter, or its industry filter.
+  3. Else the branch or industry chosen at the top of the back office.
+  4. Else the company.
+
+  A report covering several branches carries the company, which is what it is about.
+- **One place:** `Letterhead` beside `Branding`, used by the exporter, so every current and future report follows the rule without each screen doing it.
+- The export log notes the name each PDF was printed under, so a printout can be traced to its scope.
+- **Not changed:** Excel and CSV exports carry no letterhead (they are data); company-wide messages (daily summary) keep the group's name.
+
+# Support console: a summary in the app, the details on the licence server (2026-12-03)
+
+**Found:** removing the /vendor screens also removed the support console. Health reports still arrived every hour and were kept on each licence, but nothing showed them.
+
+**Decided (owner: "Both"):**
+- **Summary in the SES Licensing app.** It travels in the sync `meta`, which the app already stores whole on every pull.
+- **Details on the licence server.** They are on a new back-office page, *System → Support console*, open only to `VendorLicensing::allowed` users (staff on a licence server).
+
+**Why:**
+- The app is where licences are worked on, so a client who needs a call shows there.
+- The full report (every check, till problems, problem-report lines) stays on the server that received it, rather than being copied into the app's vault.
+- Putting the summary in `meta` needs no new endpoint and no change to the app's Rust sync. It is about 1 KB for every 10 clients.
+- On a client's own server the page answers 403 and stays out of the menu: there are no licences to show.
+
+## Signing in counts as use for the idle sign-out
+- **Found:** on a client server, the support account entered the authenticator code, saw "Opening the back office…" and was back on the sign-in page; in a private window it worked.
+  - The back office keeps the last click or key in the browser (`zx-last-input`) and sends its age with every request.
+  - The server takes the newer of that and its own session time, and signs IT and support out after 15 minutes.
+  - A new sign-in had no session time, and the sign-in page recorded no click. So the first request carried the age of a click hours old, and the account was signed out as idle at once.
+  - Reproduced in a test before fixing.
+- **Decided:** fix it on the server, so it holds for every browser and for passkey sign-in: signing in sets the session's activity time. The sign-in page also records typing as use, so the browser's value is fresh too.
+- **Why not stop sending the age on the first request:** the server must not trust the browser to decide when someone was last active. Its own clock, started at sign-in, is the floor.
+
+## The Ubuntu installer empties its release folder before unpacking
+- **Found:**
+  - The first update after the classic back office was removed stopped at `php artisan optimize` (views): `Unable to locate a class or view for component [filament::icon]`.
+  - The release itself had no such view, and the same step passed on a clean checkout.
+  - The installer unpacks into `/tmp/<slug>-release` with `unzip -o`, which never removes anything, so every earlier release's files were still there.
+  - `rsync --delete` mirrors that folder into the server, so the deleted views came back.
+- **Decided:** empty the folder before unpacking, as the Windows installer already does. Keep `rsync --delete`; it was right once its source is right.
+- **Why it never showed before:** releases rarely deleted files that something reads on its own. Compiling every view does: it compiles all the views in the folder, used or not.

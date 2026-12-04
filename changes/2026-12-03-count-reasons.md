@@ -1,3 +1,0 @@
-### Added
-- **Why a count is short or over.** Each line of a stock count takes a reason from a list (miscounted earlier, damaged, expired, sold but not recorded, theft suspected, supplier delivered short or over, other) and an optional note, with the name of who gave it. A line that is short or over needs a reason before the count is posted: on a count that shows the expected figures, before it is submitted; on a blind count, once it is submitted and the differences show.
-- The reason and note go into the stock ledger with each count movement, and can be given in the count's CSV (`reason`, `note` columns).
