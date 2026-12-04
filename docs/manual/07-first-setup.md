@@ -77,6 +77,8 @@ Anything a branch leaves empty comes from its industry, then from the company; t
 
 **The name beside the logo in the back office** follows what is chosen at the top: a branch or an industry shows its trading name; without one, the name of the company it trades as (its legal entity, **Setup → Legal entities**); *All industries* shows the group's name. The tills and receipts follow the same rule for their branch.
 
+**Reports and PDF printouts follow it too.** A report about one branch (a shift report, a count sheet, a stock adjustment, a return slip, a van settlement, or any report or list filtered to one branch) carries that branch's brand at the top: its trading name and logo, the branch, its address, phone and TIN. A report filtered to one industry carries the industry's. A report covering every branch carries the company's. When a report names no branch, the branch or industry chosen at the top of the back office decides. The **legal name and TIN** are always in small print at the foot of each page. Messages to suppliers (purchase orders, requests for quotes), the pharmacy's refill reminders and the payment alerts of a branch also use the branch's trading name. **Why:** a pharmacy's shift report should say the pharmacy, not the group; and the legal name at the foot keeps it clear who stands behind the paper.
+
 **Note:** a small line *“Powered by ZionEX”* stays at the bottom of the back office, receipts and documents. A **white-label licence** removes it (ask SyncLytics).
 
 ## Step 4b — Industries (if you run more than one kind of business)

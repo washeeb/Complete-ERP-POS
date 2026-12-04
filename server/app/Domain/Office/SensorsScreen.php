@@ -2,6 +2,7 @@
 
 namespace App\Domain\Office;
 
+use App\Domain\Branding\Branding;
 use App\Models\Branch;
 use App\Models\IotAlarm;
 use App\Models\IotConnection;
@@ -229,6 +230,9 @@ final class SensorsScreen
             return $base + ['log' => null];
         }
         $s = $d['sensor'];
+        if ($s->branch_id && $this->user->tenant) { // the log of one fridge: its branch's brand (2026-12-03)
+            $base['company'] = Branding::nameForBranch($this->user->tenant, $s->branch_id);
+        }
         $hi = $s->max_temp === null ? null : (float) $s->max_temp;
         $lo = $s->min_temp === null ? null : (float) $s->min_temp;
 

@@ -30,11 +30,10 @@ class ReturnsReportRules
                 'rows' => $sale->lines->map(fn ($l) => [$l->name, rtrim(rtrim(ltrim((string) $l->qty, '-'), '0'), '.').' '.$l->uom_code, $l->returned_to === 'quarantine' ? 'Quarantine' : 'Shelf', $m(-(int) $l->line_total_minor)])->all(),
                 'foot' => ['Refund', '', '', $m(-(int) $sale->total_minor)]],
         ], [], 'portrait', [
-            'branch' => $sale->branch?->name,
             'facts' => array_filter(['Original receipt' => $original?->receipt_no, 'Date' => $sale->occurred_at->format('j M Y, H:i'), 'Reason' => (ReturnService::REASONS[$sale->return_reason_code] ?? null) ?: $sale->return_reason,
                 'Refunded as' => $sale->payments->pluck('method')->unique()->map(fn ($p) => SalePayment::METHODS[$p] ?? $p)->implode(' + '), 'Taken by' => $sale->cashier_name, 'Approved by' => $sale->discount_approved_by_name]),
             'sign' => ['Customer', "Taken by: {$sale->cashier_name}", 'Approved by'],
-        ]);
+        ], $sale->branch_id);
     }
 
     protected static bool $shouldRegisterNavigation = true;
