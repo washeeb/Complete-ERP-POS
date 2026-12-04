@@ -1228,11 +1228,17 @@ export type CountList = { currency: string; exponent: number; total: number; cou
 export type CountOptions = {
   statuses: Option[]; warehouses: Option[]; per: number[]; can_start: boolean; start_warehouses: Option[]; bins: Record<string, Option[]>
 }
+export type CountLine = {
+  id: string; sku: string | null; product: string | null; unit: string | null; bin: string | null; counted: string | null; by: string | null; expected: string | null
+  difference: string | null; reason: string | null; reason_label: string | null; note: string | null; reason_by: string | null; needs_reason: boolean
+}
 export type CountDetail = {
   currency: string; exponent: number; id: string; number: string; status: string; status_label: string; blind: boolean
   facts: Record<string, string>; note: string | null; shows_expected: boolean; counted: number; bins: Option[]
-  lines: { sku: string | null; product: string | null; unit: string | null; bin: string | null; counted: string | null; by: string | null; expected: string | null; difference: string | null }[]
-  actions: { count: boolean; submit: boolean; post: boolean; cancel: boolean; import: string | null }
+  lines: CountLine[]
+  /** Why short or over (2026-12-03): the list, lines still needing one, and whether they are needed before submitting (not blind). */
+  reasons: Option[]; unexplained: number; reasons_at_submit: boolean
+  actions: { count: boolean; submit: boolean; post: boolean; cancel: boolean; explain: boolean; import: string | null }
   posted_lines?: number | null
 }
 export type UnitStock = { qty: number; unit: string; factor: number; cost: number | null; batch: number | null }
@@ -1435,6 +1441,8 @@ export const api = {
   stock: (query: string, signal?: AbortSignal) => call<StockList>(`/office-api/stock?${query}`, { signal }),
   stockOptions: () => call<StockOptions>('/office-api/stock/options'),
   stockFind: (q: string, signal?: AbortSignal) => call<{ results: StockFind[] }>(`/office-api/stock/find?q=${encodeURIComponent(q)}`, { signal }),
+  // Items for the lists' "with this item" filters (2026-12-03); archived ones too, since old documents carry them.
+  findProducts: (q: string, signal?: AbortSignal) => call<{ results: { id: string; label: string; detail?: string }[] }>(`/office-api/find/products?q=${encodeURIComponent(q)}`, { signal }),
   /** The stock sheet opens as a download (PDF or CSV). */
   stockSheetUrl: (p: { warehouse: string; category: string; show_qty: boolean; format: 'pdf' | 'csv'; zero: boolean }) =>
     `/office-api/stock/sheet?${new URLSearchParams({ warehouse: p.warehouse, category: p.category, show_qty: p.show_qty ? '1' : '0', format: p.format, zero: p.zero ? '1' : '0' })}`,
@@ -2346,6 +2354,9 @@ export const api = {
   /** submit · post · cancel (with a reason). */
   countAction: (id: string, action: string, reason?: string) =>
     call<CountDetail>(`/office-api/counts/${id}/action`, { method: 'POST', body: JSON.stringify({ action, reason: reason ?? null }) }),
+  /** Why a line is short or over: a reason from the list and an optional note; no reason clears it. */
+  explainCount: (id: string, lineId: string, reason: string | null, note: string) =>
+    call<CountDetail>(`/office-api/counts/${id}/explain`, { method: 'POST', body: JSON.stringify({ line_id: lineId, reason, note: note || null }) }),
   countSheetUrl: (id: string, format: 'pdf' | 'csv') => `/office-api/counts/${id}/sheet?format=${format}`,
   batchesAll: () => call<{ done: number; untouched: number; skipped: string[] }>('/office-api/products/batches-all', { method: 'POST', body: '{}' }),
   todo: () => call<Todo>('/office-api/todo'),

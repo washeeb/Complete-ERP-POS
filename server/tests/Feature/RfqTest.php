@@ -143,3 +143,8 @@ it('shows the request for quotation screens, sealed and then side by side', func
     $pos = $this->svc->award(actorFor($this->buyer), $this->rfq->fresh(), [$this->milo1 => ($this->inv)($this->a)->id]);
     expect(json_encode($this->getJson("/office-api/purchase-orders/{$pos[0]->id}")->assertOk()->json()))->toContain($this->rfq->number);
 });
+
+it('invites a supplier with every detail filled in (number, title and link)', function () {
+    $open = $this->svc->send(actorFor($this->buyer), ($this->inv)($this->a), 'whatsapp_link', '0241112222');
+    expect(urldecode((string) $open))->toContain($this->rfq->number)->toContain('Groceries for November')->not->toMatch('/{[a-z_]+}/'); // no placeholder left
+});

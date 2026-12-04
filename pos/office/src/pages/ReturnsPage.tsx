@@ -8,6 +8,7 @@ import { download, ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, PeriodButtons, usePageStyles } from '../list/ListParts'
 import { list, serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
+import { ItemFinder } from '../list/FilterPanel'
 import { navigate } from '../nav'
 import { Person, renamedNow } from '../list/Person'
 
@@ -70,6 +71,7 @@ export function ReturnsPage() {
       {options?.summary && <MessageBar intent={options.summary.includes('Worth a look') ? 'warning' : 'info'} style={{ marginBottom: 10 }}><MessageBarBody>{options.summary}</MessageBarBody></MessageBar>}
       <div className={s.bar}>
         <SearchBox className={s.search} placeholder="Return number or person" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search returns" />
+        <ItemFinder params={params} onApply={set} />
         <PeriodButtons value={str(params, 'period')} onChange={(period) => set({ period })} />
         <Dropdown aria-label="Taken by" style={{ minWidth: 150 }} value={str(params, 'teller') ? label(options?.tellers, str(params, 'teller')) : 'Anyone'} selectedOptions={[str(params, 'teller')]}
           onOptionSelect={(_, d) => set({ teller: d.optionValue ?? '' })}>

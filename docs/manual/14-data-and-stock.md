@@ -36,7 +36,7 @@ Every list in the back office (products, customers, invoices, stock on hand, sal
 | **Suppliers** | Creates or updates a supplier | Code |
 | **Opening stock** | The go-live quantity and cost of a product in a warehouse (one row per batch, with its expiry, for batch-tracked products). Works as a count sheet: list every product, fill in what was counted, and rows left empty (or 0) are skipped | Warehouse + SKU, barcode or exact name (+ batch) |
 | **Stock adjustment lines** | Increase, decrease or "set to" lines in a stock adjustment | SKU or barcode |
-| **Stock count results** | Counted quantities in an open stock count | SKU or barcode (+ bin) |
+| **Stock count results** | Counted quantities in an open stock count, and why a line is short or over (`reason`, `note`) | SKU or barcode (+ bin) |
 | **Chart of accounts (migration)** | Adds an account from the old books (QuickBooks types accepted) | Code, else name |
 | **Opening trial balance (migration)** | One line of the opening journal on the go-live date | Account code or name |
 | **Customer / supplier balances owed (migration)** | What a customer owed you / you owed a supplier on the go-live date | Code, phone or name |
@@ -306,7 +306,12 @@ There are two ways to bring the system in line with what is on the shelves.
    - **PDF** to count on paper (SKU, barcode, product, unit, bin, and an empty *Counted* column; signature lines for the counter and the checker);
    - **CSV** to fill in Excel or on a tablet.
 3. Enter the counts: scan with a handheld (Chapter 9), press **Enter counts** on the count page (several products at once, each in whichever unit is easiest: cartons, packs or pieces), or fill the CSV's `counted_qty` column and use **Import counted quantities (CSV)**. Rows left empty are **not counted** (not set to zero). A product counted again **replaces** its earlier count. **Why:** a recount corrects a mistake. So if one product sits in two places, add them up and enter the total once (the form warns when a product is on two lines).
-4. **Submit**, then a manager **approves and posts**: someone other than the person who submitted it. The differences become stock movements, with their value.
+4. **Say why each line is short or over.** In the **Why** column, press **Give a reason** and choose one: *Miscounted earlier*, *Damaged*, *Expired*, *Sold but not recorded*, *Theft suspected*, *Supplier delivered short or over* or *Other*. Add a note if it helps (what was found, where); *Other* needs one. Lines without a reason show **Reason needed**.
+   - On a count that shows the expected figures, give the reasons **before submitting**.
+   - On a **blind** count the counter cannot see the differences, so the reasons are given **after submitting**, by the counter or the manager, before it is approved.
+   - In the CSV, the `reason` and `note` columns do the same.
+   **Why:** a shortfall nobody explains cannot be followed up; the reason shows on the count, in the stock ledger and in the audit log, with who gave it.
+5. **Submit**, then a manager **approves and posts**: someone other than the person who submitted it. **Approve and post** stays greyed out until every difference has a reason. The differences become stock movements, with their value and their reason.
 
 ### B. Update stock from a stock sheet (quick corrections)
 

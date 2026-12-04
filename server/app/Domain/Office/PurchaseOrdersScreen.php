@@ -66,6 +66,8 @@ final class PurchaseOrdersScreen
             $q->where('purchase_orders.warehouse_id', (string) $p['warehouse']);
         }
 
+        ItemFilter::apply($q, $p);
+
         return $q;
     }
 

@@ -17,7 +17,8 @@ const here = dirname(fileURLToPath(import.meta.url))
 const base = process.env.LAYOUT_BASE ?? 'http://127.0.0.1:8010'
 const secrets = Object.fromEntries(readFileSync(resolve(here, '../../.local-secrets/dev-owner.txt'), 'utf8').split(/\r?\n/)
   .map((l) => l.match(/^([a-z_]+):\s*(.+)$/)).filter(Boolean).map((m) => [m[1], m[2].trim()]))
-const PAGES = ['/office/products', '/office/audit-log', '/office/profile', '/office/movements', '/office/sales', '/office/customers/new']
+const PAGES = ['/office/products', '/office/audit-log', '/office/profile', '/office/stock/movements', '/office/sales', '/office/customers/new',
+  '/office/invoices', '/office/adjustments', '/office/shifts', '/office/stock', '/office/counts'] // the last five: each list's Filters (or Item) panel
 const LOOKS = ['top', 'side']
 const SIZES = [[1920, 1000], [1366, 720], [1280, 720], [390, 800]] // desktop, laptop, phone (a phone always gets the side menu)
 
@@ -87,6 +88,20 @@ try {
         if (r.table !== null && r.rows > 5 && r.hidden && r.boxHeight < r.innerHeight / 3) problems.push(`${where}: list squashed to ${Math.round(r.boxHeight)}px, hiding rows`)
         if (look === 'side' && r.nav && (r.nav.bottom < 100 || r.nav.left < 0)) problems.push(`${where}: the side menu is out of reach after scrolling`)
         if (look === 'top' && r.nav && (r.nav.bottom < 0 || r.nav.top > r.innerHeight)) problems.push(`${where}: the menu bar is off the screen`)
+        const filters = page.getByRole('button', { name: /^(Filters|Item)\b/ }).first()
+        if (await filters.isVisible().catch(() => false)) {
+          // The Filters panel fits the window and its Apply is always in view (owner report 2026-12-03: Apply was off-screen).
+          await filters.click(); await page.waitForTimeout(400)
+          const panel = await page.locator('[role=dialog]:visible').last().boundingBox().catch(() => null)
+          const apply = await page.getByRole('button', { name: 'Apply', exact: true }).boundingBox().catch(() => null)
+          if (!panel) problems.push(`${where}: the Filters panel did not open`)
+          else if (panel.x < -1 || panel.x + panel.width > w + 1) problems.push(`${where}: the Filters panel runs past the window's edge`)
+          if (!apply || apply.y + apply.height > h + 1 || apply.x + apply.width > w + 1) problems.push(`${where}: Apply in the Filters panel is out of view`)
+          const wide = await page.evaluate(() => { const d = [...document.querySelectorAll('[role=dialog]')].pop(); return d ? d.scrollWidth - d.clientWidth : 0 })
+          if (wide > 1) problems.push(`${where}: the Filters panel's fields are wider than the panel by ${wide}px`)
+          if (process.env.LAYOUT_SHOTS) await page.screenshot({ path: resolve(process.env.LAYOUT_SHOTS, `${look}-${w}x${h}${path.replaceAll('/', '-')}-filters.png`) })
+          await page.keyboard.press('Escape'); await page.waitForTimeout(250)
+        }
         if (path === PAGES[0]) {
           // Each area of the menu opens its panel inside the window.
           const tabs = page.getByRole('navigation', { name: 'Menu' }).getByRole('button')

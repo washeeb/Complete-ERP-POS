@@ -158,7 +158,7 @@ class ManufacturingController extends Controller
         return $exporter->pdf(Actor::user($request->user(), 'web'), "Job card {$o->number}", [
             ['title' => "Job card {$o->number}: materials", 'headings' => $mh, 'rows' => $mr, 'note' => $note],
             ['title' => 'Operations', 'headings' => $oh, 'rows' => $or],
-        ], [], 'portrait');
+        ], [], 'portrait', branchId: $o->warehouse?->branch_id);
     }
 
     // -------------------------------------------------------------------------------------------- Bills of materials

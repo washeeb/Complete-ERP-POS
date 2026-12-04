@@ -69,6 +69,8 @@ final class CustomerOrdersScreen
             $q->where('customer_orders.created_by_name', (string) $p['by']);
         }
 
+        ItemFilter::apply($q, $p);
+
         return $q;
     }
 

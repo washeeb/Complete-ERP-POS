@@ -42,7 +42,7 @@ final class ReturnsScreen
     /** @param  array<string, mixed>  $p  q, period, from, to, teller, reasons[], products[], approval, sort, dir, page, per */
     public function filtered(array $p): Builder
     {
-        $q = $this->sales()->filtered(['kind' => 'return'] + array_intersect_key($p, array_flip(['q', 'period', 'from', 'to', 'teller', 'branch'])));
+        $q = $this->sales()->filtered(['kind' => 'return'] + array_intersect_key($p, array_flip(['q', 'period', 'from', 'to', 'teller', 'branch', 'item'])));
         $reasons = array_values(array_intersect((array) ($p['reasons'] ?? []), array_keys(ReturnService::REASONS)));
         if ($reasons) {
             $q->whereIn('return_reason_code', $reasons);

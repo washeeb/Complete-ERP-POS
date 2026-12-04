@@ -50,7 +50,7 @@ class ShiftsController extends Controller
         abort_if($s->isOpen(), 422, 'The report is made when the shift is closed.');
         ['intro' => $intro, 'sheets' => $sheets] = ShiftRules::reportContent($s);
 
-        return $exporter->pdf(Actor::user($request->user(), 'web'), "Shift report {$s->branch->code} · {$s->till->code}", $sheets, [], 'portrait', $intro);
+        return $exporter->pdf(Actor::user($request->user(), 'web'), "Shift report {$s->branch->code} · {$s->till->code}", $sheets, [], 'portrait', $intro, $s->branch_id);
     }
 
     /** A shift no till can close any more (the till was reinstalled or replaced, or it was left open). */

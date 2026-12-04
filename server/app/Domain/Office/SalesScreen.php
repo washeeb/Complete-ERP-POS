@@ -14,6 +14,7 @@ use App\Support\People;
 use App\Support\Qty;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Till sales in the new back office (release 2 of the rewrite): the list with the same search and filters as the
@@ -24,7 +25,7 @@ final class SalesScreen
 {
     public const PER_PAGE = [10, 25, 50, 100];
 
-    public const SORTS = ['occurred_at', 'receipt_no', 'cashier_name', 'total_minor'];
+    public const SORTS = ['occurred_at', 'receipt_no', 'cashier_name', 'total_minor', 'paid_by'];
 
     public function __construct(private readonly User $user) {}
 
@@ -83,6 +84,20 @@ final class SalesScreen
         if (in_array($p['kind'] ?? null, ['sale', 'return'], true)) {
             $q->where('kind', $p['kind']);
         }
+        // Quick finding (2026-12-03): sales with an item on them, sold from a batch, or to a phone number.
+        if (is_string($p['item'] ?? null) && preg_match('/^[0-9a-f-]{36}$/i', $p['item'])) {
+            $q->whereIn('sales.id', DB::table('sale_lines')->select('sale_id')->where('product_id', $p['item']));
+        }
+        if (($batch = trim((string) ($p['batch'] ?? ''))) !== '') {
+            $q->whereIn('sales.id', DB::table('stock_movements as m')->join('stock_batches as b', 'b.id', '=', 'm.batch_id')
+                ->where('m.source_type', 'sale')->where('b.batch_no', 'ilike', '%'.mb_substr($batch, 0, 60).'%')->select('m.source_id'));
+        }
+        if (strlen($phone = ltrim((string) preg_replace('/\D+/', '', (string) ($p['phone'] ?? '')), '0')) >= 3) {
+            // Digits only, without the leading 0, so "024 123 4567" finds 0241234567 and +233241234567; walk-in or customer.
+            $like = '%'.$phone.'%';
+            $q->where(fn (Builder $w) => $w->whereRaw("regexp_replace(coalesce(walk_in_phone, ''), '\D', '', 'g') like ?", [$like])
+                ->orWhereIn('customer_id', DB::table('customers')->select('id')->whereRaw("regexp_replace(coalesce(phone, ''), '\D', '', 'g') like ?", [$like])));
+        }
 
         return $q;
     }
@@ -98,7 +113,13 @@ final class SalesScreen
     {
         [$sort, $dir] = $this->order($p);
 
-        return $this->filtered($p)->with(['branch:id,code,name', 'till:id,code,name', 'payments:id,sale_id,method,amount_minor'])->orderBy($sort, $dir)->orderBy('id', $dir);
+        $q = $this->filtered($p)->with(['branch:id,code,name', 'till:id,code,name', 'payments:id,sale_id,method,amount_minor']);
+        // Paid by: the ways of paying, in a fixed order, so cash sales sit together, then cash + mobile money, and so on.
+        $sort === 'paid_by'
+            ? $q->orderBy(SalePayment::query()->selectRaw("string_agg(DISTINCT method, '+' ORDER BY method)")->whereColumn('sale_id', 'sales.id'), $dir)
+            : $q->orderBy($sort, $dir);
+
+        return $q->orderBy('id', $dir);
     }
 
     /** One row of the list. */
@@ -111,7 +132,7 @@ final class SalesScreen
         ];
     }
 
-    /** @param  array<string, mixed>  $p  q, branch, period (today|7|30|90), from, to, teller, methods[], min, max, kind, sort, dir, page, per */
+    /** @param  array<string, mixed>  $p  q, branch, period (today|7|30|90), from, to, teller, methods[], min, max, kind, item, batch, phone, sort, dir, page, per */
     public function list(array $p): array
     {
         $q = $this->filtered($p);

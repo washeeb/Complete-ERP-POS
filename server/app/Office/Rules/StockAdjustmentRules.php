@@ -88,7 +88,7 @@ class StockAdjustmentRules
         try {
             $actor = Erp::actor();
 
-            return $format === 'pdf' ? app(Exporter::class)->pdf($actor, "Stock adjustment {$r->number}", [$sheet])
+            return $format === 'pdf' ? app(Exporter::class)->pdf($actor, "Stock adjustment {$r->number}", [$sheet], branchId: $r->branch_id)
                 : app(Exporter::class)->csv($actor, "Stock adjustment {$r->number}", [$sheet]);
         } catch (DomainException) {
             return null; // refused (e.g. a licence without output): the new back office says so

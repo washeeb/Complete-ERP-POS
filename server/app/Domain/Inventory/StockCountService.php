@@ -15,14 +15,16 @@ use App\Models\StockCountLine;
 use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Support\Qty;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Stock counts. The expected quantities are frozen when the count starts; posting books the difference
  * (counted − expected) as count movements. Sales and receipts during the count are kept as they are — so count
  * an area when it is quiet, or count it before it is sold from. Blind by default: counters never see the
  * expected figure. Lines nobody counted are left alone (not set to zero). The person who posts must not be the
- * one who submitted (segregation of duties).
+ * one who submitted (segregation of duties). Every line short or over needs a reason before it is posted (2026-12-03).
  */
 final class StockCountService
 {
@@ -104,6 +106,63 @@ final class StockCountService
         });
     }
 
+    /**
+     * Why a line is short or over (owner 2026-12-03): a reason from StockCountLine::REASONS and an optional note ("other"
+     * needs one). While counting or waiting for approval, by a counter or an approver; an empty reason clears it.
+     */
+    public function explain(Actor $actor, StockCount $count, StockCountLine $line, ?string $reason, ?string $note = null): StockCountLine
+    {
+        $warehouse = $count->warehouse;
+        if (! $actor->user || (! $this->authz->allows($actor->user, 'stock.count', $warehouse) && ! $this->authz->allows($actor->user, 'stock.count.approve', $warehouse))) {
+            throw new AccessDenied;
+        }
+        if ($line->stock_count_id !== $count->id) {
+            throw new DomainException('That line belongs to another count.');
+        }
+        if (! in_array($count->status, ['counting', 'submitted'], true)) {
+            throw new DomainException("{$count->number} is already {$count->status}.");
+        }
+        $reason = filled($reason) ? $reason : null;
+        $note = filled($note) ? trim((string) $note) : null;
+        if ($reason !== null && ! isset(StockCountLine::REASONS[$reason])) {
+            throw new DomainException('Choose a reason from the list.');
+        }
+        if ($reason === 'other' && $note === null) {
+            throw new DomainException('Say in the note what the other reason is.');
+        }
+        if ($reason === null && $note !== null) {
+            throw new DomainException('Choose a reason for the note.');
+        }
+
+        return $this->recorder->transaction(function () use ($actor, $count, $line, $reason, $note) {
+            $line = StockCountLine::lockForUpdate()->findOrFail($line->id);
+            $before = $line->reason;
+            $line->forceFill(['reason' => $reason, 'reason_note' => $note, 'reason_by_name' => $reason ? $actor->name : null, 'reason_at' => $reason ? now() : null])->save();
+            $sku = Product::whereKey($line->product_id)->value('sku');
+            $this->recorder->audit->record($actor, 'stock_count.explained', $count, ["{$sku} reason" => [$before, $reason]], $note, $count->branch_id);
+            $count->touch();
+            $this->recorder->outbox->publish($actor, $count->fresh(), 'stock_count.explained');
+
+            return $line;
+        });
+    }
+
+    /** Counted lines that are short or over and have no reason yet. */
+    public function unexplained(StockCount $count): Collection
+    {
+        return $count->lines()->with('product:id,sku,name')->whereNotNull('counted_qty')->whereNull('reason')->get()
+            ->filter(fn (StockCountLine $l) => $l->differs())->values();
+    }
+
+    private function requireReasons(StockCount $count): void
+    {
+        $missing = $this->unexplained($count);
+        if ($missing->isNotEmpty()) {
+            $names = $missing->take(5)->map(fn ($l) => $l->product?->name ?? $l->product_id)->implode(', ').($missing->count() > 5 ? ' and '.($missing->count() - 5).' more' : '');
+            throw new DomainException("Give a reason for every line that is short or over first ({$missing->count()}): {$names}.", 'reasons_missing');
+        }
+    }
+
     public function submit(Actor $actor, StockCount $count): StockCount
     {
         $this->require($actor, 'stock.count', $count->warehouse);
@@ -112,6 +171,9 @@ final class StockCountService
         }
         if (! $count->lines()->whereNotNull('counted_qty')->exists()) {
             throw new DomainException('Nothing has been counted yet.');
+        }
+        if (! $count->blind) { // the counter sees the differences, so explains them now; a blind count's are explained after submitting
+            $this->requireReasons($count);
         }
         $count->forceFill(['status' => 'submitted', 'submitted_at' => now(), 'submitted_by' => $actor->id, 'submitted_by_name' => $actor->name]);
 
@@ -132,6 +194,7 @@ final class StockCountService
 
         return $this->recorder->transaction(function () use ($actor, $count, $warehouse) {
             $count = StockCount::lockForUpdate()->findOrFail($count->id);
+            $this->requireReasons($count);
             $entries = [];
             $value = 0;
             foreach ($count->lines()->whereNotNull('counted_qty')->get() as $l) {
@@ -141,7 +204,9 @@ final class StockCountService
                 }
                 $product = Product::findOrFail($l->product_id);
                 $base = ProductUom::where('product_id', $product->id)->where('is_base', true)->firstOrFail();
-                $entries[] = ['product' => $product, 'unit' => $base, 'qty_milli' => $diff, 'bin_id' => $l->bin_id];
+                $why = $l->reason ? ' · '.(StockCountLine::REASONS[$l->reason] ?? $l->reason).($l->reason_note ? ": {$l->reason_note}" : '') : '';
+                $entries[] = ['product' => $product, 'unit' => $base, 'qty_milli' => $diff, 'bin_id' => $l->bin_id,
+                    'reason' => Str::limit("Stock count {$count->number}{$why}", 250)]; // the stock ledger says why, line by line
                 $avg = DB::table('stock_levels')->where('warehouse_id', $warehouse->id)->where('product_id', $product->id)->value('avg_cost_minor');
                 $value += $avg === null ? 0 : (int) round($diff * (float) $avg / 1000);
             }

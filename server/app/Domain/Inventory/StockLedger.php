@@ -40,8 +40,8 @@ final class StockLedger
     }
 
     /**
-     * @param  list<array{product: Product, unit: ProductUom, qty_milli: int, unit_cost_minor?: ?int, bin_id?: string|false|null}>  $entries  qty signed, in the unit;
-     *                                                                                                                                        cost per entered unit (incoming)
+     * @param  list<array{product: Product, unit: ProductUom, qty_milli: int, unit_cost_minor?: ?int, bin_id?: string|false|null, reason?: ?string}>  $entries  qty signed, in the unit;
+     *                                                                                                                                                          cost per entered unit (incoming)
      * @return list<StockMovement>
      */
     public function post(
@@ -122,7 +122,7 @@ final class StockLedger
                     'qty_entered' => Qty::format($qtyMilli),
                     'factor' => (string) $e['unit']->factor,
                     'type' => $type,
-                    'reason' => $reason,
+                    'reason' => $e['reason'] ?? $reason, // a line's own reason (a count's short or over), else the document's
                     'source_type' => $sourceType,
                     'source_id' => $sourceId,
                     'unit_cost_minor' => $cost,

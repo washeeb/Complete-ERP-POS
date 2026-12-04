@@ -49,6 +49,8 @@ final class GoodsReceiptsScreen
             $q->where('goods_receipts.warehouse_id', (string) $p['warehouse']);
         }
 
+        ItemFilter::apply($q, $p);
+
         return $q;
     }
 
