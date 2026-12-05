@@ -39,7 +39,7 @@ final class Copilot
         'demand_forecast' => 'the sales forecast', 'stock_health' => 'the stock health report', 'margins' => 'the margins',
         'customer_balances' => 'what customers owe', 'top_customers' => 'the best customers', 'customer_segments' => 'the customer segments',
         'supplier_payments_due' => 'what is owed to suppliers', 'cash_position' => 'the money accounts', 'cash_flow_forecast' => 'the cash-flow forecast',
-        'open_alerts' => 'the open alerts',
+        'open_alerts' => 'the open alerts', 'entry_checks' => 'the entry checks',
     ];
 
     /** Questions that work without any AI model: one report each. */
@@ -56,6 +56,7 @@ final class Copilot
         'suppliers' => ['What do we owe suppliers?', 'supplier_payments_due', []],
         'margins' => ['Low-margin products', 'margins', []],
         'segments' => ['Customer segments', 'customer_segments', []],
+        'entry_checks' => ['Entries to check', 'entry_checks', []],
     ];
 
     public function __construct(

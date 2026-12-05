@@ -367,6 +367,31 @@ final class Settings
             'label' => 'Warn when a product’s margin is below (%)',
             'help' => 'Selling price before tax compared with average cost. Products sold below cost are always flagged.',
         ],
+        'checks.cash_off_minor' => [
+            'type' => 'int', 'default' => 2000, 'min' => 0, 'max' => 100000000, 'group' => 'Entry checks',
+            'label' => 'Flag a till shift short or over by at least (pesewas)',
+            'help' => 'Insights → Check entries lists each closed shift whose counted cash is this far from what it should be. 2000 = GH₵ 20. A shift short on three or more days in a month is flagged as a pattern too.',
+        ],
+        'checks.discount_pct' => [
+            'type' => 'int', 'default' => 20, 'min' => 1, 'max' => 100, 'group' => 'Entry checks',
+            'label' => 'Flag a receipt discounted by more than (%)',
+            'help' => 'Of the price before discount. A discount nobody approved at the till is marked more serious.',
+        ],
+        'checks.stock_value_minor' => [
+            'type' => 'int', 'default' => 50000, 'min' => 0, 'max' => 1000000000, 'group' => 'Entry checks',
+            'label' => 'Flag a stock adjustment or count difference worth more than (pesewas)',
+            'help' => 'At average cost. 50000 = GH₵ 500.',
+        ],
+        'checks.night_from' => [
+            'type' => 'int', 'default' => 22, 'min' => 0, 'max' => 23, 'group' => 'Entry checks',
+            'label' => 'Sales after this hour count as out of hours',
+            'help' => '24-hour clock, in the company’s time zone: 22 = 10 pm. Set it to when your last branch closes.',
+        ],
+        'checks.night_to' => [
+            'type' => 'int', 'default' => 5, 'min' => 0, 'max' => 23, 'group' => 'Entry checks',
+            'label' => '… and before this hour',
+            'help' => '5 = 5 am. Set it to when your first branch opens.',
+        ],
         'purchasing.over_receipt_pct' => [
             'type' => 'int', 'default' => 5, 'min' => 0, 'max' => 100, 'group' => 'Purchasing',
             'label' => 'Over-delivery accepted without a manager (%)',

@@ -52,6 +52,7 @@ use App\Office\Rules\DistributionReportRules;
 use App\Office\Rules\DrugInteractionRules;
 use App\Office\Rules\EmployeeLoanRules;
 use App\Office\Rules\EmployeeRules;
+use App\Office\Rules\EntryFindingRules;
 use App\Office\Rules\EstimatedCostsRules;
 use App\Office\Rules\ExpenseClaimRules;
 use App\Office\Rules\ExpiryReturnsRules;
@@ -380,6 +381,7 @@ final class MenuRegistry
             ['label' => 'Work centres', 'group' => 'Manufacturing', 'sort' => 5, 'order' => 179, 'icon' => 'o-cog-6-tooth', 'path' => '/office/manufacturing/centres', 'admin' => '/admin/work-centres', 'class' => WorkCentreRules::class, 'badge' => false, 'create' => false, 'model' => 'work centre'],
             ['label' => 'Work orders', 'group' => 'Manufacturing', 'sort' => 1, 'order' => 180, 'icon' => 'o-wrench-screwdriver', 'path' => '/office/manufacturing/orders', 'admin' => '/admin/work-orders', 'class' => WorkOrderRules::class, 'badge' => false, 'create' => false, 'model' => 'work order'],
             ['label' => 'Support console', 'group' => 'System', 'sort' => 9, 'order' => 181, 'icon' => 'o-lifebuoy', 'path' => '/office/support-console', 'admin' => '/admin/support-console', 'class' => SupportConsoleRules::class, 'badge' => true, 'create' => false, 'model' => null],
+            ['label' => 'Check entries', 'group' => 'Insights', 'sort' => 3, 'order' => 182, 'icon' => 'o-shield-check', 'path' => '/office/entry-checks', 'admin' => '/admin/entry-checks', 'class' => EntryFindingRules::class, 'badge' => true, 'create' => false, 'model' => 'finding'],
         ];
     }
 }

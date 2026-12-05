@@ -30,6 +30,22 @@ The **Insights** menu works on every installation, offline too. It is ordinary a
 2. For each alert choose **Dealt with** (say what you did) or **Not a problem** (it stays quiet for 30 days).
 3. An alert closes by itself when its cause goes away (e.g. the stock arrived).
 
+### Check entries (shortfalls and suspicious entries)
+
+**Insights → Check entries** lists entries that deserve a second look. *Why:* most losses show up first as small things nobody had time to notice: a till short a few cedis, a refund with no receipt, a discount nobody approved.
+
+1. Every morning at 05:15 the checks look at the last 7 days. They need no AI, only the scheduler (Chapter 4/5). To check now, press **Check now**.
+2. They look at four areas:
+   - **Cash:** till shifts short or over, the same person short three or more times in a month, the drawer opened five times or more without a sale, and money paid out without approval.
+   - **Voids, refunds and discounts:** refunds without a receipt, a sale refunded within 30 minutes by the person who rang it up, large discounts, many kitchen voids, and a cashier whose pattern is unusual compared with the others.
+   - **Stock:** large adjustments and count differences, stock below zero, and expired batches sold.
+   - **Timing and edits:** sales out of hours, journals dated a week or more in the past, many reversals, and documents entered and approved by the same person.
+3. Each finding is **a reason to look, not proof**. Open the shift, receipt or document, then mark it **Checked** (a real problem: say what you found or did) or **Fine** (nothing wrong). *Why:* the note tells the next person, and the audit log keeps who looked. A finding about your own entry must be marked by someone else.
+4. **What should I look at first?** sends the open findings to ZionEX Business Intelligence (when the AI is on). It ranks them and points out findings that belong together, such as the same person in several areas. Staff names go to a cloud AI as *[Staff 1]* and come back as real names. *Why:* a long list is easier to act on when the most serious item comes first.
+5. **The bell:** each morning, everyone who sees the page gets a short summary of what is new (Profile → Notifications → *Entries to check* turns it off). **Ask your business** can answer questions such as *"Any entries to check this week?"*.
+6. **Who sees it:** managers whose role includes *See Check entries* (General, Finance and Branch managers by default). Branch managers see their own branches only. Turn someone off with **Who sees this**; the owner and SyncLytics support always see it. *Why:* a finding names staff, so only the people who should act on it should read it.
+7. **The limits** (how short a shift must be, how large a discount, how valuable an adjustment, which hours count as night) are in **Setup → Settings → Entry checks**. Set the night hours to when your branches are really closed.
+
 ## 15.2 The AI assistant — off unless you switch it on
 
 The owner chose **no cloud AI for now**, so the AI assistant is **off**. Three features need it:

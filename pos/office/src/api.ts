@@ -1105,6 +1105,10 @@ export type TipsVoids = { currency: string; exponent: number; from: string; to: 
 export type AnswerTable = { title: string; columns: string[]; rows: (string | number | null)[][]; note?: string | null }
 export type AskAnswer = { content: string; tables: AnswerTable[]; notice: string | null; suggestions?: string[] }
 export type AskData = { status: string | null; name?: string; quick: Option[] }
+export type EntryCheckList = { total: number; page: number; per: number; status: string; statuses: Option[]; areas: Option[]; checks: Option[]; severities: Option[]
+  summary: { id: string; label: string; open: number; high: number }[]; can_run: boolean; can_choose_people: boolean; ai: string | null; name: string
+  rows: { id: string; severity: string; tone: string; area: string; check: string; title: string; detail: string | null; when: string; who: string | null; amount: string | null
+    status: string; status_label: string; open: boolean; reviewed: string | null; mine: boolean }[] }
 export type AlertList = { total: number; page: number; per: number; status: string; statuses: Option[]; kinds: Option[]; severities: Option[]; can_refresh: boolean
   rows: { id: string; severity: string; tone: string; kind: string; title: string; detail: string | null; seen: string | null; status: string; status_label: string
     handled: string | null; open: boolean }[] }
@@ -2218,6 +2222,12 @@ export const api = {
   askQuestion: (question: string, history: { role: 'user' | 'assistant'; content: string }[]) =>
     call<AskAnswer>('/office-api/ask', { method: 'POST', body: JSON.stringify({ question, history }) }),
   askQuick: (key: string) => call<AskAnswer>('/office-api/ask/quick', { method: 'POST', body: JSON.stringify({ key }) }),
+  entryChecks: (query: string, signal?: AbortSignal) => call<EntryCheckList>(`/office-api/entry-checks?${query}`, { signal }),
+  runEntryChecks: () => call<{ message: string }>('/office-api/entry-checks/run', { method: 'POST' }),
+  reviewEntryCheck: (id: string, status: 'checked' | 'fine', note: string) => call<{ message: string }>(`/office-api/entry-checks/${id}`, { method: 'POST', body: JSON.stringify({ status, note }) }),
+  explainEntryChecks: () => call<{ text: string; notice: string | null }>('/office-api/entry-checks/explain', { method: 'POST' }),
+  entryCheckPeople: () => call<{ people: { id: string; name: string; on: boolean }[] }>('/office-api/entry-checks/people'),
+  setEntryCheckPerson: (id: string, on: boolean) => call<{ message: string }>(`/office-api/entry-checks/people/${id}`, { method: 'POST', body: JSON.stringify({ on }) }),
   alerts: (query: string, signal?: AbortSignal) => call<AlertList>(`/office-api/alerts?${query}`, { signal }),
   handleAlert: (id: string, status: 'resolved' | 'dismissed', note: string) => call<{ message: string }>(`/office-api/alerts/${id}`, { method: 'POST', body: JSON.stringify({ status, note }) }),
   refreshAlerts: () => call<{ message: string }>('/office-api/alerts/refresh', { method: 'POST' }),
