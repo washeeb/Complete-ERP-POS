@@ -46,9 +46,9 @@ const useStyles = makeStyles({
   // The lettermark SVG has only a viewBox (536 × 160): without the ratio, a shrink-to-fit box draws it 0 wide.
   markLogo: { display: 'inline-block', height: '11px', width: 'auto', aspectRatio: '536 / 160', marginLeft: '4px', verticalAlign: '-2px' },
   card: { position: 'fixed', right: '16px', bottom: '16px', zIndex: 60, minWidth: '280px', maxWidth: 'min(420px, calc(100vw - 32px))', display: 'flex', flexDirection: 'column',
-    gap: tokens.spacingVerticalS, padding: "${tokens.spacingVerticalM} ${tokens.spacingHorizontalM}", borderRadius: tokens.borderRadiusXLarge,
-    backgroundColor: tokens.colorNeutralBackground1, boxShadow: tokens.shadow28 },
-  cardHead: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS },
+    gap: tokens.spacingVerticalS, padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`, borderRadius: tokens.borderRadiusXLarge,
+    backgroundColor: tokens.colorNeutralBackground1, border: `1px solid ${tokens.colorNeutralStroke2}`, boxShadow: tokens.shadow28 },
+  cardHead: { display: 'flex', alignItems: 'center', gap: tokens.spacingHorizontalS, minWidth: 0, overflowWrap: 'anywhere' },
 })
 
 export function FrameBanners() {
@@ -136,6 +136,7 @@ export function ProgressCard() {
   const s = useStyles()
   const [p, setP] = useState<Progress | null>(null)
   const [quiet, setQuiet] = useState(false)
+  const [lift, setLift] = useState(0)
   useEffect(() => {
     let wait: ReturnType<typeof setTimeout> | null = null
     let poll: ReturnType<typeof setInterval> | null = null
@@ -150,6 +151,9 @@ export function ProgressCard() {
         seen = true
         setQuiet(false)
         setP(x)
+        // Above a bar pinned to the bottom of the page (save bar, Ask box: shell/edgeBar), not over its buttons.
+        const bar = [...document.querySelectorAll<HTMLElement>('[data-edge=bottom]')].find((e) => e.offsetParent)
+        setLift(bar ? Math.max(0, window.innerHeight - bar.getBoundingClientRect().top) : 0)
       }).catch(() => undefined) // the next check tries again
     }
     const stop = () => {
@@ -171,7 +175,7 @@ export function ProgressCard() {
   if (!p) return null
   const n = (v: number) => v.toLocaleString()
   return (
-    <div className={s.card} role="status" aria-live="polite">
+    <div className={s.card} style={lift ? { bottom: lift + 12 } : undefined} role="status" aria-live="polite">
       <div className={s.cardHead}><Spinner size="tiny" /><Text weight="semibold">{p.counted === false ? `${p.label}…` : `${p.label} — ${n(p.done)} of ${n(p.total)}`}</Text></div>
       <ProgressBar value={p.counted === false ? undefined : Math.min(1, p.done / p.total)} thickness="large" />
       <Text size={200}>

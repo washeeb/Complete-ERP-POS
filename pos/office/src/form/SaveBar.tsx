@@ -1,17 +1,14 @@
 import { makeStyles, mergeClasses, Text, tokens } from '@fluentui/react-components'
 import { CircleSmallFilled } from '@fluentui/react-icons'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { edgeBottom } from '../shell/edgeBar'
 import { saveAsked, setLeaveGuard } from '../unsaved'
 
 const useStyles = makeStyles({
   hint: { color: tokens.colorNeutralForeground3, textAlign: 'right', minWidth: 0 },
-  // Fixed to the bottom of the window while the form scrolls, edge to edge: the page's own padding (its --zx-pad-*
-  // values) is taken back, so nothing of the form shows below or beside it (owner report 2026-11-26).
+  // Fixed to the bottom of the window while the form scrolls, edge to edge (shell/edgeBar; owner report 2026-11-26).
   bar: {
-    position: 'sticky', bottom: 'calc(-1 * var(--zx-pad-b, 0px))', zIndex: 3, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap',
-    marginTop: 'auto', marginInline: 'calc(-1 * var(--zx-pad-x, 0px))', marginBottom: 'calc(-1 * var(--zx-pad-b, 0px))',
-    padding: '10px var(--zx-pad-x, 12px)', backgroundColor: tokens.colorNeutralBackground1,
-    borderTop: `1px solid ${tokens.colorNeutralStroke2}`, boxShadow: '0 -4px 12px rgba(0,0,0,.06)',
+    ...edgeBottom, display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap',
     ':not(:last-child)': { marginBottom: '16px', marginTop: '12px' }, // more of the page follows (e.g. My profile): keep its distance
   },
   note: { display: 'inline-flex', alignItems: 'center', gap: '4px', color: tokens.colorPaletteDarkOrangeForeground1 },
@@ -101,7 +98,7 @@ export function SaveBar({ value, saveKey = true, hint, children }: { value?: unk
   })
 
   return (
-    <div ref={bar} className={s.bar} role="region" aria-label="Save" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) saveAsked() }}>
+    <div ref={bar} className={s.bar} data-edge="bottom" role="region" aria-label="Save" onClickCapture={(e) => { if ((e.target as HTMLElement).closest('button')) saveAsked() }}>
       {value !== undefined && (dirty
         ? <Text className={s.note} role="status"><CircleSmallFilled />Unsaved changes{saveKey ? ' · Ctrl+S saves' : ''}</Text>
         : justSaved ? <Text className={s.saved} role="status">Saved</Text> : null)}

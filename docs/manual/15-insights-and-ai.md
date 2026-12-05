@@ -63,6 +63,7 @@ Without AI, *Ask your business* still offers **quick questions** (sales by branc
 - **A chart:** a table with figures is drawn as bars (or as a line for days, weeks and months). **Show the table** switches to the exact figures and back. *Why:* who is ahead, and by how much, is seen at a glance; the table is one click away for checking.
 - **Excel (CSV):** saves the table as a file Excel opens. **Copy:** copies the answer and its tables, ready to paste into Excel (the columns stay apart) or a message.
 - **Ask next:** two or three follow-up questions to tap, such as *Compare with October*. *Why:* the next useful question is often the hardest one to think of.
+- **The question box** stays at the foot of the window, right against its edge, however long the answers get; on a phone it takes the whole width, with **Ask** and **New chat** under it. While an answer is being prepared, the small progress card sits just above the box, never over its buttons. *Why:* the box is what you use most, so it must never be covered or float over the answers.
 
 You can switch on a **local model**: it runs on your own server, so nothing leaves your network and there is no monthly bill.
 

@@ -27,8 +27,6 @@ export const useProcStyles = makeStyles({
   line: { padding: '12px 0', borderBottom: `1px solid ${tokens.colorNeutralStroke2}` },
   lineHead: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', flexWrap: 'wrap' },
   grid: { display: 'grid', gridTemplateColumns: 'minmax(0, 3fr) repeat(2, minmax(0, 1fr))', gap: '8px 10px', alignItems: 'start', '@media (max-width: 760px)': { gridTemplateColumns: '1fr' } },
-  foot: { position: 'sticky', bottom: 0, zIndex: 2, display: 'flex', justifyContent: 'flex-end', gap: '8px', padding: '10px 0',
-    backgroundColor: tokens.colorNeutralBackground2, borderTop: `1px solid ${tokens.colorNeutralStroke2}` },
 })
 
 export const END = { style: { justifyContent: 'flex-end' } }
