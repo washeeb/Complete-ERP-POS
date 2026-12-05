@@ -1,0 +1,11 @@
+### Added
+- **Insights → Check entries:** each morning, fixed rules look at the last 7 days for:
+  - till shifts short or over, and a person often short;
+  - the drawer opened without a sale, and money paid out without approval;
+  - refunds without a receipt or soon after the sale, and large discounts;
+  - kitchen voids, and cashiers with an unusual pattern;
+  - large stock adjustments and count differences, stock below zero, and expired batches sold;
+  - sales out of hours, backdated journals, many reversals, and documents entered and approved by the same person.
+- **On each finding:** mark it checked (with what was done) or fine. **What should I look at first?** has ZionEX Business Intelligence rank the open findings, with staff names masked for a cloud AI.
+- **Morning bell:** a summary goes to everyone who sees the page (new notification topic *Entries to check*). Ask your business answers from the same checks (*Entries to check* quick question).
+- **Access:** new permission *See Check entries* (General, Finance and Branch managers). The owner can switch a person off; the owner and SyncLytics support always see the page. Limits are in Setup → Settings → Entry checks.

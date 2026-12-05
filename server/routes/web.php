@@ -32,6 +32,7 @@ use App\Http\Controllers\Office\DevicesController as OfficeDevicesController;
 use App\Http\Controllers\Office\DirectPurchasesController as OfficeDirectPurchasesController;
 use App\Http\Controllers\Office\DistributionController as OfficeDistributionController;
 use App\Http\Controllers\Office\ElectronicsController as OfficeElectronicsController;
+use App\Http\Controllers\Office\EntryChecksController as OfficeEntryChecksController;
 use App\Http\Controllers\Office\EvatController as OfficeEvatController;
 use App\Http\Controllers\Office\ExpenseClaimsController as OfficeExpenseClaimsController;
 use App\Http\Controllers\Office\ExpiryController as OfficeExpiryController;
@@ -805,6 +806,12 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('alerts', [OfficeInsightsAiController::class, 'alerts']);
     Route::post('alerts/refresh', [OfficeInsightsAiController::class, 'alertsRefresh']);
     Route::post('alerts/{id}', [OfficeInsightsAiController::class, 'alertHandle'])->whereUuid('id');
+    Route::get('entry-checks', [OfficeEntryChecksController::class, 'index']);
+    Route::post('entry-checks/run', [OfficeEntryChecksController::class, 'run'])->middleware('throttle:6,1,entry-checks-run');
+    Route::post('entry-checks/explain', [OfficeEntryChecksController::class, 'explain'])->middleware('throttle:10,1,entry-checks-explain');
+    Route::get('entry-checks/people', [OfficeEntryChecksController::class, 'people']);
+    Route::post('entry-checks/people/{id}', [OfficeEntryChecksController::class, 'setPerson'])->whereUuid('id');
+    Route::post('entry-checks/{id}', [OfficeEntryChecksController::class, 'review'])->whereUuid('id');
     Route::get('ai-usage', [OfficeInsightsAiController::class, 'usage']);
     Route::get('ai-usage/{id}', [OfficeInsightsAiController::class, 'usageShow'])->whereUuid('id');
     // Restaurant (new look, part 30): bookings, bills, floor plan, kitchen stations, modifiers, tips & voids.

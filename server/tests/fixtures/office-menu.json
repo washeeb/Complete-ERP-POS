@@ -45,6 +45,12 @@
                                         "badge": null
                                     },
                                     {
+                                        "label": "Check entries",
+                                        "url": "/office/entry-checks",
+                                        "icon": "o-shield-check",
+                                        "badge": null
+                                    },
+                                    {
                                         "label": "AI usage log",
                                         "url": "/office/ai-usage",
                                         "icon": "o-cpu-chip",
@@ -1247,6 +1253,12 @@
                                         "label": "Alerts",
                                         "url": "/office/alerts",
                                         "icon": "o-bell-alert",
+                                        "badge": null
+                                    },
+                                    {
+                                        "label": "Check entries",
+                                        "url": "/office/entry-checks",
+                                        "icon": "o-shield-check",
                                         "badge": null
                                     },
                                     {
@@ -2836,6 +2848,12 @@
                                         "label": "Alerts",
                                         "url": "/office/alerts",
                                         "icon": "o-bell-alert",
+                                        "badge": null
+                                    },
+                                    {
+                                        "label": "Check entries",
+                                        "url": "/office/entry-checks",
+                                        "icon": "o-shield-check",
                                         "badge": null
                                     }
                                 ]

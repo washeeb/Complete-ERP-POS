@@ -5,6 +5,7 @@ namespace App\Domain\Ai;
 use App\Domain\Analytics\CashFlowForecaster;
 use App\Domain\Analytics\CustomerInsights;
 use App\Domain\Analytics\DemandForecaster;
+use App\Domain\Analytics\EntryChecks;
 use App\Domain\Analytics\PricingAdvisor;
 use App\Domain\Analytics\StockHealth;
 use App\Domain\Support\DomainException;
@@ -49,6 +50,10 @@ final class CopilotTools
         'cash_flow_forecast' => ['finance.view', true, false, 'Week-by-week cash forecast for the next weeks: till takings, customer payments, supplier bills, payroll, expenses.',
             ['weeks' => ['type' => 'integer', 'description' => '1 to 12 (default 8)']]],
         'open_alerts' => ['insights.view', false, false, 'Open alerts: running out, expiring, low margin, cash shortfall, loss prevention.', []],
+        // Seen only by whoever sees Check entries (EntryChecks::canSee: the owner can switch a person off).
+        'entry_checks' => ['insights.entry_checks', false, false, 'Entry checks: till shifts short or over, refunds without a receipt or soon after the sale, large discounts, kitchen voids, large stock adjustments and count differences, stock below zero, expired batches sold, sales out of hours, backdated journals, many reversals, documents entered and approved by the same person. Each is a reason to look, not proof.',
+            ['status' => ['type' => 'string', 'enum' => ['open', 'checked', 'fine', 'all'], 'description' => 'open = still to check (default)'],
+                'area' => ['type' => 'string', 'enum' => ['cash', 'refunds', 'stock', 'timing']], 'days' => ['type' => 'integer', 'description' => 'Found in the last this many days (default 30)']]],
     ];
 
     public function __construct(private readonly Authorizer $authz) {}
@@ -58,7 +63,7 @@ final class CopilotTools
     {
         $out = [];
         foreach (self::TOOLS as $name => [$perm, $companyWide, , $description, $props]) {
-            if ($this->may($user, $perm, $companyWide)) {
+            if ($name === 'entry_checks' ? app(EntryChecks::class)->canSee($user) : $this->may($user, $perm, $companyWide)) {
                 $out[] = ['name' => $name, 'description' => $description, 'parameters' => ['type' => 'object', 'properties' => (object) $props]];
             }
         }
@@ -75,12 +80,12 @@ final class CopilotTools
     public function run(User $user, Masker $masker, string $name, array $args): array
     {
         $def = self::TOOLS[$name] ?? throw new DomainException("There is no report called {$name}.");
-        if (! $this->may($user, $def[0], $def[1])) {
+        if ($name === 'entry_checks' ? ! app(EntryChecks::class)->canSee($user) : ! $this->may($user, $def[0], $def[1])) {
             throw new DomainException('You do not have access to that information.');
         }
         $tenant = Tenant::findOrFail($user->tenant_id);
         $ctx = ['user' => $user, 'tenant' => $tenant, 'tz' => $tenant->timezone ?: 'UTC', 'masker' => $masker,
-            'branches' => $this->branchScope($user, $def[0], $args['branch'] ?? null)];
+            'branches' => $name === 'entry_checks' ? app(EntryChecks::class)->branchIds($user) : $this->branchScope($user, $def[0], $args['branch'] ?? null)];
 
         return $this->{lcfirst(str_replace('_', '', ucwords($name, '_')))}($ctx, $args);
     }
@@ -313,6 +318,24 @@ final class CopilotTools
             'rows' => array_map(fn ($w) => [$w['week'], $this->money($ctx, $w['opening_minor']), $this->money($ctx, $w['till_minor']), $this->money($ctx, $w['customers_minor']),
                 $this->money($ctx, $w['suppliers_minor']), $this->money($ctx, $w['payroll_minor']), $this->money($ctx, $w['expenses_minor']), $this->money($ctx, $w['closing_minor'])], $f['weeks']),
             'note' => 'Lowest: '.$this->money($ctx, $f['lowest_minor']).($f['lowest_week'] ? " in the week of {$f['lowest_week']}" : '').'. A planning guide, not a promise.'];
+    }
+
+    private function entryChecks(array $ctx, array $args): array
+    {
+        $status = in_array($args['status'] ?? 'open', ['open', 'checked', 'fine', 'all'], true) ? ($args['status'] ?? 'open') : 'open';
+        $days = max(1, min(366, (int) ($args['days'] ?? 30)));
+        $rows = DB::table('entry_findings')->where('tenant_id', $ctx['tenant']->id)->where('occurred_at', '>=', now()->subDays($days))
+            ->when($status !== 'all', fn ($q) => $q->where('status', $status))
+            ->when(isset(EntryChecks::AREAS[$args['area'] ?? '']), fn ($q) => $q->where('area', $args['area']))
+            ->when($ctx['branches'] !== null, fn ($q) => $q->whereIn('branch_id', $ctx['branches']))
+            ->orderByRaw("CASE severity WHEN 'high' THEN 0 WHEN 'warning' THEN 1 ELSE 2 END")->orderByDesc('occurred_at')->limit(40)
+            ->get(['check', 'severity', 'occurred_at', 'user_name', 'title', 'amount_minor', 'status']);
+
+        return ['title' => 'Entries to check', 'columns' => ['Severity', 'Check', 'When', 'Who', 'Finding', 'Amount', 'Status'],
+            'rows' => $rows->map(fn ($r) => [EntryChecks::SEVERITY[$r->severity] ?? $r->severity, EntryChecks::CHECKS[$r->check][1] ?? $r->check,
+                CarbonImmutable::parse($r->occurred_at, 'UTC')->setTimezone($ctx['tz'])->format('Y-m-d'), (string) ($ctx['masker']->token('Staff', $r->user_name) ?? ''),
+                $ctx['masker']->mask($r->title), $r->amount_minor ? $this->money($ctx, $r->amount_minor) : '', $r->status])->all(),
+            'note' => 'From the entry checks (fixed rules, run each night). A reason to look, not proof. Insights → Check entries to mark each one.'];
     }
 
     private function openAlerts(array $ctx, array $args): array

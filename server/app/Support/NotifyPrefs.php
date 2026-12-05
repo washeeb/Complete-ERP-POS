@@ -27,6 +27,7 @@ final class NotifyPrefs
         'cash' => ['Cash', 'A till holding more cash than allowed (cash drop needed).', ['in_app', 'push']],
         'pharmacy' => ['Pharmacy', 'Medicine sales to sign off.', ['in_app']],
         'payments' => ['Payments received', 'Mobile money and card payments as they come in, and their summary.', ['in_app', 'email', 'sms', 'whatsapp']],
+        'checks' => ['Entries to check', 'Each morning: till shortfalls, refunds, discounts, stock losses and odd entries found overnight (Insights → Check entries).', ['in_app', 'push']],
         'summary' => ['Daily summary', 'The day\'s figures, once a day.', ['in_app', 'email', 'whatsapp']],
         'system' => ['Server and devices', 'The server needing attention, a till or device with a problem.', ['in_app']],
     ];
