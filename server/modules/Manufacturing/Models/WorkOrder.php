@@ -1,9 +1,11 @@
 <?php
 
-namespace App\Models;
+namespace Modules\Manufacturing\Models;
 
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\HasOriginNode;
+use App\Models\Product;
+use App\Models\Warehouse;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;

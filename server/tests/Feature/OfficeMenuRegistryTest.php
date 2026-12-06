@@ -32,7 +32,7 @@ it('lists every page once, at a new back office address, with the new back offic
     expect($items->pluck('class')->duplicates())->toBeEmpty()
         ->and($items->pluck('path')->every(fn ($p) => str_starts_with($p, '/office/')))->toBeTrue()
         ->and($items->pluck('order')->all())->toBe(range(0, $items->count() - 1))
-        ->and($items->pluck('class')->every(fn ($c) => str_starts_with($c, 'App\\Office\\Rules\\')))->toBeTrue();
+        ->and($items->pluck('class')->every(fn ($c) => str_starts_with($c, 'App\\Office\\Rules\\') || preg_match('/^Modules\\\\\w+\\\\Office\\\\Rules\\\\/', $c) === 1))->toBeTrue(); // shared pages, or a module's own
 });
 
 it('shows each person the menu and "+ New" list the classic panel showed them', function (string $role, int $level, ?string $scope) {

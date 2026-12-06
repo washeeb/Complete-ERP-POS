@@ -3,20 +3,20 @@
 use App\Domain\Finance\AutoPoster;
 use App\Domain\Finance\GlCheck;
 use App\Domain\Inventory\InventoryService;
-use App\Domain\Manufacturing\BomService;
-use App\Domain\Manufacturing\MrpPlanner;
-use App\Domain\Manufacturing\WorkOrderService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use App\Models\Bom;
 use App\Models\Product;
 use App\Models\StockLevel;
 use App\Models\Warehouse;
-use App\Models\WorkCentre;
-use App\Models\WorkOrder;
 use App\Security\ScopeType;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Manufacturing\Domain\BomService;
+use Modules\Manufacturing\Domain\MrpPlanner;
+use Modules\Manufacturing\Domain\WorkOrderService;
+use Modules\Manufacturing\Models\Bom;
+use Modules\Manufacturing\Models\WorkCentre;
+use Modules\Manufacturing\Models\WorkOrder;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();

@@ -1,17 +1,23 @@
 <?php
 
-namespace App\Office\Rules;
+namespace Modules\Manufacturing\Office\Rules;
 
 use App\Domain\Modules\ModuleService;
-use App\Models\Bom;
 use App\Support\Erp;
 use App\Support\Ui\IndustryScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Manufacturing\Models\WorkCentre;
 
-/** Who may open and use BomResource's screens, and which records they see (moved from the classic class, part 3). */
-class BomRules
+/** Who may open and use WorkCentreResource's screens, and which records they see (moved from the classic class, part 3). */
+class WorkCentreRules
 {
+    /** Follows the industry in view (owner 2026-11-09: every industry independent). */
+    public static function getEloquentQuery(): Builder
+    {
+        return IndustryScope::branches(WorkCentre::query());
+    }
+
     public static function canViewAny(): bool
     {
         return Erp::canAnywhere('stock.view') && ModuleService::enabledAnywhere('manufacturing');
@@ -24,17 +30,12 @@ class BomRules
 
     public static function canEdit(Model $record): bool
     {
-        return $record->status === 'draft' && Erp::canAnywhere('manufacturing.setup');
+        return Erp::canAnywhere('manufacturing.setup');
     }
 
     public static function canDelete(Model $record): bool
     {
         return false;
-    }
-
-    public static function getEloquentQuery(): Builder
-    {
-        return IndustryScope::product(Bom::query()->with('product')->withCount('lines'));
     }
 
     protected static bool $shouldRegisterNavigation = true;

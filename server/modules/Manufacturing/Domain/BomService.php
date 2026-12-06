@@ -1,23 +1,23 @@
 <?php
 
-namespace App\Domain\Manufacturing;
+namespace Modules\Manufacturing\Domain;
 
 use App\Domain\Modules\ModuleService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\Recorder;
-use App\Models\Bom;
-use App\Models\BomLine;
 use App\Models\Branch;
 use App\Models\Product;
 use App\Models\ProductUom;
-use App\Models\WorkCentre;
 use App\Security\Authorizer;
 use App\Support\Codes;
 use App\Support\Money;
 use App\Support\Qty;
 use Illuminate\Support\Facades\DB;
+use Modules\Manufacturing\Models\Bom;
+use Modules\Manufacturing\Models\BomLine;
+use Modules\Manufacturing\Models\WorkCentre;
 
 /**
  * Work centres and bills of materials (BOMs).

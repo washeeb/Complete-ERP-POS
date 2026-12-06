@@ -1,7 +1,9 @@
 <?php
 
-namespace App\Models;
+namespace Modules\Manufacturing\Models;
 
+use App\Models\Product;
+use App\Models\ProductUom;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;

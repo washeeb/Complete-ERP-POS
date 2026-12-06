@@ -2,7 +2,6 @@
 
 namespace App\Domain\Sync;
 
-use App\Models\Bom;
 use App\Models\CustomerOrder;
 use App\Models\Delivery;
 use App\Models\Device;
@@ -28,7 +27,7 @@ use App\Models\SupplierReturn;
 use App\Models\TaxGroup;
 use App\Models\User;
 use App\Models\VanSettlement;
-use App\Models\WorkOrder;
+use App\Modules\ModuleParts;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -105,8 +104,6 @@ final class Replication
         StockAdjustment::class => ['lines', 'stock_adjustment_lines'],
         SupplierReturn::class => ['lines', 'supplier_return_lines'],
         VanSettlement::class => ['lines', 'van_settlement_lines'],
-        Bom::class => ['lines', 'bom_lines'],
-        WorkOrder::class => ['materials', 'work_order_materials'],
         SalesRoute::class => ['stops', 'route_stops'],
         ModifierGroup::class => ['options', 'modifier_options'],
         DiningOrder::class => ['items', 'dining_order_items'],
@@ -118,6 +115,12 @@ final class Replication
 
     private const NEVER = ['app_authentication_secret', 'app_authentication_recovery_codes', 'remember_token',
         'enrollment_code_hash', 'enrollment_lookup', 'enrollment_expires_at'];
+
+    /** CHILDREN plus the documents the industry modules add (Module::syncChildren()). */
+    public static function children(): array
+    {
+        return self::CHILDREN + ModuleParts::get()->syncChildren();
+    }
 
     public static function groupOf(string $aggregateType): ?string
     {
@@ -161,8 +164,8 @@ final class Replication
                 'sale_lines' => $model->lines()->get()->map->getAttributes()->all(),
                 'sale_payments' => $model->payments()->get()->map->getAttributes()->all(),
             ];
-        } elseif (isset(self::CHILDREN[$model::class])) {
-            [$relation, $table] = self::CHILDREN[$model::class];
+        } elseif (isset(self::children()[$model::class])) {
+            [$relation, $table] = self::children()[$model::class];
             $snapshot['children'] = [$table => $model->{$relation}()->get()->map->getAttributes()->all()];
         } elseif ($model instanceof LandedCost) {
             $snapshot['children'] = [

@@ -2,6 +2,7 @@
 
 namespace App\Office;
 
+use App\Modules\ModuleParts;
 use App\Office\Rules\AccessRequestRules;
 use App\Office\Rules\AccessReviewRules;
 use App\Office\Rules\AccountingExportRules;
@@ -18,7 +19,6 @@ use App\Office\Rules\BackupsRules;
 use App\Office\Rules\BankAccountRules;
 use App\Office\Rules\BatchesExpiryRules;
 use App\Office\Rules\BinRules;
-use App\Office\Rules\BomRules;
 use App\Office\Rules\BranchRules;
 use App\Office\Rules\BrandingRules;
 use App\Office\Rules\BrandRules;
@@ -108,7 +108,6 @@ use App\Office\Rules\PriceListExportRules;
 use App\Office\Rules\PriceListRules;
 use App\Office\Rules\PricesToReviewRules;
 use App\Office\Rules\PricingRuleRules;
-use App\Office\Rules\ProductionPlanningRules;
 use App\Office\Rules\ProductRules;
 use App\Office\Rules\ProjectRatesRules;
 use App\Office\Rules\ProjectRules;
@@ -183,8 +182,6 @@ use App\Office\Rules\VisitRules;
 use App\Office\Rules\WaybillRules;
 use App\Office\Rules\WhatsappOrderRules;
 use App\Office\Rules\WithholdingTaxReturnRules;
-use App\Office\Rules\WorkCentreRules;
-use App\Office\Rules\WorkOrderRules;
 use App\Support\Ui\ServiceUi;
 
 /**
@@ -197,6 +194,15 @@ final class MenuRegistry
 {
     /** @return list<array{label: string|\Closure(): string, group: string, sort: ?int, order: int, icon: ?string, path: string, admin: string, class: class-string, badge: bool, create: bool, model: ?string}> */
     public static function items(): array
+    {
+        $items = array_merge(self::shared(), ModuleParts::get()->menu()); // industry modules add their own pages
+        usort($items, fn ($a, $b) => $a['order'] <=> $b['order']);
+
+        return $items;
+    }
+
+    /** The pages of the shared ERP (industry pages come from each module's Module::menu()). */
+    private static function shared(): array
     {
         return [
             ['label' => 'Who can do what', 'group' => 'People & access', 'sort' => 3, 'order' => 0, 'icon' => 'o-shield-exclamation', 'path' => '/office/who-can-do-what', 'admin' => '/admin/access-review', 'class' => AccessReviewRules::class, 'badge' => false, 'create' => false, 'model' => null],
@@ -246,7 +252,6 @@ final class MenuRegistry
             ['label' => 'Possible duplicates', 'group' => 'System', 'sort' => 4, 'order' => 44, 'icon' => 'o-document-duplicate', 'path' => '/office/duplicates', 'admin' => '/admin/duplicates', 'class' => PossibleDuplicatesRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Price list', 'group' => 'Pricing & tax', 'sort' => 2, 'order' => 45, 'icon' => 'o-list-bullet', 'path' => '/office/price-list', 'admin' => '/admin/price-list', 'class' => PriceListExportRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Prices to review', 'group' => 'Pricing & tax', 'sort' => 3, 'order' => 46, 'icon' => 'o-scale', 'path' => '/office/prices-to-review', 'admin' => '/admin/prices-to-review', 'class' => PricesToReviewRules::class, 'badge' => true, 'create' => false, 'model' => null],
-            ['label' => 'Production planning (MRP)', 'group' => 'Manufacturing', 'sort' => 3, 'order' => 47, 'icon' => 'o-calculator', 'path' => '/office/manufacturing/planning', 'admin' => '/admin/production-planning', 'class' => ProductionPlanningRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Hourly rates', 'group' => 'Projects', 'sort' => 5, 'order' => 48, 'icon' => 'o-currency-dollar', 'path' => '/office/project-rates', 'admin' => '/admin/project-rates', 'class' => ProjectRatesRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'What to order', 'group' => 'Purchasing', 'sort' => 5, 'order' => 49, 'icon' => 'o-light-bulb', 'path' => '/office/what-to-order', 'admin' => '/admin/reorder-suggestions', 'class' => ReorderSuggestionsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Report builder', 'group' => 'Reports', 'sort' => 1, 'order' => 50, 'icon' => 'o-presentation-chart-line', 'path' => '/office/report-builder', 'admin' => '/admin/report-builder', 'class' => ReportBuilderRules::class, 'badge' => false, 'create' => false, 'model' => null],
@@ -280,7 +285,6 @@ final class MenuRegistry
             ['label' => 'Audit log', 'group' => 'System', 'sort' => 9, 'order' => 78, 'icon' => 'o-finger-print', 'path' => '/office/audit-log', 'admin' => '/admin/audit-events', 'class' => AuditEventRules::class, 'badge' => false, 'create' => false, 'model' => 'audit event'],
             ['label' => 'Bank & cash', 'group' => 'Finance', 'sort' => 6, 'order' => 79, 'icon' => 'o-building-library', 'path' => '/office/bank-accounts', 'admin' => '/admin/bank-accounts', 'class' => BankAccountRules::class, 'badge' => false, 'create' => false, 'model' => 'bank or cash account'],
             ['label' => 'Bins', 'group' => 'Stock', 'sort' => 5, 'order' => 80, 'icon' => 'o-squares-2x2', 'path' => '/office/bins', 'admin' => '/admin/bins', 'class' => BinRules::class, 'badge' => false, 'create' => false, 'model' => 'bin'],
-            ['label' => 'Bills of materials', 'group' => 'Manufacturing', 'sort' => 2, 'order' => 81, 'icon' => 'o-rectangle-stack', 'path' => '/office/manufacturing/boms', 'admin' => '/admin/boms', 'class' => BomRules::class, 'badge' => false, 'create' => true, 'model' => 'bill of materials'],
             ['label' => 'Branches', 'group' => 'Company', 'sort' => 1, 'order' => 82, 'icon' => 'o-building-storefront', 'path' => '/office/branches', 'admin' => '/admin/branches', 'class' => BranchRules::class, 'badge' => false, 'create' => true, 'model' => 'branch'],
             ['label' => 'Brands', 'group' => 'Catalog', 'sort' => 3, 'order' => 83, 'icon' => 'o-tag', 'path' => '/office/brands', 'admin' => '/admin/brands', 'class' => BrandRules::class, 'badge' => false, 'create' => false, 'model' => 'brand'],
             ['label' => 'Categories', 'group' => 'Catalog', 'sort' => 2, 'order' => 84, 'icon' => 'o-folder', 'path' => '/office/categories', 'admin' => '/admin/categories', 'class' => CategoryRules::class, 'badge' => false, 'create' => false, 'model' => 'category'],
@@ -378,8 +382,6 @@ final class MenuRegistry
             ['label' => 'Visits', 'group' => 'Distribution', 'sort' => 4, 'order' => 176, 'icon' => 'o-map-pin', 'path' => '/office/distribution/visits', 'admin' => '/admin/visits', 'class' => VisitRules::class, 'badge' => false, 'create' => false, 'model' => 'visit'],
             ['label' => 'Waybills', 'group' => 'Stock', 'sort' => 9, 'order' => 177, 'icon' => 'o-truck', 'path' => '/office/waybills', 'admin' => '/admin/waybills', 'class' => WaybillRules::class, 'badge' => false, 'create' => true, 'model' => 'waybill'],
             ['label' => 'WhatsApp orders', 'group' => 'Online', 'sort' => 2, 'order' => 178, 'icon' => 'o-chat-bubble-left-right', 'path' => '/office/online/whatsapp', 'admin' => '/admin/whatsapp-orders', 'class' => WhatsappOrderRules::class, 'badge' => true, 'create' => false, 'model' => 'WhatsApp order'],
-            ['label' => 'Work centres', 'group' => 'Manufacturing', 'sort' => 5, 'order' => 179, 'icon' => 'o-cog-6-tooth', 'path' => '/office/manufacturing/centres', 'admin' => '/admin/work-centres', 'class' => WorkCentreRules::class, 'badge' => false, 'create' => false, 'model' => 'work centre'],
-            ['label' => 'Work orders', 'group' => 'Manufacturing', 'sort' => 1, 'order' => 180, 'icon' => 'o-wrench-screwdriver', 'path' => '/office/manufacturing/orders', 'admin' => '/admin/work-orders', 'class' => WorkOrderRules::class, 'badge' => false, 'create' => false, 'model' => 'work order'],
             ['label' => 'Support console', 'group' => 'System', 'sort' => 9, 'order' => 181, 'icon' => 'o-lifebuoy', 'path' => '/office/support-console', 'admin' => '/admin/support-console', 'class' => SupportConsoleRules::class, 'badge' => true, 'create' => false, 'model' => null],
             ['label' => 'Check entries', 'group' => 'Insights', 'sort' => 3, 'order' => 182, 'icon' => 'o-shield-check', 'path' => '/office/entry-checks', 'admin' => '/admin/entry-checks', 'class' => EntryFindingRules::class, 'badge' => true, 'create' => false, 'model' => 'finding'],
         ];

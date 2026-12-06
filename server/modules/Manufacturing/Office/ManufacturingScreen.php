@@ -1,29 +1,30 @@
 <?php
 
-namespace App\Domain\Office;
+namespace Modules\Manufacturing\Office;
 
-use App\Domain\Manufacturing\BomService;
-use App\Domain\Manufacturing\MrpPlanner;
-use App\Models\Bom;
-use App\Models\BomLine;
+use App\Domain\Office\CompanyScreen;
 use App\Models\Branch;
 use App\Models\CustomerOrder;
 use App\Models\Product;
-use App\Models\QcInspection;
 use App\Models\User;
-use App\Models\WorkCentre;
-use App\Models\WorkOrder;
-use App\Models\WorkOrderCost;
-use App\Office\Reports\ProductionPlanning;
-use App\Office\Rules\BomRules;
-use App\Office\Rules\WorkCentreRules;
-use App\Office\Rules\WorkOrderRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Qty;
 use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Manufacturing\Domain\BomService;
+use Modules\Manufacturing\Domain\MrpPlanner;
+use Modules\Manufacturing\Models\Bom;
+use Modules\Manufacturing\Models\BomLine;
+use Modules\Manufacturing\Models\QcInspection;
+use Modules\Manufacturing\Models\WorkCentre;
+use Modules\Manufacturing\Models\WorkOrder;
+use Modules\Manufacturing\Models\WorkOrderCost;
+use Modules\Manufacturing\Office\Reports\ProductionPlanning;
+use Modules\Manufacturing\Office\Rules\BomRules;
+use Modules\Manufacturing\Office\Rules\WorkCentreRules;
+use Modules\Manufacturing\Office\Rules\WorkOrderRules;
 
 /**
  * Manufacturing in the new back office (part 35 of the rewrite), as the current pages: Work orders (list, new, one work

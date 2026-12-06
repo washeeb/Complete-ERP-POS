@@ -1,10 +1,10 @@
 <?php
 
-namespace App\Office\Reports;
+namespace Modules\Manufacturing\Office\Reports;
 
-use App\Domain\Manufacturing\MrpPlanner;
 use App\Support\Erp;
 use App\Support\Ui\Fields;
+use Modules\Manufacturing\Domain\MrpPlanner;
 
 /**
  * The figures and filters of ProductionPlanning (moved from the classic page, classic removal part 3): the classic page and the new

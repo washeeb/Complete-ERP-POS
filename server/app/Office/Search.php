@@ -4,6 +4,7 @@ namespace App\Office;
 
 use App\Domain\Customers\CustomerService;
 use App\Models;
+use App\Modules\ModuleParts;
 use App\Support\OfficeUrl;
 use App\Support\Ui\FinanceUi;
 use Closure;
@@ -32,9 +33,8 @@ class Search
         $status = fn ($r) => ['Status' => $r->status];
         $customerStatus = fn ($r) => ['Customer' => $r->customer?->name, 'Status' => $r->status];
 
-        return [
+        $kinds = [
             ['accounts', Models\Account::class, Rules\AccountRules::class, 'name', ['code', 'name'], [], 'accounts', [false, false], true, $code],
-            ['bills of materials', Models\Bom::class, Rules\BomRules::class, 'code', ['code'], [], 'boms', [true, true], false, $none],
             ['branches', Models\Branch::class, Rules\BranchRules::class, 'name', ['code', 'name'], [], 'branches', [false, true], true, $code],
             ['brands', Models\Brand::class, Rules\BrandRules::class, 'name', ['name'], [], 'brands', [false, false], true, $none],
             ['categories', Models\Category::class, Rules\CategoryRules::class, 'name', ['name'], [], 'categories', [false, false], true, $none],
@@ -91,8 +91,27 @@ class Search
             ['van settlements', Models\VanSettlement::class, Rules\VanSettlementRules::class, 'number', ['number'], [], 'van-settlements', [true, false], false, $none],
             ['waybills', Models\Waybill::class, Rules\WaybillRules::class, 'number', ['number', 'source_number', 'reference', 'to_name', 'vehicle_no'], [], 'waybills', [true, false], true,
                 fn ($r) => ['To' => $r->to_name, 'For' => $r->source_number, 'Status' => Models\Waybill::STATUSES[$r->status] ?? $r->status]],
-            ['work orders', Models\WorkOrder::class, Rules\WorkOrderRules::class, 'number', ['number'], [], 'work-orders', [true, false], true, $status],
         ];
+
+        return self::withModules($kinds);
+    }
+
+    /** Each module's kinds go where the classic order put them: before the first shared kind whose rules class sorts after. */
+    private static function withModules(array $kinds): array
+    {
+        foreach (ModuleParts::get()->search() as $k) {
+            $at = count($kinds);
+            foreach ($kinds as $i => $s) {
+                if (strcmp(class_basename($s[2]), class_basename($k[2])) > 0) {
+                    $at = $i;
+
+                    break;
+                }
+            }
+            array_splice($kinds, $at, 0, [$k]);
+        }
+
+        return $kinds;
     }
 
     /** @return list<array{group: string, title: string, url: string, details: string}> at most $max */

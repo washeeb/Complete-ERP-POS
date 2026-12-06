@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Office\Rules;
+namespace Modules\Manufacturing\Office\Rules;
 
 use App\Domain\Modules\ModuleService;
-use App\Models\Bom;
-use App\Models\WorkCentre;
-use App\Models\WorkOrder;
 use App\Support\Erp;
 use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Manufacturing\Models\Bom;
+use Modules\Manufacturing\Models\WorkCentre;
+use Modules\Manufacturing\Models\WorkOrder;
 
 /** Who may open and use WorkOrderResource's screens, and which records they see (moved from the classic class, part 3). */
 class WorkOrderRules

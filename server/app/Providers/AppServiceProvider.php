@@ -11,6 +11,7 @@ use App\Domain\Sync\Transport\HttpSyncTransport;
 use App\Domain\Sync\Transport\SyncTransport;
 use App\Http\Middleware\RecordSlowRequests;
 use App\Models\User;
+use App\Modules\ModuleParts;
 use App\Modules\ModuleRegistry;
 use App\Security\Authorizer;
 use App\Support\RequestMemo;
@@ -35,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->singleton(RecordSlowRequests::class); // terminate() reads what handle() measured
         $this->app->singleton(ModuleRegistry::class, fn () => new ModuleRegistry(config('erp.modules_path')));
+        $this->app->singleton(ModuleParts::class, fn () => new ModuleParts(config('erp.modules_path')));
         // Request-scoped: memoised grants and settings never leak between requests or queue jobs.
         $this->app->scoped(TenantContext::class);
         $this->app->scoped(Authorizer::class);

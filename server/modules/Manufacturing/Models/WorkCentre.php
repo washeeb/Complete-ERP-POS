@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Models;
+namespace Modules\Manufacturing\Models;
 
 use App\Models\Concerns\Archivable;
 use App\Models\Concerns\BelongsToTenant;

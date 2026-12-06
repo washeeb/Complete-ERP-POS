@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Domain\Manufacturing;
+namespace Modules\Manufacturing\Domain;
 
 use App\Domain\Inventory\StockBatches;
 use App\Domain\Inventory\StockLedger;
@@ -10,21 +10,21 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\DocumentNumbers;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\Recorder;
-use App\Models\Bom;
 use App\Models\Branch;
 use App\Models\CustomerOrder;
 use App\Models\Product;
 use App\Models\ProductUom;
-use App\Models\QcInspection;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
-use App\Models\WorkCentre;
-use App\Models\WorkOrder;
-use App\Models\WorkOrderCost;
-use App\Models\WorkOrderMaterial;
 use App\Security\Authorizer;
 use App\Support\Qty;
 use Illuminate\Support\Facades\DB;
+use Modules\Manufacturing\Models\Bom;
+use Modules\Manufacturing\Models\QcInspection;
+use Modules\Manufacturing\Models\WorkCentre;
+use Modules\Manufacturing\Models\WorkOrder;
+use Modules\Manufacturing\Models\WorkOrderCost;
+use Modules\Manufacturing\Models\WorkOrderMaterial;
 
 /**
  * Work orders, at actual cost (owner decision 2026-10-19).
