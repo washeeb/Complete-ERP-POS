@@ -2,6 +2,9 @@
 
 namespace App\Modules;
 
+use Illuminate\Console\Command;
+use Illuminate\Console\Scheduling\Schedule;
+
 /**
  * What an industry or add-on module adds to the shared parts of the ERP (ZionEX product line, part 1, owner
  * 2026-12-06). Each module folder may hold `Module.php` (class `Modules\<Folder>\Module` extending this). Shared code
@@ -62,4 +65,49 @@ abstract class Module
     {
         return [];
     }
+
+    /** @return list<class-string<Hooks\SaleLinePart>> its look at each cart line of a till sale (SaleService), in this order */
+    public function saleLines(): array
+    {
+        return [];
+    }
+
+    /** @return list<class-string<Hooks\ReturnStep>> its part in every till return (ReturnService) */
+    public function returnSteps(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, class-string<Hooks\TillCatalogPart>> what the till keeps with its catalogue: key => part (PosController::catalog) */
+    public function tillCatalog(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, class-string<Hooks\ReceiptPart>> what a till receipt shows: key => part (PosController::showSale) */
+    public function receipt(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, class-string<Hooks\ProductField>> product fields it checks when a product is saved: field => checker (CatalogService) */
+    public function productFields(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, list<array{0: class-string, 1: string, 2: string}>> its records that follow a merge: kind (customer, category…) => [[model, column, "membership(s)"]] (MergeService) */
+    public function mergeMoves(): array
+    {
+        return [];
+    }
+
+    /** @return list<class-string<Command>> its artisan commands (registered by AppServiceProvider) */
+    public function commands(): array
+    {
+        return [];
+    }
+
+    /** Its scheduled commands (routes/console.php calls this with the scheduler). */
+    public function schedule(Schedule $schedule): void {}
 }

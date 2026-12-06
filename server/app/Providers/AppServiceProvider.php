@@ -51,6 +51,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        $this->commands(ModuleParts::get()->commands()); // industry and add-on modules' artisan commands
         // Back-office sign-ins and sign-outs, with the computer, in the audit log (tills record theirs as pos.login).
         $signIn = function (string $action, $user) {
             if (! $user instanceof User || ! $user->tenant_id || app()->runningInConsole() && ! app()->runningUnitTests()) {

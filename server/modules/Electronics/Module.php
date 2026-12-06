@@ -5,6 +5,7 @@ namespace Modules\Electronics;
 use App\Models\SerialNumber;
 use App\Modules\Module as BaseModule;
 use Modules\Electronics\Domain\ElectronicsSales;
+use Modules\Electronics\Domain\TillParts\ElectronicsCatalog;
 use Modules\Electronics\Models\RepairJob;
 use Modules\Electronics\Office\Rules\RepairJobRules;
 use Modules\Electronics\Office\Rules\SerialNumberRules;
@@ -39,5 +40,10 @@ final class Module extends BaseModule
     public function saleSteps(): array
     {
         return [ElectronicsSales::class];
+    }
+
+    public function tillCatalog(): array
+    {
+        return ['electronics' => ElectronicsCatalog::class];
     }
 }

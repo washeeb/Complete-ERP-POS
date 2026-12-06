@@ -3,7 +3,7 @@
 namespace App\Domain\Office;
 
 use App\Domain\Ai\AiGateway;
-use App\Domain\Fashion\ConsignmentService;
+use App\Domain\Purchasing\ConsignmentService;
 use App\Models\Branch;
 use App\Models\SupplierBill;
 use App\Models\SupplierInvoice;

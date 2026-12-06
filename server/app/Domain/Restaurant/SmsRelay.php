@@ -4,7 +4,7 @@ namespace App\Domain\Restaurant;
 
 use App\Domain\Channels\OutboxConsumers;
 use App\Domain\Messaging\Messenger;
-use App\Domain\Services\SmsGateway;
+use App\Domain\Messaging\SmsGateway;
 use App\Domain\Support\Actor;
 use App\Domain\Support\Recorder;
 use App\Models\Branch;

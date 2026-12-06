@@ -5,7 +5,6 @@ namespace App\Domain\Catalog;
 use App\Domain\Inventory\StockLedger;
 use App\Domain\Inventory\ZeroStock;
 use App\Domain\Pharmacy\PharmacyService;
-use App\Domain\Services\PassService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -25,6 +24,7 @@ use App\Models\Supplier;
 use App\Models\TaxGroup;
 use App\Models\TaxRate;
 use App\Models\Uom;
+use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Caps;
 use App\Support\Codes;
@@ -293,8 +293,10 @@ final class CatalogService
             || ($product->commission_bp !== null && ($product->commission_bp < 0 || $product->commission_bp > 10000))) {
             throw new DomainException('Services: a duration of 5 to 720 minutes, and a commission of 0 to 100 %.');
         }
-        if (array_key_exists('pack', $data)) {
-            $product->pack = PassService::normalisePack($data['pack']);
+        foreach (ModuleParts::get()->productFields() as $field => $checker) { // e.g. a Services prepaid pack
+            if (array_key_exists($field, $data)) {
+                $product->{$field} = app($checker)->normalise($data[$field]);
+            }
         }
         if (($product->pack || $product->licence_keys) && $product->track_stock) {
             throw new DomainException('A prepaid pack or a licence-key product does not hold stock: switch "Track stock" off.');

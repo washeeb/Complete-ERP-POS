@@ -6,7 +6,6 @@ use App\Domain\Branding\Branding;
 use App\Domain\Customers\CustomerLedger;
 use App\Domain\Customers\CustomerService;
 use App\Domain\Devices\DeviceSignature;
-use App\Domain\Fashion\AlterationService;
 use App\Domain\Fiscal\FiscalService;
 use App\Domain\Fiscal\GraEvatAdapter;
 use App\Domain\Inventory\MarkdownService;
@@ -30,8 +29,6 @@ use App\Domain\Purchasing\ReorderLevels;
 use App\Domain\Remote\DeviceHealth;
 use App\Domain\Restaurant\DiningSales;
 use App\Domain\Sales\ReceivablesService;
-use App\Domain\Services\AppointmentService;
-use App\Domain\Services\LicenceKeyService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\Recorder;
@@ -54,7 +51,6 @@ use App\Models\Sale;
 use App\Models\SerialNumber;
 use App\Models\Shift;
 use App\Models\StockLevel;
-use App\Models\Style;
 use App\Models\Tenant;
 use App\Models\Till;
 use App\Models\User;
@@ -198,19 +194,6 @@ class PosController extends Controller
                 'markdown_prefix' => (string) app(Settings::class)->get('grocery.markdown_prefix', $device->tenant_id),
                 'markdowns' => MarkdownService::activeFor($device->branch_id),
             ],
-            'electronics' => app(ModuleService::class)->isEnabled($device->branch_id, 'electronics'), // trade-ins and repairs at this till
-            // Fashion: styles for the size × colour picker, and the alteration product (null when the module is off here).
-            'fashion' => app(ModuleService::class)->isEnabled($device->branch_id, 'fashion') ? [
-                'styles' => Style::where('is_active', true)->orderBy('name')->get(['id', 'code', 'name', 'sizes', 'colours', 'season', 'collection'])->values(),
-                'alteration_product_id' => app(AlterationService::class)->product($device->tenant_id)?->id,
-            ] : null,
-            // Services: staff who take appointments (the "done by" list) and the booking day (null when the module is off here).
-            'services' => app(ModuleService::class)->isEnabled($device->branch_id, 'services') ? [
-                'staff' => AppointmentService::staff($device->branch_id)->map(fn ($e) => ['id' => $e->id, 'name' => $e->name, 'job_title' => $e->job_title])->values(),
-                'slot_minutes' => (int) app(Settings::class)->get('services.slot_minutes', $device->tenant_id),
-                'day_start' => (string) app(Settings::class)->get('services.day_start', $device->tenant_id),
-                'day_end' => (string) app(Settings::class)->get('services.day_end', $device->tenant_id),
-            ] : null,
             // Restaurant: modifier choices, the service charge and tips (null when the module is off at this branch).
             'restaurant' => app(ModuleService::class)->isEnabled($device->branch_id, 'restaurant') ? [
                 'modifier_groups' => ModifierGroup::with('options')->where('is_active', true)->orderBy('name')->get()->map(fn ($g) => ['id' => $g->id, 'name' => $g->name,
@@ -245,7 +228,7 @@ class PosController extends Controller
                     'amount_minor' => $x->amount_minor, 'starts_at' => $x->starts_at?->toIso8601String(), 'ends_at' => $x->ends_at?->toIso8601String(),
                 ])->values(),
             ])->values(),
-        ])->setEtag($version);
+        ] + array_map(fn (string $part) => app($part)->for($device), ModuleParts::get()->tillCatalog()))->setEtag($version); // e.g. Fashion's styles
     }
 
     /** Changes whenever anything the till caches changes (catalog, prices, tax, lists, stock). */
@@ -679,13 +662,12 @@ class PosController extends Controller
                 'warranty_until' => $l->serials ? SerialNumber::where('sale_id', $s->id)->whereIn('serial', $l->serials)->max('warranty_until') : null])->values(),
             'tip_minor' => (int) $s->tip_minor, 'approved_by' => $s->kind === 'return' ? $s->discount_approved_by_name : null,
             'comment' => $s->comment_on_receipt ? $s->comment : null, 'walk_in' => $s->walk_in_name || $s->walk_in_phone ? ['name' => $s->walk_in_name, 'phone' => $s->walk_in_phone] : null,
-            'licence_keys' => LicenceKeyService::forSale($s->id), // Services: printed on the receipt
             'order_number' => $s->dining_order_id ? DiningOrder::whereKey($s->dining_order_id)->value('number') : null,
             'kind' => $s->kind, 'discount_minor' => (int) $s->discount_minor, 'points_earned' => (int) $s->points_earned,
             'payments' => $s->payments->map(fn ($p) => ['method' => $p->method, 'provider' => $p->provider, 'amount_minor' => $p->amount_minor,
                 'tendered_minor' => $p->tendered_minor, 'reference' => $p->reference, 'status' => $p->status])->values(),
             'fiscal' => ($f = FiscalSubmission::where('doc_type', 'sale')->where('doc_id', $s->id)->first(['status', 'gra_reference', 'qr_code', 'mode', 'response']))
                 ? ['status' => $f->status, 'code' => $f->gra_reference, 'qr' => $f->qr_code, 'mode' => $f->mode, 'sdc' => GraEvatAdapter::signature($f->response)] : null,
-        ];
+        ] + array_map(fn (string $part) => app($part)->for($s), ModuleParts::get()->receipt()); // e.g. licence keys
     }
 }

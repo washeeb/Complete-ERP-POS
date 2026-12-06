@@ -74,7 +74,6 @@ class Search
             ['stock counts', Models\StockCount::class, Rules\StockCountRules::class, 'number', ['number'], [], 'stock-counts', [true, false], true, $status],
             ['stock requests', Models\StockRequest::class, Rules\StockRequestRules::class, 'number', ['number'], [], 'stock-requests', [true, false], true, $status],
             ['stock transfers', Models\StockTransfer::class, Rules\StockTransferRules::class, 'number', ['number'], [], 'stock-transfers', [true, true], true, $status],
-            ['styles', Models\Style::class, Rules\StyleRules::class, 'name', ['name'], [], 'styles', [true, false], false, $none],
             ['supplier bills', Models\SupplierBill::class, Rules\SupplierBillRules::class, 'number', ['number', 'supplier_invoice_no', 'supplier.name'], ['supplier'], 'supplier-bills', [true, false], true,
                 fn ($r) => ['Supplier' => $r->supplier?->name, 'Their invoice' => $r->supplier_invoice_no]],
             ['supplier payments', Models\SupplierPayment::class, Rules\SupplierPaymentRules::class, 'number', ['number', 'reference', 'supplier.name'], ['supplier'], 'supplier-payments', [false, false], true,

@@ -11,9 +11,7 @@ use App\Office\Rules\AgedPayablesRules;
 use App\Office\Rules\AgedReceivablesRules;
 use App\Office\Rules\AiAlertRules;
 use App\Office\Rules\AiRequestRules;
-use App\Office\Rules\AlterationRules;
 use App\Office\Rules\ApiClientRules;
-use App\Office\Rules\AppointmentRules;
 use App\Office\Rules\AuditEventRules;
 use App\Office\Rules\BackupsRules;
 use App\Office\Rules\BankAccountRules;
@@ -27,7 +25,6 @@ use App\Office\Rules\CashDeskRules;
 use App\Office\Rules\CashSetupRules;
 use App\Office\Rules\CategoryRules;
 use App\Office\Rules\CloseDayRules;
-use App\Office\Rules\CommissionReportRules;
 use App\Office\Rules\CompanyWideAccessRules;
 use App\Office\Rules\ComputerRules;
 use App\Office\Rules\ConsignmentToPayRules;
@@ -77,15 +74,12 @@ use App\Office\Rules\KitchenStationRules;
 use App\Office\Rules\LandedCostRules;
 use App\Office\Rules\LeaveRequestRules;
 use App\Office\Rules\LegalEntityRules;
-use App\Office\Rules\LicenceKeyRules;
 use App\Office\Rules\LicenseRules;
 use App\Office\Rules\MaintenanceAssetRules;
 use App\Office\Rules\MaintenanceOrderRules;
 use App\Office\Rules\ManageModulesRules;
 use App\Office\Rules\ManageSettingsRules;
 use App\Office\Rules\MedicineSignoffsRules;
-use App\Office\Rules\MembershipPlanRules;
-use App\Office\Rules\MembershipRules;
 use App\Office\Rules\MessageRules;
 use App\Office\Rules\MessageTemplateRules;
 use App\Office\Rules\MessagingSetupRules;
@@ -128,14 +122,12 @@ use App\Office\Rules\SalesChannelRules;
 use App\Office\Rules\SalesOrderRules;
 use App\Office\Rules\SavedReportRules;
 use App\Office\Rules\ServiceLevelsRules;
-use App\Office\Rules\ServicePassRules;
 use App\Office\Rules\SetupWizardRules;
 use App\Office\Rules\SharedProductsRules;
 use App\Office\Rules\ShiftRules;
 use App\Office\Rules\ShrinkReportRules;
 use App\Office\Rules\SlowStockRules;
 use App\Office\Rules\SpendAnalyticsRules;
-use App\Office\Rules\StaffCalendarRules;
 use App\Office\Rules\StaffCardsRules;
 use App\Office\Rules\StockAdjustmentRules;
 use App\Office\Rules\StockCostRunRules;
@@ -145,8 +137,6 @@ use App\Office\Rules\StockMovementRules;
 use App\Office\Rules\StockRequestRules;
 use App\Office\Rules\StockTransferRules;
 use App\Office\Rules\StoredValueRules;
-use App\Office\Rules\StyleReportRules;
-use App\Office\Rules\StyleRules;
 use App\Office\Rules\SuggestedLevelsRules;
 use App\Office\Rules\SupplierBillRules;
 use App\Office\Rules\SupplierInvoiceRules;
@@ -206,7 +196,6 @@ final class MenuRegistry
             ['label' => 'Cash desk', 'group' => 'Cash', 'sort' => 1, 'order' => 8, 'icon' => 'o-banknotes', 'path' => '/office/cash-desk', 'admin' => '/admin/cash-desk', 'class' => CashDeskRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Shifts and vaults', 'group' => 'Cash', 'sort' => 3, 'order' => 9, 'icon' => 'o-cog-6-tooth', 'path' => '/office/cash-setup', 'admin' => '/admin/cash-setup', 'class' => CashSetupRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Close the day', 'group' => 'Cash', 'sort' => 0, 'order' => 10, 'icon' => 'o-check-badge', 'path' => '/office/close-day', 'admin' => '/admin/cash/close-day', 'class' => CloseDayRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Commissions', 'group' => 'Services', 'sort' => 6, 'order' => 11, 'icon' => 'o-banknotes', 'path' => '/office/services/commissions', 'admin' => '/admin/commissions', 'class' => CommissionReportRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Company-wide access', 'group' => 'People & access', 'sort' => 30, 'order' => 12, 'icon' => 'o-globe-alt', 'path' => '/office/company-wide-access', 'admin' => '/admin/company-wide-access', 'class' => CompanyWideAccessRules::class, 'badge' => true, 'create' => false, 'model' => null],
             ['label' => 'Consignment to pay', 'group' => 'Purchasing', 'sort' => 4, 'order' => 13, 'icon' => 'o-hand-raised', 'path' => '/office/consignment-to-pay', 'admin' => '/admin/consignment-to-pay', 'class' => ConsignmentToPayRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Controlled-drug register', 'group' => 'Pharmacy', 'sort' => 3, 'order' => 14, 'icon' => 'o-lock-closed', 'path' => '/office/controlled-drug-register', 'admin' => '/admin/controlled-drug-register', 'class' => ControlledDrugRegisterRules::class, 'badge' => false, 'create' => false, 'model' => null],
@@ -251,9 +240,7 @@ final class MenuRegistry
             ['label' => 'Shrink', 'group' => 'Stock', 'sort' => 7, 'order' => 57, 'icon' => 'o-arrow-trending-down', 'path' => '/office/shrink', 'admin' => '/admin/shrink-report', 'class' => ShrinkReportRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Slow & dead stock', 'group' => 'Stock', 'sort' => 8, 'order' => 58, 'icon' => 'o-archive-box', 'path' => '/office/slow-stock', 'admin' => '/admin/stock/slow-stock', 'class' => SlowStockRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Spend analytics', 'group' => 'Purchasing', 'sort' => 9, 'order' => 59, 'icon' => 'o-chart-pie', 'path' => '/office/spend-analytics', 'admin' => '/admin/spend-analytics', 'class' => SpendAnalyticsRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Staff calendar', 'group' => 'Services', 'sort' => 1, 'order' => 60, 'icon' => 'o-table-cells', 'path' => '/office/services/calendar', 'admin' => '/admin/staff-calendar', 'class' => StaffCalendarRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Staff cards', 'group' => 'People & access', 'sort' => 5, 'order' => 61, 'icon' => 'o-identification', 'path' => '/office/staff-cards', 'admin' => '/admin/staff-cards', 'class' => StaffCardsRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Sell-through & consignment', 'group' => 'Fashion', 'sort' => 3, 'order' => 62, 'icon' => 'o-chart-pie', 'path' => '/office/fashion/sell-through', 'admin' => '/admin/fashion-report', 'class' => StyleReportRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Suggested levels', 'group' => 'Purchasing', 'sort' => 6, 'order' => 63, 'icon' => 'o-sparkles', 'path' => '/office/suggested-levels', 'admin' => '/admin/suggested-levels', 'class' => SuggestedLevelsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Health', 'group' => 'System', 'sort' => 5, 'order' => 64, 'icon' => 'o-heart', 'path' => '/office/system-health', 'admin' => '/admin/health', 'class' => SystemHealthRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Temperature log', 'group' => 'Sensors', 'sort' => 3, 'order' => 65, 'icon' => 'o-document-chart-bar', 'path' => '/office/sensors/log', 'admin' => '/admin/temperature-log', 'class' => TemperatureLogRules::class, 'badge' => false, 'create' => false, 'model' => null],
@@ -266,9 +253,7 @@ final class MenuRegistry
             ['label' => 'Chart of accounts', 'group' => 'Finance', 'sort' => 5, 'order' => 72, 'icon' => 'o-list-bullet', 'path' => '/office/accounts', 'admin' => '/admin/accounts', 'class' => AccountRules::class, 'badge' => false, 'create' => false, 'model' => 'account'],
             ['label' => 'Alerts', 'group' => 'Insights', 'sort' => 2, 'order' => 73, 'icon' => 'o-bell-alert', 'path' => '/office/alerts', 'admin' => '/admin/alerts', 'class' => AiAlertRules::class, 'badge' => true, 'create' => false, 'model' => 'alert'],
             ['label' => 'AI usage log', 'group' => 'Insights', 'sort' => 9, 'order' => 74, 'icon' => 'o-cpu-chip', 'path' => '/office/ai-usage', 'admin' => '/admin/ai-usage', 'class' => AiRequestRules::class, 'badge' => false, 'create' => false, 'model' => 'AI request'],
-            ['label' => 'Alterations', 'group' => 'Fashion', 'sort' => 2, 'order' => 75, 'icon' => 'o-scissors', 'path' => '/office/fashion/alterations', 'admin' => '/admin/alterations', 'class' => AlterationRules::class, 'badge' => false, 'create' => false, 'model' => 'alteration'],
             ['label' => 'API clients', 'group' => 'System', 'sort' => 8, 'order' => 76, 'icon' => 'o-key', 'path' => '/office/api-clients', 'admin' => '/admin/api-clients', 'class' => ApiClientRules::class, 'badge' => false, 'create' => false, 'model' => 'API client'],
-            ['label' => 'Appointments', 'group' => 'Services', 'sort' => 2, 'order' => 77, 'icon' => 'o-calendar-days', 'path' => '/office/services/appointments', 'admin' => '/admin/appointments', 'class' => AppointmentRules::class, 'badge' => false, 'create' => false, 'model' => 'appointment'],
             ['label' => 'Audit log', 'group' => 'System', 'sort' => 9, 'order' => 78, 'icon' => 'o-finger-print', 'path' => '/office/audit-log', 'admin' => '/admin/audit-events', 'class' => AuditEventRules::class, 'badge' => false, 'create' => false, 'model' => 'audit event'],
             ['label' => 'Bank & cash', 'group' => 'Finance', 'sort' => 6, 'order' => 79, 'icon' => 'o-building-library', 'path' => '/office/bank-accounts', 'admin' => '/admin/bank-accounts', 'class' => BankAccountRules::class, 'badge' => false, 'create' => false, 'model' => 'bank or cash account'],
             ['label' => 'Bins', 'group' => 'Stock', 'sort' => 5, 'order' => 80, 'icon' => 'o-squares-2x2', 'path' => '/office/bins', 'admin' => '/admin/bins', 'class' => BinRules::class, 'badge' => false, 'create' => false, 'model' => 'bin'],
@@ -303,11 +288,8 @@ final class MenuRegistry
             ['label' => 'Landed costs', 'group' => 'Purchasing', 'sort' => 6, 'order' => 110, 'icon' => 'o-truck', 'path' => '/office/landed-costs', 'admin' => '/admin/landed-costs', 'class' => LandedCostRules::class, 'badge' => false, 'create' => false, 'model' => 'landed cost'],
             ['label' => 'Leave', 'group' => 'HR & payroll', 'sort' => 3, 'order' => 111, 'icon' => 'o-sun', 'path' => '/office/leave', 'admin' => '/admin/leave-requests', 'class' => LeaveRequestRules::class, 'badge' => true, 'create' => false, 'model' => 'leave request'],
             ['label' => 'Legal entities', 'group' => 'Company', 'sort' => 3, 'order' => 112, 'icon' => 'o-building-library', 'path' => '/office/legal-entities', 'admin' => '/admin/legal-entities', 'class' => LegalEntityRules::class, 'badge' => false, 'create' => false, 'model' => 'legal entity'],
-            ['label' => 'Licence keys', 'group' => 'Services', 'sort' => 7, 'order' => 113, 'icon' => 'o-key', 'path' => '/office/services/keys', 'admin' => '/admin/licence-keys', 'class' => LicenceKeyRules::class, 'badge' => false, 'create' => false, 'model' => 'licence key'],
             ['label' => 'Equipment', 'group' => 'Maintenance', 'sort' => 1, 'order' => 114, 'icon' => 'o-cog-6-tooth', 'path' => '/office/maintenance/equipment', 'admin' => '/admin/equipment', 'class' => MaintenanceAssetRules::class, 'badge' => false, 'create' => true, 'model' => 'equipment'],
             ['label' => 'Work orders', 'group' => 'Maintenance', 'sort' => 2, 'order' => 115, 'icon' => 'o-wrench-screwdriver', 'path' => '/office/maintenance/orders', 'admin' => '/admin/maintenance-orders', 'class' => MaintenanceOrderRules::class, 'badge' => true, 'create' => true, 'model' => 'work order'],
-            ['label' => 'Membership plans', 'group' => 'Services', 'sort' => 5, 'order' => 116, 'icon' => 'o-identification', 'path' => '/office/services/plans', 'admin' => '/admin/membership-plans', 'class' => MembershipPlanRules::class, 'badge' => false, 'create' => false, 'model' => 'membership plan'],
-            ['label' => 'Memberships', 'group' => 'Services', 'sort' => 4, 'order' => 117, 'icon' => 'o-user-group', 'path' => '/office/services/memberships', 'admin' => '/admin/memberships', 'class' => MembershipRules::class, 'badge' => false, 'create' => false, 'model' => 'membership'],
             ['label' => 'Templates', 'group' => 'Messages', 'sort' => 2, 'order' => 118, 'icon' => 'o-pencil-square', 'path' => '/office/message-templates', 'admin' => '/admin/message-templates', 'class' => MessageTemplateRules::class, 'badge' => false, 'create' => false, 'model' => 'message template'],
             ['label' => 'Message log', 'group' => 'Messages', 'sort' => 1, 'order' => 119, 'icon' => 'o-inbox-stack', 'path' => '/office/message-log', 'admin' => '/admin/message-log', 'class' => MessageRules::class, 'badge' => false, 'create' => false, 'model' => 'message'],
             ['label' => 'Modifiers', 'group' => 'Restaurant', 'sort' => 4, 'order' => 120, 'icon' => 'o-adjustments-horizontal', 'path' => '/office/restaurant/modifiers', 'admin' => '/admin/modifier-groups', 'class' => ModifierGroupRules::class, 'badge' => false, 'create' => false, 'model' => 'modifier group'],
@@ -335,7 +317,6 @@ final class MenuRegistry
             ['label' => 'Online orders', 'group' => 'Online', 'sort' => 1, 'order' => 144, 'icon' => 'o-shopping-bag', 'path' => '/office/online/orders', 'admin' => '/admin/sales-orders', 'class' => SalesOrderRules::class, 'badge' => true, 'create' => false, 'model' => 'online order'],
             ['label' => 'Till sales', 'group' => 'Sales', 'sort' => 1, 'order' => 146, 'icon' => 'o-shopping-cart', 'path' => '/office/sales', 'admin' => '/admin/sales', 'class' => SaleRules::class, 'badge' => false, 'create' => false, 'model' => 'sale'],
             ['label' => 'Saved reports', 'group' => 'Reports', 'sort' => 2, 'order' => 147, 'icon' => 'o-bookmark', 'path' => '/office/saved-reports', 'admin' => '/admin/saved-reports', 'class' => SavedReportRules::class, 'badge' => false, 'create' => false, 'model' => 'saved report'],
-            ['label' => 'Prepaid passes', 'group' => 'Services', 'sort' => 3, 'order' => 149, 'icon' => 'o-ticket', 'path' => '/office/services/passes', 'admin' => '/admin/service-passes', 'class' => ServicePassRules::class, 'badge' => false, 'create' => false, 'model' => 'service pass'],
             ['label' => 'Till shifts', 'group' => 'Sales', 'sort' => 2, 'order' => 150, 'icon' => 'o-clock', 'path' => '/office/shifts', 'admin' => '/admin/shifts', 'class' => ShiftRules::class, 'badge' => false, 'create' => false, 'model' => 'shift'],
             ['label' => 'Stock adjustments', 'group' => 'Stock', 'sort' => 3, 'order' => 151, 'icon' => 'o-adjustments-vertical', 'path' => '/office/adjustments', 'admin' => '/admin/stock-adjustments', 'class' => StockAdjustmentRules::class, 'badge' => false, 'create' => true, 'model' => 'stock adjustment'],
             ['label' => 'Cost runs', 'group' => 'Stock', 'sort' => 60, 'order' => 152, 'icon' => 'o-calculator', 'path' => '/office/cost-runs', 'admin' => '/admin/stock-cost-runs', 'class' => StockCostRunRules::class, 'badge' => false, 'create' => true, 'model' => 'cost run'],
@@ -345,7 +326,6 @@ final class MenuRegistry
             ['label' => 'Stock requests', 'group' => 'Stock', 'sort' => 4, 'order' => 156, 'icon' => 'o-hand-raised', 'path' => '/office/requests', 'admin' => '/admin/stock-requests', 'class' => StockRequestRules::class, 'badge' => true, 'create' => true, 'model' => 'stock request'],
             ['label' => 'Transfers', 'group' => 'Stock', 'sort' => 3, 'order' => 157, 'icon' => 'o-arrows-right-left', 'path' => '/office/transfers', 'admin' => '/admin/stock-transfers', 'class' => StockTransferRules::class, 'badge' => true, 'create' => true, 'model' => 'stock transfer'],
             ['label' => 'Gift cards & credit', 'group' => 'Sales', 'sort' => 5, 'order' => 158, 'icon' => 'o-gift', 'path' => '/office/gift-cards', 'admin' => '/admin/stored-values', 'class' => StoredValueRules::class, 'badge' => false, 'create' => false, 'model' => 'gift card'],
-            ['label' => 'Styles', 'group' => 'Fashion', 'sort' => 1, 'order' => 159, 'icon' => 'o-swatch', 'path' => '/office/fashion/styles', 'admin' => '/admin/styles', 'class' => StyleRules::class, 'badge' => false, 'create' => false, 'model' => 'style'],
             ['label' => 'Supplier bills', 'group' => 'Finance', 'sort' => 10, 'order' => 160, 'icon' => 'o-document-text', 'path' => '/office/supplier-bills', 'admin' => '/admin/supplier-bills', 'class' => SupplierBillRules::class, 'badge' => true, 'create' => true, 'model' => 'supplier bill'],
             ['label' => 'Invoices from suppliers', 'group' => 'Purchasing', 'sort' => 7, 'order' => 161, 'icon' => 'o-inbox-stack', 'path' => '/office/supplier-invoices', 'admin' => '/admin/supplier-invoices', 'class' => SupplierInvoiceRules::class, 'badge' => true, 'create' => false, 'model' => 'invoice from a supplier'],
             ['label' => 'Supplier payments', 'group' => 'Finance', 'sort' => 11, 'order' => 162, 'icon' => 'o-banknotes', 'path' => '/office/supplier-payments', 'admin' => '/admin/supplier-payments', 'class' => SupplierPaymentRules::class, 'badge' => false, 'create' => false, 'model' => 'supplier payment'],
