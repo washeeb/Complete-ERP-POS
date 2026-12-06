@@ -1,0 +1,53 @@
+<?php
+
+namespace App\Domain\Licensing;
+
+use InvalidArgumentException;
+
+/**
+ * Which product this copy is (config/editions.php): the Suite, or an edition such as ZionEX Pharmacy built by
+ * `release:build --edition=…`. A release names its edition and the modules it contains in its signed manifest; a
+ * development copy, or a release from before editions, is the Suite.
+ */
+final class Edition
+{
+    /** @return array{key: string, name: string, industry: ?string, modules: ?list<string>} modules: null = every module */
+    public static function current(): array
+    {
+        $m = ReleaseManifest::data() ?? [];
+        $key = is_string($m['edition'] ?? null) && config("editions.editions.{$m['edition']}") ? $m['edition'] : 'suite';
+        $def = config("editions.editions.{$key}");
+
+        return ['key' => $key, 'name' => $def['name'], 'industry' => $def['industry'],
+            'modules' => $key === 'suite' ? null : array_values(array_filter((array) ($m['modules'] ?? []), 'is_string'))];
+    }
+
+    /**
+     * The modules an edition copy keeps: the core ones, the edition's industry and the add-ons asked for. Null for the
+     * Suite (everything).
+     *
+     * @param  list<string>  $addons
+     * @param  list<string>  $coreKeys  the modules of kind "core" (always kept)
+     * @return list<string>|null
+     */
+    public static function keep(string $edition, array $addons, array $coreKeys): ?array
+    {
+        $def = config("editions.editions.{$edition}") ?? throw new InvalidArgumentException(
+            "Unknown edition \"{$edition}\". Choose one of: ".implode(', ', array_keys(config('editions.editions'))).'.');
+        $unknown = array_diff($addons, config('editions.addons'));
+        if ($unknown) {
+            throw new InvalidArgumentException('Not an add-on: '.implode(', ', $unknown).'. Add-ons: '.implode(', ', config('editions.addons')).'.');
+        }
+        if ($def['industry'] === null) {
+            return null;
+        }
+
+        return array_values(array_unique([...$coreKeys, $def['industry'], ...$addons]));
+    }
+
+    /** A module's name, also for one this copy does not contain. */
+    public static function moduleName(string $key): string
+    {
+        return config("editions.module_names.{$key}") ?? ucfirst(str_replace('_', ' ', $key));
+    }
+}

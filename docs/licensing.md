@@ -92,6 +92,12 @@ The command line (`license:issue`, `license:revoke`) still works; licences issue
    - A **hidden build stamp** goes into every PHP file under `app/` and into the till app, so a leaked copy names the customer it was given to.
    - A **signed manifest** of the files that enforce licensing is included. If any of them is changed, the installation becomes read-only and reports it at check-in.
    - A release build trusts only the production key, not the development key.
+   - **Editions** (2026-12-06): `--edition=pharmacy [--addons=storefront,…]` builds one product, such as ZionEX
+     Pharmacy, from `config/editions.php`. It holds the core, that industry and the add-ons named; every other
+     module's code is left out, both the server folder and its back-office screens. The manifest names the edition and
+     its modules. The copy goes read-only on a licence without its industry, and warns when the licence has modules it
+     lacks ("ask for the update that adds them"). Moving to the Suite is a new key plus the Suite copy, never a data
+     move: every table ships in every edition.
 4. **Hidden watermarks on output**:
    - Every printed document carries the licence and build reference twice: as a tiny "Ref" line, and as invisible characters inside the company name, which survive copy-paste.
    - Till receipts carry the "Ref" line, and back-office pages carry it in a meta tag.

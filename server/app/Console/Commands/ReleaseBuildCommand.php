@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Licensing\Edition;
 use App\Domain\Licensing\ReleaseManifest;
 use App\Domain\Licensing\Signer;
 use App\Domain\Licensing\Vendor\VendorKeys;
@@ -25,12 +26,17 @@ use ZipArchive;
  *  3. a release manifest: the hashes of the files that enforce licensing, signed with the vendor's key —
  *     the installation refuses to run normally if they are changed, and only trusts production keys;
  *  4. optionally the till app, built with the same stamp into the release's public/pos (served by the server at /pos/).
+ *
+ * --edition (config/editions.php, owner decision 2026-12-06) builds one product, such as ZionEX Pharmacy: the core, that
+ * industry and the --addons asked for. Every other module's code, server side and back-office screens, is left out;
+ * the manifest names the edition and its modules, and the copy refuses a licence without its industry.
  */
 class ReleaseBuildCommand extends Command
 {
     protected $signature = 'release:build {--customer= : who this copy is for} {--license= : their licence id, if known}
         {--key= : path to the private key file} {--out= : output folder (default ../dist)} {--with-pos : also build the till app}
-        {--without-assets : skip building the server\'s own assets (tests only; the online shop needs them)}';
+        {--without-assets : skip building the server\'s own assets (tests only; the online shop needs them)}
+        {--edition=suite : the product: suite, or one industry edition (config/editions.php)} {--addons= : add-ons in an edition, comma-separated}';
 
     protected $description = 'Vendor only: build a stamped, signed release for one customer';
 
@@ -39,6 +45,15 @@ class ReleaseBuildCommand extends Command
         $customer = trim((string) $this->option('customer'));
         if ($customer === '') {
             $this->error('Give --customer.');
+
+            return self::FAILURE;
+        }
+        $edition = (string) $this->option('edition');
+        $addons = array_values(array_filter(array_map('trim', explode(',', (string) $this->option('addons')))));
+        try {
+            $keep = Edition::keep($edition, $addons, ['core']);
+        } catch (\InvalidArgumentException $e) {
+            $this->error($e->getMessage());
 
             return self::FAILURE;
         }
@@ -75,6 +90,17 @@ class ReleaseBuildCommand extends Command
             File::isDirectory($root.'/'.$vendorOnly) ? File::deleteDirectory($root.'/'.$vendorOnly) : File::delete($root.'/'.$vendorOnly);
         }
 
+        // An edition keeps only its own modules: the other modules' folders (code, routes, tests, module.json) go.
+        $kept = [];
+        foreach (glob($root.'/modules/*/module.json') ?: [] as $json) {
+            $module = json_decode((string) file_get_contents($json), true);
+            if ($keep === null || $module['kind'] === 'core' || in_array($module['key'], $keep, true)) {
+                $kept[basename(dirname($json))] = $module['key'];
+            } else {
+                File::deleteDirectory(dirname($json));
+            }
+        }
+
         // 2. Hidden stamp in the code.
         $stamp = "\n// ".Watermark::hide("{$build}|{$customer}")."\n";
         $n = 0;
@@ -89,6 +115,7 @@ class ReleaseBuildCommand extends Command
 
         // 3. Signed manifest of the protected files.
         $manifest = ['build_id' => $build, 'customer' => $customer, 'license_id' => $this->option('license') ?: null, 'commit' => $commit,
+            'edition' => $edition, 'modules' => $keep === null ? null : array_values($kept),
             'created_at' => now()->toIso8601String(), 'kid' => $keys['kid'], 'files' => ReleaseManifest::hashes($root)];
         $manifest['sig'] = Signer::sign($manifest, $keys['secret']);
         @mkdir(dirname($root.DIRECTORY_SEPARATOR.ReleaseManifest::PATH), 0755, true);
@@ -105,7 +132,9 @@ class ReleaseBuildCommand extends Command
                 return self::FAILURE;
             }
             // The new back office (/office), from the same folder, with the same stamp.
-            $b = Process::path($pos)->env(['VITE_BUILD_STAMP' => $build, 'OFFICE_OUT_DIR' => $root.DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR.'office'])
+            // An edition's back office holds only its modules' screens (OFFICE_MODULES: vite.office.config.ts).
+            $b = Process::path($pos)->env(['VITE_BUILD_STAMP' => $build, 'OFFICE_OUT_DIR' => $root.DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR.'office']
+                + ($keep === null ? [] : ['OFFICE_MODULES' => implode(',', array_keys($kept))]))
                 ->timeout(600)->run(['npm', 'run', 'build:office']);
             if (! $b->successful()) {
                 $this->error('New back office build failed: '.$b->errorOutput());
@@ -125,7 +154,8 @@ class ReleaseBuildCommand extends Command
             File::copyDirectory(public_path('build'), $root.DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR.'build');
         }
 
-        $zip = $out.DIRECTORY_SEPARATOR.Str::slug((string) config('brand.slug')).'-'.Str::slug($customer).'-'.$build.'.zip';
+        $product = $edition === 'suite' ? (string) config('brand.slug') : config("editions.editions.{$edition}.name");
+        $zip = $out.DIRECTORY_SEPARATOR.Str::slug($product).'-'.Str::slug($customer).'-'.$build.'.zip';
         $z = new ZipArchive;
         $z->open($zip, ZipArchive::CREATE | ZipArchive::OVERWRITE);
         foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, RecursiveDirectoryIterator::SKIP_DOTS)) as $f) {
@@ -137,6 +167,9 @@ class ReleaseBuildCommand extends Command
         DB::table('vendor_builds')->insert(['id' => $build, 'customer' => $customer, 'license_id' => $this->option('license') ?: null, 'commit' => $commit,
             'built_by' => get_current_user(), 'created_at' => now()]);
         $this->info("Build {$build} for {$customer}: {$zip} ({$n} files stamped, ".count($manifest['files']).' files guarded).');
+        if ($keep !== null) {
+            $this->line(config("editions.editions.{$edition}.name").': modules '.implode(', ', $kept).'.');
+        }
         $this->line('Install it with `composer install --no-dev`, then `php artisan migrate --force`; the customer activates with their licence key.');
 
         return self::SUCCESS;
