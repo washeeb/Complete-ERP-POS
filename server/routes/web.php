@@ -35,7 +35,6 @@ use App\Http\Controllers\Office\EvatController as OfficeEvatController;
 use App\Http\Controllers\Office\ExpenseClaimsController as OfficeExpenseClaimsController;
 use App\Http\Controllers\Office\ExpiryController as OfficeExpiryController;
 use App\Http\Controllers\Office\ExportController as OfficeExportController;
-use App\Http\Controllers\Office\FashionController as OfficeFashionController;
 use App\Http\Controllers\Office\FindController as OfficeFindController;
 use App\Http\Controllers\Office\FrameController as OfficeFrameController;
 use App\Http\Controllers\Office\GoLiveController as OfficeGoLiveController;
@@ -73,7 +72,6 @@ use App\Http\Controllers\Office\SalesController as OfficeSalesController;
 use App\Http\Controllers\Office\SalesDeskController as OfficeSalesDeskController;
 use App\Http\Controllers\Office\SensorsController as OfficeSensorsController;
 use App\Http\Controllers\Office\ServiceDeskController as OfficeServiceDeskController;
-use App\Http\Controllers\Office\ServicesController as OfficeServicesController;
 use App\Http\Controllers\Office\SettingsController as OfficeSettingsController;
 use App\Http\Controllers\Office\SetupWizardController as OfficeSetupWizardController;
 use App\Http\Controllers\Office\ShiftsController as OfficeShiftsController;
@@ -717,29 +715,6 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::post('crm/stages', [OfficeCrmController::class, 'stageSave']);
     Route::post('crm/stages/{id}', [OfficeCrmController::class, 'stageSave'])->whereUuid('id');
     Route::post('crm/stages/{id}/archive', [OfficeCrmController::class, 'stageArchive'])->whereUuid('id');
-    Route::get('services/calendar', [OfficeServicesController::class, 'calendar']);
-    Route::get('services/appointments', [OfficeServicesController::class, 'appointments']);
-    Route::get('services/appointments/form', [OfficeServicesController::class, 'bookingForm']);
-    Route::get('services/staff', [OfficeServicesController::class, 'staff']);
-    Route::get('services/customers', [OfficeServicesController::class, 'customers']);
-    Route::post('services/appointments', [OfficeServicesController::class, 'book']);
-    Route::post('services/appointments/{id}/action', [OfficeServicesController::class, 'appointmentAction'])->whereUuid('id');
-    Route::get('services/passes', [OfficeServicesController::class, 'passes']);
-    Route::get('services/passes/{id}', [OfficeServicesController::class, 'passHistory'])->whereUuid('id');
-    Route::post('services/passes/{id}/void', [OfficeServicesController::class, 'passVoid'])->whereUuid('id');
-    Route::get('services/memberships', [OfficeServicesController::class, 'memberships']);
-    Route::post('services/memberships', [OfficeServicesController::class, 'enrol']);
-    Route::post('services/memberships/{id}/action', [OfficeServicesController::class, 'membershipAction'])->whereUuid('id');
-    Route::get('services/plans', [OfficeServicesController::class, 'plans']);
-    Route::post('services/plans', [OfficeServicesController::class, 'planSave']);
-    Route::post('services/plans/{id}', [OfficeServicesController::class, 'planSave'])->whereUuid('id');
-    Route::post('services/plans/{id}/archive', [OfficeServicesController::class, 'planArchive'])->whereUuid('id');
-    Route::get('services/commissions', [OfficeServicesController::class, 'commissions']);
-    Route::get('services/keys', [OfficeServicesController::class, 'keys']);
-    Route::post('services/keys', [OfficeServicesController::class, 'keysLoad']);
-    Route::post('services/keys/owed', [OfficeServicesController::class, 'keysOwed']);
-    Route::get('services/keys/{id}', [OfficeServicesController::class, 'keyShow'])->whereUuid('id');
-    Route::post('services/keys/{id}/void', [OfficeServicesController::class, 'keyVoid'])->whereUuid('id');
     // Projects (new look, part 27): projects with their tasks, milestones and costs, My time, Time to approve, Hourly rates.
     Route::get('projects', [OfficeProjectsController::class, 'index']);
     Route::get('projects/form', [OfficeProjectsController::class, 'show']);
@@ -878,20 +853,6 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     // Sales & distribution (new look, part 34): vans, van settlements, routes, visits, rep targets, rep performance.
     // Industry and add-on modules' back office routes (modules/*/routes/office.php), inside this group.
     ModuleParts::get()->routes('office');
-    // Fashion (new look, part 36): styles, alterations, sell-through & consignment.
-    Route::get('fashion/styles', [OfficeFashionController::class, 'styles']);
-    Route::get('fashion/styles/form', [OfficeFashionController::class, 'styleForm']);
-    Route::post('fashion/styles', [OfficeFashionController::class, 'styleSave']);
-    Route::get('fashion/styles/{id}', [OfficeFashionController::class, 'style'])->whereUuid('id');
-    Route::get('fashion/styles/{id}/form', [OfficeFashionController::class, 'styleForm'])->whereUuid('id');
-    Route::post('fashion/styles/{id}', [OfficeFashionController::class, 'styleSave'])->whereUuid('id');
-    Route::post('fashion/styles/{id}/action', [OfficeFashionController::class, 'styleAction'])->whereUuid('id');
-    Route::post('fashion/styles/{id}/archive', [OfficeFashionController::class, 'styleArchive'])->whereUuid('id');
-    Route::get('fashion/alterations', [OfficeFashionController::class, 'alterations']);
-    Route::post('fashion/alterations', [OfficeFashionController::class, 'alterationStore']);
-    Route::post('fashion/alterations/{id}/action', [OfficeFashionController::class, 'alterationAction'])->whereUuid('id');
-    Route::get('fashion/report', [OfficeFashionController::class, 'report']);
-    Route::post('fashion/report/settle', [OfficeFashionController::class, 'settle']);
     Route::get('returns', [OfficeReturnsController::class, 'index']);
     Route::get('returns/options', [OfficeReturnsController::class, 'options']);
     Route::get('returns/{sale}/slip', [OfficeReturnsController::class, 'slip'])->whereUuid('sale');

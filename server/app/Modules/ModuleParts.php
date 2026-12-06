@@ -2,6 +2,9 @@
 
 namespace App\Modules;
 
+use Illuminate\Console\Command;
+use Illuminate\Console\Scheduling\Schedule;
+
 /**
  * The parts the installed modules add to shared code (see Module). A module counts when its folder holds Module.php;
  * an edition built without a module's folder simply contributes nothing from it.
@@ -83,6 +86,62 @@ final class ModuleParts
     public function relays(): array
     {
         return array_merge([], ...array_map(fn (Module $m) => $m->relays(), array_values($this->all())));
+    }
+
+    /** @return list<class-string<Hooks\SaleLinePart>> */
+    public function saleLines(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->saleLines(), array_values($this->all())));
+    }
+
+    /** @return list<class-string<Hooks\ReturnStep>> */
+    public function returnSteps(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->returnSteps(), array_values($this->all())));
+    }
+
+    /** @return array<string, class-string<Hooks\TillCatalogPart>> */
+    public function tillCatalog(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->tillCatalog(), array_values($this->all())));
+    }
+
+    /** @return array<string, class-string<Hooks\ReceiptPart>> */
+    public function receipt(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->receipt(), array_values($this->all())));
+    }
+
+    /** @return array<string, class-string<Hooks\ProductField>> */
+    public function productFields(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->productFields(), array_values($this->all())));
+    }
+
+    /** @return array<string, list<array{0: class-string, 1: string, 2: string}>> the moves of every module, per kind */
+    public function mergeMoves(): array
+    {
+        $out = [];
+        foreach ($this->all() as $m) {
+            foreach ($m->mergeMoves() as $kind => $moves) {
+                $out[$kind] = [...($out[$kind] ?? []), ...$moves];
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return list<class-string<Command>> */
+    public function commands(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->commands(), array_values($this->all())));
+    }
+
+    public function schedule(Schedule $schedule): void
+    {
+        foreach ($this->all() as $m) {
+            $m->schedule($schedule);
+        }
     }
 
     /** Include each module's routes/<group>.php; called inside the shared route group of that name. */

@@ -5,12 +5,12 @@ namespace App\Domain\Pos;
 use App\Domain\Customers\CustomerLedger;
 use App\Domain\Customers\Loyalty;
 use App\Domain\Customers\StoredValues;
-use App\Domain\Fashion\ConsignmentService;
+use App\Domain\Hr\CommissionService;
 use App\Domain\Inventory\SerialRegistry;
 use App\Domain\Inventory\StockLedger;
 use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\TaxCalculator;
-use App\Domain\Services\ServiceSales;
+use App\Domain\Purchasing\ConsignmentService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -30,6 +30,7 @@ use App\Models\Shift;
 use App\Models\Till;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Qty;
 use App\Support\Settings;
@@ -329,7 +330,10 @@ final class ReturnService
             $soldFrom = $original ? DB::table('stock_movements')->where('source_type', 'sale')->where('source_id', $original->id)->whereNotNull('batch_id')
                 ->orderByDesc('qty_base')->pluck('batch_id', 'product_id') : collect(); // pluck keeps the last row: the batch most was sold from
             app(ConsignmentService::class)->record($actor, $sale); // consignment stock: the consignor's share comes back
-            app(ServiceSales::class)->settleReturn($actor, $sale); // sessions given back, unused packs voided, commission and licence keys taken back
+            foreach (ModuleParts::get()->returnSteps() as $step) { // e.g. Services: sessions given back, unused packs voided, licence keys taken back
+                app($step)->settleReturn($actor, $sale);
+            }
+            app(CommissionService::class)->record($actor, $sale); // commission taken back
             foreach ([false, true] as $held) {
                 $part = array_values(array_filter($lines, fn ($l) => $this->goesToQuarantine($l, $code, $tenantId) === $held));
                 if ($part !== []) {

@@ -16,18 +16,17 @@ use App\Models\CrmDeal;
 use App\Models\CrmLead;
 use App\Models\Customer;
 use App\Models\MaintenanceAsset;
-use App\Models\Membership;
 use App\Models\PatientProfile;
 use App\Models\PricingRule;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\RefillReminder;
 use App\Models\StoredValue;
-use App\Models\Style;
 use App\Models\Supplier;
 use App\Models\SupplierDocument;
 use App\Models\SupplierProduct;
 use App\Models\User;
+use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Model;
@@ -273,7 +272,6 @@ final class MergeService
                 }
                 ($p = $this->loyalty->balance($copy->getKey())) && $moves[] = "{$p} loyalty point(s) move to {$k}.";
                 ($n = StoredValue::where('customer_id', $copy->getKey())->count()) && $moves[] = "{$n} gift card(s) or store credit(s) move to {$k}.";
-                ($n = Membership::where('customer_id', $copy->getKey())->count()) && $moves[] = "{$n} membership(s) move to {$k}.";
                 if (PatientProfile::where('customer_id', $copy->getKey())->exists()) {
                     $moves[] = PatientProfile::where('customer_id', $keep->getKey())->exists()
                         ? "{$k}'s patient record is kept; {$c}'s stays with the archived copy (open it from {$k}'s page)." : "The patient record moves to {$k}.";
@@ -287,12 +285,14 @@ final class MergeService
             case 'brand':
                 $col = "{$kind}_id";
                 ($n = Product::where($col, $copy->getKey())->count()) && $moves[] = "{$n} product(s) move to {$k}.";
-                ($n = Style::where($col, $copy->getKey())->count()) && $moves[] = "{$n} style(s) move to {$k}.";
                 if ($kind === 'category') {
                     ($n = Category::where('parent_id', $copy->getKey())->count()) && $moves[] = "{$n} sub-categor(y/ies) move under {$k}.";
                     ($n = PricingRule::where('category_id', $copy->getKey())->count()) && $moves[] = "{$n} pricing rule(s) move to {$k}.";
                 }
                 break;
+        }
+        foreach (ModuleParts::get()->mergeMoves()[$kind] ?? [] as [$class, $column, $what]) { // the industry modules' records, e.g. memberships
+            ($n = $class::where($column, $copy->getKey())->count()) && $moves[] = "{$n} {$what} move to {$k}.";
         }
         $moves[] = $kind === 'brand' ? "{$c} is then removed (nothing refers to it any more)."
             : "{$c} is archived, marked “merged into {$keep->name}”. Its past ".($kind === 'product' ? 'sales and stock movements' : 'documents')." stay on it and can be opened from {$k}.";
@@ -361,7 +361,7 @@ final class MergeService
                         $this->loyalty->post($actor, $copy, 'merge_out', -$points, 'customer_merge', $doc, "Merged into {$keep->name}");
                         $this->loyalty->post($actor, $keep, 'merge_in', $points, 'customer_merge', $doc, "Merged from {$copy->name}");
                     }
-                    foreach ([StoredValue::class, Membership::class, CrmLead::class, CrmDeal::class, CrmActivity::class, RefillReminder::class, MaintenanceAsset::class] as $class) {
+                    foreach ([StoredValue::class, CrmLead::class, CrmDeal::class, CrmActivity::class, RefillReminder::class, MaintenanceAsset::class] as $class) {
                         $move($class, 'customer_id');
                     }
                     if (! PatientProfile::where('customer_id', $keep->getKey())->exists()) {
@@ -371,7 +371,6 @@ final class MergeService
                 case 'category':
                 case 'brand':
                     $move(Product::class, "{$kind}_id");
-                    $move(Style::class, "{$kind}_id");
                     if ($kind === 'category') {
                         $move(PricingRule::class, 'category_id');
                         foreach (Category::where('parent_id', $copy->getKey())->whereKeyNot($keep->getKey())->get() as $child) {
@@ -380,6 +379,9 @@ final class MergeService
                         }
                     }
                     break;
+            }
+            foreach (ModuleParts::get()->mergeMoves()[$kind] ?? [] as [$class, $column]) {
+                $move($class, $column);
             }
             $this->recorder->audit->record($actor, "{$name}.merged_from", $keep, ['merged' => [null, $copy->name]], $why);
             if ($kind === 'brand') {

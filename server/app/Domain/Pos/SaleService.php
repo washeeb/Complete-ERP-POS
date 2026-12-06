@@ -7,8 +7,7 @@ use App\Domain\Customers\CustomerService;
 use App\Domain\Customers\Loyalty;
 use App\Domain\Customers\StoredValues;
 use App\Domain\Devices\OfflineGrant;
-use App\Domain\Fashion\AlterationService;
-use App\Domain\Fashion\ConsignmentService;
+use App\Domain\Hr\CommissionService;
 use App\Domain\Inventory\SerialRegistry;
 use App\Domain\Inventory\StockLedger;
 use App\Domain\Messaging\PaymentAlerts;
@@ -21,8 +20,8 @@ use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Pricing\PromotionService;
 use App\Domain\Pricing\TaxCalculator;
+use App\Domain\Purchasing\ConsignmentService;
 use App\Domain\Restaurant\DiningSales;
-use App\Domain\Services\ServiceSales;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DocumentNumbers;
@@ -89,9 +88,8 @@ final class SaleService
         private readonly ModuleService $modules,
         private readonly DocumentNumbers $numbers,
         private readonly DiningSales $dining,
-        private readonly AlterationService $alterations,
         private readonly ConsignmentService $consignment,
-        private readonly ServiceSales $services,
+        private readonly CommissionService $commissions,
     ) {}
 
     /** @return array{sale: Sale, replayed: bool} */
@@ -178,6 +176,7 @@ final class SaleService
         $engineLines = [];
         $priceDiffs = [];
         $service = $this->dining->serviceCharge($device->tenant_id, $branch); // Restaurant: [product id, basis points] or null
+        $lineParts = array_map(fn (string $part) => app($part), ModuleParts::get()->saleLines());
         foreach (array_values($p['lines'] ?? []) as $i => $l) {
             $product = Product::with('taxGroup.rates')->when(! $offline, fn ($q) => $q->where('is_active', true))->find($l['product_id'] ?? null)
                 ?? throw new DomainException('A product in the cart is no longer for sale.', 'product_unavailable');
@@ -212,15 +211,19 @@ final class SaleService
             if (! empty($l['markdown_id']) && ! $offline && (! $markdown || $markdown->status !== 'active' || $markdown->valid_until->lt($occurredAt->copy()->startOfDay()))) {
                 throw new DomainException("{$product->name}: that markdown sticker is no longer valid.", 'markdown_invalid');
             }
-            // Fashion: an alteration job at its agreed charge (outside price lists and promotions, like a sticker).
-            $alteration = $this->alterations->forLine($l, $branch, $product, $offline);
-            // Services: who did it, a session paid from the customer's pass (no charge), the appointment being paid for.
-            $svc = $this->services->line($l, $customer, $product, $qty, $branch, $occurredAt, $offline, $flags);
-            $pass = $svc['pass'];
+            // What the installed modules say about the line (Module::saleLines()): Fashion's alteration charge, a session
+            // paid from a Services pass (no charge), who did a service… The first part that gives a price prices the line.
+            [$own, $ownKey, $columns] = [null, null, []];
+            foreach ($lineParts as $part) {
+                $said = $part->line($l, $customer, $product, $qty, $branch, $occurredAt, $offline, $flags);
+                if (isset($said['price']) && $own === null) {
+                    [$own, $ownKey] = [(int) $said['price'], $said['key'] ?? null];
+                }
+                $columns += $said['columns'] ?? [];
+            }
             $current = match (true) {
                 (bool) $markdown => (object) ['amount_minor' => $markdown->price_minor],
-                (bool) $alteration => (object) ['amount_minor' => $alteration->charge_minor],
-                (bool) $pass => (object) ['amount_minor' => 0],
+                $own !== null => (object) ['amount_minor' => $own],
                 default => $this->prices->resolve($list, $product->id, $unit->id, abs($qty), $occurredAt),
             };
             if ($current?->amount_minor !== $unitPrice) {
@@ -238,13 +241,13 @@ final class SaleService
             $manual = self::manualDiscount($l['manual'] ?? null, $unitPrice, $product->name);
             $key = (string) $i;
             $engineLines[] = ['key' => $key, 'product_id' => match (true) {
-                (bool) $markdown => 'markdown:'.$markdown->id, (bool) $alteration => 'alteration:'.$alteration->id,
-                (bool) $pass => 'pass:'.$pass['pass']->id, $product->is_container => 'container:'.$product->id, default => $product->id,
-            }, 'category_id' => $markdown || $alteration || $pass || $product->is_container ? null : $product->category_id, 'qty_milli' => $qty,
+                (bool) $markdown => 'markdown:'.$markdown->id, $own !== null => $ownKey ?? $product->id,
+                $product->is_container => 'container:'.$product->id, default => $product->id,
+            }, 'category_id' => $markdown || $own !== null || $product->is_container ? null : $product->category_id, 'qty_milli' => $qty,
                 'unit_price_minor' => $unitPrice, 'tax' => $rates, 'manual' => $manual];
             $serials = $product->track_serials ? SerialRegistry::normalise($l['serials'] ?? []) : [];
             $lines[] = compact('product', 'unit', 'qty', 'unitPrice', 'manual', 'rates', 'key', 'markdown', 'note', 'dosage', 'serials') + ['no' => $i + 1, 'given' => (int) ($l['line_total_minor'] ?? -1),
-                'service' => false, 'dining_item' => $diningItem, 'repair_job' => isset($l['repair_job_id']) ? (string) $l['repair_job_id'] : null, 'alteration' => $alteration, 'svc' => $svc];
+                'service' => false, 'dining_item' => $diningItem, 'repair_job' => isset($l['repair_job_id']) ? (string) $l['repair_job_id'] : null, 'columns' => $columns];
         }
         if ($lines === [] || $engineLines === []) {
             throw new DomainException('The cart is empty.');
@@ -427,10 +430,8 @@ final class SaleService
                         'markdown_id' => $l['markdown']?->id,
                         'prescription_id' => $rx && $l['product']->needsPrescription() ? $rx->id : null,
                         'dining_item_id' => $l['dining_item'], 'note' => $l['note'], 'dosage' => $l['dosage'] ?? null, 'is_service_charge' => $l['service'], 'serials' => ($l['serials'] ?? []) ?: null,
-                        'repair_job_id' => $l['repair_job'] ?? null, 'alteration_id' => ($l['alteration'] ?? null)?->id,
-                        'staff_id' => $l['svc']['staff_id'] ?? null, 'service_pass_id' => ($l['svc']['pass'] ?? null)['pass']->id ?? null,
-                        'pass_item' => ($l['svc']['pass'] ?? null)['item'] ?? null, 'appointment_id' => $l['svc']['appointment_id'] ?? null,
-                    ]);
+                        'repair_job_id' => $l['repair_job'] ?? null,
+                    ] + ($l['columns'] ?? [])); // the modules' columns (alteration, who did it, pass, appointment…)
                 }
                 app(HealthReadings::class)->fromSale($actor, $sale, $p['lines'] ?? []);
                 foreach ($payments as $pay) {
@@ -466,9 +467,8 @@ final class SaleService
                 foreach ($steps as [$step, $found]) {
                     $step->settle($actor, $sale, $warehouse, $found, $p, $offline, $flags);
                 }
-                $this->alterations->paidBySale($actor, $sale, array_values(array_filter(array_map(fn ($l) => ($l['alteration'] ?? null)?->id, $lines))), $offline, $flags);
                 $this->consignment->record($actor, $sale); // consignment stock: the consignor's share of each line
-                $this->services->settle($actor, $sale, array_values(array_filter(array_map(fn ($l) => $l['svc']['appointment_id'] ?? null, $lines))), $customer, $offline, $flags);
+                $this->commissions->record($actor, $sale); // whoever did each line (Services staff, a van's rep) earns their commission
                 $this->recorder->outbox->publish($actor, $sale, 'sale.posted', ['receipt_no' => $receiptNo, 'offline' => $offline]);
                 DB::afterCommit(fn () => app(PaymentAlerts::class)->forSale($sale->id)); // MoMo / card alerts, once the sale is safely saved
 

@@ -31,13 +31,21 @@ modules/Manufacturing/
 | `tillEvents()` | `PosSyncService` (`Hooks\TillEvent`) | a van's offline visits and orders |
 | `tillStart()` | the till's start-up data (`Hooks\TillStartPart`) | the van's route for today |
 | `relays()` | `erp:relay` (`Hooks\Relay`) | Grocery's shelf-label prices |
+| `saleLines()` | each cart line in `SaleService::post()` (`Hooks\SaleLinePart`) | Fashion's alteration charge, a Services pass session |
+| `returnSteps()` | `ReturnService` (`Hooks\ReturnStep`) | Services: sessions given back, licence keys taken back |
+| `tillCatalog()` | the till's catalogue (`Hooks\TillCatalogPart`) | Fashion's styles, Services' staff list |
+| `receipt()` | the till receipt (`Hooks\ReceiptPart`) | licence keys |
+| `productFields()` | `CatalogService` saving a product (`Hooks\ProductField`) | a Services prepaid pack |
+| `mergeMoves()` | `MergeService` (merging duplicates) | memberships follow a merged customer |
+| `commands()`, `schedule()` | `AppServiceProvider`, `routes/console.php` | `erp:bill-memberships` |
 | `routes/<group>.php` | `ModuleParts::routes('office' / 'api')` | the module's API routes |
 
 A module's parts are there whenever its folder is in the build. Whether it is switched on for a branch is still
 checked at run time, exactly as before (`ModuleService`).
 
 A feature that more than one industry uses stays in shared code even when it started in one industry, for example
-near-expiry markdowns (Grocery and Pharmacy), waybills (every stock document) and serial numbers (stock). The
+near-expiry markdowns (Grocery and Pharmacy), waybills (every stock document), serial numbers (stock), consignment
+stock (any shop), commissions (Services staff and a van's rep) and the SMS gateway (bookings and appointments). The
 industry's module then only adds its menu item for it.
 
 ## The walls (tests/Unit/ModuleWallsTest.php)

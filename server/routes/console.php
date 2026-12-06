@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\ModuleParts;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +24,6 @@ Schedule::command('erp:gl-post')->everyMinute()->withoutOverlapping(30)->runInBa
 Schedule::command('license:checkin')->dailyAt('03:15')->withoutOverlapping(30);
 Schedule::command('license:health')->hourlyAt(20)->withoutOverlapping(30); // system health (no business figures) to the support console
 Schedule::command('erp:reservation-reminders')->everyFiveMinutes()->withoutOverlapping(10);
-Schedule::command('erp:appointment-reminders')->everyFiveMinutes()->withoutOverlapping(10);
-Schedule::command('erp:bill-memberships')->dailyAt('01:30')->withoutOverlapping(60); // head office only
 Schedule::command('erp:supplier-documents')->dailyAt('06:15')->withoutOverlapping(30); // supplier documents expiring or expired: buyers told once
 Schedule::command('erp:insights')->dailyAt('04:30')->withoutOverlapping(120); // forecasts and alerts (no AI model needed)
 Schedule::command('erp:entry-checks')->dailyAt('05:15')->withoutOverlapping(60); // entry checks, then the morning summary on the bell
@@ -51,3 +50,6 @@ Schedule::command('erp:pilot-report')->everyFifteenMinutes()->withoutOverlapping
 
 // The slow-pages list in Setup → Health keeps 30 days.
 Schedule::call(fn () => DB::table('slow_requests')->where('created_at', '<', now()->subDays(30))->delete())->dailyAt('03:45')->name('prune-slow-requests');
+
+// Industry and add-on modules' scheduled commands (Module::schedule()).
+ModuleParts::get()->schedule(Schedule::getFacadeRoot());

@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Office;
 
 use App\Domain\Ai\InvoiceScanner;
-use App\Domain\Fashion\ConsignmentService;
 use App\Domain\Office\SupplierInvoicesScreen;
+use App\Domain\Purchasing\ConsignmentService;
 use App\Domain\Purchasing\SupplierPortal;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
