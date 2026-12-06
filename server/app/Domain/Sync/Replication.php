@@ -5,11 +5,9 @@ namespace App\Domain\Sync;
 use App\Models\CustomerOrder;
 use App\Models\Delivery;
 use App\Models\Device;
-use App\Models\DiningOrder;
 use App\Models\GoodsReceipt;
 use App\Models\Invoice;
 use App\Models\LandedCost;
-use App\Models\ModifierGroup;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
@@ -100,8 +98,6 @@ final class Replication
         StockCount::class => ['lines', 'stock_count_lines'],
         StockAdjustment::class => ['lines', 'stock_adjustment_lines'],
         SupplierReturn::class => ['lines', 'supplier_return_lines'],
-        ModifierGroup::class => ['options', 'modifier_options'],
-        DiningOrder::class => ['items', 'dining_order_items'],
         CustomerOrder::class => ['lines', 'customer_order_lines'],
         Delivery::class => ['lines', 'delivery_lines'],
         Invoice::class => ['lines', 'invoice_lines'],

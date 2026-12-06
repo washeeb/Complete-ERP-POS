@@ -38,7 +38,7 @@ final class ElectronicsSales implements SaleStep
      *
      * @return array{items: list<array{product: Product, unit: ProductUom, serial: ?string, condition: ?string, value: int}>, total: int, approved_by: ?string}
      */
-    public function check(Device $device, User $user, array $p, Branch $branch, bool $offline, array &$flags): array
+    public function check(Device $device, User $user, array $p, array $lines, Branch $branch, bool $offline, array &$flags): array
     {
         $items = [];
         foreach (array_values($p['trade_ins'] ?? []) as $t) {
@@ -76,7 +76,7 @@ final class ElectronicsSales implements SaleStep
     }
 
     /** After the sale is recorded (same transaction): trade-ins into stock, and repair jobs paid for marked collected. */
-    public function settle(Actor $actor, Sale $sale, Warehouse $warehouse, array $found, array $p, bool $offline, array &$flags): void
+    public function settle(Actor $actor, Sale $sale, Warehouse $warehouse, array $found, array $p, array $lines, bool $offline, array &$flags): void
     {
         if ($found['items']) {
             foreach ($found['items'] as $t) {

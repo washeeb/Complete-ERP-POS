@@ -27,7 +27,6 @@ use App\Domain\Pos\SupervisorApproval;
 use App\Domain\Pos\TellerVaults;
 use App\Domain\Purchasing\ReorderLevels;
 use App\Domain\Remote\DeviceHealth;
-use App\Domain\Restaurant\DiningSales;
 use App\Domain\Sales\ReceivablesService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -37,12 +36,10 @@ use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Device;
-use App\Models\DiningOrder;
 use App\Models\DrugInteraction;
 use App\Models\FiscalSubmission;
 use App\Models\Industry;
 use App\Models\LegalEntity;
-use App\Models\ModifierGroup;
 use App\Models\PatientProfile;
 use App\Models\PriceList;
 use App\Models\Product;
@@ -145,7 +142,7 @@ class PosController extends Controller
                 'port' => (int) config('broadcasting.connections.reverb.client.port'),
                 'scheme' => config('broadcasting.connections.reverb.client.scheme'),
                 'channels' => ['tenant.'.$device->tenant_id.'.catalog', $till ? 'tenant.'.$device->tenant_id.'.stock.'.$till->warehouse_id : null,
-                    app(ModuleService::class)->isEnabled($branch, 'restaurant') ? 'tenant.'.$device->tenant_id.'.dining.'.$branch->id : null],
+                    ...array_map(fn (string $c) => app($c)->for($device, $branch), ModuleParts::get()->tillChannels())], // e.g. the Restaurant's bills
             ] : null,
             'server_time' => now()->toIso8601String(),
         ] + array_map(fn (string $part) => app($part)->for($device, $branch, $till, $request->user()), ModuleParts::get()->tillStart())); // e.g. the van's day
@@ -194,13 +191,6 @@ class PosController extends Controller
                 'markdown_prefix' => (string) app(Settings::class)->get('grocery.markdown_prefix', $device->tenant_id),
                 'markdowns' => MarkdownService::activeFor($device->branch_id),
             ],
-            // Restaurant: modifier choices, the service charge and tips (null when the module is off at this branch).
-            'restaurant' => app(ModuleService::class)->isEnabled($device->branch_id, 'restaurant') ? [
-                'modifier_groups' => ModifierGroup::with('options')->where('is_active', true)->orderBy('name')->get()->map(fn ($g) => ['id' => $g->id, 'name' => $g->name,
-                    'min' => $g->min_choices, 'max' => $g->max_choices, 'options' => $g->options->map(fn ($o) => ['id' => $o->id, 'name' => $o->name, 'product_id' => $o->product_id])->values()])->values(),
-                'service_charge' => ($sc = app(DiningSales::class)->serviceCharge($device->tenant_id, Branch::find($device->branch_id))) ? ['product_id' => $sc[0], 'bp' => $sc[1]] : null,
-                'tips' => (bool) app(Settings::class)->get('restaurant.tips_enabled', $device->tenant_id),
-            ] : null,
             // Pharmacy: prescription-only medicines need a pharmacist; the interaction table drives the till's warnings.
             'pharmacy' => app(ModuleService::class)->isEnabled($device->branch_id, 'pharmacy') ? [
                 'interactions' => DrugInteraction::orderBy('ingredient_a')->get(['ingredient_a', 'ingredient_b', 'severity', 'note'])->toArray(),
@@ -228,7 +218,7 @@ class PosController extends Controller
                     'amount_minor' => $x->amount_minor, 'starts_at' => $x->starts_at?->toIso8601String(), 'ends_at' => $x->ends_at?->toIso8601String(),
                 ])->values(),
             ])->values(),
-        ] + array_map(fn (string $part) => app($part)->for($device), ModuleParts::get()->tillCatalog()))->setEtag($version); // e.g. Fashion's styles
+        ] + array_map(fn (string $part) => app($part)->for($device), ModuleParts::get()->tillCatalog()))->setEtag($version); // e.g. Fashion's styles, Restaurant modifiers
     }
 
     /** Changes whenever anything the till caches changes (catalog, prices, tax, lists, stock). */
@@ -662,12 +652,11 @@ class PosController extends Controller
                 'warranty_until' => $l->serials ? SerialNumber::where('sale_id', $s->id)->whereIn('serial', $l->serials)->max('warranty_until') : null])->values(),
             'tip_minor' => (int) $s->tip_minor, 'approved_by' => $s->kind === 'return' ? $s->discount_approved_by_name : null,
             'comment' => $s->comment_on_receipt ? $s->comment : null, 'walk_in' => $s->walk_in_name || $s->walk_in_phone ? ['name' => $s->walk_in_name, 'phone' => $s->walk_in_phone] : null,
-            'order_number' => $s->dining_order_id ? DiningOrder::whereKey($s->dining_order_id)->value('number') : null,
             'kind' => $s->kind, 'discount_minor' => (int) $s->discount_minor, 'points_earned' => (int) $s->points_earned,
             'payments' => $s->payments->map(fn ($p) => ['method' => $p->method, 'provider' => $p->provider, 'amount_minor' => $p->amount_minor,
                 'tendered_minor' => $p->tendered_minor, 'reference' => $p->reference, 'status' => $p->status])->values(),
             'fiscal' => ($f = FiscalSubmission::where('doc_type', 'sale')->where('doc_id', $s->id)->first(['status', 'gra_reference', 'qr_code', 'mode', 'response']))
                 ? ['status' => $f->status, 'code' => $f->gra_reference, 'qr' => $f->qr_code, 'mode' => $f->mode, 'sdc' => GraEvatAdapter::signature($f->response)] : null,
-        ] + array_map(fn (string $part) => app($part)->for($s), ModuleParts::get()->receipt()); // e.g. licence keys
+        ] + array_map(fn (string $part) => app($part)->for($s), ModuleParts::get()->receipt()); // e.g. licence keys, the Restaurant order number
     }
 }

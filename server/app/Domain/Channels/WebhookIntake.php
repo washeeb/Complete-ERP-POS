@@ -3,12 +3,12 @@
 namespace App\Domain\Channels;
 
 use App\Domain\Channels\Connectors\ConnectorRegistry;
-use App\Domain\Restaurant\DeliveryOrders;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Domain\Sync\ReviewQueue;
 use App\Models\SalesChannel;
 use App\Models\WebhookInboxEntry;
+use App\Modules\ModuleParts;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -67,8 +67,10 @@ final class WebhookIntake
 
                     continue;
                 }
-                if (ConnectorRegistry::isDelivery($channel->type)) {
-                    app(DeliveryOrders::class)->ingest($channel, $input); // Restaurant: a delivery bill for the kitchen
+                if (ConnectorRegistry::isDelivery($channel->type)) { // a delivery bill for the kitchen (Restaurant module)
+                    $intake = ModuleParts::get()->channelIntakes()['delivery']
+                        ?? throw new DomainException('Delivery app orders need the Restaurant module.', 'malformed');
+                    app($intake)->ingest($channel, $input);
                 } else {
                     $this->orders->ingest($channel, $input);
                 }

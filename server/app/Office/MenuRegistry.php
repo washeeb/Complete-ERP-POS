@@ -42,8 +42,6 @@ use App\Office\Rules\CustomerRules;
 use App\Office\Rules\CustomerScreenRules;
 use App\Office\Rules\DashboardRules;
 use App\Office\Rules\DeviceRules;
-use App\Office\Rules\DiningOrderRules;
-use App\Office\Rules\DiningTableRules;
 use App\Office\Rules\DirectPurchaseRules;
 use App\Office\Rules\DrugInteractionRules;
 use App\Office\Rules\EmployeeLoanRules;
@@ -70,7 +68,6 @@ use App\Office\Rules\IotCloudsRules;
 use App\Office\Rules\IotSensorRules;
 use App\Office\Rules\ItActivityRules;
 use App\Office\Rules\JournalEntryRules;
-use App\Office\Rules\KitchenStationRules;
 use App\Office\Rules\LandedCostRules;
 use App\Office\Rules\LeaveRequestRules;
 use App\Office\Rules\LegalEntityRules;
@@ -83,7 +80,6 @@ use App\Office\Rules\MedicineSignoffsRules;
 use App\Office\Rules\MessageRules;
 use App\Office\Rules\MessageTemplateRules;
 use App\Office\Rules\MessagingSetupRules;
-use App\Office\Rules\ModifierGroupRules;
 use App\Office\Rules\MomoChargeRules;
 use App\Office\Rules\MoneyTransferRules;
 use App\Office\Rules\MyDayRules;
@@ -111,8 +107,6 @@ use App\Office\Rules\RefillReminderRules;
 use App\Office\Rules\ReorderRuleRules;
 use App\Office\Rules\ReorderSuggestionsRules;
 use App\Office\Rules\ReportBuilderRules;
-use App\Office\Rules\ReservationRules;
-use App\Office\Rules\RestaurantReportRules;
 use App\Office\Rules\ReturnsReportRules;
 use App\Office\Rules\ReviewItemRules;
 use App\Office\Rules\RfqRules;
@@ -232,7 +226,6 @@ final class MenuRegistry
             ['label' => 'Hourly rates', 'group' => 'Projects', 'sort' => 5, 'order' => 48, 'icon' => 'o-currency-dollar', 'path' => '/office/project-rates', 'admin' => '/admin/project-rates', 'class' => ProjectRatesRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'What to order', 'group' => 'Purchasing', 'sort' => 5, 'order' => 49, 'icon' => 'o-light-bulb', 'path' => '/office/what-to-order', 'admin' => '/admin/reorder-suggestions', 'class' => ReorderSuggestionsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Report builder', 'group' => 'Reports', 'sort' => 1, 'order' => 50, 'icon' => 'o-presentation-chart-line', 'path' => '/office/report-builder', 'admin' => '/admin/report-builder', 'class' => ReportBuilderRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Tips & voids', 'group' => 'Restaurant', 'sort' => 5, 'order' => 51, 'icon' => 'o-chart-bar', 'path' => '/office/restaurant/tips-voids', 'admin' => '/admin/restaurant-report', 'class' => RestaurantReportRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Returns', 'group' => 'Sales', 'sort' => 40, 'order' => 52, 'icon' => 'o-receipt-refund', 'path' => '/office/returns', 'admin' => '/admin/returns', 'class' => ReturnsReportRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Deadlines', 'group' => 'Service desk', 'sort' => 3, 'order' => 54, 'icon' => 'o-clock', 'path' => '/office/service-levels', 'admin' => '/admin/service-levels', 'class' => ServiceLevelsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Set up your company', 'group' => '', 'sort' => null, 'order' => 55, 'icon' => 'o-sparkles', 'path' => '/office/setup-wizard', 'admin' => '/admin/setup-wizard', 'class' => SetupWizardRules::class, 'badge' => false, 'create' => false, 'model' => null],
@@ -269,8 +262,6 @@ final class MenuRegistry
             ['label' => 'Payments received', 'group' => 'Sales', 'sort' => 3, 'order' => 91, 'icon' => 'o-banknotes', 'path' => '/office/customer-payments', 'admin' => '/admin/customer-payments', 'class' => CustomerPaymentRules::class, 'badge' => false, 'create' => false, 'model' => 'customer payment'],
             ['label' => 'Customers', 'group' => 'Sales', 'sort' => 0, 'order' => 92, 'icon' => 'o-user-group', 'path' => '/office/customers', 'admin' => '/admin/customers', 'class' => CustomerRules::class, 'badge' => false, 'create' => true, 'model' => 'customer'],
             ['label' => 'Devices', 'group' => 'System', 'sort' => 1, 'order' => 93, 'icon' => 'o-computer-desktop', 'path' => '/office/devices', 'admin' => '/admin/devices', 'class' => DeviceRules::class, 'badge' => false, 'create' => true, 'model' => 'device'],
-            ['label' => 'Bills', 'group' => 'Restaurant', 'sort' => 1, 'order' => 94, 'icon' => 'o-clipboard-document-list', 'path' => '/office/restaurant/bills', 'admin' => '/admin/dining-orders', 'class' => DiningOrderRules::class, 'badge' => false, 'create' => false, 'model' => 'bill'],
-            ['label' => 'Floor plan', 'group' => 'Restaurant', 'sort' => 2, 'order' => 95, 'icon' => 'o-squares-2x2', 'path' => '/office/restaurant/tables', 'admin' => '/admin/dining-tables', 'class' => DiningTableRules::class, 'badge' => false, 'create' => false, 'model' => 'table'],
             ['label' => 'Direct purchases', 'group' => 'Purchasing', 'sort' => 3, 'order' => 96, 'icon' => 'o-document-check', 'path' => '/office/direct-purchases', 'admin' => '/admin/direct-purchases', 'class' => DirectPurchaseRules::class, 'badge' => false, 'create' => true, 'model' => 'direct purchase'],
             ['label' => 'Drug interactions', 'group' => 'Pharmacy', 'sort' => 2, 'order' => 97, 'icon' => 'o-exclamation-triangle', 'path' => '/office/drug-interactions', 'admin' => '/admin/drug-interactions', 'class' => DrugInteractionRules::class, 'badge' => false, 'create' => false, 'model' => 'interaction'],
             ['label' => 'Loans & advances', 'group' => 'HR & payroll', 'sort' => 5, 'order' => 98, 'icon' => 'o-hand-raised', 'path' => '/office/loans', 'admin' => '/admin/employee-loans', 'class' => EmployeeLoanRules::class, 'badge' => false, 'create' => false, 'model' => 'employee loan'],
@@ -284,7 +275,6 @@ final class MenuRegistry
             ['label' => 'Invoices', 'group' => 'Sales', 'sort' => 2, 'order' => 106, 'icon' => 'o-document-text', 'path' => '/office/invoices', 'admin' => '/admin/invoices', 'class' => InvoiceRules::class, 'badge' => false, 'create' => false, 'model' => 'invoice'],
             ['label' => 'Sensors', 'group' => 'Sensors', 'sort' => 1, 'order' => 107, 'icon' => 'o-signal', 'path' => '/office/sensors', 'admin' => '/admin/sensors', 'class' => IotSensorRules::class, 'badge' => true, 'create' => true, 'model' => 'sensor'],
             ['label' => 'Journals', 'group' => 'Finance', 'sort' => 2, 'order' => 108, 'icon' => 'o-book-open', 'path' => '/office/journals', 'admin' => '/admin/journal-entries', 'class' => JournalEntryRules::class, 'badge' => false, 'create' => false, 'model' => 'journal'],
-            ['label' => 'Kitchen stations', 'group' => 'Restaurant', 'sort' => 3, 'order' => 109, 'icon' => 'o-fire', 'path' => '/office/restaurant/stations', 'admin' => '/admin/kitchen-stations', 'class' => KitchenStationRules::class, 'badge' => false, 'create' => false, 'model' => 'kitchen station'],
             ['label' => 'Landed costs', 'group' => 'Purchasing', 'sort' => 6, 'order' => 110, 'icon' => 'o-truck', 'path' => '/office/landed-costs', 'admin' => '/admin/landed-costs', 'class' => LandedCostRules::class, 'badge' => false, 'create' => false, 'model' => 'landed cost'],
             ['label' => 'Leave', 'group' => 'HR & payroll', 'sort' => 3, 'order' => 111, 'icon' => 'o-sun', 'path' => '/office/leave', 'admin' => '/admin/leave-requests', 'class' => LeaveRequestRules::class, 'badge' => true, 'create' => false, 'model' => 'leave request'],
             ['label' => 'Legal entities', 'group' => 'Company', 'sort' => 3, 'order' => 112, 'icon' => 'o-building-library', 'path' => '/office/legal-entities', 'admin' => '/admin/legal-entities', 'class' => LegalEntityRules::class, 'badge' => false, 'create' => false, 'model' => 'legal entity'],
@@ -292,7 +282,6 @@ final class MenuRegistry
             ['label' => 'Work orders', 'group' => 'Maintenance', 'sort' => 2, 'order' => 115, 'icon' => 'o-wrench-screwdriver', 'path' => '/office/maintenance/orders', 'admin' => '/admin/maintenance-orders', 'class' => MaintenanceOrderRules::class, 'badge' => true, 'create' => true, 'model' => 'work order'],
             ['label' => 'Templates', 'group' => 'Messages', 'sort' => 2, 'order' => 118, 'icon' => 'o-pencil-square', 'path' => '/office/message-templates', 'admin' => '/admin/message-templates', 'class' => MessageTemplateRules::class, 'badge' => false, 'create' => false, 'model' => 'message template'],
             ['label' => 'Message log', 'group' => 'Messages', 'sort' => 1, 'order' => 119, 'icon' => 'o-inbox-stack', 'path' => '/office/message-log', 'admin' => '/admin/message-log', 'class' => MessageRules::class, 'badge' => false, 'create' => false, 'model' => 'message'],
-            ['label' => 'Modifiers', 'group' => 'Restaurant', 'sort' => 4, 'order' => 120, 'icon' => 'o-adjustments-horizontal', 'path' => '/office/restaurant/modifiers', 'admin' => '/admin/modifier-groups', 'class' => ModifierGroupRules::class, 'badge' => false, 'create' => false, 'model' => 'modifier group'],
             ['label' => 'Mobile money', 'group' => 'System', 'sort' => 5, 'order' => 121, 'icon' => 'o-device-phone-mobile', 'path' => '/office/mobile-money', 'admin' => '/admin/momo-charges', 'class' => MomoChargeRules::class, 'badge' => false, 'create' => false, 'model' => 'mobile money request'],
             ['label' => 'Money moved', 'group' => 'Finance', 'sort' => 7, 'order' => 122, 'icon' => 'o-arrows-right-left', 'path' => '/office/money-moved', 'admin' => '/admin/money-transfers', 'class' => MoneyTransferRules::class, 'badge' => false, 'create' => false, 'model' => 'money transfer'],
             ['label' => 'NHIS claims', 'group' => 'Pharmacy', 'sort' => 4, 'order' => 123, 'icon' => 'o-shield-check', 'path' => '/office/nhis-claims', 'admin' => '/admin/nhis-claims', 'class' => NhisClaimRules::class, 'badge' => false, 'create' => false, 'model' => 'NHIS claim'],
@@ -309,7 +298,6 @@ final class MenuRegistry
             ['label' => 'Purchase requests', 'group' => 'Purchasing', 'sort' => 1, 'order' => 134, 'icon' => 'o-clipboard-document-list', 'path' => '/office/purchase-requests', 'admin' => '/admin/purchase-requests', 'class' => PurchaseRequestRules::class, 'badge' => false, 'create' => true, 'model' => 'purchase request'],
             ['label' => 'Refill reminders', 'group' => 'Pharmacy', 'sort' => 5, 'order' => 135, 'icon' => 'o-bell-alert', 'path' => '/office/refill-reminders', 'admin' => '/admin/refill-reminders', 'class' => RefillReminderRules::class, 'badge' => false, 'create' => false, 'model' => 'refill reminder'],
             ['label' => 'Reorder levels', 'group' => 'Purchasing', 'sort' => 4, 'order' => 136, 'icon' => 'o-arrow-trending-up', 'path' => '/office/reorder-levels', 'admin' => '/admin/reorder-rules', 'class' => ReorderRuleRules::class, 'badge' => false, 'create' => false, 'model' => 'reorder rule'],
-            ['label' => 'Bookings', 'group' => 'Restaurant', 'sort' => 0, 'order' => 139, 'icon' => 'o-calendar-days', 'path' => '/office/restaurant/bookings', 'admin' => '/admin/reservations', 'class' => ReservationRules::class, 'badge' => false, 'create' => false, 'model' => 'booking'],
             ['label' => 'Review queue', 'group' => 'Sales', 'sort' => 3, 'order' => 140, 'icon' => 'o-exclamation-triangle', 'path' => '/office/review-queue', 'admin' => '/admin/review-items', 'class' => ReviewItemRules::class, 'badge' => true, 'create' => false, 'model' => 'review item'],
             ['label' => 'Requests for quotation', 'group' => 'Purchasing', 'sort' => 2, 'order' => 141, 'icon' => 'o-scale', 'path' => '/office/rfqs', 'admin' => '/admin/rfqs', 'class' => RfqRules::class, 'badge' => false, 'create' => true, 'model' => 'request for quotation'],
             ['label' => 'Roles', 'group' => 'People & access', 'sort' => 2, 'order' => 142, 'icon' => 'o-shield-check', 'path' => '/office/roles', 'admin' => '/admin/roles', 'class' => RoleRules::class, 'badge' => false, 'create' => true, 'model' => 'role'],

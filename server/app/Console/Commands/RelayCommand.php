@@ -9,7 +9,7 @@ use App\Domain\Channels\WebhookIntake;
 use App\Domain\Fiscal\FiscalRelay;
 use App\Domain\Messaging\Messenger;
 use App\Domain\Messaging\NotificationRelay;
-use App\Domain\Restaurant\SmsRelay;
+use App\Domain\Messaging\SmsRelay;
 use App\Domain\Support\SystemHealth;
 use App\Models\SalesChannel;
 use App\Modules\ModuleParts;

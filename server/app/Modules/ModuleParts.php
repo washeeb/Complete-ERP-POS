@@ -2,6 +2,7 @@
 
 namespace App\Modules;
 
+use App\Models\Branch;
 use Illuminate\Console\Command;
 use Illuminate\Console\Scheduling\Schedule;
 
@@ -142,6 +143,43 @@ final class ModuleParts
         foreach ($this->all() as $m) {
             $m->schedule($schedule);
         }
+    }
+
+    /** @return array{0: string, 1: int}|null the first service charge an installed module adds at this branch: [product id, basis points] */
+    public function serviceCharge(string $tenantId, Branch $branch): ?array
+    {
+        foreach ($this->all() as $m) {
+            $part = $m->serviceCharge();
+            if ($part !== null && ($found = app($part)->for($tenantId, $branch)) !== null) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array<string, class-string<Hooks\TenderUse>> */
+    public function tenderUses(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->tenderUses(), array_values($this->all())));
+    }
+
+    /** @return list<class-string<Hooks\TillChannel>> */
+    public function tillChannels(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->tillChannels(), array_values($this->all())));
+    }
+
+    /** @return array<string, class-string<Hooks\ChannelIntake>> */
+    public function channelIntakes(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->channelIntakes(), array_values($this->all())));
+    }
+
+    /** @return array<string, class-string<Hooks\ProductChoices>> */
+    public function productChoices(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->productChoices(), array_values($this->all())));
     }
 
     /** Include each module's routes/<group>.php; called inside the shared route group of that name. */

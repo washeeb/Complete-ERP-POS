@@ -36,7 +36,10 @@ abstract class Module
         return [];
     }
 
-    /** Records archived the shared way: model class => [label, audit name, permission, switch, scoped to a branch] (ArchiveRules). */
+    /**
+     * Records archived the shared way: model class => [label, audit name, permission, switch, scoped to a branch] (ArchiveRules),
+     * optionally with a sixth item, a class-string<Hooks\ArchiveGuard> saying why one cannot be archived yet.
+     */
     public function archiveTypes(): array
     {
         return [];
@@ -110,4 +113,34 @@ abstract class Module
 
     /** Its scheduled commands (routes/console.php calls this with the scheduler). */
     public function schedule(Schedule $schedule): void {}
+
+    /** @return class-string<Hooks\ServiceChargePart>|null its service-charge line on a bill (SaleService and the till's catalogue) */
+    public function serviceCharge(): ?string
+    {
+        return null;
+    }
+
+    /** @return array<string, class-string<Hooks\TenderUse>> what paying by one of its tenders does: payment method => handler (SaleService) */
+    public function tenderUses(): array
+    {
+        return [];
+    }
+
+    /** @return list<class-string<Hooks\TillChannel>> live-update channels the till listens on (PosController::bootstrap) */
+    public function tillChannels(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, class-string<Hooks\ChannelIntake>> online orders it takes in itself: kind of channel (delivery) => intake (WebhookIntake) */
+    public function channelIntakes(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, class-string<Hooks\ProductChoices>> pick lists on the back office product form: key => list (ProductForm) */
+    public function productChoices(): array
+    {
+        return [];
+    }
 }

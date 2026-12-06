@@ -38,14 +38,23 @@ modules/Manufacturing/
 | `productFields()` | `CatalogService` saving a product (`Hooks\ProductField`) | a Services prepaid pack |
 | `mergeMoves()` | `MergeService` (merging duplicates) | memberships follow a merged customer |
 | `commands()`, `schedule()` | `AppServiceProvider`, `routes/console.php` | `erp:bill-memberships` |
-| `routes/<group>.php` | `ModuleParts::routes('office' / 'api')` | the module's API routes |
+| `serviceCharge()` | `SaleService`, the till's catalogue (`Hooks\ServiceChargePart`) | Restaurant's service charge line |
+| `tenderUses()` | `SaleService` paying by that method (`Hooks\TenderUse`) | a Restaurant booking deposit spent on the bill |
+| `tillChannels()` | the till's live-update channels (`Hooks\TillChannel`) | the Restaurant's bills |
+| `channelIntakes()` | `WebhookIntake` (`Hooks\ChannelIntake`) | delivery-app orders become kitchen bills |
+| `productChoices()` | the product form's pick lists (`Hooks\ProductChoices`) | kitchen stations, modifier groups |
+| `routes/<group>.php` | `ModuleParts::routes('office' / 'api' / 'kds')` | the module's API routes; `kds` = kitchen screens |
+
+A sale step's findings may carry `sale` (columns saved on the sale, such as the bill it pays) and `tip_to` (who gets a
+tip). An `archiveTypes()` entry may add a sixth item, an `ArchiveGuard` class saying why a record cannot be archived yet.
 
 A module's parts are there whenever its folder is in the build. Whether it is switched on for a branch is still
 checked at run time, exactly as before (`ModuleService`).
 
 A feature that more than one industry uses stays in shared code even when it started in one industry, for example
 near-expiry markdowns (Grocery and Pharmacy), waybills (every stock document), serial numbers (stock), consignment
-stock (any shop), commissions (Services staff and a van's rep) and the SMS gateway (bookings and appointments). The
+stock (any shop), commissions (Services staff and a van's rep), the SMS gateway and booking-message relay (bookings and appointments)
+and recipes (a dish, or anything made to order, uses up its ingredients when sold). The
 industry's module then only adds its menu item for it.
 
 ## The walls (tests/Unit/ModuleWallsTest.php)
