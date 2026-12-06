@@ -50,8 +50,6 @@ use App\Http\Controllers\Office\MessagingController as OfficeMessagingController
 use App\Http\Controllers\Office\NotificationsController as OfficeNotificationsController;
 use App\Http\Controllers\Office\OfficeController;
 use App\Http\Controllers\Office\OnlineController as OfficeOnlineController;
-use App\Http\Controllers\Office\PharmacyClaimsController as OfficePharmacyClaimsController;
-use App\Http\Controllers\Office\PharmacyController as OfficePharmacyController;
 use App\Http\Controllers\Office\PricingController as OfficePricingController;
 use App\Http\Controllers\Office\ProcurementController as OfficeProcurementController;
 use App\Http\Controllers\Office\ProductsController as OfficeProductsController;
@@ -429,23 +427,6 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('shared-products', [OfficeCatalogToolsController::class, 'shared']);
     Route::post('shared-products/move-all', [OfficeCatalogToolsController::class, 'moveAll']);
     Route::post('shared-products/move-suggested', [OfficeCatalogToolsController::class, 'moveSuggested']);
-    Route::get('prescriptions', [OfficePharmacyController::class, 'prescriptions']);
-    Route::get('prescriptions/{prescription}', [OfficePharmacyController::class, 'prescription'])->whereUuid('prescription');
-    Route::get('refill-reminders', [OfficePharmacyController::class, 'reminders']);
-    Route::post('refill-reminders/{reminder}/{step}', [OfficePharmacyController::class, 'reminder'])->whereUuid('reminder')->whereIn('step', ['send', 'cancel']);
-    Route::get('drug-interactions', [OfficePharmacyController::class, 'interactions']);
-    Route::post('drug-interactions', [OfficePharmacyController::class, 'saveInteraction']);
-    Route::post('drug-interactions/starter', [OfficePharmacyController::class, 'starter']);
-    Route::post('drug-interactions/{interaction}', [OfficePharmacyController::class, 'saveInteraction'])->whereUuid('interaction');
-    Route::get('controlled-drug-register', [OfficePharmacyController::class, 'register']);
-    Route::get('nhis-claims', [OfficePharmacyClaimsController::class, 'claims']);
-    Route::get('nhis-claims/unclaimed', [OfficePharmacyClaimsController::class, 'unclaimed']);
-    Route::post('nhis-claims', [OfficePharmacyClaimsController::class, 'prepare']);
-    Route::get('nhis-claims/{claim}', [OfficePharmacyClaimsController::class, 'claim'])->whereUuid('claim');
-    Route::post('nhis-claims/{claim}/{step}', [OfficePharmacyClaimsController::class, 'step'])->whereUuid('claim')->whereIn('step', ['submit', 'settle', 'withdraw']);
-    Route::get('medicine-signoffs', [OfficePharmacyClaimsController::class, 'signoffs']);
-    Route::get('medicine-signoffs/csv', [OfficePharmacyClaimsController::class, 'signoffsCsv']);
-    Route::post('medicine-signoffs', [OfficePharmacyClaimsController::class, 'sign']);
     Route::get('promotions', [OfficePromotionsController::class, 'index']);
     Route::get('promotions/options', [OfficePromotionsController::class, 'options']);
     Route::get('promotions/products', [OfficePromotionsController::class, 'products']);
@@ -622,11 +603,6 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::post('branding', [OfficeCompanyController::class, 'brandSave']);
     Route::post('branding/{kind}', [OfficeCompanyController::class, 'brandUpload'])->whereIn('kind', ['logo', 'logo_dark', 'icon']);
     Route::post('branding/{kind}/remove', [OfficeCompanyController::class, 'brandRemove'])->whereIn('kind', ['logo', 'logo_dark', 'icon']);
-    Route::get('health-checks', [OfficeCounterController::class, 'readings']);
-    Route::get('health-checks/form', [OfficeCounterController::class, 'readingForm']);
-    Route::get('health-checks/patients', [OfficeCounterController::class, 'patients']);
-    Route::post('health-checks', [OfficeCounterController::class, 'record']);
-    Route::post('health-checks/service', [OfficeCounterController::class, 'addService']);
     Route::get('scale-items', [OfficeCounterController::class, 'scale']);
     Route::get('scale-items/export', [OfficeCounterController::class, 'scaleExport']);
     Route::get('employees', [OfficeHrController::class, 'employees']);
@@ -882,6 +858,8 @@ Route::prefix('shop/{slug}')->where(['slug' => '[a-z0-9-]+'])->group(function ()
 
 // A4 documents (print or save as PDF from the browser). Signed-in back-office users only; permission-checked per document.
 Route::prefix('print')->middleware(['auth', 'license:output'])->name('print.')->group(function () {
+    // The industry modules' printouts (modules/*/routes/print.php), inside this group.
+    ModuleParts::get()->routes('print');
     Route::get('invoice/{invoice}', [PrintController::class, 'invoice'])->name('invoice')->whereUuid('invoice');
     Route::get('staff-cards/{token}', [PrintController::class, 'staffCards'])->name('staff-cards')->where('token', '[A-Za-z0-9]{40}'); // new staff cards, printable once
     Route::get('receipt/{sale}', [PrintController::class, 'receipt'])->name('receipt')->whereUuid('sale'); // a till sale's receipt, marked COPY
@@ -894,9 +872,6 @@ Route::prefix('print')->middleware(['auth', 'license:output'])->name('print.')->
     Route::get('payroll/{run}/payslips', [PrintController::class, 'payslips'])->name('payslips')->whereUuid('run');
     Route::get('payroll/{run}/pay-sheet', [PrintController::class, 'paySheet'])->name('pay-sheet')->whereUuid('run');
     Route::get('payroll/{run}/pay-list.csv', [PrintController::class, 'payList'])->name('pay-list')->whereUuid('run');
-    Route::get('controlled-register', [PrintController::class, 'controlledRegister'])->name('controlled-register');
-    Route::get('nhis-claims.csv', [PrintController::class, 'nhisClaims'])->name('nhis-claims');
-    Route::get('nhis-claim/{claim}.csv', [PrintController::class, 'nhisClaim'])->name('nhis-claim')->whereUuid('claim');
     Route::get('supplier-return/{return}', [PrintController::class, 'supplierReturn'])->name('supplier-return')->whereUuid('return');
     Route::get('disposal/{adjustment}', [PrintController::class, 'disposal'])->name('disposal')->whereUuid('adjustment');
     Route::get('disposal-register', [PrintController::class, 'disposalRegister'])->name('disposal-register');

@@ -28,10 +28,8 @@ Schedule::command('erp:insights')->dailyAt('04:30')->withoutOverlapping(120); //
 Schedule::command('erp:entry-checks')->dailyAt('05:15')->withoutOverlapping(60); // entry checks, then the morning summary on the bell
 Schedule::command('erp:reorder-levels --smart')->weeklyOn(1, '05:00')->withoutOverlapping(120); // smart minimum / maximum from sales (Mondays)
 Schedule::command('erp:whatsapp-media')->everyMinute()->withoutOverlapping(10); // WhatsApp orders: photos not fetched when they came
-Schedule::command('erp:refill-reminders')->everyFifteenMinutes()->withoutOverlapping(30); // customers' medicines running out (head office)
 Schedule::command('erp:daily-summary')->everyFiveMinutes()->withoutOverlapping(10); // the owner's evening summary after its time
 Schedule::command('erp:payment-summary')->everyFiveMinutes()->withoutOverlapping(10); // daily MoMo / card summary after its time
-Schedule::command('erp:pharmacy-signoffs')->dailyAt('19:00')->withoutOverlapping(30); // medicine sales without a pharmacist: reminder or summary
 Schedule::command('vendor:license-reminders')->dailyAt('08:00')->withoutOverlapping(30); // licence server only: renewal reminders
 Schedule::command('license:sync-prune')->dailyAt('04:10')->withoutOverlapping(30); // licence server only: used nonces and old push answers
 Schedule::command('erp:iot')->everyMinute()->withoutOverlapping(5); // sensors: silent ones, late alarms, reminders, sensor clouds (head office, add-on)

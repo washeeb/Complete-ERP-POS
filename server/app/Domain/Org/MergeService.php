@@ -16,11 +16,9 @@ use App\Models\CrmDeal;
 use App\Models\CrmLead;
 use App\Models\Customer;
 use App\Models\MaintenanceAsset;
-use App\Models\PatientProfile;
 use App\Models\PricingRule;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
-use App\Models\RefillReminder;
 use App\Models\StoredValue;
 use App\Models\Supplier;
 use App\Models\SupplierDocument;
@@ -272,14 +270,9 @@ final class MergeService
                 }
                 ($p = $this->loyalty->balance($copy->getKey())) && $moves[] = "{$p} loyalty point(s) move to {$k}.";
                 ($n = StoredValue::where('customer_id', $copy->getKey())->count()) && $moves[] = "{$n} gift card(s) or store credit(s) move to {$k}.";
-                if (PatientProfile::where('customer_id', $copy->getKey())->exists()) {
-                    $moves[] = PatientProfile::where('customer_id', $keep->getKey())->exists()
-                        ? "{$k}'s patient record is kept; {$c}'s stays with the archived copy (open it from {$k}'s page)." : "The patient record moves to {$k}.";
-                }
                 ($n = CrmLead::where('customer_id', $copy->getKey())->count() + CrmDeal::where('customer_id', $copy->getKey())->count()
                     + CrmActivity::where('customer_id', $copy->getKey())->count()) && $moves[] = "{$n} CRM lead(s), deal(s) and note(s) move to {$k}.";
-                ($n = RefillReminder::where('customer_id', $copy->getKey())->count() + MaintenanceAsset::where('customer_id', $copy->getKey())->count())
-                    && $moves[] = "{$n} refill reminder(s) and serviced asset(s) move to {$k}.";
+                ($n = MaintenanceAsset::where('customer_id', $copy->getKey())->count()) && $moves[] = "{$n} serviced asset(s) move to {$k}.";
                 break;
             case 'category':
             case 'brand':
@@ -293,6 +286,9 @@ final class MergeService
         }
         foreach (ModuleParts::get()->mergeMoves()[$kind] ?? [] as [$class, $column, $what]) { // the industry modules' records, e.g. memberships
             ($n = $class::where($column, $copy->getKey())->count()) && $moves[] = "{$n} {$what} move to {$k}.";
+        }
+        foreach (ModuleParts::get()->mergeSteps()[$kind] ?? [] as $step) { // e.g. a patient record
+            array_push($moves, ...app($step)->moves($copy, $keep, $k, $c));
         }
         $moves[] = $kind === 'brand' ? "{$c} is then removed (nothing refers to it any more)."
             : "{$c} is archived, marked “merged into {$keep->name}”. Its past ".($kind === 'product' ? 'sales and stock movements' : 'documents')." stay on it and can be opened from {$k}.";
@@ -361,11 +357,8 @@ final class MergeService
                         $this->loyalty->post($actor, $copy, 'merge_out', -$points, 'customer_merge', $doc, "Merged into {$keep->name}");
                         $this->loyalty->post($actor, $keep, 'merge_in', $points, 'customer_merge', $doc, "Merged from {$copy->name}");
                     }
-                    foreach ([StoredValue::class, CrmLead::class, CrmDeal::class, CrmActivity::class, RefillReminder::class, MaintenanceAsset::class] as $class) {
+                    foreach ([StoredValue::class, CrmLead::class, CrmDeal::class, CrmActivity::class, MaintenanceAsset::class] as $class) {
                         $move($class, 'customer_id');
-                    }
-                    if (! PatientProfile::where('customer_id', $keep->getKey())->exists()) {
-                        $move(PatientProfile::class, 'customer_id');
                     }
                     break;
                 case 'category':
@@ -382,6 +375,9 @@ final class MergeService
             }
             foreach (ModuleParts::get()->mergeMoves()[$kind] ?? [] as [$class, $column]) {
                 $move($class, $column);
+            }
+            foreach (ModuleParts::get()->mergeSteps()[$kind] ?? [] as $step) {
+                app($step)->apply($copy, $keep, $move);
             }
             $this->recorder->audit->record($actor, "{$name}.merged_from", $keep, ['merged' => [null, $copy->name]], $why);
             if ($kind === 'brand') {

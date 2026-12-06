@@ -3,8 +3,6 @@
 namespace App\Domain\Pos;
 
 use App\Domain\Banking\BankingService;
-use App\Domain\Modules\ModuleService;
-use App\Domain\Pharmacy\PharmacyRules;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -16,6 +14,7 @@ use App\Models\Branch;
 use App\Models\DayClose;
 use App\Models\Device;
 use App\Models\Tenant;
+use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
@@ -86,10 +85,11 @@ final class DayCloseService
             default => 'All tills have sent everything.',
         });
 
-        // Pharmacy: medicine sales still to be signed off by a pharmacist.
-        if (app(ModuleService::class)->isEnabled($branch, 'pharmacy')) {
-            $unsigned = PharmacyRules::unapproved($branch->tenant_id, [$branch->id], $from->toDateTimeString(), $to->toDateTimeString())->whereNull('so.id')->distinct()->count('s.id');
-            $add('signoffs', 'Medicine sales signed off', $unsigned ? 'warn' : 'ok', $unsigned ? "{$unsigned} sale(s) to sign off (Industries → Pharmacy → Sales to sign off)." : 'Nothing to sign off.');
+        // The modules' checks (Module::dayCloseChecks()), for example medicine sales still to be signed off by a pharmacist.
+        foreach (ModuleParts::get()->dayCloseChecks() as $class) {
+            if ($check = app($class)->check($branch, $from->toDateTimeString(), $to->toDateTimeString())) {
+                $add(...$check);
+            }
         }
 
         // Approvals waiting at this branch.

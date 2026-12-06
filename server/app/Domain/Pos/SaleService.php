@@ -13,9 +13,6 @@ use App\Domain\Inventory\StockLedger;
 use App\Domain\Messaging\PaymentAlerts;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Payments\MomoCollections;
-use App\Domain\Pharmacy\HealthReadings;
-use App\Domain\Pharmacy\PharmacyRules;
-use App\Domain\Pharmacy\PharmacyService;
 use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Pricing\PromotionService;
@@ -30,10 +27,7 @@ use App\Domain\Sync\ReviewQueue;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Device;
-use App\Models\HealthReading;
 use App\Models\Markdown;
-use App\Models\PatientProfile;
-use App\Models\Prescription;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\ProductUom;
@@ -190,7 +184,6 @@ final class SaleService
             }
             $unitPrice = (int) $l['unit_price_minor'];
             $note = isset($l['note']) ? mb_substr(trim((string) $l['note']), 0, 255) ?: null : null;
-            $note = HealthReading::RECEIPT_ONLY_DONE[$product->reading_kind ?? ''] ?? $note; // an HIV result never prints
             $dosage = isset($l['dosage']) ? Caps::upper(mb_substr(trim((string) $l['dosage']), 0, 255)) ?: null : null; // the directions given to the patient
             $diningItem = isset($l['dining_item_id']) ? (string) $l['dining_item_id'] : null;
             if (! empty($l['service_charge'])) {
@@ -218,6 +211,9 @@ final class SaleService
                     [$own, $ownKey] = [(int) $said['price'], $said['key'] ?? null];
                 }
                 $columns += $said['columns'] ?? [];
+                if (array_key_exists('note', $said)) { // e.g. a test result that never prints, only "done"
+                    $note = $said['note'];
+                }
             }
             $current = match (true) {
                 (bool) $markdown => (object) ['amount_minor' => $markdown->price_minor],
@@ -367,9 +363,18 @@ final class SaleService
             throw new DomainException('The trade-in payment must equal the value of the items handed in.', 'trade_in_invalid');
         }
 
-        // NHIS (Pharmacy): the scheme's part, claimed from the NHIA later.
-        if (in_array('nhis', array_column($payments, 'method'), true)) {
-            $this->nhis($branch, $customer, $lines, $results, $payments, $occurredAt, $offline, $flags);
+        // The modules' own tenders, checked before anything is saved (Module::tenderChecks()), for example NHIS paying for
+        // medicines (Pharmacy): the scheme's part, claimed from the NHIA later.
+        $methods = array_column($payments, 'method');
+        $checks = ModuleParts::get()->tenderChecks();
+        foreach ($checks as $method => $class) {
+            if (in_array($method, $methods, true)) {
+                app($class)->check($branch, $customer, $lines, $results, $payments, $occurredAt, $offline, $flags);
+            }
+        }
+        if (in_array('nhis', $methods, true) && ! isset($checks['nhis'])) {
+            $offline ? $flags[] = ['nhis_problem', 'NHIS taken offline, but NHIS is not taken here']
+                : throw new DomainException('NHIS is not taken here.', 'nhis_refused');
         }
 
         // On account (credit sale): within the customer's credit, or approved by a supervisor's PIN (owner decision: hold for approval).
@@ -391,14 +396,20 @@ final class SaleService
             }
         }
 
-        $rx = $this->prescription($device, $user, $p, $lines, $customer, $branch, $offline, $flags);
+        // The modules' rules for the sale, after its payments and credit (Module::saleRules()), for example Pharmacy's
+        // prescription-only medicines. Each rule's findings go back to it after the sale is recorded.
+        $rules = [];
+        foreach (ModuleParts::get()->saleRules() as $class) {
+            $rule = app($class);
+            $rules[] = [$rule, $rule->check($device, $user, $p, $lines, $customer, $branch, $offline, $flags)];
+        }
         $details = SaleDetails::from($p, $customer, $branch, $offline, $flags); // comment, walk-in name and phone, industry details
 
         $receiptNo = sprintf('%s-%s%s-%06d', $branch->code, $till->code, $device->receipt_series, $p['device_seq']);
         $actor = Actor::user($user, 'pos', $device->id);
 
         try {
-            $sale = $this->recorder->transaction(function () use ($p, $device, $till, $branch, $warehouse, $shift, $user, $list, $occurredAt, $hash, $receiptNo, $lines, $lineBreakdowns, $net, $tax, $total, $paid, $change, $payments, $actor, $offline, $grant, &$flags, $priceDiffs, $customer, $onAccount, $creditApprovedBy, $results, $discount, $coupon, $saleBp, $discountApprovedBy, $calc, $rx, $saleColumns, $tip, $tipUserId, $steps, $details) {
+            $sale = $this->recorder->transaction(function () use ($p, $device, $till, $branch, $warehouse, $shift, $user, $list, $occurredAt, $hash, $receiptNo, $lines, $lineBreakdowns, $net, $tax, $total, $paid, $change, $payments, $actor, $offline, $grant, &$flags, $priceDiffs, $customer, $onAccount, $creditApprovedBy, $results, $discount, $coupon, $saleBp, $discountApprovedBy, $calc, $rules, $saleColumns, $tip, $tipUserId, $steps, $details) {
                 $sale = new Sale;
                 $sale->forceFill([
                     'id' => $p['id'], 'tenant_id' => $device->tenant_id, 'branch_id' => $branch->id, 'warehouse_id' => $warehouse->id,
@@ -414,12 +425,13 @@ final class SaleService
                     'discount_approved_by_name' => $discountApprovedBy,
                     'tip_minor' => $tip, 'tip_user_id' => $tipUserId,
                 ] + $details + $saleColumns)->save();
-                if ($rx) {
-                    $rx->forceFill(['number' => $this->numbers->next($device->tenant_id, 'prescription'), 'sale_id' => $sale->id])->save();
-                    $this->recorder->audit->record($actor, 'prescription.dispensed', $rx, ['number' => [null, $rx->number], 'pharmacist_name' => [null, $rx->pharmacist_name]], null, $branch->id);
-                    $this->recorder->outbox->publish($actor, $rx, 'prescription.dispensed');
-                }
 
+                $ruleColumns = []; // the modules' rules' columns for some lines, e.g. the prescription a medicine was sold on
+                foreach ($rules as [$rule, $found]) {
+                    foreach ($rule->lines($actor, $sale, $found, $lines, $flags) as $no => $columns) {
+                        $ruleColumns[$no] = $columns + ($ruleColumns[$no] ?? []);
+                    }
+                }
                 foreach ($lines as $l) {
                     SaleLine::create([
                         'sale_id' => $sale->id, 'line_no' => $l['no'], 'product_id' => $l['product']->id, 'sku' => $l['product']->sku,
@@ -429,12 +441,13 @@ final class SaleService
                         'tax_breakdown' => $results[$l['key']]['breakdown'], 'list_total_minor' => $results[$l['key']]['list_total'],
                         'discount_minor' => $results[$l['key']]['discount'], 'promotions' => $results[$l['key']]['promotions'], 'manual_discount' => $l['manual'],
                         'markdown_id' => $l['markdown']?->id,
-                        'prescription_id' => $rx && $l['product']->needsPrescription() ? $rx->id : null,
                         'dining_item_id' => $l['dining_item'], 'note' => $l['note'], 'dosage' => $l['dosage'] ?? null, 'is_service_charge' => $l['service'], 'serials' => ($l['serials'] ?? []) ?: null,
                         'repair_job_id' => $l['repair_job'] ?? null,
-                    ] + ($l['columns'] ?? [])); // the modules' columns (alteration, who did it, pass, appointment…)
+                    ] + ($ruleColumns[$l['no']] ?? []) + ($l['columns'] ?? [])); // the modules' columns (prescription, alteration, who did it, pass, appointment…)
                 }
-                app(HealthReadings::class)->fromSale($actor, $sale, $p['lines'] ?? []);
+                foreach ($rules as [$rule, $found]) { // e.g. the health readings taken
+                    $rule->settle($actor, $sale, $found, $p, $lines, $offline, $flags);
+                }
                 foreach ($payments as $pay) {
                     if (($pay['momo_charge_id'] ?? null) && ! app(MomoCollections::class)->attach($pay['momo_charge_id'], $sale->id)) {
                         throw new DomainException('That mobile money payment was already used for another sale.', 'momo_used');
@@ -498,80 +511,6 @@ final class SaleService
         }
 
         return ['sale' => $sale->load('lines', 'payments'), 'replayed' => false];
-    }
-
-    /**
-     * Prescription-only and controlled medicines. How strict depends on the branch (PharmacyRules, Settings → Pharmacy):
-     * a pharmacist approves with the prescription (default; owner decision 2026-10-16), the teller records the prescription,
-     * the patient only, or sells freely; above the quantity limit or with a major warning a pharmacist is needed anyway.
-     * The pharmacist approves with their username and PIN, or is the cashier. Offline the till checked the pharmacist's PIN
-     * against their offline sign-in; anything missing becomes a review item instead of a refusal.
-     */
-    private function prescription(Device $device, User $user, array $p, array $lines, ?Customer $customer, Branch $branch, bool $offline, array &$flags): ?Prescription
-    {
-        $medicines = array_values(array_filter($lines, fn ($l) => $l['product']->needsPrescription()));
-        if ($medicines === [] || ! $this->modules->isEnabled($branch, 'pharmacy')) {
-            return null;
-        }
-        $names = implode(', ', array_unique(array_map(fn ($l) => $l['product']->name, $medicines)));
-        $warnings = PharmacyService::warningsFor(array_map(fn ($l) => $l['product']->id, $lines), $customer?->id);
-        $level = PharmacyRules::saleLevel(app(PharmacyRules::class)->forBranch($branch),
-            array_map(fn ($l) => ['schedule' => $l['product']->drug_schedule, 'qty_base' => Qty::toBaseMilli($l['qty'], Qty::factorMicro((string) $l['unit']->factor))], $medicines),
-            collect($warnings)->contains('severity', 'major'));
-        $data = is_array($p['prescription'] ?? null) ? $p['prescription'] : [];
-        $prescriber = trim((string) ($data['prescriber_name'] ?? ''));
-        $issued = ($data['issued_on'] ?? null) ? Carbon::parse($data['issued_on'])->toDateString() : null;
-        $needsPatient = $level !== 'free';
-        $needsDetails = in_array($level, ['approve', 'details'], true);
-        if (! $offline) {
-            if ($needsPatient && ! $customer) {
-                throw new DomainException("{$names}: choose the patient.", 'prescription_required');
-            }
-            if ($needsDetails && ($prescriber === '' || ! $issued)) {
-                throw new DomainException("{$names} need a prescription: enter the prescriber and the date it was written.", 'prescription_required');
-            }
-            if ($issued && $issued > now()->toDateString()) {
-                throw new DomainException('The prescription date cannot be in the future.', 'prescription_required');
-            }
-        } elseif (($needsPatient && ! $customer) || ($needsDetails && ($prescriber === '' || ! $issued))) {
-            $flags[] = ['pharmacy_unapproved', "{$names} sold offline without the patient or prescription details"];
-        }
-
-        $pharmacist = null;
-        $approvedOffline = false;
-        if ($this->authz->allows($user, 'pharmacy.dispense', $branch)) {
-            $pharmacist = $user;
-        } elseif ($offline) {
-            $by = ! empty($p['pharmacist_offline_by']) ? User::where('tenant_id', $device->tenant_id)->find($p['pharmacist_offline_by']) : null;
-            if ($by && $this->authz->allows($by, 'pharmacy.dispense', $branch)) {
-                [$pharmacist, $approvedOffline] = [$by, true];
-            } elseif ($level === 'approve') {
-                $flags[] = ['pharmacy_unapproved', "{$names} sold offline by {$user->name} without a pharmacist's approval"];
-            }
-        } elseif (! empty($p['pharmacist_approval'])) { // asked for, or given though the branch lets tellers sell
-            $pharmacist = $this->approvals->verify($device, $p['pharmacist_approval'], 'pharmacy.dispense', $branch, null, 0, '');
-        } elseif ($level === 'approve') {
-            throw new DomainException("A pharmacist must approve {$names}.", 'pharmacist_needed');
-        }
-        if (! $customer) {
-            return null; // offline without a patient: nothing to file the prescription under; the review item covers it
-        }
-
-        return (new Prescription)->forceFill([
-            'id' => (string) Str::uuid7(), 'tenant_id' => $device->tenant_id, 'branch_id' => $branch->id, 'customer_id' => $customer->id,
-            'prescriber_name' => $prescriber !== '' ? mb_substr($prescriber, 0, 255) : 'Not recorded',
-            'prescriber_reg_no' => self::short($data['prescriber_reg_no'] ?? null, 60), 'facility' => self::short($data['facility'] ?? null, 255),
-            'reference' => self::short($data['reference'] ?? null, 60), 'issued_on' => $issued ?? Carbon::parse($p['occurred_at'])->toDateString(),
-            'pharmacist_name' => $pharmacist?->name ?? 'Not approved', 'pharmacist_id' => $pharmacist?->id, 'approved_offline' => $approvedOffline,
-            'warnings' => $warnings,
-        ]);
-    }
-
-    private static function short(mixed $v, int $max): ?string
-    {
-        $v = trim((string) $v);
-
-        return $v === '' ? null : mb_substr($v, 0, $max);
     }
 
     /** A manual line discount the till sent: a percentage (basis points) or a lower unit price. */
@@ -642,48 +581,6 @@ final class SaleService
             if (($points = $this->loyalty->pointsFor($paid)) > 0) {
                 $this->loyalty->post($actor, $customer, 'earn', $points, 'sale', $sale->id, $receiptNo, $occurredAt);
                 $sale->forceFill(['points_earned' => $points])->save();
-            }
-        }
-    }
-
-    /**
-     * NHIS pays only where the branch takes it, for a patient whose NHIS card is on record and valid on the day, and no
-     * more than the NHIS price of the medicines on its list (each line at most its own total). The card number goes on
-     * the payment for the claim. Offline, a problem is flagged for review instead of refusing a sale already made.
-     */
-    private function nhis(Branch $branch, ?Customer $customer, array $lines, array $results, array &$payments, Carbon $occurredAt, bool $offline, array &$flags): void
-    {
-        $amount = array_sum(array_map(fn ($x) => $x['method'] === 'nhis' ? $x['amount_minor'] : 0, $payments));
-        if (! $this->settings->forBranch('pharmacy.nhis_at_till', $branch, $branch->tenant_id)) {
-            throw new DomainException('NHIS is not taken at this branch (Setup → Settings → Pharmacy).', 'nhis_refused');
-        }
-        $patient = $customer ? PatientProfile::find($customer->id) : null;
-        if (! $patient?->nhis_no) {
-            throw new DomainException('Choose the patient: NHIS needs their NHIS number on their record.', 'nhis_refused');
-        }
-        $cover = 0;
-        foreach ($lines as $l) {
-            if ($l['product']->nhis_price_minor !== null && $results[$l['key']]['total'] > 0) {
-                $base = Qty::toBaseMilli($l['qty'], Qty::factorMicro((string) $l['unit']->factor));
-                $cover += min($results[$l['key']]['total'], Qty::divRound($base * $l['product']->nhis_price_minor, 1000));
-            }
-        }
-        $problems = [];
-        if ($patient->nhis_expires_on && $patient->nhis_expires_on->lt($occurredAt->copy()->startOfDay())) {
-            $problems[] = "{$customer->name}'s NHIS card expired on {$patient->nhis_expires_on->format('j M Y')}";
-        }
-        if ($amount > $cover) {
-            $problems[] = $cover > 0 ? 'NHIS pays at most '.Money::display($cover, (string) PriceList::where('is_default', true)->value('currency_code')).' for these medicines (their NHIS prices)' : 'none of these medicines has an NHIS price';
-        }
-        if ($problems && ! $offline) {
-            throw new DomainException(ucfirst(implode('; ', $problems)).'.', 'nhis_refused');
-        }
-        if ($problems) {
-            $flags[] = ['nhis_problem', 'NHIS taken offline: '.implode('; ', $problems)];
-        }
-        foreach ($payments as &$pay) {
-            if ($pay['method'] === 'nhis') {
-                $pay['reference'] = $patient->nhis_no;
             }
         }
     }

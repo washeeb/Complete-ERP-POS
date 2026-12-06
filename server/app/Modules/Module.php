@@ -114,6 +114,54 @@ abstract class Module
     /** Its scheduled commands (routes/console.php calls this with the scheduler). */
     public function schedule(Schedule $schedule): void {}
 
+    /** @return list<class-string<Hooks\SaleRule>> its rules for a till sale, checked after the payments (SaleService), in this order */
+    public function saleRules(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, class-string<Hooks\TenderCheck>> checks of its own tenders before the sale is saved: payment method => check (SaleService) */
+    public function tenderChecks(): array
+    {
+        return [];
+    }
+
+    /** @return list<class-string<Hooks\TillCustomerFields>> fields it adds to the customers the till keeps (PosController::customers) */
+    public function tillCustomers(): array
+    {
+        return [];
+    }
+
+    /** @return list<class-string<Hooks\DayCloseCheck>> its checks on the branch day-close list (DayCloseService) */
+    public function dayCloseChecks(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, list<class-string<Hooks\MergeStep>>> what it does with its records when duplicates merge, beyond plain moves: kind => steps (MergeService) */
+    public function mergeSteps(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, class-string<Hooks\CustomerPart>> sections of the back office customer page: key (also the page action) => part (CustomersScreen) */
+    public function customerParts(): array
+    {
+        return [];
+    }
+
+    /** @return list<class-string<Hooks\DemoPart>> its sample records for erp:demo-records (DemoRecordsCommand) */
+    public function demoParts(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, array{0: class-string, 1: class-string}> its near-expiry markdown page: kind => [report, rules] (BatchesScreen) */
+    public function markdownPages(): array
+    {
+        return [];
+    }
+
     /** @return class-string<Hooks\ServiceChargePart>|null its service-charge line on a bill (SaleService and the till's catalogue) */
     public function serviceCharge(): ?string
     {
