@@ -89,3 +89,18 @@ and ship in every edition**, empty where the module is not used, so adding an in
    `Module.php` and `routes/`.
 4. Run `php artisan test tests/Unit/ModuleWallsTest.php`, then the menu snapshot test and the module's tests. Then
    run the full suite.
+
+## Back-office screens (`pos/office/src/modules/<Name>`)
+
+A module's back-office pages live next to the shared ones, in `pos/office/src/modules/<Name>/`:
+
+- `routes.ts` exports `routes: ModuleRoutes`. `pages` lists each page's key, address (an id, if any, is the first
+  group), the classic page it stands for (`admin`, for the menu area and favourites) and a list page's `title`.
+  `rebuilt` lists the classic `/admin/...` addresses that open the module's pages.
+- `pages.tsx` exports `pages: ModulePages`, which maps each page key to its screen.
+- The screens and their parts sit in the same folder and import shared code with `../../`.
+
+Shared code (`paths.ts`, `App.tsx`) finds them with `import.meta.glob`, so an edition built without a module folder
+simply has none of its pages. Shared code never imports a module's file, and no module imports another
+(`pos/codeRules.test.ts`). `office/src/moduleKit.test.ts` checks that every key has a screen and that no key appears
+twice. `office-routes.json` (the server's copy of the address map) is unchanged by a move.
