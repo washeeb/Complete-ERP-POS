@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Domain\Access\SignInGuard;
 use App\Domain\Access\SupportAccount;
+use App\Domain\Licensing\Edition;
 use App\Domain\Modules\EnabledModules;
 use App\Domain\Support\Actor;
 use App\Domain\Support\AuditLog;
@@ -51,6 +52,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        Edition::applyBrand(); // an edition copy is named after its edition (ZionEX Pharmacy), unless a reseller renamed it
         $this->commands(ModuleParts::get()->commands()); // industry and add-on modules' artisan commands
         // Back-office sign-ins and sign-outs, with the computer, in the audit log (tills record theirs as pos.login).
         $signIn = function (string $action, $user) {

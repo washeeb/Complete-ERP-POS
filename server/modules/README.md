@@ -113,4 +113,6 @@ Distribution, Logistics, Manufacturing). `release:build --edition=pharmacy --add
 `OFFICE_MODULES=Core,Pharmacy,Storefront`, so the other modules' screens load as empty stubs and never reach the
 bundle. The signed manifest names the edition and its modules (`App\Domain\Licensing\Edition`), and the licence must
 include the edition's industry. Because shared code finds modules only through `ModuleParts`, `ModuleRegistry` and
-`import.meta.glob`, a copy without a module folder needs no other change.
+`import.meta.glob`, a copy without a module folder needs no other change. The copy is also named after its edition:
+`Edition::applyBrand()` sets `brand.name` at boot (unless a reseller set `BRAND_NAME`), and `release:build` passes
+`PRODUCT_NAME` to the till and back-office builds for their window titles and home-screen names.

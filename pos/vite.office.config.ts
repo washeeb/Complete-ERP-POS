@@ -8,6 +8,7 @@ import { defineConfig } from 'vite'
 // Development: `npm run dev:office` (port 5175) with the server on 8010; sign in at /admin first, in the same browser.
 const BUILD = process.env.VITE_BUILD_STAMP ?? 'DEV'
 const PRODUCT = JSON.parse(readFileSync(new URL('../branding/product/brand.json', import.meta.url), 'utf8')) as { name: string }
+if (process.env.PRODUCT_NAME) PRODUCT.name = process.env.PRODUCT_NAME // an edition build: "ZionEX Pharmacy"
 
 // An edition's back office (release:build --edition, owner decision 2026-12-06): OFFICE_MODULES lists the module
 // folders it holds (office/src/modules/<Name>). Any other module's routes.ts and pages.tsx load as empty, so none of its

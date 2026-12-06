@@ -11,6 +11,8 @@ const BUILD = process.env.VITE_BUILD_STAMP ?? 'DEV'
 
 // The product's name and colours (branding/product/brand.json, the same source as `npm run brand`).
 const PRODUCT = JSON.parse(readFileSync(new URL('../branding/product/brand.json', import.meta.url), 'utf8')) as { name: string; tile: string }
+// An edition build (release:build --edition) names the product after the edition: "ZionEX Pharmacy Till".
+if (process.env.PRODUCT_NAME) PRODUCT.name = process.env.PRODUCT_NAME
 
 // `npm run build:server` (mode "server") builds the till into the server's public/pos folder, so the server itself hands
 // it out at https://<server>/pos/ — same address as the API, no separate web server for the till.

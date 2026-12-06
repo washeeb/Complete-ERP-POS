@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Branding\Branding;
 use App\Domain\Licensing\Edition;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Licensing\LicenseService;
@@ -74,6 +75,16 @@ it('refuses a licence without the edition\'s industry, and asks for the update w
         ReleaseManifest::forget();
         expect(Edition::current())->toBe(['key' => 'pharmacy', 'name' => 'ZionEX Pharmacy', 'industry' => 'pharmacy', 'modules' => ['core', 'pharmacy']]);
 
+        // The copy is named after its edition wherever the product name shows (sign-in, receipts, messages); a
+        // reseller's own name (BRAND_NAME) is kept.
+        config(['brand.name' => 'Acme POS']);
+        Edition::applyBrand();
+        expect(config('brand.name'))->toBe('Acme POS');
+        config(['brand.name' => 'ZionEX Suite']);
+        Edition::applyBrand();
+        expect(config('brand.name'))->toBe('ZionEX Pharmacy')
+            ->and(Branding::poweredBy())->toBe('ZionEX Pharmacy · Powered by SES Labs');
+
         $s = $license(['restaurant']);
         expect($s['state'])->toBe('read_only')->and($s['message'])->toStartWith('This copy is ZionEX Pharmacy, but the licence does not include Pharmacy.');
 
@@ -90,6 +101,9 @@ it('refuses a licence without the edition\'s industry, and asks for the update w
         LicenseManager::forget();
     }
     expect(Edition::current()['key'])->toBe('suite')->and(Edition::current()['modules'])->toBeNull(); // a development copy is the Suite
+    config(['brand.name' => 'ZionEX Suite']);
+    Edition::applyBrand();
+    expect(config('brand.name'))->toBe('ZionEX Suite');
 });
 
 it('lists the editions and add-ons, and keeps what an edition is made of', function () {

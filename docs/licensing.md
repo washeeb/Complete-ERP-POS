@@ -97,7 +97,9 @@ The command line (`license:issue`, `license:revoke`) still works; licences issue
      module's code is left out, both the server folder and its back-office screens. The manifest names the edition and
      its modules. The copy goes read-only on a licence without its industry, and warns when the licence has modules it
      lacks ("ask for the update that adds them"). Moving to the Suite is a new key plus the Suite copy, never a data
-     move: every table ships in every edition.
+     move: every table ships in every edition. The copy carries the edition's name (`Edition::applyBrand()` at boot,
+     `PRODUCT_NAME` for the till and back-office builds): sign-in page, window titles, "Powered by ZionEX Pharmacy" on
+     receipts, messages. A reseller's own `BRAND_NAME` is kept.
 4. **Hidden watermarks on output**:
    - Every printed document carries the licence and build reference twice: as a tiny "Ref" line, and as invisible characters inside the company name, which survive copy-paste.
    - Till receipts carry the "Ref" line, and back-office pages carry it in a meta tag.
