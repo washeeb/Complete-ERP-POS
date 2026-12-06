@@ -182,7 +182,62 @@ final class ModuleParts
         return array_merge([], ...array_map(fn (Module $m) => $m->productChoices(), array_values($this->all())));
     }
 
-    /** Include each module's routes/<group>.php; called inside the shared route group of that name. */
+    /** @return list<class-string<Hooks\SaleRule>> */
+    public function saleRules(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->saleRules(), array_values($this->all())));
+    }
+
+    /** @return array<string, class-string<Hooks\TenderCheck>> */
+    public function tenderChecks(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->tenderChecks(), array_values($this->all())));
+    }
+
+    /** @return list<class-string<Hooks\TillCustomerFields>> */
+    public function tillCustomers(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->tillCustomers(), array_values($this->all())));
+    }
+
+    /** @return list<class-string<Hooks\DayCloseCheck>> */
+    public function dayCloseChecks(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->dayCloseChecks(), array_values($this->all())));
+    }
+
+    /** @return array<string, list<class-string<Hooks\MergeStep>>> the steps of every module, per kind */
+    public function mergeSteps(): array
+    {
+        $out = [];
+        foreach ($this->all() as $m) {
+            foreach ($m->mergeSteps() as $kind => $steps) {
+                $out[$kind] = [...($out[$kind] ?? []), ...$steps];
+            }
+        }
+
+        return $out;
+    }
+
+    /** @return array<string, class-string<Hooks\CustomerPart>> */
+    public function customerParts(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->customerParts(), array_values($this->all())));
+    }
+
+    /** @return list<class-string<Hooks\DemoPart>> */
+    public function demoParts(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->demoParts(), array_values($this->all())));
+    }
+
+    /** @return array<string, array{0: class-string, 1: class-string}> */
+    public function markdownPages(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->markdownPages(), array_values($this->all())));
+    }
+
+    /** Include each module's routes/<group>.php; called inside the shared route group of that name (office, api, kds, print). */
     public function routes(string $group): void
     {
         foreach (array_keys($this->all()) as $folder) {

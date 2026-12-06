@@ -14,7 +14,6 @@ use App\Models\AuditEvent;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Device;
-use App\Models\HealthReading;
 use App\Models\OutboxEvent;
 use App\Models\PriceList;
 use App\Models\Product;
@@ -449,13 +448,13 @@ it('keeps a reading sold at the till against the customer, and never refuses a s
     $sale['lines'][0]['reading'] = ['systolic' => 185, 'diastolic' => 95, 'pulse' => 74];
     $sale['lines'][0]['note'] = '185/95 mmHg, pulse 74';
     $this->withToken($this->token)->postJson('/api/v1/pos/sales', $sale)->assertCreated();
-    $r = HealthReading::sole();
-    expect($r->flag)->toBe('urgent')->and($r->summary())->toBe('185/95 mmHg, pulse 74')->and($r->sale_id)->not->toBeNull();
+    $r = DB::table('health_readings')->sole(); // the Pharmacy module's table (HealthReadingsTest checks its summary)
+    expect($r->flag)->toBe('urgent')->and([$r->systolic, $r->diastolic, $r->pulse])->toBe([185, 95, 74])->and($r->sale_id)->not->toBeNull();
 
     $bad = cart($this, [[$service, true, '1']]);
     $bad['lines'][0]['reading'] = ['systolic' => 5, 'diastolic' => 900];
     $this->withToken($this->token)->postJson('/api/v1/pos/sales', $bad)->assertCreated();
-    expect(HealthReading::count())->toBe(1);
+    expect(DB::table('health_readings')->count())->toBe(1);
 });
 
 it('never prints an HIV result on the receipt, even when a till sends one', function () {
@@ -470,5 +469,5 @@ it('never prints an HIV result on the receipt, even when a till sends one', func
     $sale['lines'][0]['reading'] = ['result' => 'reactive'];
     $sale['lines'][0]['note'] = 'Reactive'; // an older till, or a mistake: the server keeps only "HIV test done"
     $this->withToken($this->token)->postJson('/api/v1/pos/sales', $sale)->assertCreated();
-    expect(HealthReading::sole()->result)->toBe('reactive')->and(DB::table('sale_lines')->value('note'))->toBe('HIV test done');
+    expect(DB::table('health_readings')->sole()->result)->toBe('reactive')->and(DB::table('sale_lines')->value('note'))->toBe('HIV test done');
 });

@@ -15,7 +15,6 @@ use App\Domain\Messaging\ReceiptSender;
 use App\Domain\Messaging\Templates;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Payments\MomoCollections;
-use App\Domain\Pharmacy\PharmacyRules;
 use App\Domain\Pos\CashControl;
 use App\Domain\Pos\DisplayImages;
 use App\Domain\Pos\DrawerService;
@@ -36,11 +35,9 @@ use App\Models\Branch;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Device;
-use App\Models\DrugInteraction;
 use App\Models\FiscalSubmission;
 use App\Models\Industry;
 use App\Models\LegalEntity;
-use App\Models\PatientProfile;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Promotion;
@@ -191,12 +188,6 @@ class PosController extends Controller
                 'markdown_prefix' => (string) app(Settings::class)->get('grocery.markdown_prefix', $device->tenant_id),
                 'markdowns' => MarkdownService::activeFor($device->branch_id),
             ],
-            // Pharmacy: prescription-only medicines need a pharmacist; the interaction table drives the till's warnings.
-            'pharmacy' => app(ModuleService::class)->isEnabled($device->branch_id, 'pharmacy') ? [
-                'interactions' => DrugInteraction::orderBy('ingredient_a')->get(['ingredient_a', 'ingredient_b', 'severity', 'note'])->toArray(),
-                'rules' => app(PharmacyRules::class)->forBranch($branch), // how strictly POM and controlled medicines are sold here
-                'nhis' => (bool) app(Settings::class)->forBranch('pharmacy.nhis_at_till', $branch, $device->tenant_id), // the "NHIS pays" tender
-            ] : null,
             'products' => $products->map(fn (Product $p) => [
                 'id' => $p->id, 'sku' => $p->sku, 'name' => $p->name, 'category_id' => $p->category_id, 'track_stock' => $p->track_stock, 'plu' => $p->plu, 'location' => $p->location, 'dosage' => $p->dosage,
                 'station' => $p->station, 'modifier_group_ids' => $p->modifier_group_ids ?? [], 'track_serials' => $p->track_serials, 'warranty_months' => $p->warranty_months,
@@ -218,7 +209,7 @@ class PosController extends Controller
                     'amount_minor' => $x->amount_minor, 'starts_at' => $x->starts_at?->toIso8601String(), 'ends_at' => $x->ends_at?->toIso8601String(),
                 ])->values(),
             ])->values(),
-        ] + array_map(fn (string $part) => app($part)->for($device), ModuleParts::get()->tillCatalog()))->setEtag($version); // e.g. Fashion's styles, Restaurant modifiers
+        ] + array_map(fn (string $part) => app($part)->for($device), ModuleParts::get()->tillCatalog()))->setEtag($version); // e.g. Fashion's styles, Restaurant modifiers, Pharmacy rules
     }
 
     /** Changes whenever anything the till caches changes (catalog, prices, tax, lists, stock). */
@@ -232,10 +223,11 @@ class PosController extends Controller
             return response()->json(['version' => 'none', 'customers' => []]);
         }
         $tenant = app(TenantContext::class)->id();
-        // Allergies and NHIS numbers are health data: only pharmacy staff's tills receive them.
-        $health = $authz->allowsAnywhere($request->user(), 'pharmacy.patients') || $authz->allowsAnywhere($request->user(), 'pharmacy.dispense');
+        // The modules' fields per customer (Module::tillCustomers()), for example allergies and NHIS numbers, which are
+        // health data that only pharmacy staff's tills receive.
+        $extras = array_values(array_filter(array_map(fn (string $part) => app($part)->for($request->user(), $tenant), ModuleParts::get()->tillCustomers())));
         $version = md5(implode('|', [
-            $health ? 'health:'.json_encode(DB::table('patient_profiles')->where('tenant_id', $tenant)->selectRaw('count(*) as c, max(updated_at) as u')->first()) : 'no-health',
+            $extras ? implode('|', array_column($extras, 'version')) : 'no-health',
             DB::table('customers')->where('tenant_id', $tenant)->count(), DB::table('customers')->where('tenant_id', $tenant)->max('updated_at'),
             DB::table('customer_balances')->where('tenant_id', $tenant)->max('updated_at'),
             DB::table('customer_orders')->where('tenant_id', $tenant)->max('updated_at'),
@@ -247,7 +239,6 @@ class PosController extends Controller
         }
 
         $points = DB::table('loyalty_balances')->pluck('points', 'customer_id');
-        $patients = $health ? PatientProfile::get(['customer_id', 'allergies', 'nhis_no', 'nhis_expires_on'])->keyBy('customer_id') : collect();
 
         return response()->json(['version' => $version, 'customers' => Customer::where('is_active', true)->with('balance')->orderBy('name')->limit(50000)->get()
             ->map(fn (Customer $c) => ['id' => $c->id, 'code' => $c->code, 'name' => $c->name, 'phone' => $c->phone, 'price_list_id' => $c->price_list_id,
@@ -255,12 +246,7 @@ class PosController extends Controller
                 'available_minor' => $c->credit_limit_minor === null ? null : $credit->availableCredit($c),
                 'overdue_minor' => $c->credit_limit_minor === null && $c->balanceMinor() <= 0 ? 0 : $ledger->overdueMinor($c->id),
                 'points' => (int) ($points[$c->id] ?? 0)]
-                + ($health ? self::patient($patients->get($c->id)) : []))->values()])->setEtag($version);
-    }
-
-    private static function patient(?PatientProfile $p): array
-    {
-        return ['allergies' => $p?->allergies ?? [], 'nhis_no' => $p?->nhis_no, 'nhis_expires_on' => $p?->nhis_expires_on?->toDateString()];
+                + array_merge([], ...array_map(fn (array $x) => ($x['fields'])($c->id), $extras)))->values()])->setEtag($version);
     }
 
     /**

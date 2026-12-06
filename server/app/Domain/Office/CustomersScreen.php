@@ -5,17 +5,16 @@ namespace App\Domain\Office;
 use App\Domain\Customers\CustomerLedger;
 use App\Domain\Customers\CustomerService;
 use App\Domain\Customers\Loyalty;
-use App\Domain\Modules\ModuleService;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Org\MergeService;
 use App\Domain\Sales\ReceivablesService;
 use App\Models\Branch;
 use App\Models\CrmActivity;
 use App\Models\Customer;
-use App\Models\PatientProfile;
 use App\Models\PriceList;
 use App\Models\SalePayment;
 use App\Models\User;
+use App\Modules\ModuleParts;
 use App\Office\Rules\CustomerRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
@@ -155,8 +154,7 @@ final class CustomersScreen
         $m = fn (?int $v) => $v === null ? null : Money::display($v, $currency);
         $ledger = app(CustomerLedger::class);
         $consent = collect(Customer::CONSENT_CHANNELS)->filter(fn ($l, $ch) => $c->hasConsent($ch))->values()->implode(', ');
-        $pharmacy = Erp::canAnywhere('pharmacy.patients') && ModuleService::enabledAnywhere('pharmacy');
-        $patient = $pharmacy ? PatientProfile::find($c->id) : null;
+        $parts = array_map(fn (string $part) => app($part), ModuleParts::get()->customerParts()); // e.g. the patient record (Pharmacy)
         $credit = self::canCredit();
         $archive = app(ArchiveService::class);
         $mayArchive = $archive->allowed($this->user, $c);
@@ -191,11 +189,7 @@ final class CustomersScreen
                 'available' => app(CustomerService::class)->availableCredit($c), 'terms' => $c->payment_terms_days ? "{$c->payment_terms_days} days" : 'Cash',
             ],
             'open_items' => $open,
-            'patient' => $patient ? array_filter([
-                'Date of birth' => $patient->date_of_birth?->format('j M Y'), 'Sex' => $patient->sex ? ucfirst($patient->sex) : null,
-                'Allergies' => $patient->allergies ? implode(', ', (array) $patient->allergies) : null, 'Conditions / notes' => $patient->conditions,
-                'NHIS no.' => $patient->nhis_no, 'NHIS card expires' => $patient->nhis_expires_on?->format('j M Y'),
-            ]) : null,
+        ] + array_map(fn ($part) => $part->show($c), $parts) + ['patient' => null] + [
             'actions' => [
                 'edit' => self::canManage(),
                 'pay' => $collect ? [
@@ -206,15 +200,11 @@ final class CustomersScreen
                 'credit' => $credit ? ['limit' => $c->credit_limit_minor === null ? '' : Money::format($c->credit_limit_minor, $currency),
                     'terms' => (string) ($c->payment_terms_days ?? 0), 'hold' => (bool) $c->credit_hold] : null,
                 'opening' => $credit && $c->balance === null,
-                'patient' => $pharmacy ? [
-                    'date_of_birth' => $patient?->date_of_birth?->toDateString() ?? '', 'sex' => $patient?->sex ?? '', 'allergies' => array_values((array) ($patient?->allergies ?? [])),
-                    'conditions' => $patient?->conditions ?? '', 'nhis_no' => $patient?->nhis_no ?? '', 'nhis_expires_on' => $patient?->nhis_expires_on?->toDateString() ?? '',
-                ] : null,
                 'follow_up' => $crm ? ['types' => self::choices(CrmActivity::TYPES), 'people' => self::choices(CrmUi::people())] : null,
                 'new_deal' => $crm ? '/office/crm/deals/new?'.http_build_query(['customer' => $c->id]) : null,
                 'archive' => $mayArchive && ! $c->archived_at ? ['blockers' => array_values($archive->blockers($c))] : null,
                 'restore' => $mayArchive && (bool) $c->archived_at,
-            ],
+            ] + array_map(fn ($part) => $part->form($c), $parts) + ['patient' => null],
         ];
     }
 

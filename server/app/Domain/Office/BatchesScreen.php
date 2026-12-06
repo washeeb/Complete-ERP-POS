@@ -12,13 +12,12 @@ use App\Models\StockAdjustment;
 use App\Models\StockBatch;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Modules\ModuleParts;
 use App\Office\Reports\BatchesExpiry;
 use App\Office\Reports\GroceryMarkdowns;
-use App\Office\Reports\PharmacyMarkdowns;
 use App\Office\Rules\BatchesExpiryRules;
 use App\Office\Rules\ExpiryReturnsRules;
 use App\Office\Rules\GroceryMarkdownsRules;
-use App\Office\Rules\PharmacyMarkdownsRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Ui\Fields;
@@ -36,21 +35,33 @@ use Illuminate\Support\Facades\DB;
 final class BatchesScreen
 {
     /** The industries' markdown pages (Industries → Grocery → Markdowns, Industries → Pharmacy → Near-expiry markdowns). */
-    public const KINDS = ['grocery' => GroceryMarkdowns::class, 'pharmacy' => PharmacyMarkdowns::class];
+    public const KINDS = ['grocery' => GroceryMarkdowns::class];
 
     /** Who may open each of them. */
-    private const RULES = ['grocery' => GroceryMarkdownsRules::class, 'pharmacy' => PharmacyMarkdownsRules::class];
+    private const RULES = ['grocery' => GroceryMarkdownsRules::class];
+
+    /** @return array<string, class-string> kind => report: Grocery's, and those the industry modules add (Module::markdownPages()) */
+    public static function kinds(): array
+    {
+        return self::KINDS + array_map(fn (array $page) => $page[0], ModuleParts::get()->markdownPages());
+    }
+
+    /** @return array<string, class-string> kind => rules */
+    private static function rules(): array
+    {
+        return self::RULES + array_map(fn (array $page) => $page[1], ModuleParts::get()->markdownPages());
+    }
 
     public function __construct(private readonly User $user, private readonly ?string $kind = null) {}
 
     public static function canView(?string $kind = null): bool
     {
-        return $kind === null ? BatchesExpiryRules::canAccess() : (isset(self::RULES[$kind]) && self::RULES[$kind]::canAccess());
+        return $kind === null ? BatchesExpiryRules::canAccess() : (isset(self::rules()[$kind]) && self::rules()[$kind]::canAccess());
     }
 
     private function page(?string $warehouse): BatchesExpiry
     {
-        $class = $this->kind === null ? BatchesExpiry::class : self::KINDS[$this->kind];
+        $class = $this->kind === null ? BatchesExpiry::class : self::kinds()[$this->kind];
         $page = new $class;
         $page->warehouse = (string) $warehouse;
         $page->updatedWarehouse();

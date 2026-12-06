@@ -5,7 +5,6 @@ namespace App\Support;
 use App\Domain\Fiscal\FiscalService;
 use App\Domain\Inventory\ExpiryService;
 use App\Domain\Org\IndustryService;
-use App\Domain\Pharmacy\PharmacyRules;
 use App\Domain\Pos\SaleDetails;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -27,6 +26,10 @@ use InvalidArgumentException;
  */
 final class Settings
 {
+    /** How strictly prescription-only and controlled medicines are sold (Pharmacy, a setting per branch). */
+    public const PHARMACY_LEVELS = ['approve' => 'Pharmacist approves, with the prescription (recommended)', 'details' => 'Prescription details only (the teller sells)',
+        'patient' => 'Patient only (the teller sells)', 'free' => 'Sell freely'];
+
     public const DEFINITIONS = [
         'support.share_health' => [
             'type' => 'bool', 'who' => 'technical', 'default' => true, 'group' => 'Security',
@@ -493,12 +496,12 @@ final class Settings
             'help' => 'If you use electronic shelf labels, their gateway\'s web address. Price changes are sent there as they happen. Leave blank if you do not.',
         ],
         'pharmacy.pom_rule' => [
-            'type' => 'choice', 'default' => 'approve', 'group' => 'Pharmacy', 'branch' => true, 'options' => PharmacyRules::LEVELS,
+            'type' => 'choice', 'default' => 'approve', 'group' => 'Pharmacy', 'branch' => true, 'options' => self::PHARMACY_LEVELS,
             'label' => 'Selling prescription-only (POM) medicines',
             'help' => 'Pharmacist approves (recommended, Pharmacy Council practice): the patient, the prescription and a pharmacist\'s username and PIN. Prescription details only: the teller records the patient and prescription and sells. Patient only: the teller picks the patient. Sell freely: no questions. A branch can choose differently (Setup → Branches).',
         ],
         'pharmacy.controlled_rule' => [
-            'type' => 'choice', 'default' => 'approve', 'group' => 'Pharmacy', 'branch' => true, 'options' => PharmacyRules::LEVELS,
+            'type' => 'choice', 'default' => 'approve', 'group' => 'Pharmacy', 'branch' => true, 'options' => self::PHARMACY_LEVELS,
             'label' => 'Selling controlled drugs',
             'help' => 'As for prescription-only medicines. Controlled drugs always go in the controlled-drug register, whoever sells them.',
         ],

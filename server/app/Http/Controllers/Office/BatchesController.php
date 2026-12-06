@@ -114,7 +114,7 @@ class BatchesController extends Controller
     {
         $kind = (string) $request->input('industry', '');
 
-        return array_key_exists($kind, BatchesScreen::KINDS) ? $kind : null;
+        return array_key_exists($kind, BatchesScreen::kinds()) ? $kind : null;
     }
 
     private function screen(Request $request): BatchesScreen

@@ -19,9 +19,10 @@ interface SaleLinePart
      * What this module says about the line, all optional:
      * - price: the line's own unit price (minor units), outside price lists and promotions, like a markdown sticker;
      * - key: how the promotion engine knows a line with its own price (for example "alteration:<id>");
-     * - columns: the sale_lines columns this part fills (for example alteration_id), saved with the line.
+     * - columns: the sale_lines columns this part fills (for example alteration_id), saved with the line;
+     * - note: what the line's note becomes (for example a test result that never prints, only "done").
      *
-     * @return array{price?: int, key?: string, columns?: array<string, mixed>}
+     * @return array{price?: int, key?: string, columns?: array<string, mixed>, note?: ?string}
      */
     public function line(array $l, ?Customer $customer, Product $product, int $qtyMilli, Branch $branch, Carbon $at, bool $offline, array &$flags): array;
 }

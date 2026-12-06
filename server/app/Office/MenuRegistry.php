@@ -28,7 +28,6 @@ use App\Office\Rules\CloseDayRules;
 use App\Office\Rules\CompanyWideAccessRules;
 use App\Office\Rules\ComputerRules;
 use App\Office\Rules\ConsignmentToPayRules;
-use App\Office\Rules\ControlledDrugRegisterRules;
 use App\Office\Rules\CopilotRules;
 use App\Office\Rules\CrmCampaignRules;
 use App\Office\Rules\CrmDealRules;
@@ -43,7 +42,6 @@ use App\Office\Rules\CustomerScreenRules;
 use App\Office\Rules\DashboardRules;
 use App\Office\Rules\DeviceRules;
 use App\Office\Rules\DirectPurchaseRules;
-use App\Office\Rules\DrugInteractionRules;
 use App\Office\Rules\EmployeeLoanRules;
 use App\Office\Rules\EmployeeRules;
 use App\Office\Rules\EntryFindingRules;
@@ -56,7 +54,6 @@ use App\Office\Rules\FiscalSubmissionRules;
 use App\Office\Rules\FixedAssetRules;
 use App\Office\Rules\GoLiveRules;
 use App\Office\Rules\GoodsReceiptRules;
-use App\Office\Rules\HealthReadingsRules;
 use App\Office\Rules\ImportDataRules;
 use App\Office\Rules\IncomeControlRules;
 use App\Office\Rules\IndustryRules;
@@ -76,7 +73,6 @@ use App\Office\Rules\MaintenanceAssetRules;
 use App\Office\Rules\MaintenanceOrderRules;
 use App\Office\Rules\ManageModulesRules;
 use App\Office\Rules\ManageSettingsRules;
-use App\Office\Rules\MedicineSignoffsRules;
 use App\Office\Rules\MessageRules;
 use App\Office\Rules\MessageTemplateRules;
 use App\Office\Rules\MessagingSetupRules;
@@ -85,13 +81,10 @@ use App\Office\Rules\MoneyTransferRules;
 use App\Office\Rules\MyDayRules;
 use App\Office\Rules\MyHrRules;
 use App\Office\Rules\MyTimeRules;
-use App\Office\Rules\NhisClaimRules;
 use App\Office\Rules\OfficeReturnRules;
 use App\Office\Rules\OwnerTodayRules;
 use App\Office\Rules\PayrollRunRules;
-use App\Office\Rules\PharmacyMarkdownsRules;
 use App\Office\Rules\PossibleDuplicatesRules;
-use App\Office\Rules\PrescriptionRules;
 use App\Office\Rules\PriceListExportRules;
 use App\Office\Rules\PriceListRules;
 use App\Office\Rules\PricesToReviewRules;
@@ -103,7 +96,6 @@ use App\Office\Rules\PromotionRules;
 use App\Office\Rules\PurchaseAgreementRules;
 use App\Office\Rules\PurchaseOrderRules;
 use App\Office\Rules\PurchaseRequestRules;
-use App\Office\Rules\RefillReminderRules;
 use App\Office\Rules\ReorderRuleRules;
 use App\Office\Rules\ReorderSuggestionsRules;
 use App\Office\Rules\ReportBuilderRules;
@@ -192,7 +184,6 @@ final class MenuRegistry
             ['label' => 'Close the day', 'group' => 'Cash', 'sort' => 0, 'order' => 10, 'icon' => 'o-check-badge', 'path' => '/office/close-day', 'admin' => '/admin/cash/close-day', 'class' => CloseDayRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Company-wide access', 'group' => 'People & access', 'sort' => 30, 'order' => 12, 'icon' => 'o-globe-alt', 'path' => '/office/company-wide-access', 'admin' => '/admin/company-wide-access', 'class' => CompanyWideAccessRules::class, 'badge' => true, 'create' => false, 'model' => null],
             ['label' => 'Consignment to pay', 'group' => 'Purchasing', 'sort' => 4, 'order' => 13, 'icon' => 'o-hand-raised', 'path' => '/office/consignment-to-pay', 'admin' => '/admin/consignment-to-pay', 'class' => ConsignmentToPayRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Controlled-drug register', 'group' => 'Pharmacy', 'sort' => 3, 'order' => 14, 'icon' => 'o-lock-closed', 'path' => '/office/controlled-drug-register', 'admin' => '/admin/controlled-drug-register', 'class' => ControlledDrugRegisterRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Ask your business', 'group' => 'Insights', 'sort' => 0, 'order' => 15, 'icon' => 'o-chat-bubble-left-right', 'path' => '/office/ask', 'admin' => '/admin/copilot', 'class' => CopilotRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Follow-ups', 'group' => 'CRM', 'sort' => 4, 'order' => 16, 'icon' => 'o-bell-alert', 'path' => '/office/crm/follow-ups', 'admin' => '/admin/crm-follow-ups', 'class' => CrmFollowUpsRules::class, 'badge' => true, 'create' => false, 'model' => null],
             ['label' => 'Pipeline', 'group' => 'CRM', 'sort' => 1, 'order' => 17, 'icon' => 'o-view-columns', 'path' => '/office/crm/pipeline', 'admin' => '/admin/crm-pipeline', 'class' => CrmPipelineRules::class, 'badge' => false, 'create' => false, 'model' => null],
@@ -202,7 +193,6 @@ final class MenuRegistry
             ['label' => 'Expiry & returns', 'group' => 'Stock', 'sort' => 7, 'order' => 22, 'icon' => 'o-archive-box-x-mark', 'path' => '/office/expiry', 'admin' => '/admin/expiry-returns', 'class' => ExpiryReturnsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Reports', 'group' => 'Finance', 'sort' => 1, 'order' => 23, 'icon' => 'o-presentation-chart-line', 'path' => '/office/financial-reports', 'admin' => '/admin/financial-reports', 'class' => FinancialReportsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Go-live', 'group' => 'System', 'sort' => 2, 'order' => 24, 'icon' => 'o-rocket-launch', 'path' => '/office/go-live', 'admin' => '/admin/go-live', 'class' => GoLiveRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Health checks', 'group' => 'Pharmacy', 'sort' => 30, 'order' => 26, 'icon' => 'o-heart', 'path' => '/office/health-checks', 'admin' => '/admin/health-checks', 'class' => HealthReadingsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Import data (CSV / Excel)', 'group' => 'System', 'sort' => 3, 'order' => 27, 'icon' => 'o-arrow-up-tray', 'path' => '/office/import', 'admin' => '/admin/import-data', 'class' => ImportDataRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Income control', 'group' => 'Cash', 'sort' => 2, 'order' => 28, 'icon' => 'o-scale', 'path' => '/office/income-control', 'admin' => '/admin/income-control', 'class' => IncomeControlRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Insights', 'group' => 'Insights', 'sort' => 1, 'order' => 29, 'icon' => 'o-light-bulb', 'path' => '/office/insights', 'admin' => '/admin/insights', 'class' => InsightsRules::class, 'badge' => false, 'create' => false, 'model' => null],
@@ -213,13 +203,11 @@ final class MenuRegistry
             ['label' => 'Licence', 'group' => 'System', 'sort' => 90, 'order' => 34, 'icon' => 'o-key', 'path' => '/office/licence', 'admin' => '/admin/licence', 'class' => LicenseRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Modules', 'group' => 'System', 'sort' => 2, 'order' => 35, 'icon' => 'o-puzzle-piece', 'path' => '/office/modules', 'admin' => '/admin/manage-modules', 'class' => ManageModulesRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Settings', 'group' => 'System', 'sort' => 3, 'order' => 36, 'icon' => 'o-cog-6-tooth', 'path' => '/office/settings', 'admin' => '/admin/manage-settings', 'class' => ManageSettingsRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Sales to sign off', 'group' => 'Pharmacy', 'sort' => 4, 'order' => 37, 'icon' => 'o-clipboard-document-check', 'path' => '/office/medicine-signoffs', 'admin' => '/admin/medicine-signoffs', 'class' => MedicineSignoffsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Messaging', 'group' => 'System', 'sort' => 4, 'order' => 38, 'icon' => 'o-chat-bubble-bottom-center-text', 'path' => '/office/messaging', 'admin' => '/admin/messaging', 'class' => MessagingSetupRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'My day', 'group' => 'Stock', 'sort' => 0, 'order' => 39, 'icon' => 'o-sun', 'path' => '/office/my-day', 'admin' => '/admin/stock/my-day', 'class' => MyDayRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'My leave & payslips', 'group' => 'HR & payroll', 'sort' => 9, 'order' => 40, 'icon' => 'o-user-circle', 'path' => '/office/my-hr', 'admin' => '/admin/my-hr', 'class' => MyHrRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'My time', 'group' => 'Projects', 'sort' => 2, 'order' => 41, 'icon' => 'o-clock', 'path' => '/office/my-time', 'admin' => '/admin/my-time', 'class' => MyTimeRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Today', 'group' => '', 'sort' => -10, 'order' => 42, 'icon' => 'o-device-phone-mobile', 'path' => '/office/today', 'admin' => '/admin/today', 'class' => OwnerTodayRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Near-expiry markdowns', 'group' => 'Pharmacy', 'sort' => 5, 'order' => 43, 'icon' => 'o-receipt-percent', 'path' => '/office/pharmacy/markdowns', 'admin' => '/admin/pharmacy/markdowns', 'class' => PharmacyMarkdownsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Possible duplicates', 'group' => 'System', 'sort' => 4, 'order' => 44, 'icon' => 'o-document-duplicate', 'path' => '/office/duplicates', 'admin' => '/admin/duplicates', 'class' => PossibleDuplicatesRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Price list', 'group' => 'Pricing & tax', 'sort' => 2, 'order' => 45, 'icon' => 'o-list-bullet', 'path' => '/office/price-list', 'admin' => '/admin/price-list', 'class' => PriceListExportRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Prices to review', 'group' => 'Pricing & tax', 'sort' => 3, 'order' => 46, 'icon' => 'o-scale', 'path' => '/office/prices-to-review', 'admin' => '/admin/prices-to-review', 'class' => PricesToReviewRules::class, 'badge' => true, 'create' => false, 'model' => null],
@@ -263,7 +251,6 @@ final class MenuRegistry
             ['label' => 'Customers', 'group' => 'Sales', 'sort' => 0, 'order' => 92, 'icon' => 'o-user-group', 'path' => '/office/customers', 'admin' => '/admin/customers', 'class' => CustomerRules::class, 'badge' => false, 'create' => true, 'model' => 'customer'],
             ['label' => 'Devices', 'group' => 'System', 'sort' => 1, 'order' => 93, 'icon' => 'o-computer-desktop', 'path' => '/office/devices', 'admin' => '/admin/devices', 'class' => DeviceRules::class, 'badge' => false, 'create' => true, 'model' => 'device'],
             ['label' => 'Direct purchases', 'group' => 'Purchasing', 'sort' => 3, 'order' => 96, 'icon' => 'o-document-check', 'path' => '/office/direct-purchases', 'admin' => '/admin/direct-purchases', 'class' => DirectPurchaseRules::class, 'badge' => false, 'create' => true, 'model' => 'direct purchase'],
-            ['label' => 'Drug interactions', 'group' => 'Pharmacy', 'sort' => 2, 'order' => 97, 'icon' => 'o-exclamation-triangle', 'path' => '/office/drug-interactions', 'admin' => '/admin/drug-interactions', 'class' => DrugInteractionRules::class, 'badge' => false, 'create' => false, 'model' => 'interaction'],
             ['label' => 'Loans & advances', 'group' => 'HR & payroll', 'sort' => 5, 'order' => 98, 'icon' => 'o-hand-raised', 'path' => '/office/loans', 'admin' => '/admin/employee-loans', 'class' => EmployeeLoanRules::class, 'badge' => false, 'create' => false, 'model' => 'employee loan'],
             ['label' => 'Employees', 'group' => 'HR & payroll', 'sort' => 1, 'order' => 99, 'icon' => 'o-identification', 'path' => '/office/employees', 'admin' => '/admin/employees', 'class' => EmployeeRules::class, 'badge' => false, 'create' => true, 'model' => 'employee'],
             ['label' => 'Expense claims', 'group' => 'Finance', 'sort' => 8, 'order' => 100, 'icon' => 'o-receipt-percent', 'path' => '/office/expense-claims', 'admin' => '/admin/expense-claims', 'class' => ExpenseClaimRules::class, 'badge' => true, 'create' => true, 'model' => 'expense claim'],
@@ -284,10 +271,8 @@ final class MenuRegistry
             ['label' => 'Message log', 'group' => 'Messages', 'sort' => 1, 'order' => 119, 'icon' => 'o-inbox-stack', 'path' => '/office/message-log', 'admin' => '/admin/message-log', 'class' => MessageRules::class, 'badge' => false, 'create' => false, 'model' => 'message'],
             ['label' => 'Mobile money', 'group' => 'System', 'sort' => 5, 'order' => 121, 'icon' => 'o-device-phone-mobile', 'path' => '/office/mobile-money', 'admin' => '/admin/momo-charges', 'class' => MomoChargeRules::class, 'badge' => false, 'create' => false, 'model' => 'mobile money request'],
             ['label' => 'Money moved', 'group' => 'Finance', 'sort' => 7, 'order' => 122, 'icon' => 'o-arrows-right-left', 'path' => '/office/money-moved', 'admin' => '/admin/money-transfers', 'class' => MoneyTransferRules::class, 'badge' => false, 'create' => false, 'model' => 'money transfer'],
-            ['label' => 'NHIS claims', 'group' => 'Pharmacy', 'sort' => 4, 'order' => 123, 'icon' => 'o-shield-check', 'path' => '/office/nhis-claims', 'admin' => '/admin/nhis-claims', 'class' => NhisClaimRules::class, 'badge' => false, 'create' => false, 'model' => 'NHIS claim'],
             ['label' => 'Back-office returns', 'group' => 'Sales', 'sort' => 41, 'order' => 124, 'icon' => 'o-arrow-uturn-left', 'path' => '/office/office-returns', 'admin' => '/admin/office-returns', 'class' => OfficeReturnRules::class, 'badge' => false, 'create' => false, 'model' => 'back-office return'],
             ['label' => 'Payroll', 'group' => 'HR & payroll', 'sort' => 4, 'order' => 125, 'icon' => 'o-banknotes', 'path' => '/office/payroll', 'admin' => '/admin/payroll-runs', 'class' => PayrollRunRules::class, 'badge' => false, 'create' => false, 'model' => 'payroll'],
-            ['label' => 'Prescriptions', 'group' => 'Pharmacy', 'sort' => 1, 'order' => 126, 'icon' => 'o-clipboard-document-list', 'path' => '/office/prescriptions', 'admin' => '/admin/prescriptions', 'class' => PrescriptionRules::class, 'badge' => false, 'create' => false, 'model' => 'prescription'],
             ['label' => 'Price Lists', 'group' => 'Pricing & tax', 'sort' => 1, 'order' => 127, 'icon' => 'o-currency-dollar', 'path' => '/office/price-lists', 'admin' => '/admin/price-lists', 'class' => PriceListRules::class, 'badge' => false, 'create' => false, 'model' => 'price list'],
             ['label' => 'Pricing rules', 'group' => 'Pricing & tax', 'sort' => 2, 'order' => 128, 'icon' => 'o-calculator', 'path' => '/office/pricing-rules', 'admin' => '/admin/pricing-rules', 'class' => PricingRuleRules::class, 'badge' => false, 'create' => false, 'model' => 'pricing rule'],
             ['label' => 'Products', 'group' => 'Catalog', 'sort' => 1, 'order' => 129, 'icon' => 'o-cube', 'path' => '/office/products', 'admin' => '/admin/products', 'class' => ProductRules::class, 'badge' => false, 'create' => true, 'model' => 'product'],
@@ -296,7 +281,6 @@ final class MenuRegistry
             ['label' => 'Contracts and blanket orders', 'group' => 'Purchasing', 'sort' => 3, 'order' => 132, 'icon' => 'o-document-check', 'path' => '/office/agreements', 'admin' => '/admin/purchase-agreements', 'class' => PurchaseAgreementRules::class, 'badge' => false, 'create' => true, 'model' => 'agreement'],
             ['label' => 'Purchase orders', 'group' => 'Purchasing', 'sort' => 1, 'order' => 133, 'icon' => 'o-clipboard-document-list', 'path' => '/office/purchase-orders', 'admin' => '/admin/purchase-orders', 'class' => PurchaseOrderRules::class, 'badge' => true, 'create' => true, 'model' => 'purchase order'],
             ['label' => 'Purchase requests', 'group' => 'Purchasing', 'sort' => 1, 'order' => 134, 'icon' => 'o-clipboard-document-list', 'path' => '/office/purchase-requests', 'admin' => '/admin/purchase-requests', 'class' => PurchaseRequestRules::class, 'badge' => false, 'create' => true, 'model' => 'purchase request'],
-            ['label' => 'Refill reminders', 'group' => 'Pharmacy', 'sort' => 5, 'order' => 135, 'icon' => 'o-bell-alert', 'path' => '/office/refill-reminders', 'admin' => '/admin/refill-reminders', 'class' => RefillReminderRules::class, 'badge' => false, 'create' => false, 'model' => 'refill reminder'],
             ['label' => 'Reorder levels', 'group' => 'Purchasing', 'sort' => 4, 'order' => 136, 'icon' => 'o-arrow-trending-up', 'path' => '/office/reorder-levels', 'admin' => '/admin/reorder-rules', 'class' => ReorderRuleRules::class, 'badge' => false, 'create' => false, 'model' => 'reorder rule'],
             ['label' => 'Review queue', 'group' => 'Sales', 'sort' => 3, 'order' => 140, 'icon' => 'o-exclamation-triangle', 'path' => '/office/review-queue', 'admin' => '/admin/review-items', 'class' => ReviewItemRules::class, 'badge' => true, 'create' => false, 'model' => 'review item'],
             ['label' => 'Requests for quotation', 'group' => 'Purchasing', 'sort' => 2, 'order' => 141, 'icon' => 'o-scale', 'path' => '/office/rfqs', 'admin' => '/admin/rfqs', 'class' => RfqRules::class, 'badge' => false, 'create' => true, 'model' => 'request for quotation'],

@@ -2,7 +2,6 @@
 
 use App\Models\Branch;
 use App\Models\Customer;
-use App\Models\HealthReading;
 use App\Models\Industry;
 use App\Models\LegalEntity;
 use App\Models\Product;
@@ -11,6 +10,7 @@ use App\Models\Till;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 
 // Branches, Industries, Legal entities, Branding, Health checks and Scale items in the new back office (part 20).
 
@@ -115,7 +115,7 @@ it('records health readings and adds a fee service; lists scale items with expor
     $this->postJson('/office-api/health-checks', ['kind' => 'bp', 'branch_id' => $this->b['HQ']->id, 'systolic' => 80, 'diastolic' => 120])->assertStatus(422);
     $this->postJson('/office-api/health-checks', ['kind' => 'bp', 'branch_id' => $this->b['HQ']->id, 'customer_id' => $c->id, 'systolic' => 150, 'diastolic' => 95])->assertOk();
     $this->postJson('/office-api/health-checks', ['kind' => 'typhoid', 'branch_id' => $this->b['HQ']->id, 'result' => 'negative'])->assertOk();
-    expect(HealthReading::count())->toBe(2);
+    expect(DB::table('health_readings')->count())->toBe(2);
     $list = $this->getJson('/office-api/health-checks')->assertOk()->json();
     expect($list['total'])->toBe(2);
     $mine = $this->getJson("/office-api/health-checks?patient={$c->id}&flags=high,urgent")->json();

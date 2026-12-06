@@ -4,7 +4,6 @@ namespace App\Domain\Catalog;
 
 use App\Domain\Inventory\StockLedger;
 use App\Domain\Inventory\ZeroStock;
-use App\Domain\Pharmacy\PharmacyService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -292,7 +291,7 @@ final class CatalogService
             || ($product->commission_bp !== null && ($product->commission_bp < 0 || $product->commission_bp > 10000))) {
             throw new DomainException('Services: a duration of 5 to 720 minutes, and a commission of 0 to 100 %.');
         }
-        foreach (ModuleParts::get()->productFields() as $field => $checker) { // e.g. a Services prepaid pack, a dish's modifier groups
+        foreach (ModuleParts::get()->productFields() as $field => $checker) { // e.g. a Services prepaid pack, a dish's modifier groups, a medicine's ingredients
             if (array_key_exists($field, $data)) {
                 $product->{$field} = app($checker)->normalise($data[$field]);
             }
@@ -324,9 +323,6 @@ final class CatalogService
             throw new DomainException('Kitchen station: a short code such as KITCHEN or BAR.');
         }
         $recipe = array_key_exists('recipe', $data) ? $this->recipeLines($product, (array) $data['recipe']) : null;
-        if (array_key_exists('active_ingredients', $data)) {
-            $product->active_ingredients = PharmacyService::names($data['active_ingredients']);
-        }
         $product->drug_schedule = $product->drug_schedule ?: null;
         if ($product->drug_schedule && ! array_key_exists($product->drug_schedule, Product::SCHEDULES)) {
             throw new DomainException('Choose the medicine schedule: over the counter, prescription only or controlled.');

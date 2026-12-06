@@ -8,7 +8,6 @@ use App\Domain\Modules\ModuleService;
 use App\Domain\Support\Actor;
 use App\Models\Brand;
 use App\Models\Category;
-use App\Models\HealthReading;
 use App\Models\Industry;
 use App\Models\PriceList;
 use App\Models\Product;
@@ -87,9 +86,9 @@ final class ProductForm
                 'schedules' => $opt(Product::SCHEDULES),
                 'containers' => $mod('distribution') ? $opt(Product::where('is_container', true)->when($p, fn ($q) => $q->whereKeyNot($p->id))->orderBy('name')->pluck('name', 'id')) : [],
                 'suppliers' => $mod('fashion') ? $opt(Supplier::orderBy('name')->pluck('name', 'id')) : [],
-                'readings' => $opt(HealthReading::KINDS),
+                'readings' => [],
                 'services' => $mod('services') ? $opt(Product::where('is_active', true)->whereNotNull('service_minutes')->orderBy('name')->pluck('name', 'id')) : [],
-                // The industry modules' lists (Module::productChoices()), empty when not installed: kitchen stations, modifiers…
+                // The industry modules' lists (Module::productChoices()), empty when not installed: health checks, kitchen stations…
                 'stations' => [],
                 'modifier_groups' => [],
             ], array_map(fn (string $list) => app($list)->for(), ModuleParts::get()->productChoices())),

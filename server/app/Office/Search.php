@@ -54,8 +54,6 @@ class Search
             ['equipment', Models\MaintenanceAsset::class, Rules\MaintenanceAssetRules::class, 'name', ['name'], [], 'equipment', [false, true], false, $none],
             ['money transfers', Models\MoneyTransfer::class, Rules\MoneyTransferRules::class, 'number', ['number', 'reference'], [], 'money-transfers', [false, false], true, fn ($r) => ['Reference' => $r->reference]],
             ['payrolls', Models\PayrollRun::class, Rules\PayrollRunRules::class, 'number', ['number'], [], 'payroll-runs', [true, false], true, $status],
-            ['prescriptions', Models\Prescription::class, Rules\PrescriptionRules::class, 'number', ['number', 'reference', 'customer.name'], ['customer'], 'prescriptions', [true, false], true,
-                fn ($r) => ['Patient' => $r->customer?->name, 'Prescriber' => $r->prescriber_name]],
             ['price lists', Models\PriceList::class, Rules\PriceListRules::class, 'name', ['code', 'name'], [], 'price-lists', [false, false], true, $code],
             ['products', Models\Product::class, Rules\ProductRules::class, 'name', ['sku', 'name', 'barcodes.code'], ['category'], 'products', [false, true], true,
                 fn ($r) => ['SKU' => $r->sku, 'Category' => $r->category?->name]],

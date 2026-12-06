@@ -43,10 +43,21 @@ modules/Manufacturing/
 | `tillChannels()` | the till's live-update channels (`Hooks\TillChannel`) | the Restaurant's bills |
 | `channelIntakes()` | `WebhookIntake` (`Hooks\ChannelIntake`) | delivery-app orders become kitchen bills |
 | `productChoices()` | the product form's pick lists (`Hooks\ProductChoices`) | kitchen stations, modifier groups |
-| `routes/<group>.php` | `ModuleParts::routes('office' / 'api' / 'kds')` | the module's API routes; `kds` = kitchen screens |
+| `saleRules()` | `SaleService::post()` after payments and credit (`Hooks\SaleRule`) | Pharmacy's prescription-only medicines |
+| `tenderChecks()` | `SaleService` checking a payment method (`Hooks\TenderCheck`) | NHIS paying part of a pharmacy sale |
+| `tillCustomers()` | the till's customer list (`Hooks\TillCustomerFields`) | a patient's allergies and NHIS card |
+| `dayCloseChecks()` | `DayCloseService` (`Hooks\DayCloseCheck`) | medicine sales still to sign off |
+| `mergeSteps()` | `MergeService` preview and merge (`Hooks\MergeStep`) | a merged customer's patient record |
+| `customerParts()` | the back office customer page (`Hooks\CustomerPart`) | the Patient section |
+| `markdownPages()` | Batches → markdowns (`BatchesScreen::kinds()`) | Pharmacy's near-expiry medicines |
+| `demoParts()` | `erp:demo-records` (`Hooks\DemoPart`) | sample prescriptions and an NHIS claim |
+| `routes/<group>.php` | `ModuleParts::routes('office' / 'api' / 'kds' / 'print')` | the module's API routes; `kds` = kitchen screens; `print` = printouts |
 
 A sale step's findings may carry `sale` (columns saved on the sale, such as the bill it pays) and `tip_to` (who gets a
 tip). An `archiveTypes()` entry may add a sixth item, an `ArchiveGuard` class saying why a record cannot be archived yet.
+A sale rule's `lines()` runs before the sale's lines are saved (posted lines cannot be changed afterwards) and may give
+columns for some lines, such as the prescription a medicine was sold on; a sale line part may replace the line's `note`
+(an HIV test prints only "HIV test done").
 
 A module's parts are there whenever its folder is in the build. Whether it is switched on for a branch is still
 checked at run time, exactly as before (`ModuleService`).

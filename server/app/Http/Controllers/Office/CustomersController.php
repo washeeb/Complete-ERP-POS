@@ -6,7 +6,6 @@ use App\Domain\Crm\Crm;
 use App\Domain\Customers\CustomerService;
 use App\Domain\Office\CustomersScreen;
 use App\Domain\Org\ArchiveService;
-use App\Domain\Pharmacy\PharmacyService;
 use App\Domain\Sales\ReceivablesService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
@@ -14,6 +13,7 @@ use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Customer;
+use App\Modules\ModuleParts;
 use App\Support\Ui\CrmUi;
 use Closure;
 use Illuminate\Http\JsonResponse;
@@ -85,7 +85,8 @@ class CustomersController extends Controller
     public function action(Request $request, string $id): JsonResponse
     {
         $this->allowed();
-        $a = $request->validate(['action' => ['required', Rule::in(['pay', 'credit', 'opening', 'patient', 'follow_up', 'archive', 'restore'])]])['action'];
+        $parts = ModuleParts::get()->customerParts(); // e.g. 'patient' (Pharmacy)
+        $a = $request->validate(['action' => ['required', Rule::in(['pay', 'credit', 'opening', ...array_keys($parts), 'follow_up', 'archive', 'restore'])]])['action'];
         $d = $request->validate(match ($a) {
             'pay' => ['branch_id' => ['required', 'uuid'], 'amount' => ['required', 'numeric', 'gt:0'], 'method' => ['required', Rule::in(array_keys(ReceivablesService::METHODS))],
                 'provider' => ['nullable', 'string'], 'reference' => ['nullable', 'string', 'max:80'], 'received_on' => ['nullable', 'date', 'before_or_equal:today'],
@@ -93,17 +94,14 @@ class CustomersController extends Controller
             'credit' => ['limit' => ['nullable', 'numeric', 'min:0'], 'terms' => ['required', 'integer', 'min:0', 'max:365'], 'hold' => ['required', 'boolean'],
                 'reason' => ['required', 'string', 'max:255']],
             'opening' => ['amount' => ['required', 'numeric'], 'as_of' => ['required', 'date']],
-            'patient' => ['date_of_birth' => ['nullable', 'date', 'before_or_equal:today'], 'sex' => ['nullable', Rule::in(['female', 'male'])],
-                'allergies' => ['nullable', 'array'], 'allergies.*' => ['string', 'max:80'], 'conditions' => ['nullable', 'string', 'max:2000'],
-                'nhis_no' => ['nullable', 'string', 'max:30'], 'nhis_expires_on' => ['nullable', 'date']],
             'follow_up' => ['type' => ['required', 'string'], 'subject' => ['required', 'string', 'max:255'], 'due_at' => ['nullable', 'date'],
                 'assigned_to' => ['nullable', 'uuid'], 'outcome' => ['nullable', 'string', 'max:255'], 'details' => ['nullable', 'string', 'max:5000']],
             'archive' => ['reason' => ['required', 'string', 'min:3', 'max:255']],
-            default => [],
+            default => isset($parts[$a]) ? app($parts[$a])->rules() : [],
         }, ['amount.gt' => 'Enter an amount above zero.', 'reason.required' => 'Say why.', 'subject.required' => 'Say what it is about.']);
         $c = $this->find($id);
 
-        return $this->act($request, function (Actor $actor) use ($a, $d, $c) {
+        return $this->act($request, function (Actor $actor) use ($a, $d, $c, $parts) {
             $screen = new CustomersScreen($actor->user);
             $blank = fn ($k) => ($d[$k] ?? '') === '' ? null : $d[$k];
             if ($a === 'pay') {
@@ -114,10 +112,8 @@ class CustomersController extends Controller
                     (bool) $d['hold'], $d['reason']);
             } elseif ($a === 'opening') {
                 app(CustomerService::class)->openingBalance($actor, $c, $screen->minor((string) $d['amount']), $d['as_of']);
-            } elseif ($a === 'patient') {
-                app(PharmacyService::class)->savePatient($actor, $c, ['date_of_birth' => $blank('date_of_birth'), 'sex' => $blank('sex'),
-                    'allergies' => array_values($d['allergies'] ?? []), 'conditions' => $blank('conditions'), 'nhis_no' => $blank('nhis_no'),
-                    'nhis_expires_on' => $blank('nhis_expires_on')]);
+            } elseif (isset($parts[$a])) { // a module's section, e.g. the patient record
+                app($parts[$a])->save($actor, $c, $d);
             } elseif ($a === 'follow_up') {
                 abort_unless(CrmUi::canManage(), 403, 'You cannot plan follow-ups.');
                 app(Crm::class)->logActivity($actor, ['customer_id' => $c->id, 'type' => $d['type'], 'subject' => $d['subject'], 'details' => $blank('details'),

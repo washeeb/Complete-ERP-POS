@@ -1,7 +1,6 @@
 <?php
 
 use App\Models\Customer;
-use App\Models\PatientProfile;
 use App\Security\ScopeType;
 use Illuminate\Support\Facades\DB;
 
@@ -75,7 +74,7 @@ it('keeps patient details, archives with a reason and restores', function () {
     expect($doc['actions']['patient'])->not->toBeNull()->and($doc['actions']['credit'])->toBeNull()->and($doc['actions']['pay'])->toBeNull();
     $doc = $this->postJson("/office-api/customers/{$id}/action", ['action' => 'patient', 'sex' => 'male', 'allergies' => ['penicillin'], 'date_of_birth' => '1980-05-01'])
         ->assertOk()->json();
-    expect($doc['patient']['Allergies'])->toBe('penicillin')->and(PatientProfile::find($id)->allergies)->toBe(['penicillin']);
+    expect($doc['patient']['Allergies'])->toBe('penicillin')->and(json_decode(DB::table('patient_profiles')->where('customer_id', $id)->value('allergies'), true))->toBe(['penicillin']);
     $this->postJson("/office-api/customers/{$id}/action", ['action' => 'credit', 'limit' => '1', 'terms' => 1, 'hold' => false, 'reason' => 'x'])->assertForbidden();
 
     $this->actingAs($this->owner, 'web');

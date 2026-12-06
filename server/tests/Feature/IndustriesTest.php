@@ -14,7 +14,6 @@ use App\Models\Product;
 use App\Models\Role;
 use App\Models\Till;
 use App\Office\Rules\GroceryMarkdownsRules;
-use App\Office\Rules\PrescriptionRules;
 use App\Office\Rules\ScaleItemsRules;
 use App\Security\Authorizer;
 use App\Security\ScopeType;
@@ -146,16 +145,15 @@ it('shows only industry modules the licence covers, and only installed industrie
 
 it('shows only the chosen industry\'s module screens, and refuses a second industry on a branch with a message', function () {
     $this->actingAs(withMfa($this->owner), 'web');
-    expect(PrescriptionRules::canViewAny())->toBeTrue(); // all industries: pharmacy is installed
+    expect(menuLabels())->toContain('Prescriptions'); // all industries: pharmacy is installed
 
     IndustryContext::set($this->grocery->id);
-    expect(PrescriptionRules::canViewAny())->toBeFalse()
-        ->and(ModuleService::enabledAnywhere('pharmacy'))->toBeFalse()
+    expect(ModuleService::enabledAnywhere('pharmacy'))->toBeFalse()
         ->and(ModuleService::enabledAnywhere('grocery'))->toBeTrue()
         ->and(menuLabels())->not->toContain('Prescriptions');
 
     IndustryContext::set($this->pharmacy->id);
-    expect(PrescriptionRules::canViewAny())->toBeTrue();
+    expect(menuLabels())->toContain('Prescriptions');
     IndustryContext::set(null);
 
     // Switching grocery on at a pharmacy branch: refused with the reason.
