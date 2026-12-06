@@ -1,0 +1,22 @@
+## Industry walls, part 1a (branch `industry-walls`)
+- Owner 2026-12-06: ZionEX product line. There are single-industry editions of the Suite (one codebase, firmer walls), then a ZionEX Platform repo and ZionEX Ecclesia. Plan and reasons: `docs/decisions/2026-12-06-zionex-product-line.md`. How modules work: `server/modules/README.md`.
+- **Framework:**
+  - `App\Modules\Module` is the base class: `menu()`, `search()`, `syncChildren()`, `archiveTypes()`.
+  - `App\Modules\ModuleParts` is a singleton. It finds `modules/*/Module.php` and merges their parts. `routes($group)` includes `modules/*/routes/<group>.php` inside the shared route group (office for now).
+  - Composer autoload: `Modules\` maps to `modules/`.
+- **Shared lists that now merge module parts:**
+  - `MenuRegistry::items()`: shared plus modules, sorted by `order`. The frozen menu fixture is unchanged.
+  - `Search::kinds()`: module kinds are inserted before the first shared kind whose rules class sorts after, so the classic order is kept.
+  - `Replication::children()`
+  - `ArchiveRules::types()`
+  - the office-api route group in `routes/web.php`
+- **Moved:** Manufacturing (18 files: services, 7 models, screen, 4 rules, planning report, controller, 2 tests) went to `modules/Manufacturing`. Its tests run from there: Pest `in('Feature', '../modules/*/tests')`, plus a phpunit `Modules` suite.
+- **Wall test:** `tests/Unit/ModuleWallsTest.php` uses `tests/Support/ClassRefs.php` (nikic/php-parser name resolution). It was proven to fail on a shared file importing a module class, and on a module file missing an import.
+- **Release:** `release:build` stamps `modules/` as well as `app/`. All installers copy the whole server folder and run composer after the copy, so nothing else changed.
+- **Next:**
+  - 1b: Logistics, Grocery, Distribution, Electronics.
+  - 1c: Fashion, Services.
+  - 1d: Restaurant.
+  - 1e: Pharmacy.
+  - 1f: back office and till screens.
+  - The till sale flow (`SaleService`, `ReturnService`, `DayCloseService`, `PosController`) needs sale and return extension points. Those arrive with the first industry that uses them.

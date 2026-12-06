@@ -1,32 +1,32 @@
 <?php
 
-namespace App\Http\Controllers\Office;
+namespace Modules\Manufacturing\Http;
 
-use App\Domain\Manufacturing\BomService;
-use App\Domain\Manufacturing\WorkOrderService;
-use App\Domain\Office\ManufacturingScreen;
 use App\Domain\Office\StockScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
-use App\Models\Bom;
-use App\Models\WorkCentre;
-use App\Office\Reports\ProductionPlanning;
-use App\Office\Rules\BomRules;
-use App\Office\Rules\ProductionPlanningRules;
-use App\Office\Rules\WorkCentreRules;
-use App\Office\Rules\WorkOrderRules;
 use App\Support\Erp;
 use App\Support\Exports\Exporter;
 use App\Support\Qty;
 use App\Support\Ui\Fields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Manufacturing\Domain\BomService;
+use Modules\Manufacturing\Domain\WorkOrderService;
+use Modules\Manufacturing\Models\Bom;
+use Modules\Manufacturing\Models\WorkCentre;
+use Modules\Manufacturing\Office\ManufacturingScreen;
+use Modules\Manufacturing\Office\Reports\ProductionPlanning;
+use Modules\Manufacturing\Office\Rules\BomRules;
+use Modules\Manufacturing\Office\Rules\ProductionPlanningRules;
+use Modules\Manufacturing\Office\Rules\WorkCentreRules;
+use Modules\Manufacturing\Office\Rules\WorkOrderRules;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Manufacturing in the new back office (App\Domain\Office\ManufacturingScreen): work orders (new; release, report output,
+ * Manufacturing in the new back office (Modules\Manufacturing\Office\ManufacturingScreen): work orders (new; release, report output,
  * quality check, issue and return materials, record time, finish, cancel, the job card), bills of materials (save, put in
  * use, new revision, make, stop using), production planning (raise work orders) and work centres (save, archive) —
  * through the services the current pages use.

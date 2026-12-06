@@ -78,10 +78,12 @@ class ReleaseBuildCommand extends Command
         // 2. Hidden stamp in the code.
         $stamp = "\n// ".Watermark::hide("{$build}|{$customer}")."\n";
         $n = 0;
-        foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.DIRECTORY_SEPARATOR.'app', RecursiveDirectoryIterator::SKIP_DOTS)) as $f) {
-            if ($f->isFile() && str_ends_with($f->getFilename(), '.php')) {
-                file_put_contents($f->getPathname(), rtrim((string) file_get_contents($f->getPathname()))."\n".$stamp, LOCK_EX);
-                $n++;
+        foreach (['app', 'modules'] as $codeDir) { // modules/ holds the industry and add-on modules' code (ModuleParts)
+            foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.DIRECTORY_SEPARATOR.$codeDir, RecursiveDirectoryIterator::SKIP_DOTS)) as $f) {
+                if ($f->isFile() && str_ends_with($f->getFilename(), '.php')) {
+                    file_put_contents($f->getPathname(), rtrim((string) file_get_contents($f->getPathname()))."\n".$stamp, LOCK_EX);
+                    $n++;
+                }
             }
         }
 

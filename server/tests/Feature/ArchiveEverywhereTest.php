@@ -26,7 +26,7 @@ beforeEach(function () {
 });
 
 it('gives every kind of record the archive columns and behaviour', function () {
-    foreach (array_keys(ArchiveRules::TYPES) as $class) {
+    foreach (array_keys(ArchiveRules::types()) as $class) {
         $table = (new $class)->getTable();
         expect(Schema::hasColumns($table, ['archived_at', 'archived_by', 'archive_reason']))->toBeTrue("{$table} has no archive columns")
             ->and(in_array(Archivable::class, class_uses_recursive($class), true))->toBeTrue("{$class} is not Archivable");

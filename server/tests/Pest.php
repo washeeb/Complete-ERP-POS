@@ -29,7 +29,7 @@ require_once __DIR__.'/Support/FakeTill.php';
 
 pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
-    ->in('Feature');
+    ->in('Feature', '../modules/*/tests'); // industry and add-on modules keep their tests with their code
 
 /** Fresh company + owner (L6, Owner role company-wide). */
 function installCompany(string $name = 'Demo Ltd', string $email = 'owner@demo.test'): array

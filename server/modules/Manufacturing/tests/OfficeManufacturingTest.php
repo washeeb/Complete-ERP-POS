@@ -1,14 +1,14 @@
 <?php
 
 use App\Domain\Inventory\InventoryService;
-use App\Models\Bom;
 use App\Models\StockLevel;
 use App\Models\Warehouse;
-use App\Models\WorkCentre;
-use App\Models\WorkOrder;
 use App\Security\ScopeType;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Manufacturing\Models\Bom;
+use Modules\Manufacturing\Models\WorkCentre;
+use Modules\Manufacturing\Models\WorkOrder;
 
 // Manufacturing in the new back office (part 35): work centres, bills of materials, work orders and production planning.
 

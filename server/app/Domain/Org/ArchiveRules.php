@@ -4,6 +4,7 @@ namespace App\Domain\Org;
 
 use App\Models;
 use App\Models\Branch;
+use App\Modules\ModuleParts;
 use App\Security\RoleCatalog;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -52,21 +53,26 @@ final class ArchiveRules
         Models\MessageTemplate::class => ['message', 'message_template', 'messaging.templates', 'kept', false],
         Models\SalesChannel::class => ['sales channel', 'sales_channel', 'channels.manage', 'none', false],
         Models\SalesRoute::class => ['route', 'route', 'distribution.routes', 'replaced', false],
-        Models\WorkCentre::class => ['work centre', 'work_centre', 'manufacturing.setup', 'replaced', false],
         Models\MaintenanceAsset::class => ['equipment', 'maintenance_asset', 'maintenance.work', 'none', false],
         Models\IotSensor::class => ['sensor', 'iot_sensor', 'iot.manage', 'replaced', false],
         Models\CrmStage::class => ['stage', 'crm_stage', 'crm.setup', 'replaced', false],
     ];
 
+    /** The shared types plus those the industry modules add (Module::archiveTypes()). */
+    public static function types(): array
+    {
+        return self::TYPES + ModuleParts::get()->archiveTypes();
+    }
+
     public static function supports(Model $r): bool
     {
-        return isset(self::TYPES[$r::class]);
+        return isset(self::types()[$r::class]);
     }
 
     /** @return array{0: string, 1: string, 2: string, 3: string, 4: bool} */
     public static function of(Model $r): array
     {
-        return self::TYPES[$r::class] ?? throw new \InvalidArgumentException($r::class.' is not archived this way.');
+        return self::types()[$r::class] ?? throw new \InvalidArgumentException($r::class.' is not archived this way.');
     }
 
     /** The branch a branch-bound record belongs to, for the permission check. */

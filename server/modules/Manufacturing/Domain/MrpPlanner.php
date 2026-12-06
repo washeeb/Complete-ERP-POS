@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Domain\Manufacturing;
+namespace Modules\Manufacturing\Domain;
 
-use App\Models\Bom;
-use App\Models\WorkCentre;
-use App\Models\WorkOrder;
 use App\Support\Qty;
 use Illuminate\Support\Facades\DB;
+use Modules\Manufacturing\Models\Bom;
+use Modules\Manufacturing\Models\WorkCentre;
+use Modules\Manufacturing\Models\WorkOrder;
 
 /**
  * Material requirements planning (MRP) for one warehouse: suggestions only, nothing is ordered by itself.

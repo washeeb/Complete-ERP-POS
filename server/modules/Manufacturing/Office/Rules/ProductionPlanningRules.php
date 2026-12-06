@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Office\Rules;
+namespace Modules\Manufacturing\Office\Rules;
 
 use App\Domain\Modules\ModuleService;
 use App\Support\Erp;
