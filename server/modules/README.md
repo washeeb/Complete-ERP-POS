@@ -14,10 +14,31 @@ modules/Manufacturing/
   Domain/             services             Modules\Manufacturing\Domain\…
   Models/             Eloquent models      Modules\Manufacturing\Models\…
   Office/             back office screens, Rules/ (who sees which page), Reports/
-  Http/               controllers
+  Http/               back office controllers; Http/Api/ for the till's
   routes/office.php   back office API routes; also api.php (till) and web.php (pages, printouts) when needed
   tests/              its tests (run with the rest by `php artisan test`)
 ```
+
+## What a module can add (methods of `App\Modules\Module`)
+
+| Method | Shared code that asks | Example |
+|---|---|---|
+| `menu()` | `MenuRegistry::items()` | Distribution's Vans, Routes, Visits… |
+| `search()` | `Search::kinds()` | repair jobs, van settlements |
+| `syncChildren()` | `Replication::children()` | a van settlement's lines |
+| `archiveTypes()` | `ArchiveRules::types()` | sales routes |
+| `saleSteps()` | `SaleService::post()` (`App\Modules\Hooks\SaleStep`) | Electronics' trade-ins as part-payment |
+| `tillEvents()` | `PosSyncService` (`Hooks\TillEvent`) | a van's offline visits and orders |
+| `tillStart()` | the till's start-up data (`Hooks\TillStartPart`) | the van's route for today |
+| `relays()` | `erp:relay` (`Hooks\Relay`) | Grocery's shelf-label prices |
+| `routes/<group>.php` | `ModuleParts::routes('office' / 'api')` | the module's API routes |
+
+A module's parts are there whenever its folder is in the build. Whether it is switched on for a branch is still
+checked at run time, exactly as before (`ModuleService`).
+
+A feature that more than one industry uses stays in shared code even when it started in one industry, for example
+near-expiry markdowns (Grocery and Pharmacy), waybills (every stock document) and serial numbers (stock). The
+industry's module then only adds its menu item for it.
 
 ## The walls (tests/Unit/ModuleWallsTest.php)
 

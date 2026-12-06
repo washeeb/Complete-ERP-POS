@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Inventory\BinService;
 use App\Domain\Inventory\CycleCounts;
 use App\Domain\Inventory\ExpiryService;
-use App\Domain\Logistics\WaybillService;
+use App\Domain\Inventory\WaybillService;
 use App\Domain\Office\StockFloorScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;

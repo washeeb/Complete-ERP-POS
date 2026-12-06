@@ -38,4 +38,28 @@ abstract class Module
     {
         return [];
     }
+
+    /** @return list<class-string<Hooks\SaleStep>> its part in every till sale (SaleService), in this order */
+    public function saleSteps(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, class-string<Hooks\TillEvent>> work the till queues offline and sends later: event type => handler (PosSyncService) */
+    public function tillEvents(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, class-string<Hooks\TillStartPart>> what the till gets when it starts: key => part (PosController::bootstrap) */
+    public function tillStart(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, class-string<Hooks\Relay>> deliveries run every second by erp:relay: label for the log => relay */
+    public function relays(): array
+    {
+        return [];
+    }
 }

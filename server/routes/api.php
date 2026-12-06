@@ -3,7 +3,6 @@
 use App\Http\Controllers\Api\Public\PublicApiController;
 use App\Http\Controllers\Api\V1\ChannelWebhookController;
 use App\Http\Controllers\Api\V1\DeviceAuthController;
-use App\Http\Controllers\Api\V1\ElectronicsController;
 use App\Http\Controllers\Api\V1\FashionController;
 use App\Http\Controllers\Api\V1\MomoController;
 use App\Http\Controllers\Api\V1\PosController;
@@ -11,12 +10,12 @@ use App\Http\Controllers\Api\V1\RestaurantController;
 use App\Http\Controllers\Api\V1\ServicesController;
 use App\Http\Controllers\Api\V1\SyncController;
 use App\Http\Controllers\Api\V1\TillApprovalController;
-use App\Http\Controllers\Api\V1\VanController;
 use App\Http\Controllers\Api\V1\WhatsappController;
 use App\Http\Controllers\Api\V1\WmsController;
 use App\Http\Controllers\IotController;
 use App\Http\Controllers\LicenseServerController;
 use App\Http\Controllers\ServiceDeskPublicController;
+use App\Modules\ModuleParts;
 use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Route;
 
@@ -85,13 +84,8 @@ Route::prefix('v1')->group(function () {
         Route::post('approvals/{id}/use', [TillApprovalController::class, 'use'])->whereUuid('id');
         Route::post('account-payments', [PosController::class, 'accountPayment']);
 
-        // Electronics: serial / warranty lookup and repair job cards.
-        Route::get('serials/{serial}', [ElectronicsController::class, 'serial'])->where('serial', '[A-Za-z0-9 \-]{2,80}');
-        Route::get('repairs', [ElectronicsController::class, 'index']);
-        Route::post('repairs', [ElectronicsController::class, 'open']);
-        Route::post('repairs/{id}/status', [ElectronicsController::class, 'status'])->whereUuid('id');
-        Route::post('repairs/{id}/lines', [ElectronicsController::class, 'lines'])->whereUuid('id');
-        Route::post('repairs/{id}/hand-over', [ElectronicsController::class, 'handOver'])->whereUuid('id');
+        // Industry and add-on modules' till routes (modules/*/routes/api.php), inside this group.
+        ModuleParts::get()->routes('api');
 
         // Fashion: alteration jobs.
         Route::get('alterations', [FashionController::class, 'index']);
@@ -106,13 +100,6 @@ Route::prefix('v1')->group(function () {
             Route::post('appointments/{id}', [ServicesController::class, 'book'])->whereUuid('id');
             Route::post('appointments/{id}/status', [ServicesController::class, 'status'])->whereUuid('id');
             Route::get('passes', [ServicesController::class, 'passes']);
-        });
-
-        // Distribution: the van's day (route, target), visits and orders taken on the road.
-        Route::prefix('van')->group(function () {
-            Route::get('today', [VanController::class, 'show']);
-            Route::post('visits', [VanController::class, 'visit']);
-            Route::post('orders', [VanController::class, 'order']);
         });
 
         // Restaurant: bills shared by tills and waiter tablets (the module must be on at the branch).

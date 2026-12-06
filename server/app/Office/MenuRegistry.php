@@ -48,7 +48,6 @@ use App\Office\Rules\DeviceRules;
 use App\Office\Rules\DiningOrderRules;
 use App\Office\Rules\DiningTableRules;
 use App\Office\Rules\DirectPurchaseRules;
-use App\Office\Rules\DistributionReportRules;
 use App\Office\Rules\DrugInteractionRules;
 use App\Office\Rules\EmployeeLoanRules;
 use App\Office\Rules\EmployeeRules;
@@ -62,7 +61,6 @@ use App\Office\Rules\FiscalSubmissionRules;
 use App\Office\Rules\FixedAssetRules;
 use App\Office\Rules\GoLiveRules;
 use App\Office\Rules\GoodsReceiptRules;
-use App\Office\Rules\GroceryMarkdownsRules;
 use App\Office\Rules\HealthReadingsRules;
 use App\Office\Rules\ImportDataRules;
 use App\Office\Rules\IncomeControlRules;
@@ -118,9 +116,7 @@ use App\Office\Rules\PurchaseRequestRules;
 use App\Office\Rules\RefillReminderRules;
 use App\Office\Rules\ReorderRuleRules;
 use App\Office\Rules\ReorderSuggestionsRules;
-use App\Office\Rules\RepairJobRules;
 use App\Office\Rules\ReportBuilderRules;
-use App\Office\Rules\RepTargetRules;
 use App\Office\Rules\ReservationRules;
 use App\Office\Rules\RestaurantReportRules;
 use App\Office\Rules\ReturnsReportRules;
@@ -130,10 +126,7 @@ use App\Office\Rules\RoleRules;
 use App\Office\Rules\SaleRules;
 use App\Office\Rules\SalesChannelRules;
 use App\Office\Rules\SalesOrderRules;
-use App\Office\Rules\SalesRouteRules;
 use App\Office\Rules\SavedReportRules;
-use App\Office\Rules\ScaleItemsRules;
-use App\Office\Rules\SerialNumberRules;
 use App\Office\Rules\ServiceLevelsRules;
 use App\Office\Rules\ServicePassRules;
 use App\Office\Rules\SetupWizardRules;
@@ -176,9 +169,6 @@ use App\Office\Rules\TimeApprovalsRules;
 use App\Office\Rules\TimesheetsRules;
 use App\Office\Rules\UomRules;
 use App\Office\Rules\UserRules;
-use App\Office\Rules\VanRules;
-use App\Office\Rules\VanSettlementRules;
-use App\Office\Rules\VisitRules;
 use App\Office\Rules\WaybillRules;
 use App\Office\Rules\WhatsappOrderRules;
 use App\Office\Rules\WithholdingTaxReturnRules;
@@ -225,12 +215,10 @@ final class MenuRegistry
             ['label' => 'Pipeline', 'group' => 'CRM', 'sort' => 1, 'order' => 17, 'icon' => 'o-view-columns', 'path' => '/office/crm/pipeline', 'admin' => '/admin/crm-pipeline', 'class' => CrmPipelineRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Customer screen', 'group' => 'Sales', 'sort' => 5, 'order' => 18, 'icon' => 'o-tv', 'path' => '/office/customer-screen', 'admin' => '/admin/customer-screen', 'class' => CustomerScreenRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Dashboard', 'group' => '', 'sort' => -2, 'order' => 19, 'icon' => 'home', 'path' => '/office/', 'admin' => '/admin', 'class' => DashboardRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Rep performance', 'group' => 'Distribution', 'sort' => 6, 'order' => 20, 'icon' => 'o-presentation-chart-bar', 'path' => '/office/distribution/performance', 'admin' => '/admin/rep-performance', 'class' => DistributionReportRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Estimated costs', 'group' => 'Stock', 'sort' => 61, 'order' => 21, 'icon' => 'o-scale', 'path' => '/office/estimated-costs', 'admin' => '/admin/estimated-costs', 'class' => EstimatedCostsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Expiry & returns', 'group' => 'Stock', 'sort' => 7, 'order' => 22, 'icon' => 'o-archive-box-x-mark', 'path' => '/office/expiry', 'admin' => '/admin/expiry-returns', 'class' => ExpiryReturnsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Reports', 'group' => 'Finance', 'sort' => 1, 'order' => 23, 'icon' => 'o-presentation-chart-line', 'path' => '/office/financial-reports', 'admin' => '/admin/financial-reports', 'class' => FinancialReportsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Go-live', 'group' => 'System', 'sort' => 2, 'order' => 24, 'icon' => 'o-rocket-launch', 'path' => '/office/go-live', 'admin' => '/admin/go-live', 'class' => GoLiveRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Markdowns', 'group' => 'Grocery', 'sort' => 1, 'order' => 25, 'icon' => 'o-receipt-percent', 'path' => '/office/grocery/markdowns', 'admin' => '/admin/grocery/markdowns', 'class' => GroceryMarkdownsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Health checks', 'group' => 'Pharmacy', 'sort' => 30, 'order' => 26, 'icon' => 'o-heart', 'path' => '/office/health-checks', 'admin' => '/admin/health-checks', 'class' => HealthReadingsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Import data (CSV / Excel)', 'group' => 'System', 'sort' => 3, 'order' => 27, 'icon' => 'o-arrow-up-tray', 'path' => '/office/import', 'admin' => '/admin/import-data', 'class' => ImportDataRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Income control', 'group' => 'Cash', 'sort' => 2, 'order' => 28, 'icon' => 'o-scale', 'path' => '/office/income-control', 'admin' => '/admin/income-control', 'class' => IncomeControlRules::class, 'badge' => false, 'create' => false, 'model' => null],
@@ -257,7 +245,6 @@ final class MenuRegistry
             ['label' => 'Report builder', 'group' => 'Reports', 'sort' => 1, 'order' => 50, 'icon' => 'o-presentation-chart-line', 'path' => '/office/report-builder', 'admin' => '/admin/report-builder', 'class' => ReportBuilderRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Tips & voids', 'group' => 'Restaurant', 'sort' => 5, 'order' => 51, 'icon' => 'o-chart-bar', 'path' => '/office/restaurant/tips-voids', 'admin' => '/admin/restaurant-report', 'class' => RestaurantReportRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Returns', 'group' => 'Sales', 'sort' => 40, 'order' => 52, 'icon' => 'o-receipt-refund', 'path' => '/office/returns', 'admin' => '/admin/returns', 'class' => ReturnsReportRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Scale items', 'group' => 'Grocery', 'sort' => 2, 'order' => 53, 'icon' => 'o-scale', 'path' => '/office/scale-items', 'admin' => '/admin/grocery/scale-items', 'class' => ScaleItemsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Deadlines', 'group' => 'Service desk', 'sort' => 3, 'order' => 54, 'icon' => 'o-clock', 'path' => '/office/service-levels', 'admin' => '/admin/service-levels', 'class' => ServiceLevelsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Set up your company', 'group' => '', 'sort' => null, 'order' => 55, 'icon' => 'o-sparkles', 'path' => '/office/setup-wizard', 'admin' => '/admin/setup-wizard', 'class' => SetupWizardRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Shared products', 'group' => 'Catalog', 'sort' => 12, 'order' => 56, 'icon' => 'o-arrows-right-left', 'path' => '/office/shared-products', 'admin' => '/admin/shared-products', 'class' => SharedProductsRules::class, 'badge' => false, 'create' => false, 'model' => null],
@@ -340,18 +327,14 @@ final class MenuRegistry
             ['label' => 'Purchase requests', 'group' => 'Purchasing', 'sort' => 1, 'order' => 134, 'icon' => 'o-clipboard-document-list', 'path' => '/office/purchase-requests', 'admin' => '/admin/purchase-requests', 'class' => PurchaseRequestRules::class, 'badge' => false, 'create' => true, 'model' => 'purchase request'],
             ['label' => 'Refill reminders', 'group' => 'Pharmacy', 'sort' => 5, 'order' => 135, 'icon' => 'o-bell-alert', 'path' => '/office/refill-reminders', 'admin' => '/admin/refill-reminders', 'class' => RefillReminderRules::class, 'badge' => false, 'create' => false, 'model' => 'refill reminder'],
             ['label' => 'Reorder levels', 'group' => 'Purchasing', 'sort' => 4, 'order' => 136, 'icon' => 'o-arrow-trending-up', 'path' => '/office/reorder-levels', 'admin' => '/admin/reorder-rules', 'class' => ReorderRuleRules::class, 'badge' => false, 'create' => false, 'model' => 'reorder rule'],
-            ['label' => 'Rep targets', 'group' => 'Distribution', 'sort' => 5, 'order' => 137, 'icon' => 'o-flag', 'path' => '/office/distribution/targets', 'admin' => '/admin/rep-targets', 'class' => RepTargetRules::class, 'badge' => false, 'create' => false, 'model' => 'rep target'],
-            ['label' => 'Repairs', 'group' => 'Electronics', 'sort' => 1, 'order' => 138, 'icon' => 'o-wrench-screwdriver', 'path' => '/office/electronics/repairs', 'admin' => '/admin/repair-jobs', 'class' => RepairJobRules::class, 'badge' => false, 'create' => false, 'model' => 'repair job'],
             ['label' => 'Bookings', 'group' => 'Restaurant', 'sort' => 0, 'order' => 139, 'icon' => 'o-calendar-days', 'path' => '/office/restaurant/bookings', 'admin' => '/admin/reservations', 'class' => ReservationRules::class, 'badge' => false, 'create' => false, 'model' => 'booking'],
             ['label' => 'Review queue', 'group' => 'Sales', 'sort' => 3, 'order' => 140, 'icon' => 'o-exclamation-triangle', 'path' => '/office/review-queue', 'admin' => '/admin/review-items', 'class' => ReviewItemRules::class, 'badge' => true, 'create' => false, 'model' => 'review item'],
             ['label' => 'Requests for quotation', 'group' => 'Purchasing', 'sort' => 2, 'order' => 141, 'icon' => 'o-scale', 'path' => '/office/rfqs', 'admin' => '/admin/rfqs', 'class' => RfqRules::class, 'badge' => false, 'create' => true, 'model' => 'request for quotation'],
             ['label' => 'Roles', 'group' => 'People & access', 'sort' => 2, 'order' => 142, 'icon' => 'o-shield-check', 'path' => '/office/roles', 'admin' => '/admin/roles', 'class' => RoleRules::class, 'badge' => false, 'create' => true, 'model' => 'role'],
             ['label' => 'Channels', 'group' => 'Online', 'sort' => 2, 'order' => 143, 'icon' => 'o-globe-alt', 'path' => '/office/online/channels', 'admin' => '/admin/sales-channels', 'class' => SalesChannelRules::class, 'badge' => false, 'create' => true, 'model' => 'sales channel'],
             ['label' => 'Online orders', 'group' => 'Online', 'sort' => 1, 'order' => 144, 'icon' => 'o-shopping-bag', 'path' => '/office/online/orders', 'admin' => '/admin/sales-orders', 'class' => SalesOrderRules::class, 'badge' => true, 'create' => false, 'model' => 'online order'],
-            ['label' => 'Routes', 'group' => 'Distribution', 'sort' => 3, 'order' => 145, 'icon' => 'o-map', 'path' => '/office/distribution/routes', 'admin' => '/admin/routes', 'class' => SalesRouteRules::class, 'badge' => false, 'create' => false, 'model' => 'route'],
             ['label' => 'Till sales', 'group' => 'Sales', 'sort' => 1, 'order' => 146, 'icon' => 'o-shopping-cart', 'path' => '/office/sales', 'admin' => '/admin/sales', 'class' => SaleRules::class, 'badge' => false, 'create' => false, 'model' => 'sale'],
             ['label' => 'Saved reports', 'group' => 'Reports', 'sort' => 2, 'order' => 147, 'icon' => 'o-bookmark', 'path' => '/office/saved-reports', 'admin' => '/admin/saved-reports', 'class' => SavedReportRules::class, 'badge' => false, 'create' => false, 'model' => 'saved report'],
-            ['label' => 'Serial numbers', 'group' => 'Electronics', 'sort' => 2, 'order' => 148, 'icon' => 'o-qr-code', 'path' => '/office/electronics/serials', 'admin' => '/admin/serial-numbers', 'class' => SerialNumberRules::class, 'badge' => false, 'create' => false, 'model' => 'serial number'],
             ['label' => 'Prepaid passes', 'group' => 'Services', 'sort' => 3, 'order' => 149, 'icon' => 'o-ticket', 'path' => '/office/services/passes', 'admin' => '/admin/service-passes', 'class' => ServicePassRules::class, 'badge' => false, 'create' => false, 'model' => 'service pass'],
             ['label' => 'Till shifts', 'group' => 'Sales', 'sort' => 2, 'order' => 150, 'icon' => 'o-clock', 'path' => '/office/shifts', 'admin' => '/admin/shifts', 'class' => ShiftRules::class, 'badge' => false, 'create' => false, 'model' => 'shift'],
             ['label' => 'Stock adjustments', 'group' => 'Stock', 'sort' => 3, 'order' => 151, 'icon' => 'o-adjustments-vertical', 'path' => '/office/adjustments', 'admin' => '/admin/stock-adjustments', 'class' => StockAdjustmentRules::class, 'badge' => false, 'create' => true, 'model' => 'stock adjustment'],
@@ -377,9 +360,6 @@ final class MenuRegistry
             ['label' => 'Till drawer', 'group' => 'Sales', 'sort' => 3, 'order' => 171, 'icon' => 'o-inbox-arrow-down', 'path' => '/office/drawer', 'admin' => '/admin/till-drawer-events', 'class' => TillDrawerEventRules::class, 'badge' => false, 'create' => false, 'model' => 'till drawer event'],
             ['label' => 'Units of measure', 'group' => 'Catalog', 'sort' => 4, 'order' => 172, 'icon' => 'o-scale', 'path' => '/office/units', 'admin' => '/admin/uoms', 'class' => UomRules::class, 'badge' => false, 'create' => false, 'model' => 'uom'],
             ['label' => 'Users', 'group' => 'People & access', 'sort' => 1, 'order' => 173, 'icon' => 'o-users', 'path' => '/office/users', 'admin' => '/admin/users', 'class' => UserRules::class, 'badge' => false, 'create' => true, 'model' => 'user'],
-            ['label' => 'Van settlements', 'group' => 'Distribution', 'sort' => 2, 'order' => 174, 'icon' => 'o-clipboard-document-check', 'path' => '/office/distribution/settlements', 'admin' => '/admin/van-settlements', 'class' => VanSettlementRules::class, 'badge' => false, 'create' => false, 'model' => 'van settlement'],
-            ['label' => 'Vans', 'group' => 'Distribution', 'sort' => 1, 'order' => 175, 'icon' => 'o-truck', 'path' => '/office/distribution/vans', 'admin' => '/admin/vans', 'class' => VanRules::class, 'badge' => false, 'create' => false, 'model' => 'van'],
-            ['label' => 'Visits', 'group' => 'Distribution', 'sort' => 4, 'order' => 176, 'icon' => 'o-map-pin', 'path' => '/office/distribution/visits', 'admin' => '/admin/visits', 'class' => VisitRules::class, 'badge' => false, 'create' => false, 'model' => 'visit'],
             ['label' => 'Waybills', 'group' => 'Stock', 'sort' => 9, 'order' => 177, 'icon' => 'o-truck', 'path' => '/office/waybills', 'admin' => '/admin/waybills', 'class' => WaybillRules::class, 'badge' => false, 'create' => true, 'model' => 'waybill'],
             ['label' => 'WhatsApp orders', 'group' => 'Online', 'sort' => 2, 'order' => 178, 'icon' => 'o-chat-bubble-left-right', 'path' => '/office/online/whatsapp', 'admin' => '/admin/whatsapp-orders', 'class' => WhatsappOrderRules::class, 'badge' => true, 'create' => false, 'model' => 'WhatsApp order'],
             ['label' => 'Support console', 'group' => 'System', 'sort' => 9, 'order' => 181, 'icon' => 'o-lifebuoy', 'path' => '/office/support-console', 'admin' => '/admin/support-console', 'class' => SupportConsoleRules::class, 'badge' => true, 'create' => false, 'model' => null],

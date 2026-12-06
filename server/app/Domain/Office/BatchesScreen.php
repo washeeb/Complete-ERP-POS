@@ -2,8 +2,8 @@
 
 namespace App\Domain\Office;
 
-use App\Domain\Grocery\MarkdownService;
 use App\Domain\Inventory\InventoryService;
+use App\Domain\Inventory\MarkdownService;
 use App\Domain\Inventory\StockAdjustmentService;
 use App\Domain\Support\Actor;
 use App\Models\Markdown;

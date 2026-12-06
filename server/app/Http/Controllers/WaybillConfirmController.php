@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Logistics\WaybillService;
+use App\Domain\Inventory\WaybillService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Models\Tenant;

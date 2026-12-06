@@ -5,7 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Branding\Branding;
 use App\Domain\Catalog\Labels;
 use App\Domain\Customers\CustomerLedger;
-use App\Domain\Logistics\WaybillService;
+use App\Domain\Inventory\WaybillService;
 use App\Domain\Pharmacy\NhisClaims;
 use App\Domain\Pharmacy\PharmacyReports;
 use App\Domain\Support\Actor;

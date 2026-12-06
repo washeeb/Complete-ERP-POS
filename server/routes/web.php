@@ -30,8 +30,6 @@ use App\Http\Controllers\Office\CustomersController as OfficeCustomersController
 use App\Http\Controllers\Office\CustomerScreenController as OfficeCustomerScreenController;
 use App\Http\Controllers\Office\DevicesController as OfficeDevicesController;
 use App\Http\Controllers\Office\DirectPurchasesController as OfficeDirectPurchasesController;
-use App\Http\Controllers\Office\DistributionController as OfficeDistributionController;
-use App\Http\Controllers\Office\ElectronicsController as OfficeElectronicsController;
 use App\Http\Controllers\Office\EntryChecksController as OfficeEntryChecksController;
 use App\Http\Controllers\Office\EvatController as OfficeEvatController;
 use App\Http\Controllers\Office\ExpenseClaimsController as OfficeExpenseClaimsController;
@@ -878,25 +876,9 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('online/whatsapp/{id}', [OfficeOnlineController::class, 'message'])->whereUuid('id');
     Route::post('online/whatsapp/{id}/action', [OfficeOnlineController::class, 'messageAction'])->whereUuid('id');
     // Sales & distribution (new look, part 34): vans, van settlements, routes, visits, rep targets, rep performance.
-    Route::get('distribution/vans', [OfficeDistributionController::class, 'vans']);
-    Route::get('distribution/units', [OfficeDistributionController::class, 'units']);
-    Route::post('distribution/vans/{id?}', [OfficeDistributionController::class, 'vanSave'])->whereUuid('id');
-    Route::post('distribution/vans/{id}/action', [OfficeDistributionController::class, 'vanAction'])->whereUuid('id');
-    Route::get('distribution/settlements', [OfficeDistributionController::class, 'settlements']);
-    Route::get('distribution/settlements/{id}', [OfficeDistributionController::class, 'settlement'])->whereUuid('id');
-    Route::post('distribution/settlements/{id}/action', [OfficeDistributionController::class, 'settlementAction'])->whereUuid('id');
-    Route::get('distribution/settlements/{id}/sheet', [OfficeDistributionController::class, 'sheet'])->whereUuid('id');
-    Route::get('distribution/routes', [OfficeDistributionController::class, 'routes']);
-    Route::get('distribution/customers', [OfficeDistributionController::class, 'customers']);
-    Route::post('distribution/routes/{id?}', [OfficeDistributionController::class, 'routeSave'])->whereUuid('id');
-    Route::post('distribution/archive', [OfficeDistributionController::class, 'archive']);
-    Route::get('distribution/visits', [OfficeDistributionController::class, 'visits']);
-    Route::get('distribution/targets', [OfficeDistributionController::class, 'targets']);
-    Route::post('distribution/targets', [OfficeDistributionController::class, 'targetSave']);
-    Route::get('distribution/performance', [OfficeDistributionController::class, 'performance']);
     // Industry and add-on modules' back office routes (modules/*/routes/office.php), inside this group.
     ModuleParts::get()->routes('office');
-    // Fashion and Electronics (new look, part 36): styles, alterations, sell-through & consignment; repairs, serial numbers.
+    // Fashion (new look, part 36): styles, alterations, sell-through & consignment.
     Route::get('fashion/styles', [OfficeFashionController::class, 'styles']);
     Route::get('fashion/styles/form', [OfficeFashionController::class, 'styleForm']);
     Route::post('fashion/styles', [OfficeFashionController::class, 'styleSave']);
@@ -910,16 +892,6 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::post('fashion/alterations/{id}/action', [OfficeFashionController::class, 'alterationAction'])->whereUuid('id');
     Route::get('fashion/report', [OfficeFashionController::class, 'report']);
     Route::post('fashion/report/settle', [OfficeFashionController::class, 'settle']);
-    Route::get('electronics/repairs', [OfficeElectronicsController::class, 'repairs']);
-    Route::post('electronics/repairs', [OfficeElectronicsController::class, 'repairStore']);
-    Route::get('electronics/repairs/{id}', [OfficeElectronicsController::class, 'repair'])->whereUuid('id');
-    Route::post('electronics/repairs/{id}/action', [OfficeElectronicsController::class, 'repairAction'])->whereUuid('id');
-    Route::get('electronics/units', [OfficeElectronicsController::class, 'units']);
-    Route::get('electronics/suppliers', [OfficeElectronicsController::class, 'suppliers']);
-    Route::get('electronics/serials', [OfficeElectronicsController::class, 'serials']);
-    Route::get('electronics/serials/{id}', [OfficeElectronicsController::class, 'serial'])->whereUuid('id');
-    Route::get('electronics/serial-products', [OfficeElectronicsController::class, 'serialProducts']);
-    Route::post('electronics/serials/register', [OfficeElectronicsController::class, 'register']);
     Route::get('returns', [OfficeReturnsController::class, 'index']);
     Route::get('returns/options', [OfficeReturnsController::class, 'options']);
     Route::get('returns/{sale}/slip', [OfficeReturnsController::class, 'slip'])->whereUuid('sale');

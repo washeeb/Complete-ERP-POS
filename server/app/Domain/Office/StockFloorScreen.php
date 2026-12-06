@@ -5,7 +5,7 @@ namespace App\Domain\Office;
 use App\Domain\Inventory\CycleCounts;
 use App\Domain\Inventory\StockBatches;
 use App\Domain\Inventory\StockChecks;
-use App\Domain\Logistics\WaybillService;
+use App\Domain\Inventory\WaybillService;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Purchasing\ReorderService;
 use App\Models\Bin;

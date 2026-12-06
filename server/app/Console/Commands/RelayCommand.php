@@ -7,12 +7,12 @@ use App\Domain\Channels\ChannelSync;
 use App\Domain\Channels\LiveRelay;
 use App\Domain\Channels\WebhookIntake;
 use App\Domain\Fiscal\FiscalRelay;
-use App\Domain\Grocery\EslRelay;
 use App\Domain\Messaging\Messenger;
 use App\Domain\Messaging\NotificationRelay;
 use App\Domain\Restaurant\SmsRelay;
 use App\Domain\Support\SystemHealth;
 use App\Models\SalesChannel;
+use App\Modules\ModuleParts;
 use App\Support\TenantContext;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
@@ -28,7 +28,7 @@ class RelayCommand extends Command
 
     protected $description = 'Deliver live updates, store pushes and incoming store orders';
 
-    public function handle(LiveRelay $live, ChannelSync $sync, WebhookIntake $webhooks, EslRelay $esl, SmsRelay $sms, NotificationRelay $notify, Messenger $messenger,
+    public function handle(LiveRelay $live, ChannelSync $sync, WebhookIntake $webhooks, SmsRelay $sms, NotificationRelay $notify, Messenger $messenger,
         WebhookDispatcher $hooks, FiscalRelay $fiscal): int
     {
         $until = microtime(true) + (int) $this->option('seconds');
@@ -38,10 +38,12 @@ class RelayCommand extends Command
                 $beatAt = microtime(true);
             }
             $work = $live->run();
-            try {
-                $work += $esl->run();
-            } catch (\Throwable $e) {
-                Log::warning('Shelf-label prices not delivered; retrying next run', ['error' => $e->getMessage()]);
+            foreach (ModuleParts::get()->relays() as $what => $relay) { // the installed modules' deliveries, e.g. shelf-label prices
+                try {
+                    $work += app($relay)->run();
+                } catch (\Throwable $e) {
+                    Log::warning("{$what} not delivered; retrying next run", ['error' => $e->getMessage()]);
+                }
             }
             try {
                 $work += $sms->run();

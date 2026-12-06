@@ -2,7 +2,7 @@
 
 use App\Domain\Devices\DeviceService;
 use App\Domain\Inventory\TransferService;
-use App\Domain\Logistics\WaybillService;
+use App\Domain\Inventory\WaybillService;
 use App\Domain\Org\OrgService;
 use App\Domain\Pos\SaleService;
 use App\Domain\Pos\ShiftService;
