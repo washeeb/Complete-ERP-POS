@@ -2,13 +2,13 @@
 
 namespace Modules\Fashion\Http\Api;
 
-use Modules\Fashion\Domain\AlterationService;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
-use Modules\Fashion\Models\Alteration;
 use App\Models\Device;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Fashion\Domain\AlterationService;
+use Modules\Fashion\Models\Alteration;
 
 /** Fashion at the till: alteration jobs. */
 class FashionController extends Controller

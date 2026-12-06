@@ -2,15 +2,14 @@
 
 namespace Modules\Services\Domain;
 
-use App\Domain\Messaging\SmsGateway;
 use App\Domain\Messaging\Messenger;
+use App\Domain\Messaging\SmsGateway;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DocumentNumbers;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\Recorder;
-use Modules\Services\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Employee;
@@ -20,6 +19,7 @@ use App\Models\Tenant;
 use App\Security\Authorizer;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
+use Modules\Services\Models\Appointment;
 
 /**
  * Appointments (Services): a service booked with a staff member at a time. One person cannot be booked twice at once.

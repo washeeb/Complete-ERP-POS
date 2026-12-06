@@ -1,18 +1,15 @@
 <?php
 
-use App\Domain\Catalog\CatalogService;
-use App\Domain\Inventory\InventoryService;
 use App\Domain\Purchasing\SupplierService;
-use Modules\Fashion\Models\Alteration;
 use App\Models\ConsignmentSale;
-use App\Models\Product;
-use Modules\Fashion\Models\Style;
 use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Models\TaxGroup;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
 use Illuminate\Support\Str;
+use Modules\Fashion\Models\Alteration;
+use Modules\Fashion\Models\Style;
 
 // Fashion in the new back office (part 36): styles, alterations, sell-through & consignment. Electronics (repairs, serial
 // numbers) moved to modules/Electronics/tests/OfficeElectronicsTest.php.

@@ -2,11 +2,11 @@
 
 namespace Modules\Services\Console;
 
-use Modules\Services\Domain\MembershipService;
 use App\Domain\Support\Actor;
 use App\Models\Tenant;
 use App\Support\TenantContext;
 use Illuminate\Console\Command;
+use Modules\Services\Domain\MembershipService;
 
 /** Invoices every membership period that has started (and any missed while the server was off). Head office only. */
 class BillMembershipsCommand extends Command

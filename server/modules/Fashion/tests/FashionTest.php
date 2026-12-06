@@ -2,10 +2,6 @@
 
 use App\Domain\Catalog\CatalogService;
 use App\Domain\Devices\DeviceService;
-use Modules\Fashion\Domain\AlterationService;
-use App\Domain\Purchasing\ConsignmentService;
-use Modules\Fashion\Domain\FashionReports;
-use Modules\Fashion\Domain\StyleService;
 use App\Domain\Finance\AutoPoster;
 use App\Domain\Finance\GlCheck;
 use App\Domain\Inventory\InventoryService;
@@ -14,15 +10,14 @@ use App\Domain\Pos\SaleService;
 use App\Domain\Pos\ShiftService;
 use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\PromotionEngine;
+use App\Domain\Purchasing\ConsignmentService;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
-use Modules\Fashion\Models\Alteration;
 use App\Models\ConsignmentSale;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Sale;
-use Modules\Fashion\Models\Style;
 use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Models\TaxGroup;
@@ -32,6 +27,11 @@ use App\Security\ScopeType;
 use App\Support\Ean13;
 use App\Support\Qty;
 use Illuminate\Support\Str;
+use Modules\Fashion\Domain\AlterationService;
+use Modules\Fashion\Domain\FashionReports;
+use Modules\Fashion\Domain\StyleService;
+use Modules\Fashion\Models\Alteration;
+use Modules\Fashion\Models\Style;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();

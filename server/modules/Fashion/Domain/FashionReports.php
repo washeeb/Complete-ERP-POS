@@ -2,9 +2,9 @@
 
 namespace Modules\Fashion\Domain;
 
-use Modules\Fashion\Models\Style;
 use App\Support\Qty;
 use Illuminate\Support\Facades\DB;
+use Modules\Fashion\Models\Style;
 
 /** Style-based reporting (Fashion): sell-through by style and season, and the size × colour matrix of stock and sales. */
 final class FashionReports

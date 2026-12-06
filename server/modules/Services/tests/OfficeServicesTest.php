@@ -2,14 +2,14 @@
 
 use App\Domain\Catalog\CatalogService;
 use App\Domain\Hr\HrService;
-use Modules\Services\Models\Appointment;
 use App\Models\Customer;
 use App\Models\Employee;
+use App\Security\ScopeType;
+use Modules\Services\Models\Appointment;
 use Modules\Services\Models\LicenceKey;
 use Modules\Services\Models\Membership;
 use Modules\Services\Models\MembershipPlan;
 use Modules\Services\Models\ServicePass;
-use App\Security\ScopeType;
 
 // Services in the new back office (part 26): calendar, appointments, passes, memberships, plans, commissions, licence keys.
 

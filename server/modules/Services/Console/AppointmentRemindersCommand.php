@@ -2,8 +2,8 @@
 
 namespace Modules\Services\Console;
 
-use Modules\Services\Domain\AppointmentService;
 use Illuminate\Console\Command;
+use Modules\Services\Domain\AppointmentService;
 
 class AppointmentRemindersCommand extends Command
 {

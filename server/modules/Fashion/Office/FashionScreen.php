@@ -3,24 +3,24 @@
 namespace Modules\Fashion\Office;
 
 use App\Domain\Office\CompanyScreen;
-use Modules\Fashion\Domain\AlterationService;
-use Modules\Fashion\Domain\FashionReports;
-use Modules\Fashion\Models\Alteration;
 use App\Models\Branch;
 use App\Models\Brand;
 use App\Models\Category;
-use Modules\Fashion\Models\Style;
 use App\Models\TaxGroup;
 use App\Models\User;
-use Modules\Fashion\Office\Reports\StyleReport;
-use Modules\Fashion\Office\Rules\AlterationRules;
-use Modules\Fashion\Office\Rules\StyleReportRules;
-use Modules\Fashion\Office\Rules\StyleRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\Fashion\Domain\AlterationService;
+use Modules\Fashion\Domain\FashionReports;
+use Modules\Fashion\Models\Alteration;
+use Modules\Fashion\Models\Style;
+use Modules\Fashion\Office\Reports\StyleReport;
+use Modules\Fashion\Office\Rules\AlterationRules;
+use Modules\Fashion\Office\Rules\StyleReportRules;
+use Modules\Fashion\Office\Rules\StyleRules;
 
 /**
  * Fashion in the new back office (part 36 of the rewrite), as the current pages: Styles (list, one style with its size ×

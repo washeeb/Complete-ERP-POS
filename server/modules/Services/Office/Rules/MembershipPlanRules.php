@@ -3,11 +3,11 @@
 namespace Modules\Services\Office\Rules;
 
 use App\Domain\Modules\ModuleService;
-use Modules\Services\Models\MembershipPlan;
 use App\Support\Erp;
 use App\Support\Ui\IndustryScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Services\Models\MembershipPlan;
 
 /** Who may open and use MembershipPlanResource's screens, and which records they see (moved from the classic class, part 3). */
 class MembershipPlanRules

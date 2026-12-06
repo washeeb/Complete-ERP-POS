@@ -3,10 +3,10 @@
 namespace Modules\Fashion\Office\Rules;
 
 use App\Domain\Modules\ModuleService;
-use Modules\Fashion\Models\Style;
 use App\Support\Erp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Fashion\Models\Style;
 
 /** Who may open and use StyleResource's screens, and which records they see (moved from the classic class, part 3). */
 class StyleRules

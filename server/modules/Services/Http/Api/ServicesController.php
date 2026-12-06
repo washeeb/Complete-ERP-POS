@@ -3,17 +3,17 @@
 namespace Modules\Services\Http\Api;
 
 use App\Domain\Modules\ModuleService;
-use Modules\Services\Domain\AppointmentService;
-use Modules\Services\Domain\PassService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
-use Modules\Services\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Device;
 use App\Models\Tenant;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Services\Domain\AppointmentService;
+use Modules\Services\Domain\PassService;
+use Modules\Services\Models\Appointment;
 
 /** Services at the till: the day's appointments by staff member, booking and changing them, and a customer's passes. */
 class ServicesController extends Controller

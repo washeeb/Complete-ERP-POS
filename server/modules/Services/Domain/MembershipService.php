@@ -13,8 +13,6 @@ use App\Domain\Support\Recorder;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Invoice;
-use Modules\Services\Models\Membership;
-use Modules\Services\Models\MembershipPlan;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Tenant;
@@ -22,6 +20,8 @@ use App\Security\Authorizer;
 use App\Support\Codes;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
+use Modules\Services\Models\Membership;
+use Modules\Services\Models\MembershipPlan;
 
 /**
  * Memberships and subscriptions (owner decision 2026-10-19: recurring invoiced memberships as well as prepaid packs).

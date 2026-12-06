@@ -8,13 +8,13 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\DocumentNumbers;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\Recorder;
-use Modules\Fashion\Models\Alteration;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Security\Authorizer;
 use App\Support\Settings;
+use Modules\Fashion\Models\Alteration;
 
 /**
  * Alterations (Fashion): a garment taken in for tailoring at an agreed charge. Paid at the till on collection as a line

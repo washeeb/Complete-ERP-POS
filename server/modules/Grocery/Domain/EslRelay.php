@@ -2,13 +2,13 @@
 
 namespace Modules\Grocery\Domain;
 
-use App\Modules\Hooks\Relay;
 use App\Domain\Channels\OutboxConsumers;
 use App\Domain\Pricing\PriceResolver;
 use App\Models\OutboxEvent;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\ProductUom;
+use App\Modules\Hooks\Relay;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;

@@ -7,13 +7,13 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\Recorder;
 use App\Models\Branch;
-use Modules\Services\Models\LicenceKey;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Models\SaleLine;
 use App\Security\Authorizer;
 use App\Support\Qty;
 use Illuminate\Support\Facades\DB;
+use Modules\Services\Models\LicenceKey;
 
 /**
  * Software licence keys (deferred from Electronics to here): keys bought from the publisher are loaded per product and

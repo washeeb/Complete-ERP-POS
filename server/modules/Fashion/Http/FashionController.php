@@ -2,23 +2,23 @@
 
 namespace Modules\Fashion\Http;
 
-use Modules\Fashion\Domain\AlterationService;
-use App\Domain\Purchasing\ConsignmentService;
-use Modules\Fashion\Domain\StyleService;
-use Modules\Fashion\Office\FashionScreen;
 use App\Domain\Org\ArchiveService;
+use App\Domain\Purchasing\ConsignmentService;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Branch;
-use Modules\Fashion\Models\Style;
 use App\Models\Supplier;
-use Modules\Fashion\Office\Rules\AlterationRules;
-use Modules\Fashion\Office\Rules\StyleRules;
 use App\Support\Erp;
 use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Fashion\Domain\AlterationService;
+use Modules\Fashion\Domain\StyleService;
+use Modules\Fashion\Models\Style;
+use Modules\Fashion\Office\FashionScreen;
+use Modules\Fashion\Office\Rules\AlterationRules;
+use Modules\Fashion\Office\Rules\StyleRules;
 
 /**
  * Fashion in the new back office (Modules\Fashion\Office\FashionScreen): styles (save, create sizes and colours, one price for

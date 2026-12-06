@@ -3,10 +3,10 @@
 namespace Modules\Fashion\Office\Reports;
 
 use App\Domain\Purchasing\ConsignmentService;
-use Modules\Fashion\Domain\FashionReports;
 use App\Models\Branch;
-use Modules\Fashion\Models\Style;
 use App\Support\Erp;
+use Modules\Fashion\Domain\FashionReports;
+use Modules\Fashion\Models\Style;
 
 /**
  * The figures and filters of StyleReport (moved from the classic page, classic removal part 3): the classic page and the new

@@ -3,10 +3,10 @@
 namespace Modules\Fashion\Office\Rules;
 
 use App\Domain\Modules\ModuleService;
-use Modules\Fashion\Models\Alteration;
 use App\Support\Erp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Fashion\Models\Alteration;
 
 /** Who may open and use AlterationResource's screens, and which records they see (moved from the classic class, part 3). */
 class AlterationRules

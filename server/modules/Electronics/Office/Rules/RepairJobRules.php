@@ -3,10 +3,10 @@
 namespace Modules\Electronics\Office\Rules;
 
 use App\Domain\Modules\ModuleService;
-use Modules\Electronics\Models\RepairJob;
 use App\Support\Erp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Electronics\Models\RepairJob;
 
 /** Who may open and use RepairJobResource's screens, and which records they see (moved from the classic class, part 3). */
 class RepairJobRules

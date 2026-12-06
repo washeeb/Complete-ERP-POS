@@ -6,10 +6,8 @@ use App\Domain\Devices\DeviceService;
 use App\Domain\Devices\OfflineGrant;
 use App\Domain\Finance\AutoPoster;
 use App\Domain\Finance\GlCheck;
-use App\Modules\ModuleParts;
-use Modules\Grocery\Domain\EslRelay;
-use App\Domain\Inventory\MarkdownService;
 use App\Domain\Inventory\InventoryService;
+use App\Domain\Inventory\MarkdownService;
 use App\Domain\Inventory\StockLedger;
 use App\Domain\Inventory\TransferService;
 use App\Domain\Modules\ModuleService;
@@ -32,6 +30,7 @@ use App\Models\StockTransfer;
 use App\Models\Supplier;
 use App\Models\Till;
 use App\Models\Warehouse;
+use App\Modules\ModuleParts;
 use App\Security\ScopeType;
 use App\Support\Ean13;
 use App\Support\Qty;
@@ -40,6 +39,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use Modules\Grocery\Domain\EslRelay;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();

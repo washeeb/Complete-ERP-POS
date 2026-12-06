@@ -2,36 +2,36 @@
 
 namespace Modules\Services\Office;
 
-use App\Domain\Office\CompanyScreen;
-use Modules\Services\Domain\AppointmentService;
 use App\Domain\Hr\CommissionService;
-use Modules\Services\Domain\MembershipService;
-use Modules\Services\Domain\PassService;
-use Modules\Services\Models\Appointment;
+use App\Domain\Office\CompanyScreen;
 use App\Models\Branch;
 use App\Models\Commission;
 use App\Models\Employee;
-use Modules\Services\Models\LicenceKey;
-use Modules\Services\Models\Membership;
-use Modules\Services\Models\MembershipPlan;
 use App\Models\Product;
 use App\Models\Sale;
-use Modules\Services\Models\ServicePass;
-use Modules\Services\Models\ServicePassUse;
 use App\Models\Tenant;
 use App\Models\User;
-use Modules\Services\Office\Rules\AppointmentRules;
 use App\Office\Rules\CommissionReportRules;
-use Modules\Services\Office\Rules\LicenceKeyRules;
-use Modules\Services\Office\Rules\MembershipPlanRules;
-use Modules\Services\Office\Rules\MembershipRules;
-use Modules\Services\Office\Rules\ServicePassRules;
 use App\Office\Rules\StaffCalendarRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Modules\Services\Domain\AppointmentService;
+use Modules\Services\Domain\MembershipService;
+use Modules\Services\Domain\PassService;
+use Modules\Services\Models\Appointment;
+use Modules\Services\Models\LicenceKey;
+use Modules\Services\Models\Membership;
+use Modules\Services\Models\MembershipPlan;
+use Modules\Services\Models\ServicePass;
+use Modules\Services\Models\ServicePassUse;
+use Modules\Services\Office\Rules\AppointmentRules;
+use Modules\Services\Office\Rules\LicenceKeyRules;
+use Modules\Services\Office\Rules\MembershipPlanRules;
+use Modules\Services\Office\Rules\MembershipRules;
+use Modules\Services\Office\Rules\ServicePassRules;
 
 /**
  * Services in the new back office (part 26 of the rewrite), as the current pages: Staff calendar, Appointments, Prepaid

@@ -3,11 +3,11 @@
 namespace Modules\Distribution\Office\Rules;
 
 use App\Domain\Modules\ModuleService;
-use Modules\Distribution\Models\VanSettlement;
 use App\Support\Erp;
 use App\Support\Qty;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Distribution\Models\VanSettlement;
 
 /** Who may open and use VanSettlementResource's screens, and which records they see (moved from the classic class, part 3). */
 class VanSettlementRules

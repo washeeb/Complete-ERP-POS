@@ -16,14 +16,14 @@ use App\Models\Customer;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\ProductUom;
-use Modules\Electronics\Models\RepairJob;
-use Modules\Electronics\Models\RepairJobLine;
 use App\Models\Sale;
 use App\Models\SerialNumber;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Support\Qty;
+use Modules\Electronics\Models\RepairJob;
+use Modules\Electronics\Models\RepairJobLine;
 
 /**
  * Repair job cards (Electronics, owner decision 2026-10-19). A device comes in with its fault; a serial number we sold

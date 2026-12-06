@@ -2,29 +2,29 @@
 
 namespace Modules\Services\Http;
 
-use Modules\Services\Office\ServicesScreen;
 use App\Domain\Org\ArchiveService;
-use Modules\Services\Domain\AppointmentService;
-use Modules\Services\Domain\LicenceKeyService;
-use Modules\Services\Domain\MembershipService;
-use Modules\Services\Domain\PassService;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
-use Modules\Services\Models\Appointment;
 use App\Models\Branch;
 use App\Models\Customer;
-use Modules\Services\Models\MembershipPlan;
 use App\Models\Product;
 use App\Models\SaleLine;
-use Modules\Services\Office\Rules\AppointmentRules;
-use Modules\Services\Office\Rules\MembershipPlanRules;
-use Modules\Services\Office\Rules\MembershipRules;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Modules\Services\Domain\AppointmentService;
+use Modules\Services\Domain\LicenceKeyService;
+use Modules\Services\Domain\MembershipService;
+use Modules\Services\Domain\PassService;
+use Modules\Services\Models\Appointment;
+use Modules\Services\Models\MembershipPlan;
+use Modules\Services\Office\Rules\AppointmentRules;
+use Modules\Services\Office\Rules\MembershipPlanRules;
+use Modules\Services\Office\Rules\MembershipRules;
+use Modules\Services\Office\ServicesScreen;
 
 /**
  * Services in the new back office (Modules\Services\Office\ServicesScreen): book and change appointments (and arrived,

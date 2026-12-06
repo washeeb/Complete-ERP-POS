@@ -11,13 +11,13 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
-use Modules\Services\Models\ServicePass;
-use Modules\Services\Models\ServicePassUse;
 use App\Security\Authorizer;
 use App\Support\Qty;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Services\Models\ServicePass;
+use Modules\Services\Models\ServicePassUse;
 
 /**
  * Prepaid sessions (owner decision 2026-10-19: both prepaid packs and recurring memberships). A pack product sold at the

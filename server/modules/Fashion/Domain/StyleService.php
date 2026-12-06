@@ -13,7 +13,6 @@ use App\Models\Category;
 use App\Models\Industry;
 use App\Models\PriceList;
 use App\Models\Product;
-use Modules\Fashion\Models\Style;
 use App\Models\TaxGroup;
 use App\Models\Uom;
 use App\Security\Authorizer;
@@ -21,6 +20,7 @@ use App\Support\Codes;
 use App\Support\Ean13;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use Modules\Fashion\Models\Style;
 
 /**
  * Styles (Fashion, owner default 2026-10-19): one design in sizes and colours. Each size × colour is its own product —
