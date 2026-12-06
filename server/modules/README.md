@@ -104,3 +104,13 @@ Shared code (`paths.ts`, `App.tsx`) finds them with `import.meta.glob`, so an ed
 simply has none of its pages. Shared code never imports a module's file, and no module imports another
 (`pos/codeRules.test.ts`). `office/src/moduleKit.test.ts` checks that every key has a screen and that no key appears
 twice. `office-routes.json` (the server's copy of the address map) is unchanged by a move.
+
+## Editions (`config/editions.php`, `release:build --edition`)
+
+An edition is one product: the core plus one industry, with any add-ons on its licence (Online Storefront, Sales &
+Distribution, Logistics, Manufacturing). `release:build --edition=pharmacy --addons=storefront` keeps `modules/Core`,
+`modules/Pharmacy` and `modules/Storefront`, drops every other module folder, and builds the back office with
+`OFFICE_MODULES=Core,Pharmacy,Storefront`, so the other modules' screens load as empty stubs and never reach the
+bundle. The signed manifest names the edition and its modules (`App\Domain\Licensing\Edition`), and the licence must
+include the edition's industry. Because shared code finds modules only through `ModuleParts`, `ModuleRegistry` and
+`import.meta.glob`, a copy without a module folder needs no other change.
