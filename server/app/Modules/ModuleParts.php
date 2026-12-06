@@ -61,6 +61,30 @@ final class ModuleParts
         return array_merge([], ...array_map(fn (Module $m) => $m->archiveTypes(), array_values($this->all())));
     }
 
+    /** @return list<class-string<Hooks\SaleStep>> */
+    public function saleSteps(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->saleSteps(), array_values($this->all())));
+    }
+
+    /** @return array<string, class-string<Hooks\TillEvent>> */
+    public function tillEvents(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->tillEvents(), array_values($this->all())));
+    }
+
+    /** @return array<string, class-string<Hooks\TillStartPart>> */
+    public function tillStart(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->tillStart(), array_values($this->all())));
+    }
+
+    /** @return array<string, class-string<Hooks\Relay>> */
+    public function relays(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->relays(), array_values($this->all())));
+    }
+
     /** Include each module's routes/<group>.php; called inside the shared route group of that name. */
     public function routes(string $group): void
     {

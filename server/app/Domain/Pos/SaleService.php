@@ -7,7 +7,6 @@ use App\Domain\Customers\CustomerService;
 use App\Domain\Customers\Loyalty;
 use App\Domain\Customers\StoredValues;
 use App\Domain\Devices\OfflineGrant;
-use App\Domain\Electronics\ElectronicsSales;
 use App\Domain\Fashion\AlterationService;
 use App\Domain\Fashion\ConsignmentService;
 use App\Domain\Inventory\SerialRegistry;
@@ -47,6 +46,7 @@ use App\Models\Shift;
 use App\Models\Till;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Caps;
 use App\Support\Money;
@@ -89,7 +89,6 @@ final class SaleService
         private readonly ModuleService $modules,
         private readonly DocumentNumbers $numbers,
         private readonly DiningSales $dining,
-        private readonly ElectronicsSales $electronics,
         private readonly AlterationService $alterations,
         private readonly ConsignmentService $consignment,
         private readonly ServiceSales $services,
@@ -344,12 +343,23 @@ final class SaleService
         }
         $tipUserId = $tip > 0 ? ($diningOrder?->waiter_id ?? $user->id) : null;
 
-        // Electronics: used items handed in as part-payment (tender "trade_in").
-        $tradeIns = $this->electronics->checkTradeIns($device, $user, $p, $branch, $offline, $flags);
+        // The installed modules' parts in the sale (Module::saleSteps()), for example Electronics' trade-ins handed in as
+        // part-payment. Each step's findings go back to it after the sale is recorded.
+        $steps = [];
+        $covered = [];
+        foreach (ModuleParts::get()->saleSteps() as $class) {
+            $step = app($class);
+            $found = $step->check($device, $user, $p, $branch, $offline, $flags);
+            $steps[] = [$step, $found];
+            foreach ($step->tenders($found) as $method => $amount) {
+                $covered[$method] = ($covered[$method] ?? 0) + $amount;
+            }
+        }
 
         [$payments, $paid, $change] = $this->payments($p['payments'] ?? [], $total + $tip, $device->tenant_id, $offline);
+        // The trade-in tender must equal the value of the items handed in (none at all when no module takes trade-ins).
         $tradeTender = array_sum(array_map(fn ($x) => $x['method'] === 'trade_in' ? $x['amount_minor'] : 0, $payments));
-        if ($tradeTender !== $tradeIns['total']) {
+        if ($tradeTender !== ($covered['trade_in'] ?? 0)) {
             throw new DomainException('The trade-in payment must equal the value of the items handed in.', 'trade_in_invalid');
         }
 
@@ -384,7 +394,7 @@ final class SaleService
         $actor = Actor::user($user, 'pos', $device->id);
 
         try {
-            $sale = $this->recorder->transaction(function () use ($p, $device, $till, $branch, $warehouse, $shift, $user, $list, $occurredAt, $hash, $receiptNo, $lines, $lineBreakdowns, $net, $tax, $total, $paid, $change, $payments, $actor, $offline, $grant, &$flags, $priceDiffs, $customer, $onAccount, $creditApprovedBy, $results, $discount, $coupon, $saleBp, $discountApprovedBy, $calc, $rx, $diningOrder, $tip, $tipUserId, $tradeIns, $details) {
+            $sale = $this->recorder->transaction(function () use ($p, $device, $till, $branch, $warehouse, $shift, $user, $list, $occurredAt, $hash, $receiptNo, $lines, $lineBreakdowns, $net, $tax, $total, $paid, $change, $payments, $actor, $offline, $grant, &$flags, $priceDiffs, $customer, $onAccount, $creditApprovedBy, $results, $discount, $coupon, $saleBp, $discountApprovedBy, $calc, $rx, $diningOrder, $tip, $tipUserId, $steps, $details) {
                 $sale = new Sale;
                 $sale->forceFill([
                     'id' => $p['id'], 'tenant_id' => $device->tenant_id, 'branch_id' => $branch->id, 'warehouse_id' => $warehouse->id,
@@ -453,7 +463,9 @@ final class SaleService
                     'receipt_no' => [null, $receiptNo], 'total_minor' => [null, $total], 'lines' => [null, count($lines)],
                 ], null, $branch->id);
                 $this->dining->settle($actor, $sale, $lines, $diningOrder, $branch, $offline, $flags);
-                $this->electronics->settle($actor, $sale, $warehouse, $tradeIns, $p, $offline, $flags);
+                foreach ($steps as [$step, $found]) {
+                    $step->settle($actor, $sale, $warehouse, $found, $p, $offline, $flags);
+                }
                 $this->alterations->paidBySale($actor, $sale, array_values(array_filter(array_map(fn ($l) => ($l['alteration'] ?? null)?->id, $lines))), $offline, $flags);
                 $this->consignment->record($actor, $sale); // consignment stock: the consignor's share of each line
                 $this->services->settle($actor, $sale, array_values(array_filter(array_map(fn ($l) => $l['svc']['appointment_id'] ?? null, $lines))), $customer, $offline, $flags);

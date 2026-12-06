@@ -13,11 +13,9 @@ use App\Models\ModifierGroup;
 use App\Models\Product;
 use App\Models\PurchaseOrder;
 use App\Models\PurchaseRequest;
-use App\Models\RepairJob;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\SalesOrder;
-use App\Models\SalesRoute;
 use App\Models\StockAdjustment;
 use App\Models\StockCount;
 use App\Models\StockRequest;
@@ -26,7 +24,6 @@ use App\Models\Supplier;
 use App\Models\SupplierReturn;
 use App\Models\TaxGroup;
 use App\Models\User;
-use App\Models\VanSettlement;
 use App\Modules\ModuleParts;
 use Illuminate\Database\Eloquent\Model;
 
@@ -103,11 +100,8 @@ final class Replication
         StockCount::class => ['lines', 'stock_count_lines'],
         StockAdjustment::class => ['lines', 'stock_adjustment_lines'],
         SupplierReturn::class => ['lines', 'supplier_return_lines'],
-        VanSettlement::class => ['lines', 'van_settlement_lines'],
-        SalesRoute::class => ['stops', 'route_stops'],
         ModifierGroup::class => ['options', 'modifier_options'],
         DiningOrder::class => ['items', 'dining_order_items'],
-        RepairJob::class => ['lines', 'repair_job_lines'],
         CustomerOrder::class => ['lines', 'customer_order_lines'],
         Delivery::class => ['lines', 'delivery_lines'],
         Invoice::class => ['lines', 'invoice_lines'],

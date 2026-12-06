@@ -3,7 +3,6 @@
 namespace App\Domain\Pos;
 
 use App\Domain\Devices\OfflineGrant;
-use App\Domain\Distribution\RouteService;
 use App\Domain\Hr\AttendanceService;
 use App\Domain\Inventory\HandheldOps;
 use App\Domain\Support\Actor;
@@ -13,6 +12,7 @@ use App\Models\Device;
 use App\Models\ReviewItem;
 use App\Models\Shift;
 use App\Models\User;
+use App\Modules\ModuleParts;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -25,6 +25,12 @@ use Illuminate\Support\Str;
 final class PosSyncService
 {
     public const TYPES = ['shift_open', 'sale', 'shift_close', 'drawer', 'clock', ...HandheldOps::OPS];
+
+    /** The shared event types plus those the installed modules add (Module::tillEvents()). */
+    public static function types(): array
+    {
+        return [...self::TYPES, ...array_keys(ModuleParts::get()->tillEvents())];
+    }
 
     public function __construct(
         private readonly OfflineGrant $grants,
@@ -41,7 +47,7 @@ final class PosSyncService
         foreach ($events as $e) {
             $id = is_array($e) ? (string) ($e['id'] ?? '') : '';
             try {
-                if (! Str::isUuid($id) || ! in_array($e['type'] ?? null, self::TYPES, true) || ! is_array($e['payload'] ?? null)) {
+                if (! Str::isUuid($id) || ! in_array($e['type'] ?? null, self::types(), true) || ! is_array($e['payload'] ?? null)) {
                     throw new DomainException('Malformed queued event.', 'malformed');
                 }
                 $results[] = $r = ['id' => $id] + $this->one($device, $e);
@@ -111,18 +117,14 @@ final class PosSyncService
 
                 return ['status' => $r->wasRecentlyCreated ? 'accepted' : 'duplicate'];
 
-            case 'visit': // Distribution: a rep's call on a customer, recorded while offline
-                return app(RouteService::class)->visit($device, $user, ['id' => $e['id']] + $p);
-
-            case 'order': // Distribution: an order taken on the road while offline
-                $r = app(RouteService::class)->takeOrder($device, $user, ['id' => $e['id']] + $p);
-
-                return ['status' => $r['status'], 'number' => $r['order']->number];
-
             case 'clock': // clocked in or out while offline; the PIN was checked against this person's offline sign-in on the till
                 $r = $this->attendance->clock($device, $user, (string) ($p['kind'] ?? ''), $e['id'], Carbon::parse($p['occurred_at'] ?? 'now'), 'offline');
 
                 return ['status' => $r['status']];
+        }
+
+        if ($handler = ModuleParts::get()->tillEvents()[$e['type']] ?? null) { // a module's offline work, e.g. a van rep's visits
+            return app($handler)->handle($device, $user, $e['id'], $p);
         }
 
         throw new DomainException('Unknown event.', 'malformed');

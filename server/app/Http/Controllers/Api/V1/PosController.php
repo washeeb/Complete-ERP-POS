@@ -9,7 +9,7 @@ use App\Domain\Devices\DeviceSignature;
 use App\Domain\Fashion\AlterationService;
 use App\Domain\Fiscal\FiscalService;
 use App\Domain\Fiscal\GraEvatAdapter;
-use App\Domain\Grocery\MarkdownService;
+use App\Domain\Inventory\MarkdownService;
 use App\Domain\Launch\SupportReports;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Messaging\ReceiptSender;
@@ -61,6 +61,7 @@ use App\Models\User;
 use App\Models\Vault;
 use App\Models\VaultSession;
 use App\Models\Warehouse;
+use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Money;
 use App\Support\Qty;
@@ -150,10 +151,8 @@ class PosController extends Controller
                 'channels' => ['tenant.'.$device->tenant_id.'.catalog', $till ? 'tenant.'.$device->tenant_id.'.stock.'.$till->warehouse_id : null,
                     app(ModuleService::class)->isEnabled($branch, 'restaurant') ? 'tenant.'.$device->tenant_id.'.dining.'.$branch->id : null],
             ] : null,
-            // Distribution: the van behind this till, today's route and this month's target (null when not a van).
-            'van' => $till && app(ModuleService::class)->isEnabled($branch, 'distribution') ? VanController::today($till, $request->user()) : null,
             'server_time' => now()->toIso8601String(),
-        ]);
+        ] + array_map(fn (string $part) => app($part)->for($device, $branch, $till, $request->user()), ModuleParts::get()->tillStart())); // e.g. the van's day
     }
 
     /** Sellable catalog for this till: units, barcodes, tax components, prices on usable lists, stock at the till's warehouse. */

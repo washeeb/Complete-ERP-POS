@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Office;
 
-use App\Domain\Grocery\MarkdownService;
 use App\Domain\Inventory\ExpiryService;
+use App\Domain\Inventory\MarkdownService;
 use App\Domain\Office\ExpiryScreen;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;

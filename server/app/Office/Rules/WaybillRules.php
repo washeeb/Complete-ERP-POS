@@ -2,7 +2,7 @@
 
 namespace App\Office\Rules;
 
-use App\Domain\Logistics\WaybillService;
+use App\Domain\Inventory\WaybillService;
 use App\Models\Waybill;
 use App\Support\Erp;
 use Illuminate\Database\Eloquent\Builder;

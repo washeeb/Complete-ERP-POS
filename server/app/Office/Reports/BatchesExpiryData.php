@@ -2,7 +2,7 @@
 
 namespace App\Office\Reports;
 
-use App\Domain\Grocery\MarkdownService;
+use App\Domain\Inventory\MarkdownService;
 use App\Domain\Inventory\StockBatches;
 use App\Models\Markdown;
 use App\Models\Warehouse;

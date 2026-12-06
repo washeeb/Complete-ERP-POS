@@ -52,7 +52,6 @@ final class ArchiveRules
         Models\MembershipPlan::class => ['membership plan', 'membership_plan', 'services.memberships', 'kept', false],
         Models\MessageTemplate::class => ['message', 'message_template', 'messaging.templates', 'kept', false],
         Models\SalesChannel::class => ['sales channel', 'sales_channel', 'channels.manage', 'none', false],
-        Models\SalesRoute::class => ['route', 'route', 'distribution.routes', 'replaced', false],
         Models\MaintenanceAsset::class => ['equipment', 'maintenance_asset', 'maintenance.work', 'none', false],
         Models\IotSensor::class => ['sensor', 'iot_sensor', 'iot.manage', 'replaced', false],
         Models\CrmStage::class => ['stage', 'crm_stage', 'crm.setup', 'replaced', false],
