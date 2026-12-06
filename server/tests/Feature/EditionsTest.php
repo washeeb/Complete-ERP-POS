@@ -1,0 +1,103 @@
+<?php
+
+use App\Domain\Licensing\Edition;
+use App\Domain\Licensing\LicenseManager;
+use App\Domain\Licensing\LicenseService;
+use App\Domain\Licensing\ReleaseManifest;
+use App\Domain\Licensing\Signer;
+use App\Domain\Licensing\Vendor\LicenseIssuer;
+use App\Domain\Support\Actor;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+
+// Editions (owner decisions 2026-12-06): one codebase, one product per industry. release:build --edition leaves the
+// other modules' code out; the copy's signed manifest names its edition, and its licence must agree with it.
+
+beforeEach(function () {
+    [$this->tenant, $this->owner] = installCompany();
+    $this->licenses = app(LicenseService::class);
+    $pair = sodium_crypto_sign_keypair();
+    $this->prod = ['kid' => 'syn-test', 'secret' => sodium_crypto_sign_secretkey($pair)];
+    config(['license.public_keys' => ['syn-test' => base64_encode(sodium_crypto_sign_publickey($pair))]]);
+});
+
+it('builds an edition with only the core, its industry and the add-ons asked for, and names it in the signed manifest', function () {
+    $keyFile = tempnam(sys_get_temp_dir(), 'synkey');
+    file_put_contents($keyFile, json_encode(['kid' => 'syn-test', 'secret' => base64_encode($this->prod['secret'])]));
+    $out = sys_get_temp_dir().DIRECTORY_SEPARATOR.'synrel'.bin2hex(random_bytes(4));
+    try {
+        $this->artisan('release:build', ['--customer' => 'Kofi Chemists', '--key' => $keyFile, '--out' => $out, '--without-assets' => true,
+            '--edition' => 'pharmacy', '--addons' => 'storefront'])->assertSuccessful();
+        $build = DB::table('vendor_builds')->sole();
+        $root = "{$out}/{$build->id}/server";
+        $manifest = json_decode(file_get_contents("{$root}/".ReleaseManifest::PATH), true);
+        $body = $manifest;
+        unset($body['sig']);
+        $folders = array_map('basename', glob("{$root}/modules/*", GLOB_ONLYDIR));
+        sort($folders);
+        expect($folders)->toBe(['Core', 'Pharmacy', 'Storefront'])
+            ->and($manifest['edition'])->toBe('pharmacy')
+            ->and($manifest['modules'])->toEqualCanonicalizing(['core', 'pharmacy', 'storefront'])
+            ->and(Signer::verify($body, $manifest['sig'], sodium_crypto_sign_publickey(sodium_crypto_sign_seed_keypair(random_bytes(32)))))->toBeFalse()
+            ->and(Signer::verifyWithTrusted($body, $manifest['sig'], 'syn-test'))->toBeTrue()
+            ->and($manifest['files'])->toBe(ReleaseManifest::hashes($root))->toHaveKey('config/editions.php')
+            ->and(glob("{$out}/zionex-pharmacy-kofi-chemists-{$build->id}.zip"))->toHaveCount(1);
+
+        // An edition or add-on that does not exist is refused before anything is built.
+        $this->artisan('release:build', ['--customer' => 'X', '--key' => $keyFile, '--out' => $out, '--edition' => 'bakery'])
+            ->expectsOutputToContain('Unknown edition "bakery"')->assertFailed();
+        $this->artisan('release:build', ['--customer' => 'X', '--key' => $keyFile, '--out' => $out, '--edition' => 'pharmacy', '--addons' => 'restaurant'])
+            ->expectsOutputToContain('Not an add-on: restaurant')->assertFailed();
+        expect(DB::table('vendor_builds')->count())->toBe(1);
+    } finally {
+        @unlink($keyFile);
+        File::deleteDirectory($out);
+    }
+});
+
+it('refuses a licence without the edition\'s industry, and asks for the update when the licence has modules the copy lacks', function () {
+    $path = base_path(ReleaseManifest::PATH);
+    @mkdir(dirname($path), 0755, true);
+    $m = ['build_id' => 'BTEST1234', 'customer' => 'Test', 'kid' => 'syn-test', 'edition' => 'pharmacy', 'modules' => ['core', 'pharmacy'],
+        'files' => ReleaseManifest::hashes(base_path())];
+    $m['sig'] = Signer::sign($m, $this->prod['secret']);
+    $license = function (?array $modules): array {
+        $issued = LicenseIssuer::issue(['customer' => 'Test', 'request_code' => LicenseService::installationCode(), 'expires_at' => now()->addYear()->toDateString(),
+            'modules' => $modules], $this->prod, record: false);
+        $this->licenses->activate(Actor::system($this->tenant->id, 'Test', 'system'), $issued['key']);
+        LicenseManager::forget();
+
+        return app(LicenseManager::class)->status();
+    };
+    try {
+        file_put_contents($path, json_encode($m));
+        ReleaseManifest::forget();
+        expect(Edition::current())->toBe(['key' => 'pharmacy', 'name' => 'ZionEX Pharmacy', 'industry' => 'pharmacy', 'modules' => ['core', 'pharmacy']]);
+
+        $s = $license(['restaurant']);
+        expect($s['state'])->toBe('read_only')->and($s['message'])->toStartWith('This copy is ZionEX Pharmacy, but the licence does not include Pharmacy.');
+
+        $s = $license(['pharmacy', 'restaurant', 'storefront']);
+        expect($s['state'])->toBe('warning')->and($s['message'])
+            ->toStartWith('Your licence includes Restaurant, Online Storefront, which this copy of ZionEX Pharmacy does not contain yet.')
+            ->toEndWith('for the update that adds them.');
+
+        expect($license(['pharmacy'])['state'])->toBe('active')
+            ->and($license(null)['state'])->toBe('active'); // a licence for every module: the Pharmacy copy runs as Pharmacy
+    } finally {
+        @unlink($path);
+        ReleaseManifest::forget();
+        LicenseManager::forget();
+    }
+    expect(Edition::current()['key'])->toBe('suite')->and(Edition::current()['modules'])->toBeNull(); // a development copy is the Suite
+});
+
+it('lists the editions and add-ons, and keeps what an edition is made of', function () {
+    expect(Edition::keep('suite', [], ['core']))->toBeNull()
+        ->and(Edition::keep('restaurant', ['distribution'], ['core']))->toBe(['core', 'restaurant', 'distribution'])
+        ->and(fn () => Edition::keep('bakery', [], ['core']))->toThrow(InvalidArgumentException::class, 'Unknown edition')
+        ->and(Edition::moduleName('retail_wholesale'))->toBe('Retail & Wholesale');
+    foreach (config('editions.editions') as $key => $e) { // every edition's industry is a real module
+        expect($e['industry'] === null || is_file(base_path('modules/'.str_replace(' ', '', ucwords(str_replace('_', ' ', $e['industry']))).'/module.json')))->toBeTrue($key);
+    }
+});

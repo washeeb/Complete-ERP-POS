@@ -151,6 +151,18 @@ final class LicenseManager
             $readOnly[] = 'This copy of the software has been modified, so it is read-only. Reinstall the release from '.Branding::vendorContact().'.';
             $status['problems'] = $manifest['problems'];
         }
+        // An edition copy (release:build --edition) and its licence must agree: a ZionEX Pharmacy copy refuses a licence
+        // without Pharmacy; a licence with modules the copy does not contain asks for the update that adds them.
+        $edition = Edition::current();
+        if ($edition['industry'] !== null && $status['modules'] !== null && ! in_array($edition['industry'], $status['modules'], true)) {
+            $readOnly[] = "This copy is {$edition['name']}, but the licence does not include ".Edition::moduleName($edition['industry'])
+                .'. Ask '.Branding::vendorContact()." for a {$edition['name']} licence, or for the copy your licence is for.";
+        }
+        $absent = $edition['modules'] !== null ? array_values(array_diff($status['modules'] ?? [], $edition['modules'])) : [];
+        if ($absent) {
+            $warnings[] = 'Your licence includes '.implode(', ', array_map(Edition::moduleName(...), $absent)).', which this copy of '.$edition['name']
+                .' does not contain yet. Ask '.Branding::vendorContact().' for the update that adds '.(count($absent) === 1 ? 'it' : 'them').'.';
+        }
 
         if (config('erp.node.role') !== 'branch') {
             $installation = DB::table('system_meta')->where('key', 'installation_id')->value('value');

@@ -16,7 +16,7 @@ final class ReleaseManifest
     /** Files guarded in every release (relative to the application root). */
     public const PROTECTED = [
         'app/Domain/Licensing', 'app/Domain/Support/Recorder.php', 'app/Security/Authorizer.php', 'app/Http/Middleware/EnforceLicense.php',
-        'app/Http/Controllers/Office/OfficeController.php', 'bootstrap/app.php', 'config/license.php', 'routes',
+        'app/Http/Controllers/Office/OfficeController.php', 'bootstrap/app.php', 'config/license.php', 'config/editions.php', 'routes',
     ];
 
     private static ?array $result = null;

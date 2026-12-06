@@ -9,6 +9,20 @@ import { defineConfig } from 'vite'
 const BUILD = process.env.VITE_BUILD_STAMP ?? 'DEV'
 const PRODUCT = JSON.parse(readFileSync(new URL('../branding/product/brand.json', import.meta.url), 'utf8')) as { name: string }
 
+// An edition's back office (release:build --edition, owner decision 2026-12-06): OFFICE_MODULES lists the module
+// folders it holds (office/src/modules/<Name>). Any other module's routes.ts and pages.tsx load as empty, so none of its
+// screens reach the bundle. Unset: every module (the Suite, and development).
+const OFFICE_MODULES = process.env.OFFICE_MODULES ? process.env.OFFICE_MODULES.split(',').map((m) => m.trim()).filter(Boolean) : null
+const editionModules = {
+  name: 'edition-modules',
+  enforce: 'pre' as const,
+  load(id: string) {
+    const m = id.split('\\').join('/').match(/\/office\/src\/modules\/([^/]+)\/(routes\.ts|pages\.tsx)$/)
+    if (!OFFICE_MODULES || !m || OFFICE_MODULES.includes(m[1])) return null
+    return m[2] === 'routes.ts' ? 'export const routes = { pages: [], rebuilt: [] }' : 'export const pages = {}'
+  },
+}
+
 export default defineConfig({
   root: 'office',
   base: '/office/',
@@ -28,7 +42,7 @@ export default defineConfig({
     },
   },
   define: { __BUILD_STAMP__: JSON.stringify(BUILD) },
-  plugins: [react(), { name: 'product-name', transformIndexHtml: (html: string) => html.replace(/%PRODUCT_NAME%/g, PRODUCT.name) }],
+  plugins: [editionModules, react(), { name: 'product-name', transformIndexHtml: (html: string) => html.replace(/%PRODUCT_NAME%/g, PRODUCT.name) }],
   server: {
     port: 5175,
     proxy: Object.fromEntries(['/office-api', '/admin', '/brand', '/user-photo', '/css', '/js', '/fonts', '/print', '/push-sw.js']
