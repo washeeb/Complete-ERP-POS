@@ -28,3 +28,8 @@
 - **Scale items went with Grocery** (its menu is Grocery's), although its server screen stays shared.
 - The Markdowns page stays shared: it serves both Grocery and Pharmacy, and the server already takes its kinds from
   the modules.
+- **The till's industry code stays shared for now (owner, 2026-12-06).** It is woven through the sale screen, the cart
+  and the payment window rather than kept on pages of its own, so splitting it means plug-in points throughout the
+  live till. Each till feature already appears only when the server sends that module's data, and since parts 1a–1e
+  only an installed module sends it, so an edition without a module shows none of its till features. Edition builds
+  come next; the till split waits, ideally for a till rewrite.

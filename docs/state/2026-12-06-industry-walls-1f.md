@@ -23,5 +23,6 @@
   - office build OK;
   - every module list page opened in a real browser with its title and no page errors;
   - layout check passed (2 looks × 4 sizes × 13 pages).
-- **Next:** 1g till screens (`pos/src`: pharmacy, restaurant, fashion, electronics, services, distribution helpers and
-  screens behind Sell/Pay), then moving the industry types and calls out of the office `api.ts`, then edition builds.
+- **Next (owner 2026-12-06):** edition builds. The till's industry code stays in `pos/src` for now: each till feature
+  shows only when the server sends that module's data, so editions already behave correctly. The till split waits,
+  ideally for a till rewrite. Moving the industry types and calls out of the office `api.ts` is also still to do.
