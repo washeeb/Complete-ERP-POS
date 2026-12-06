@@ -23,7 +23,6 @@ Schedule::command('erp:expire-balances')->dailyAt('02:30')->withoutOverlapping(6
 Schedule::command('erp:gl-post')->everyMinute()->withoutOverlapping(30)->runInBackground(); // the books follow sales and stock within a minute
 Schedule::command('license:checkin')->dailyAt('03:15')->withoutOverlapping(30);
 Schedule::command('license:health')->hourlyAt(20)->withoutOverlapping(30); // system health (no business figures) to the support console
-Schedule::command('erp:reservation-reminders')->everyFiveMinutes()->withoutOverlapping(10);
 Schedule::command('erp:supplier-documents')->dailyAt('06:15')->withoutOverlapping(30); // supplier documents expiring or expired: buyers told once
 Schedule::command('erp:insights')->dailyAt('04:30')->withoutOverlapping(120); // forecasts and alerts (no AI model needed)
 Schedule::command('erp:entry-checks')->dailyAt('05:15')->withoutOverlapping(60); // entry checks, then the morning summary on the bell

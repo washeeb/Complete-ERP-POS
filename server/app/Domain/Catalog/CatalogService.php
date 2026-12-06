@@ -14,7 +14,6 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Concerns\BelongsToIndustry;
 use App\Models\Industry;
-use App\Models\ModifierGroup;
 use App\Models\Price;
 use App\Models\PriceList;
 use App\Models\Product;
@@ -293,7 +292,7 @@ final class CatalogService
             || ($product->commission_bp !== null && ($product->commission_bp < 0 || $product->commission_bp > 10000))) {
             throw new DomainException('Services: a duration of 5 to 720 minutes, and a commission of 0 to 100 %.');
         }
-        foreach (ModuleParts::get()->productFields() as $field => $checker) { // e.g. a Services prepaid pack
+        foreach (ModuleParts::get()->productFields() as $field => $checker) { // e.g. a Services prepaid pack, a dish's modifier groups
             if (array_key_exists($field, $data)) {
                 $product->{$field} = app($checker)->normalise($data[$field]);
             }
@@ -319,17 +318,10 @@ final class CatalogService
         if ($product->warranty_months !== null && ($product->warranty_months < 0 || $product->warranty_months > 120)) {
             throw new DomainException('Warranty: 0 to 120 months.');
         }
-        // Restaurant: the kitchen station that prepares it, and the choices offered with it.
+        // Restaurant: the kitchen station that prepares it (the choices offered with it are a module field below).
         $product->station = trim((string) $product->station) === '' ? null : strtoupper(trim((string) $product->station));
         if ($product->station !== null && ! preg_match('/^[A-Z0-9_-]{1,20}$/', $product->station)) {
             throw new DomainException('Kitchen station: a short code such as KITCHEN or BAR.');
-        }
-        if (array_key_exists('modifier_group_ids', $data)) {
-            $ids = array_values(array_unique(array_filter((array) $data['modifier_group_ids'])));
-            if (ModifierGroup::whereIn('id', $ids)->count() !== count($ids)) {
-                throw new DomainException('Choose modifier groups from the list.');
-            }
-            $product->modifier_group_ids = $ids ?: null;
         }
         $recipe = array_key_exists('recipe', $data) ? $this->recipeLines($product, (array) $data['recipe']) : null;
         if (array_key_exists('active_ingredients', $data)) {

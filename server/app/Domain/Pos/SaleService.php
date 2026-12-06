@@ -21,7 +21,6 @@ use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Pricing\PromotionService;
 use App\Domain\Pricing\TaxCalculator;
 use App\Domain\Purchasing\ConsignmentService;
-use App\Domain\Restaurant\DiningSales;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DocumentNumbers;
@@ -87,7 +86,6 @@ final class SaleService
         private readonly Settings $settings,
         private readonly ModuleService $modules,
         private readonly DocumentNumbers $numbers,
-        private readonly DiningSales $dining,
         private readonly ConsignmentService $consignment,
         private readonly CommissionService $commissions,
     ) {}
@@ -175,7 +173,7 @@ final class SaleService
         $lines = [];
         $engineLines = [];
         $priceDiffs = [];
-        $service = $this->dining->serviceCharge($device->tenant_id, $branch); // Restaurant: [product id, basis points] or null
+        $service = ModuleParts::get()->serviceCharge($device->tenant_id, $branch); // e.g. Restaurant's: [product id, basis points] or null
         $lineParts = array_map(fn (string $part) => app($part), ModuleParts::get()->saleLines());
         foreach (array_values($p['lines'] ?? []) as $i => $l) {
             $product = Product::with('taxGroup.rates')->when(! $offline, fn ($q) => $q->where('is_active', true))->find($l['product_id'] ?? null)
@@ -338,26 +336,29 @@ final class SaleService
             }
         }
 
-        // Restaurant: the bill (dining order) being paid, and a tip on top of the total for the waiter.
-        $diningOrder = $this->dining->checkPayment($p, $lines, $branch, $offline, $flags);
-        $tip = (int) ($p['tip_minor'] ?? 0);
-        if ($tip < 0 || ($tip > 0 && $tip > $total && ! $offline)) {
-            throw new DomainException('Check the tip: it cannot be negative or more than the bill.', 'tip_invalid');
-        }
-        $tipUserId = $tip > 0 ? ($diningOrder?->waiter_id ?? $user->id) : null;
-
         // The installed modules' parts in the sale (Module::saleSteps()), for example Electronics' trade-ins handed in as
-        // part-payment. Each step's findings go back to it after the sale is recorded.
+        // part-payment, or the Restaurant bill being paid. Each step's findings go back to it after the sale is recorded.
         $steps = [];
         $covered = [];
+        $saleColumns = [];
+        $tipTo = null;
         foreach (ModuleParts::get()->saleSteps() as $class) {
             $step = app($class);
-            $found = $step->check($device, $user, $p, $branch, $offline, $flags);
+            $found = $step->check($device, $user, $p, $lines, $branch, $offline, $flags);
             $steps[] = [$step, $found];
             foreach ($step->tenders($found) as $method => $amount) {
                 $covered[$method] = ($covered[$method] ?? 0) + $amount;
             }
+            $saleColumns += $found['sale'] ?? []; // e.g. the bill it pays
+            $tipTo ??= $found['tip_to'] ?? null; // e.g. the bill's waiter
         }
+
+        // A tip on top of the total, for the waiter of the bill paid (else whoever took the payment).
+        $tip = (int) ($p['tip_minor'] ?? 0);
+        if ($tip < 0 || ($tip > 0 && $tip > $total && ! $offline)) {
+            throw new DomainException('Check the tip: it cannot be negative or more than the bill.', 'tip_invalid');
+        }
+        $tipUserId = $tip > 0 ? ($tipTo ?? $user->id) : null;
 
         [$payments, $paid, $change] = $this->payments($p['payments'] ?? [], $total + $tip, $device->tenant_id, $offline);
         // The trade-in tender must equal the value of the items handed in (none at all when no module takes trade-ins).
@@ -397,7 +398,7 @@ final class SaleService
         $actor = Actor::user($user, 'pos', $device->id);
 
         try {
-            $sale = $this->recorder->transaction(function () use ($p, $device, $till, $branch, $warehouse, $shift, $user, $list, $occurredAt, $hash, $receiptNo, $lines, $lineBreakdowns, $net, $tax, $total, $paid, $change, $payments, $actor, $offline, $grant, &$flags, $priceDiffs, $customer, $onAccount, $creditApprovedBy, $results, $discount, $coupon, $saleBp, $discountApprovedBy, $calc, $rx, $diningOrder, $tip, $tipUserId, $steps, $details) {
+            $sale = $this->recorder->transaction(function () use ($p, $device, $till, $branch, $warehouse, $shift, $user, $list, $occurredAt, $hash, $receiptNo, $lines, $lineBreakdowns, $net, $tax, $total, $paid, $change, $payments, $actor, $offline, $grant, &$flags, $priceDiffs, $customer, $onAccount, $creditApprovedBy, $results, $discount, $coupon, $saleBp, $discountApprovedBy, $calc, $rx, $saleColumns, $tip, $tipUserId, $steps, $details) {
                 $sale = new Sale;
                 $sale->forceFill([
                     'id' => $p['id'], 'tenant_id' => $device->tenant_id, 'branch_id' => $branch->id, 'warehouse_id' => $warehouse->id,
@@ -411,8 +412,8 @@ final class SaleService
                     'occurred_at' => $occurredAt, 'received_at' => now(), 'customer_id' => $customer?->id,
                     'discount_minor' => $discount, 'coupon_code' => $calc['coupon_applied'] ? $coupon : null, 'sale_discount_bp' => $saleBp,
                     'discount_approved_by_name' => $discountApprovedBy,
-                    'dining_order_id' => $diningOrder?->id, 'tip_minor' => $tip, 'tip_user_id' => $tipUserId,
-                ] + $details)->save();
+                    'tip_minor' => $tip, 'tip_user_id' => $tipUserId,
+                ] + $details + $saleColumns)->save();
                 if ($rx) {
                     $rx->forceFill(['number' => $this->numbers->next($device->tenant_id, 'prescription'), 'sale_id' => $sale->id])->save();
                     $this->recorder->audit->record($actor, 'prescription.dispensed', $rx, ['number' => [null, $rx->number], 'pharmacist_name' => [null, $rx->pharmacist_name]], null, $branch->id);
@@ -447,7 +448,7 @@ final class SaleService
                     $this->receivables->applyCredits($actor, $customer);
                 }
 
-                $stockEntries = $this->dining->stockEntries($lines, $customer?->id, $sale->id); // dishes with a recipe use up their ingredients
+                $stockEntries = SaleStock::entries($lines, $customer?->id, $sale->id); // dishes with a recipe use up their ingredients
                 $this->ledger->post($actor, $warehouse, 'sale', $stockEntries, "Sale {$receiptNo}", 'sale', $sale->id, $occurredAt, alreadyHappened: $offline);
                 foreach ($this->ledger->serialAnomalies() as $problem) {
                     $flags[] = ['serial_problem', "Sold offline: {$problem}"]; // serial register to be put right
@@ -463,9 +464,8 @@ final class SaleService
                 $this->recorder->audit->record($actor, $offline ? 'sale.posted_offline' : 'sale.posted', $sale, [
                     'receipt_no' => [null, $receiptNo], 'total_minor' => [null, $total], 'lines' => [null, count($lines)],
                 ], null, $branch->id);
-                $this->dining->settle($actor, $sale, $lines, $diningOrder, $branch, $offline, $flags);
                 foreach ($steps as [$step, $found]) {
-                    $step->settle($actor, $sale, $warehouse, $found, $p, $offline, $flags);
+                    $step->settle($actor, $sale, $warehouse, $found, $p, $lines, $offline, $flags);
                 }
                 $this->consignment->record($actor, $sale); // consignment stock: the consignor's share of each line
                 $this->commissions->record($actor, $sale); // whoever did each line (Services staff, a van's rep) earns their commission
@@ -602,9 +602,13 @@ final class SaleService
      */
     private function tenders(Actor $actor, Sale $sale, array $payments, ?Customer $customer, bool $offline, array &$flags, string $receiptNo, $occurredAt): void
     {
+        $uses = ModuleParts::get()->tenderUses(); // e.g. a Restaurant booking deposit spent on the bill
         foreach ($payments as $pay) {
-            if ($pay['method'] === 'deposit') {
-                $this->dining->useDeposit($actor, $sale, $pay, $offline, $flags);
+            if (isset($uses[$pay['method']])) {
+                app($uses[$pay['method']])->spend($actor, $sale, $pay, $offline, $flags);
+            } elseif ($pay['method'] === 'deposit') {
+                $offline ? $flags[] = ['deposit_overdrawn', "Deposit used offline but booking {$pay['reference']} is not known here"]
+                    : throw new DomainException('Booking deposits are not taken here.', 'deposit_refused');
             }
             if (in_array($pay['method'], ['gift_card', 'store_credit'], true)) {
                 $sv = $this->storedValues->find((string) $pay['reference']);

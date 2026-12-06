@@ -4,6 +4,7 @@ namespace App\Domain\Org;
 
 use App\Models;
 use App\Models\Branch;
+use App\Modules\Hooks\ArchiveGuard;
 use App\Modules\ModuleParts;
 use App\Security\RoleCatalog;
 use Illuminate\Database\Eloquent\Model;
@@ -45,9 +46,6 @@ final class ArchiveRules
         Models\Account::class => ['account', 'account', 'finance.accounts.manage', 'replaced', false],
         Models\BankAccount::class => ['bank account', 'bank_account', 'banking.manage', 'replaced', false],
         Models\TaxRate::class => ['tax rate', 'tax_rate', 'pricing.manage', 'replaced', false],
-        Models\DiningTable::class => ['table', 'dining_table', 'restaurant.manage', 'replaced', true],
-        Models\KitchenStation::class => ['kitchen station', 'kitchen_station', 'restaurant.manage', 'replaced', true],
-        Models\ModifierGroup::class => ['choice group', 'modifier_group', 'restaurant.manage', 'kept', false],
         Models\MessageTemplate::class => ['message', 'message_template', 'messaging.templates', 'kept', false],
         Models\SalesChannel::class => ['sales channel', 'sales_channel', 'channels.manage', 'none', false],
         Models\MaintenanceAsset::class => ['equipment', 'maintenance_asset', 'maintenance.work', 'none', false],
@@ -66,7 +64,7 @@ final class ArchiveRules
         return isset(self::types()[$r::class]);
     }
 
-    /** @return array{0: string, 1: string, 2: string, 3: string, 4: bool} */
+    /** @return array{0: string, 1: string, 2: string, 3: string, 4: bool, 5?: class-string<ArchiveGuard>} */
     public static function of(Model $r): array
     {
         return self::types()[$r::class] ?? throw new \InvalidArgumentException($r::class.' is not archived this way.');
@@ -143,13 +141,15 @@ final class ArchiveRules
                 'It still has money in the books. Transfer the balance first.'),
             $r instanceof Models\TaxRate => $add(($groups = DB::table('tax_group_rates as r')->join('tax_groups as g', 'g.id', '=', 'r.tax_group_id')
                 ->where('r.tax_rate_id', $r->id)->pluck('g.code'))->isNotEmpty(), 'Tax groups use it ('.$groups->implode(', ').'). Take it out of them first.'),
-            $r instanceof Models\DiningTable => $add($open('dining_orders', 'dining_table_id', ['open']) > 0, 'An order is still open on it. Close it first.'),
             $r instanceof Models\SalesChannel => $add($r->status === 'active', 'It is still connected and selling. Pause it first.'),
             $r instanceof Models\MaintenanceAsset => $add(($n = $open('maintenance_orders', 'asset_id', ['open', 'working', 'waiting'])) > 0,
                 "{$n} job(s) on it are not finished. Finish or cancel them first."),
             $r instanceof Models\CrmStage => $add(($n = $open('crm_deals', 'stage_id', ['open'])) > 0, "{$n} deal(s) in progress sit in it. Move them first."),
             default => null,
         };
+        if ($guard = self::types()[$r::class][5] ?? null) { // a module's own reasons (Module::archiveTypes())
+            array_push($why, ...app($guard)->why($r));
+        }
 
         return $why;
     }

@@ -10,14 +10,13 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\HealthReading;
 use App\Models\Industry;
-use App\Models\KitchenStation;
-use App\Models\ModifierGroup;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Supplier;
 use App\Models\TaxGroup;
 use App\Models\Uom;
 use App\Models\User;
+use App\Modules\ModuleParts;
 use App\Office\Rules\ProductRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
@@ -78,7 +77,7 @@ final class ProductForm
             'below_cost' => $p && $prices && ProductRules::belowCost($p),
             'can' => ['quick_add' => Erp::canAnywhere('catalog.manage'), 'describe' => $p !== null && Erp::canAnywhere('catalog.manage')],
             'ai_unavailable' => $p ? app(AiGateway::class)->unavailableReason((string) $this->user->tenant_id) : null,
-            'choices' => [
+            'choices' => array_merge([
                 'industries' => $opt($industryChoices),
                 'categories' => $opt(Category::where('is_active', true)->orderBy('name')->pluck('name', 'id')),
                 'brands' => $opt(Brand::orderBy('name')->pluck('name', 'id')),
@@ -90,9 +89,10 @@ final class ProductForm
                 'suppliers' => $mod('fashion') ? $opt(Supplier::orderBy('name')->pluck('name', 'id')) : [],
                 'readings' => $opt(HealthReading::KINDS),
                 'services' => $mod('services') ? $opt(Product::where('is_active', true)->whereNotNull('service_minutes')->orderBy('name')->pluck('name', 'id')) : [],
-                'stations' => $mod('restaurant') ? $opt(KitchenStation::where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn ($s) => [$s->code => "{$s->code} · {$s->name}"])) : [],
-                'modifier_groups' => $mod('restaurant') ? $opt(ModifierGroup::where('is_active', true)->orderBy('name')->pluck('name', 'id')) : [],
-            ],
+                // The industry modules' lists (Module::productChoices()), empty when not installed: kitchen stations, modifiers…
+                'stations' => [],
+                'modifier_groups' => [],
+            ], array_map(fn (string $list) => app($list)->for(), ModuleParts::get()->productChoices())),
         ];
     }
 

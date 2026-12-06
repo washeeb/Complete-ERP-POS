@@ -51,7 +51,7 @@ final class ServiceSales implements ReturnStep, SaleLinePart, SaleStep
             + ($pass ? ['price' => 0, 'key' => 'pass:'.$pass['pass']->id] : []);
     }
 
-    public function check(Device $device, User $user, array $p, Branch $branch, bool $offline, array &$flags): array
+    public function check(Device $device, User $user, array $p, array $lines, Branch $branch, bool $offline, array &$flags): array
     {
         return [];
     }
@@ -62,7 +62,7 @@ final class ServiceSales implements ReturnStep, SaleLinePart, SaleStep
     }
 
     /** Inside the sale's transaction, after its lines are saved. */
-    public function settle(Actor $actor, Sale $sale, Warehouse $warehouse, array $found, array $p, bool $offline, array &$flags): void
+    public function settle(Actor $actor, Sale $sale, Warehouse $warehouse, array $found, array $p, array $lines, bool $offline, array &$flags): void
     {
         $customer = $sale->customer_id ? Customer::find($sale->customer_id) : null;
         $this->passes->settleSale($actor, $sale, $customer, $offline, $flags);
