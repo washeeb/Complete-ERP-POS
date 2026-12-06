@@ -1,16 +1,19 @@
 import type { Menu, MenuItem, MenuTab } from './api'
+import { APP, UUID, type ModulePage, type ModuleRoutes } from './moduleKit'
 
 /**
  * Addresses. The back office lives at /office. The classic one (/admin/…) is switched off since part 43: an old address,
  * or an /office/a/… one from before, opens the same page here.
  */
-export const APP = '/office'
+export { APP }
 
 /**
  * Pages rebuilt in the new back office (screen by screen, owner decision 2026-11-16): an address of the classic back
  * office's page opens the new one.
  */
-const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+/** The industry modules' pages (office/src/modules/<Name>/routes.ts); an edition built without a module has none of them. */
+const MODULES: ModuleRoutes[] = Object.values(import.meta.glob<ModuleRoutes>('./modules/*/routes.ts', { eager: true, import: 'routes' }))
+
 const REBUILT: { admin: RegExp; app: (m: RegExpMatchArray, query: URLSearchParams) => string }[] = [
   // Signing in and two-factor set-up (part 41) have their own pages.
   { admin: /^\/admin\/login\/?$/, app: () => `${APP}/sign-in` },
@@ -83,8 +86,6 @@ const REBUILT: { admin: RegExp; app: (m: RegExpMatchArray, query: URLSearchParam
   { admin: /^\/admin\/industries\/?$/, app: () => `${APP}/industries` },
   { admin: /^\/admin\/legal-entities\/?$/, app: () => `${APP}/legal-entities` },
   { admin: /^\/admin\/branding\/?$/, app: () => `${APP}/branding` },
-  { admin: /^\/admin\/health-checks\/?$/, app: () => `${APP}/health-checks` },
-  { admin: /^\/admin\/grocery\/scale-items\/?$/, app: () => `${APP}/scale-items` },
   { admin: /^\/admin\/employees\/?$/, app: (_, q) => `${APP}/employees${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
   { admin: /^\/admin\/employees\/create\/?$/, app: () => `${APP}/employees/new` },
   { admin: new RegExp(`^/admin/employees/(${UUID})(/edit)?$`), app: (m) => `${APP}/employees/${m[1]}` },
@@ -117,30 +118,6 @@ const REBUILT: { admin: RegExp; app: (m: RegExpMatchArray, query: URLSearchParam
   { admin: /^\/admin\/crm-campaigns\/create\/?$/, app: () => `${APP}/crm/campaigns/new` },
   { admin: new RegExp(`^/admin/crm-campaigns/(${UUID})(/edit)?$`), app: (m) => `${APP}/crm/campaigns/${m[1]}` },
   { admin: /^\/admin\/crm-stages\/?$/, app: () => `${APP}/crm/stages` },
-  { admin: /^\/admin\/vans\/?$/, app: (_, q) => `${APP}/distribution/vans${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
-  { admin: new RegExp(`^/admin/vans/(${UUID})/edit$`), app: () => `${APP}/distribution/vans` },
-  { admin: /^\/admin\/van-settlements\/?$/, app: () => `${APP}/distribution/settlements` },
-  { admin: new RegExp(`^/admin/van-settlements/(${UUID})$`), app: (m) => `${APP}/distribution/settlements/${m[1]}` },
-  { admin: /^\/admin\/routes\/?$/, app: (_, q) => `${APP}/distribution/routes${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
-  { admin: /^\/admin\/visits\/?$/, app: () => `${APP}/distribution/visits` },
-  { admin: /^\/admin\/rep-targets\/?$/, app: () => `${APP}/distribution/targets` },
-  { admin: /^\/admin\/rep-performance\/?$/, app: (_, q) => `${APP}/distribution/performance${q.toString() ? `?${q.toString()}` : ''}` },
-  { admin: /^\/admin\/work-orders\/?$/, app: (_, q) => `${APP}/manufacturing/orders${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
-  { admin: new RegExp(`^/admin/work-orders/(${UUID})$`), app: (m) => `${APP}/manufacturing/orders/${m[1]}` },
-  { admin: /^\/admin\/boms\/?$/, app: (_, q) => `${APP}/manufacturing/boms${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
-  { admin: /^\/admin\/boms\/create\/?$/, app: () => `${APP}/manufacturing/boms/new` },
-  { admin: new RegExp(`^/admin/boms/(${UUID})$`), app: (m) => `${APP}/manufacturing/boms/${m[1]}` },
-  { admin: new RegExp(`^/admin/boms/(${UUID})/edit$`), app: (m) => `${APP}/manufacturing/boms/${m[1]}/edit` },
-  { admin: /^\/admin\/production-planning\/?$/, app: () => `${APP}/manufacturing/planning` },
-  { admin: /^\/admin\/work-centres\/?$/, app: () => `${APP}/manufacturing/centres` },
-  { admin: /^\/admin\/styles\/?$/, app: (_, q) => `${APP}/fashion/styles${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
-  { admin: new RegExp(`^/admin/styles/(${UUID})$`), app: (m) => `${APP}/fashion/styles/${m[1]}` },
-  { admin: /^\/admin\/alterations\/?$/, app: (_, q) => `${APP}/fashion/alterations${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
-  { admin: /^\/admin\/fashion-report\/?$/, app: (_, q) => `${APP}/fashion/sell-through${q.toString() ? `?${q.toString()}` : ''}` },
-  { admin: /^\/admin\/repair-jobs\/?$/, app: (_, q) => `${APP}/electronics/repairs${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
-  { admin: new RegExp(`^/admin/repair-jobs/(${UUID})$`), app: (m) => `${APP}/electronics/repairs/${m[1]}` },
-  { admin: /^\/admin\/serial-numbers\/?$/, app: (_, q) => `${APP}/electronics/serials${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
-  { admin: new RegExp(`^/admin/serial-numbers/(${UUID})$`), app: (m) => `${APP}/electronics/serials/${m[1]}` },
   { admin: /^\/admin\/sales-orders\/?$/, app: (_, q) => `${APP}/online/orders${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
   { admin: new RegExp(`^/admin/sales-orders/(${UUID})$`), app: (m) => `${APP}/online/orders/${m[1]}` },
   { admin: /^\/admin\/sales-channels\/?$/, app: () => `${APP}/online/channels` },
@@ -160,13 +137,6 @@ const REBUILT: { admin: RegExp; app: (m: RegExpMatchArray, query: URLSearchParam
   { admin: /^\/admin\/maintenance-orders\/?$/, app: (_, q) => `${APP}/maintenance/orders${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
   { admin: /^\/admin\/maintenance-orders\/create\/?$/, app: (_, q) => `${APP}/maintenance/orders/new${q.get('asset') ? `?asset=${encodeURIComponent(q.get('asset')!)}` : ''}` },
   { admin: new RegExp(`^/admin/maintenance-orders/(${UUID})$`), app: (m) => `${APP}/maintenance/orders/${m[1]}` },
-  { admin: /^\/admin\/reservations\/?$/, app: (_, q) => `${APP}/restaurant/bookings${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
-  { admin: /^\/admin\/dining-orders\/?$/, app: (_, q) => `${APP}/restaurant/bills${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
-  { admin: new RegExp(`^/admin/dining-orders/(${UUID})$`), app: (m) => `${APP}/restaurant/bills?bill=${m[1]}` },
-  { admin: /^\/admin\/dining-tables\/?$/, app: () => `${APP}/restaurant/tables` },
-  { admin: /^\/admin\/kitchen-stations\/?$/, app: () => `${APP}/restaurant/stations` },
-  { admin: /^\/admin\/modifier-groups\/?$/, app: () => `${APP}/restaurant/modifiers` },
-  { admin: /^\/admin\/restaurant-report\/?$/, app: (_, q) => `${APP}/restaurant/tips-voids${q.toString() ? `?${q.toString()}` : ''}` },
   { admin: /^\/admin\/copilot\/?$/, app: () => `${APP}/ask` },
   { admin: /^\/admin\/alerts\/?$/, app: (_, q) => `${APP}/alerts${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
   { admin: /^\/admin\/ai-usage\/?$/, app: () => `${APP}/ai-usage` },
@@ -181,13 +151,6 @@ const REBUILT: { admin: RegExp; app: (m: RegExpMatchArray, query: URLSearchParam
   { admin: /^\/admin\/my-time\/?$/, app: (_, q) => `${APP}/my-time${q.get('week') ? `?week=${encodeURIComponent(q.get('week')!)}` : ''}` },
   { admin: /^\/admin\/time-approvals\/?$/, app: () => `${APP}/time-approvals` },
   { admin: /^\/admin\/project-rates\/?$/, app: () => `${APP}/project-rates` },
-  { admin: /^\/admin\/staff-calendar\/?$/, app: (_, q) => `${APP}/services/calendar${q.toString() ? `?${q.toString()}` : ''}` },
-  { admin: /^\/admin\/appointments\/?$/, app: () => `${APP}/services/appointments` },
-  { admin: /^\/admin\/service-passes\/?$/, app: () => `${APP}/services/passes` },
-  { admin: /^\/admin\/memberships\/?$/, app: () => `${APP}/services/memberships` },
-  { admin: /^\/admin\/membership-plans\/?$/, app: () => `${APP}/services/plans` },
-  { admin: /^\/admin\/commissions\/?$/, app: (_, q) => `${APP}/services/commissions${q.toString() ? `?${q.toString()}` : ''}` },
-  { admin: /^\/admin\/licence-keys\/?$/, app: () => `${APP}/services/keys` },
   { admin: /^\/admin\/go-live\/?$/, app: () => `${APP}/go-live` },
   { admin: /^\/admin\/import-data\/?$/, app: (_, q) => `${APP}/import${q.toString() ? `?${q.toString()}` : ''}` },
   { admin: /^\/admin\/purchase-orders\/?$/, app: (_, q) => `${APP}/purchase-orders${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
@@ -243,14 +206,6 @@ const REBUILT: { admin: RegExp; app: (m: RegExpMatchArray, query: URLSearchParam
   { admin: /^\/admin\/tax-rates\/?$/, app: (_, q) => `${APP}/tax-rates${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
   { admin: /^\/admin\/tax-groups\/?$/, app: (_, q) => `${APP}/tax-groups${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
   { admin: /^\/admin\/price-lists\/?$/, app: (_, q) => `${APP}/price-lists${q.get('tableSearch') ? `?q=${encodeURIComponent(q.get('tableSearch')!)}` : ''}` },
-  { admin: /^\/admin\/nhis-claims\/?$/, app: () => `${APP}/nhis-claims` },
-  { admin: new RegExp(`^/admin/nhis-claims/(${UUID})$`), app: (m) => `${APP}/nhis-claims/${m[1]}` },
-  { admin: /^\/admin\/medicine-signoffs\/?$/, app: () => `${APP}/medicine-signoffs` },
-  { admin: /^\/admin\/prescriptions\/?$/, app: () => `${APP}/prescriptions` },
-  { admin: new RegExp(`^/admin/prescriptions/(${UUID})$`), app: (m) => `${APP}/prescriptions?open=${m[1]}` },
-  { admin: /^\/admin\/refill-reminders\/?$/, app: () => `${APP}/refill-reminders` },
-  { admin: /^\/admin\/drug-interactions\/?$/, app: () => `${APP}/drug-interactions` },
-  { admin: /^\/admin\/controlled-drug-register\/?$/, app: () => `${APP}/controlled-drug-register` },
   { admin: /^\/admin\/price-list\/?$/, app: (_, q) => `${APP}/price-list${q.get('only') === '1' ? '?only=1' : ''}` },
   { admin: /^\/admin\/shared-products\/?$/, app: () => `${APP}/shared-products` },
   { admin: /^\/admin\/promotions\/?$/, app: () => `${APP}/promotions` },
@@ -303,7 +258,7 @@ export function appPathFor(adminPath: string): string {
   const m = adminPath.match(/^\/admin(\/[^?#]*)?(\?[^#]*)?/)
   if (!m) return `${APP}/`
   const path = `/admin${m[1] ?? ''}`
-  for (const r of REBUILT) {
+  for (const r of [...REBUILT, ...MODULES.flatMap((m) => m.rebuilt)]) {
     const hit = path.match(r.admin)
     if (hit) return r.app(hit, new URLSearchParams(m[2] ?? ''))
   }
@@ -317,8 +272,13 @@ export function adminPathFor(appPath: string): string | null {
   return m ? `/admin${m[1]}${m[2] ?? ''}` : null
 }
 
+/** An industry module's page by its key (its classic address, its list title). */
+export function modulePage(key: string): ModulePage | undefined {
+  return MODULES.flatMap((m) => m.pages).find((p) => p.key === key)
+}
+
 /** The new back office's own pages. */
-export type Route = { page: 'home' } | { page: 'todo' } | { page: 'sales' } | { page: 'sale'; id: string } | { page: 'shifts' } | { page: 'shift'; id: string }
+export type Route = { page: 'home' } | { page: 'module'; key: string; id: string | null } | { page: 'todo' } | { page: 'sales' } | { page: 'sale'; id: string } | { page: 'shifts' } | { page: 'shift'; id: string }
   | { page: 'drawer' } | { page: 'products' } | { page: 'product'; id: string } | { page: 'product-form'; id: string | null } | { page: 'stock' } | { page: 'movements' }
   | { page: 'adjustments' } | { page: 'adjustment'; id: string } | { page: 'adjustment-form'; id: string | null }
   | { page: 'counts' } | { page: 'count'; id: string }
@@ -333,32 +293,32 @@ export type Route = { page: 'home' } | { page: 'todo' } | { page: 'sales' } | { 
   | { page: 'rfqs' } | { page: 'rfq'; id: string } | { page: 'rfq-form' }
   | { page: 'agreements' } | { page: 'agreement'; id: string } | { page: 'agreement-form'; id: string | null }
   | { page: 'landed-costs' } | { page: 'cost-runs' } | { page: 'cost-run'; id: string } | { page: 'cost-run-form' } | { page: 'estimated-costs' } | { page: 'spend-analytics' }
-  | { page: 'branches' } | { page: 'branch'; id: string | null } | { page: 'industries' } | { page: 'legal-entities' } | { page: 'branding' } | { page: 'health-checks' } | { page: 'scale-items' }
+  | { page: 'branches' } | { page: 'branch'; id: string | null } | { page: 'industries' } | { page: 'legal-entities' } | { page: 'branding' }
   | { page: 'employees' } | { page: 'employee'; id: string | null } | { page: 'timesheets' } | { page: 'leave' } | { page: 'payroll' } | { page: 'payroll-run'; id: string } | { page: 'loans' } | { page: 'my-hr' }
   | { page: 'system-health' } | { page: 'backups' } | { page: 'licence' } | { page: 'audit-log' } | { page: 'problem-reports' } | { page: 'support-console' } | { page: 'integrations' }
   | { page: 'api-clients' } | { page: 'mobile-money' } | { page: 'support-access' } | { page: 'sync-center' }
   | { page: 'go-live' } | { page: 'import' }
-  | { page: 'svc-calendar' } | { page: 'svc-appointments' } | { page: 'svc-passes' } | { page: 'svc-memberships' } | { page: 'svc-plans' } | { page: 'svc-commissions' } | { page: 'svc-keys' }
+ 
   | { page: 'projects' } | { page: 'project'; id: string | null } | { page: 'my-time' } | { page: 'time-approvals' } | { page: 'project-rates' }
   | { page: 'tickets' } | { page: 'ticket-new' } | { page: 'ticket'; id: string } | { page: 'service-levels' }
   | { page: 'ask' } | { page: 'alerts' } | { page: 'ai-usage' } | { page: 'entry-checks' } | { page: 'today' } | { page: 'departments' } | { page: 'payroll-rules' } | { page: 'setup-wizard' } | { page: 'profile' } | { page: 'confirm-its-you' }
-  | { page: 'rest-bookings' } | { page: 'rest-bills' } | { page: 'rest-tables' } | { page: 'rest-stations' } | { page: 'rest-modifiers' } | { page: 'rest-report' }
+ 
   | { page: 'mnt-equipment' } | { page: 'mnt-asset'; id: string | null } | { page: 'mnt-orders' } | { page: 'mnt-order-new' } | { page: 'mnt-order'; id: string }
   | { page: 'iot-sensors' } | { page: 'iot-sensor'; id: string | null } | { page: 'iot-alarms' } | { page: 'iot-log' } | { page: 'iot-clouds' }
   | { page: 'onl-orders' } | { page: 'onl-order'; id: string } | { page: 'onl-channels' } | { page: 'onl-channel'; id: string | null } | { page: 'onl-whatsapp' } | { page: 'onl-message'; id: string }
-  | { page: 'dist-vans' } | { page: 'dist-settlements' } | { page: 'dist-settlement'; id: string } | { page: 'dist-routes' } | { page: 'dist-visits' } | { page: 'dist-targets' }
-  | { page: 'dist-performance' }
-  | { page: 'mfg-orders' } | { page: 'mfg-order'; id: string } | { page: 'mfg-boms' } | { page: 'mfg-bom'; id: string } | { page: 'mfg-bom-form'; id: string | null }
-  | { page: 'mfg-planning' } | { page: 'mfg-centres' }
-  | { page: 'fsh-styles' } | { page: 'fsh-style'; id: string } | { page: 'fsh-style-form'; id: string | null } | { page: 'fsh-alterations' }
-  | { page: 'fsh-sell-through' } | { page: 'ele-repairs' } | { page: 'ele-repair'; id: string } | { page: 'ele-serials' } | { page: 'ele-serial'; id: string }
+ 
+ 
+ 
+ 
+ 
+ 
   | { page: 'crm-pipeline' } | { page: 'crm-leads' } | { page: 'crm-lead'; id: string | null } | { page: 'crm-deals' } | { page: 'crm-deal'; id: string | null }
   | { page: 'crm-follow-ups' } | { page: 'crm-campaigns' } | { page: 'crm-campaign'; id: string | null } | { page: 'crm-stages' }
   | { page: 'goods-received' } | { page: 'goods-receipt'; id: string }
   | { page: 'direct-purchases' } | { page: 'direct-purchase'; id: string } | { page: 'direct-purchase-form'; id: string | null }
   | { page: 'supplier-invoices' } | { page: 'consignment-to-pay' } | { page: 'reorder-levels' } | { page: 'what-to-order' } | { page: 'suggested-levels' }
   | { page: 'expense-claims' } | { page: 'expense-claim'; id: string } | { page: 'expense-claim-form' }
-  | { page: 'supplier-bills' } | { page: 'supplier-bill'; id: string } | { page: 'supplier-bill-form' } | { page: 'supplier-payments' } | { page: 'aged-payables' } | { page: 'withholding-tax' } | { page: 'financial-reports' } | { page: 'insights' } | { page: 'report-builder' } | { page: 'saved-reports' } | { page: 'shrink' } | { page: 'slow-stock' } | { page: 'batches' } | { page: 'expiry' } | { page: 'close-day' } | { page: 'cash-desk' } | { page: 'income-control' } | { page: 'cash-setup' } | { page: 'markdowns'; industry: 'grocery' | 'pharmacy' } | { page: 'returns' } | { page: 'journals' } | { page: 'accounts' } | { page: 'month-end' } | { page: 'budgets' } | { page: 'bank-accounts' } | { page: 'reconcile'; id: string } | { page: 'money-moved' } | { page: 'fixed-assets' } | { page: 'fixed-asset'; id: string } | { page: 'asset-kinds' } | { page: 'accounting-export' } | { page: 'gra-evat' } | { page: 'gra-evat-report'; id: string } | { page: 'users' } | { page: 'user'; id: string } | { page: 'roles' } | { page: 'role'; id: string | null } | { page: 'access-requests' } | { page: 'settings' } | { page: 'modules' } | { page: 'messaging' } | { page: 'message-templates' } | { page: 'message-log' } | { page: 'devices' } | { page: 'computers' } | { page: 'pricing-rules' } | { page: 'promotions' } | { page: 'price-list' } | { page: 'prescriptions' } | { page: 'nhis-claims' } | { page: 'nhis-claim'; id: string } | { page: 'medicine-signoffs' } | { page: 'refill-reminders' } | { page: 'drug-interactions' } | { page: 'controlled-drug-register' } | { page: 'shared-products' } | { page: 'prices-to-review' } | { page: 'reference-list'; kind: 'categories' | 'brands' | 'units' | 'tax-rates' | 'tax-groups' | 'price-lists' } | { page: 'company-wide-access' } | { page: 'who-can-do-what' } | { page: 'it-activity' } | { page: 'staff-cards' } | { page: 'till-favourites' } | { page: 'duplicates' } | { page: 'customer-screen' } | { page: 'journal'; id: string }
+  | { page: 'supplier-bills' } | { page: 'supplier-bill'; id: string } | { page: 'supplier-bill-form' } | { page: 'supplier-payments' } | { page: 'aged-payables' } | { page: 'withholding-tax' } | { page: 'financial-reports' } | { page: 'insights' } | { page: 'report-builder' } | { page: 'saved-reports' } | { page: 'shrink' } | { page: 'slow-stock' } | { page: 'batches' } | { page: 'expiry' } | { page: 'close-day' } | { page: 'cash-desk' } | { page: 'income-control' } | { page: 'cash-setup' } | { page: 'markdowns'; industry: 'grocery' | 'pharmacy' } | { page: 'returns' } | { page: 'journals' } | { page: 'accounts' } | { page: 'month-end' } | { page: 'budgets' } | { page: 'bank-accounts' } | { page: 'reconcile'; id: string } | { page: 'money-moved' } | { page: 'fixed-assets' } | { page: 'fixed-asset'; id: string } | { page: 'asset-kinds' } | { page: 'accounting-export' } | { page: 'gra-evat' } | { page: 'gra-evat-report'; id: string } | { page: 'users' } | { page: 'user'; id: string } | { page: 'roles' } | { page: 'role'; id: string | null } | { page: 'access-requests' } | { page: 'settings' } | { page: 'modules' } | { page: 'messaging' } | { page: 'message-templates' } | { page: 'message-log' } | { page: 'devices' } | { page: 'computers' } | { page: 'pricing-rules' } | { page: 'promotions' } | { page: 'price-list' } | { page: 'shared-products' } | { page: 'prices-to-review' } | { page: 'reference-list'; kind: 'categories' | 'brands' | 'units' | 'tax-rates' | 'tax-groups' | 'price-lists' } | { page: 'company-wide-access' } | { page: 'who-can-do-what' } | { page: 'it-activity' } | { page: 'staff-cards' } | { page: 'till-favourites' } | { page: 'duplicates' } | { page: 'customer-screen' } | { page: 'journal'; id: string }
   | { page: 'requests' } | { page: 'request'; id: string } | { page: 'request-form' }
   | { page: 'transfers' } | { page: 'transfer'; id: string } | { page: 'transfer-form'; id: string | null } | { page: 'classic'; admin: string }
 
@@ -438,8 +398,6 @@ export function routeOf(path: string, search = ''): Route {
   if (/^\/office\/industries\/?$/.test(path)) return { page: 'industries' }
   if (/^\/office\/legal-entities\/?$/.test(path)) return { page: 'legal-entities' }
   if (/^\/office\/branding\/?$/.test(path)) return { page: 'branding' }
-  if (/^\/office\/health-checks\/?$/.test(path)) return { page: 'health-checks' }
-  if (/^\/office\/scale-items\/?$/.test(path)) return { page: 'scale-items' }
   if (/^\/office\/employees\/?$/.test(path)) return { page: 'employees' }
   if (/^\/office\/employees\/new\/?$/.test(path)) return { page: 'employee', id: null }
   const emp = path.match(new RegExp(`^/office/employees/(${UUID})/?$`))
@@ -477,35 +435,6 @@ export function routeOf(path: string, search = ''): Route {
   const crc = path.match(new RegExp(`^/office/crm/campaigns/(${UUID})/?$`))
   if (crc) return { page: 'crm-campaign', id: crc[1] }
   if (/^\/office\/crm\/stages\/?$/.test(path)) return { page: 'crm-stages' }
-  if (/^\/office\/distribution\/vans\/?$/.test(path)) return { page: 'dist-vans' }
-  if (/^\/office\/distribution\/settlements\/?$/.test(path)) return { page: 'dist-settlements' }
-  const dset = path.match(new RegExp(`^/office/distribution/settlements/(${UUID})/?$`))
-  if (dset) return { page: 'dist-settlement', id: dset[1] }
-  if (/^\/office\/distribution\/routes\/?$/.test(path)) return { page: 'dist-routes' }
-  if (/^\/office\/distribution\/visits\/?$/.test(path)) return { page: 'dist-visits' }
-  if (/^\/office\/distribution\/targets\/?$/.test(path)) return { page: 'dist-targets' }
-  if (/^\/office\/distribution\/performance\/?$/.test(path)) return { page: 'dist-performance' }
-  if (/^\/office\/manufacturing\/orders\/?$/.test(path)) return { page: 'mfg-orders' }
-  const mfo = path.match(new RegExp(`^/office/manufacturing/orders/(${UUID})/?$`))
-  if (mfo) return { page: 'mfg-order', id: mfo[1] }
-  if (/^\/office\/manufacturing\/boms\/?$/.test(path)) return { page: 'mfg-boms' }
-  if (/^\/office\/manufacturing\/boms\/new\/?$/.test(path)) return { page: 'mfg-bom-form', id: null }
-  const mfb = path.match(new RegExp(`^/office/manufacturing/boms/(${UUID})(/edit)?/?$`))
-  if (mfb) return mfb[2] ? { page: 'mfg-bom-form', id: mfb[1] } : { page: 'mfg-bom', id: mfb[1] }
-  if (/^\/office\/manufacturing\/planning\/?$/.test(path)) return { page: 'mfg-planning' }
-  if (/^\/office\/manufacturing\/centres\/?$/.test(path)) return { page: 'mfg-centres' }
-  if (/^\/office\/fashion\/styles\/?$/.test(path)) return { page: 'fsh-styles' }
-  if (/^\/office\/fashion\/styles\/new\/?$/.test(path)) return { page: 'fsh-style-form', id: null }
-  const fst = path.match(new RegExp(`^/office/fashion/styles/(${UUID})(/edit)?/?$`))
-  if (fst) return fst[2] ? { page: 'fsh-style-form', id: fst[1] } : { page: 'fsh-style', id: fst[1] }
-  if (/^\/office\/fashion\/alterations\/?$/.test(path)) return { page: 'fsh-alterations' }
-  if (/^\/office\/fashion\/sell-through\/?$/.test(path)) return { page: 'fsh-sell-through' }
-  if (/^\/office\/electronics\/repairs\/?$/.test(path)) return { page: 'ele-repairs' }
-  const ere = path.match(new RegExp(`^/office/electronics/repairs/(${UUID})/?$`))
-  if (ere) return { page: 'ele-repair', id: ere[1] }
-  if (/^\/office\/electronics\/serials\/?$/.test(path)) return { page: 'ele-serials' }
-  const ese = path.match(new RegExp(`^/office/electronics/serials/(${UUID})/?$`))
-  if (ese) return { page: 'ele-serial', id: ese[1] }
   if (/^\/office\/online\/orders\/?$/.test(path)) return { page: 'onl-orders' }
   const onlo = path.match(new RegExp(`^/office/online/orders/(${UUID})/?$`))
   if (onlo) return { page: 'onl-order', id: onlo[1] }
@@ -531,12 +460,6 @@ export function routeOf(path: string, search = ''): Route {
   if (/^\/office\/maintenance\/orders\/new\/?$/.test(path)) return { page: 'mnt-order-new' }
   const mor = path.match(new RegExp(`^/office/maintenance/orders/(${UUID})/?$`))
   if (mor) return { page: 'mnt-order', id: mor[1] }
-  if (/^\/office\/restaurant\/bookings\/?$/.test(path)) return { page: 'rest-bookings' }
-  if (/^\/office\/restaurant\/bills\/?$/.test(path)) return { page: 'rest-bills' }
-  if (/^\/office\/restaurant\/tables\/?$/.test(path)) return { page: 'rest-tables' }
-  if (/^\/office\/restaurant\/stations\/?$/.test(path)) return { page: 'rest-stations' }
-  if (/^\/office\/restaurant\/modifiers\/?$/.test(path)) return { page: 'rest-modifiers' }
-  if (/^\/office\/restaurant\/tips-voids\/?$/.test(path)) return { page: 'rest-report' }
   if (/^\/office\/ask\/?$/.test(path)) return { page: 'ask' }
   if (/^\/office\/today\/?$/.test(path)) return { page: 'today' }
   if (/^\/office\/departments\/?$/.test(path)) return { page: 'departments' }
@@ -559,13 +482,6 @@ export function routeOf(path: string, search = ''): Route {
   if (/^\/office\/my-time\/?$/.test(path)) return { page: 'my-time' }
   if (/^\/office\/time-approvals\/?$/.test(path)) return { page: 'time-approvals' }
   if (/^\/office\/project-rates\/?$/.test(path)) return { page: 'project-rates' }
-  if (/^\/office\/services\/calendar\/?$/.test(path)) return { page: 'svc-calendar' }
-  if (/^\/office\/services\/appointments\/?$/.test(path)) return { page: 'svc-appointments' }
-  if (/^\/office\/services\/passes\/?$/.test(path)) return { page: 'svc-passes' }
-  if (/^\/office\/services\/memberships\/?$/.test(path)) return { page: 'svc-memberships' }
-  if (/^\/office\/services\/plans\/?$/.test(path)) return { page: 'svc-plans' }
-  if (/^\/office\/services\/commissions\/?$/.test(path)) return { page: 'svc-commissions' }
-  if (/^\/office\/services\/keys\/?$/.test(path)) return { page: 'svc-keys' }
   if (/^\/office\/go-live\/?$/.test(path)) return { page: 'go-live' }
   if (/^\/office\/import\/?$/.test(path)) return { page: 'import' }
   if (/^\/office\/purchase-orders\/?$/.test(path)) return { page: 'purchase-orders' }
@@ -640,14 +556,6 @@ export function routeOf(path: string, search = ''): Route {
   if (/^\/office\/pricing-rules\/?$/.test(path)) return { page: 'pricing-rules' }
   if (/^\/office\/promotions\/?$/.test(path)) return { page: 'promotions' }
   if (/^\/office\/price-list\/?$/.test(path)) return { page: 'price-list' }
-  if (/^\/office\/prescriptions\/?$/.test(path)) return { page: 'prescriptions' }
-  if (/^\/office\/nhis-claims\/?$/.test(path)) return { page: 'nhis-claims' }
-  const nhisClaim = path.match(new RegExp(`^/office/nhis-claims/(${UUID})/?$`))
-  if (nhisClaim) return { page: 'nhis-claim', id: nhisClaim[1] }
-  if (/^\/office\/medicine-signoffs\/?$/.test(path)) return { page: 'medicine-signoffs' }
-  if (/^\/office\/refill-reminders\/?$/.test(path)) return { page: 'refill-reminders' }
-  if (/^\/office\/drug-interactions\/?$/.test(path)) return { page: 'drug-interactions' }
-  if (/^\/office\/controlled-drug-register\/?$/.test(path)) return { page: 'controlled-drug-register' }
   if (/^\/office\/shared-products\/?$/.test(path)) return { page: 'shared-products' }
   if (/^\/office\/prices-to-review\/?$/.test(path)) return { page: 'prices-to-review' }
   const ref = path.match(/^\/office\/(categories|brands|units|tax-rates|tax-groups|price-lists)\/?$/)
@@ -682,6 +590,10 @@ export function routeOf(path: string, search = ''): Route {
   if (edit) return { page: 'product-form', id: edit[1] }
   const product = path.match(new RegExp(`^/office/products/(${UUID})/?$`))
   if (product) return { page: 'product', id: product[1] }
+  for (const p of MODULES.flatMap((m) => m.pages)) { // an industry module's page
+    const hit = path.match(p.path)
+    if (hit) return { page: 'module', key: p.key, id: hit[1] ?? null }
+  }
   return { page: 'home' }
 }
 
@@ -689,6 +601,7 @@ export function routeOf(path: string, search = ''): Route {
 export function adminEquivalent(route: Route): string | null {
   switch (route.page) {
     case 'classic': return route.admin
+    case 'module': return modulePage(route.key)?.admin(route.id) ?? null
     case 'sales': return '/admin/sales'
     case 'sale': return `/admin/sales/${route.id}`
     case 'shifts': case 'shift': return '/admin/shifts'
@@ -741,8 +654,6 @@ export function adminEquivalent(route: Route): string | null {
     case 'industries': return '/admin/industries'
     case 'legal-entities': return '/admin/legal-entities'
     case 'branding': return '/admin/branding'
-    case 'health-checks': return '/admin/health-checks'
-    case 'scale-items': return '/admin/grocery/scale-items'
     case 'employees': return '/admin/employees'
     case 'employee': return route.id ? `/admin/employees/${route.id}/edit` : '/admin/employees/create'
     case 'timesheets': return '/admin/timesheets'
@@ -771,29 +682,6 @@ export function adminEquivalent(route: Route): string | null {
     case 'crm-campaigns': return '/admin/crm-campaigns'
     case 'crm-campaign': return route.id ? `/admin/crm-campaigns/${route.id}/edit` : '/admin/crm-campaigns/create'
     case 'crm-stages': return '/admin/crm-stages'
-    case 'dist-vans': return '/admin/vans'
-    case 'dist-settlements': return '/admin/van-settlements'
-    case 'dist-settlement': return `/admin/van-settlements/${route.id}`
-    case 'dist-routes': return '/admin/routes'
-    case 'dist-visits': return '/admin/visits'
-    case 'dist-targets': return '/admin/rep-targets'
-    case 'dist-performance': return '/admin/rep-performance'
-    case 'mfg-orders': return '/admin/work-orders'
-    case 'mfg-order': return `/admin/work-orders/${route.id}`
-    case 'mfg-boms': return '/admin/boms'
-    case 'mfg-bom': return `/admin/boms/${route.id}`
-    case 'mfg-bom-form': return route.id ? `/admin/boms/${route.id}/edit` : '/admin/boms/create'
-    case 'mfg-planning': return '/admin/production-planning'
-    case 'mfg-centres': return '/admin/work-centres'
-    case 'fsh-styles': return '/admin/styles'
-    case 'fsh-style': return `/admin/styles/${route.id}`
-    case 'fsh-style-form': return route.id ? `/admin/styles/${route.id}` : '/admin/styles'
-    case 'fsh-alterations': return '/admin/alterations'
-    case 'fsh-sell-through': return '/admin/fashion-report'
-    case 'ele-repairs': return '/admin/repair-jobs'
-    case 'ele-repair': return `/admin/repair-jobs/${route.id}`
-    case 'ele-serials': return '/admin/serial-numbers'
-    case 'ele-serial': return `/admin/serial-numbers/${route.id}`
     case 'onl-orders': return '/admin/sales-orders'
     case 'onl-order': return `/admin/sales-orders/${route.id}`
     case 'onl-channels': return '/admin/sales-channels'
@@ -810,12 +698,6 @@ export function adminEquivalent(route: Route): string | null {
     case 'mnt-orders': return '/admin/maintenance-orders'
     case 'mnt-order-new': return '/admin/maintenance-orders/create'
     case 'mnt-order': return `/admin/maintenance-orders/${route.id}`
-    case 'rest-bookings': return '/admin/reservations'
-    case 'rest-bills': return '/admin/dining-orders'
-    case 'rest-tables': return '/admin/dining-tables'
-    case 'rest-stations': return '/admin/kitchen-stations'
-    case 'rest-modifiers': return '/admin/modifier-groups'
-    case 'rest-report': return '/admin/restaurant-report'
     case 'ask': return '/admin/copilot'
     case 'today': return '/admin/today'
     case 'departments': return '/admin/departments'
@@ -835,13 +717,6 @@ export function adminEquivalent(route: Route): string | null {
     case 'my-time': return '/admin/my-time'
     case 'time-approvals': return '/admin/time-approvals'
     case 'project-rates': return '/admin/project-rates'
-    case 'svc-calendar': return '/admin/staff-calendar'
-    case 'svc-appointments': return '/admin/appointments'
-    case 'svc-passes': return '/admin/service-passes'
-    case 'svc-memberships': return '/admin/memberships'
-    case 'svc-plans': return '/admin/membership-plans'
-    case 'svc-commissions': return '/admin/commissions'
-    case 'svc-keys': return '/admin/licence-keys'
     case 'go-live': return '/admin/go-live'
     case 'import': return '/admin/import-data'
     case 'goods-received': case 'goods-receipt': return '/admin/goods-receipts'
@@ -893,13 +768,6 @@ export function adminEquivalent(route: Route): string | null {
     case 'pricing-rules': return '/admin/pricing-rules'
     case 'promotions': return '/admin/promotions'
     case 'price-list': return '/admin/price-list'
-    case 'prescriptions': return '/admin/prescriptions'
-    case 'nhis-claims': return '/admin/nhis-claims'
-    case 'nhis-claim': return `/admin/nhis-claims/${route.id}`
-    case 'medicine-signoffs': return '/admin/medicine-signoffs'
-    case 'refill-reminders': return '/admin/refill-reminders'
-    case 'drug-interactions': return '/admin/drug-interactions'
-    case 'controlled-drug-register': return '/admin/controlled-drug-register'
     case 'shared-products': return '/admin/shared-products'
     case 'prices-to-review': return '/admin/prices-to-review'
     case 'reference-list': return `/admin/${route.kind === 'units' ? 'uoms' : route.kind}`
