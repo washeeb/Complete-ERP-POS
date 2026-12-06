@@ -3,22 +3,11 @@
 namespace Modules\Distribution\Office;
 
 use App\Domain\Office\CompanyScreen;
-use Modules\Distribution\Domain\DistributionReports;
 use App\Models\Branch;
 use App\Models\Customer;
-use Modules\Distribution\Models\RepTarget;
-use Modules\Distribution\Models\SalesRoute;
 use App\Models\Tenant;
 use App\Models\User;
-use Modules\Distribution\Models\VanSettlement;
-use Modules\Distribution\Models\Visit;
 use App\Models\Warehouse;
-use Modules\Distribution\Office\Rules\DistributionReportRules;
-use Modules\Distribution\Office\Rules\RepTargetRules;
-use Modules\Distribution\Office\Rules\SalesRouteRules;
-use Modules\Distribution\Office\Rules\VanRules;
-use Modules\Distribution\Office\Rules\VanSettlementRules;
-use Modules\Distribution\Office\Rules\VisitRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
@@ -26,6 +15,17 @@ use App\Support\People;
 use App\Support\Qty;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Modules\Distribution\Domain\DistributionReports;
+use Modules\Distribution\Models\RepTarget;
+use Modules\Distribution\Models\SalesRoute;
+use Modules\Distribution\Models\VanSettlement;
+use Modules\Distribution\Models\Visit;
+use Modules\Distribution\Office\Rules\DistributionReportRules;
+use Modules\Distribution\Office\Rules\RepTargetRules;
+use Modules\Distribution\Office\Rules\SalesRouteRules;
+use Modules\Distribution\Office\Rules\VanRules;
+use Modules\Distribution\Office\Rules\VanSettlementRules;
+use Modules\Distribution\Office\Rules\VisitRules;
 
 /**
  * Sales & distribution in the new back office (part 34 of the rewrite), as the current pages: Vans, Van settlements,

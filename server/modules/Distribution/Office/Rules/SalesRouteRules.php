@@ -3,11 +3,11 @@
 namespace Modules\Distribution\Office\Rules;
 
 use App\Domain\Modules\ModuleService;
-use Modules\Distribution\Models\SalesRoute;
 use App\Support\Erp;
 use App\Support\Ui\IndustryScope;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Distribution\Models\SalesRoute;
 
 /** Who may open and use SalesRouteResource's screens, and which records they see (moved from the classic class, part 3). */
 class SalesRouteRules

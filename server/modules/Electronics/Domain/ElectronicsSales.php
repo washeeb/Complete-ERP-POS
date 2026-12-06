@@ -2,7 +2,6 @@
 
 namespace Modules\Electronics\Domain;
 
-use App\Modules\Hooks\SaleStep;
 use App\Domain\Inventory\SerialRegistry;
 use App\Domain\Inventory\StockLedger;
 use App\Domain\Pos\SupervisorApproval;
@@ -13,11 +12,12 @@ use App\Models\Device;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\Sale;
-use Modules\Electronics\Models\TradeIn;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Modules\Hooks\SaleStep;
 use App\Security\Authorizer;
 use Illuminate\Support\Str;
+use Modules\Electronics\Models\TradeIn;
 
 /**
  * How a till sale meets Electronics (owner decision 2026-10-19): trade-ins handed in as part-payment (the used item goes

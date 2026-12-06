@@ -2,26 +2,26 @@
 
 namespace Modules\Distribution\Http;
 
-use Modules\Distribution\Domain\RouteService;
-use Modules\Distribution\Domain\VanService;
-use Modules\Distribution\Domain\VanSettlementService;
-use Modules\Distribution\Office\DistributionScreen;
 use App\Domain\Office\StockScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Branch;
-use Modules\Distribution\Models\SalesRoute;
-use Modules\Distribution\Office\Rules\SalesRouteRules;
-use Modules\Distribution\Office\Rules\VanRules;
-use Modules\Distribution\Office\Rules\VanSettlementRules;
 use App\Support\Erp;
 use App\Support\Exports\Exporter;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Modules\Distribution\Domain\RouteService;
+use Modules\Distribution\Domain\VanService;
+use Modules\Distribution\Domain\VanSettlementService;
+use Modules\Distribution\Models\SalesRoute;
+use Modules\Distribution\Office\DistributionScreen;
+use Modules\Distribution\Office\Rules\SalesRouteRules;
+use Modules\Distribution\Office\Rules\VanRules;
+use Modules\Distribution\Office\Rules\VanSettlementRules;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**

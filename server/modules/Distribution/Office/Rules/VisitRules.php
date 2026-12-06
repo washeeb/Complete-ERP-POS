@@ -3,10 +3,10 @@
 namespace Modules\Distribution\Office\Rules;
 
 use App\Domain\Modules\ModuleService;
-use Modules\Distribution\Models\Visit;
 use App\Support\Erp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Distribution\Models\Visit;
 
 /** Who may open and use VisitResource's screens, and which records they see (moved from the classic class, part 3). */
 class VisitRules

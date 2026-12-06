@@ -2,7 +2,6 @@
 
 namespace App\Domain\Inventory;
 
-use App\Domain\Inventory\InventoryService;
 use App\Domain\Pricing\PriceResolver;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;

@@ -2,13 +2,11 @@
 
 namespace Modules\Distribution\Http\Api;
 
-use Modules\Distribution\Domain\RouteService;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
 use App\Models\Branch;
 use App\Models\Device;
-use Modules\Distribution\Models\RepTarget;
 use App\Models\Tenant;
 use App\Models\Till;
 use App\Models\User;
@@ -16,6 +14,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Modules\Distribution\Domain\RouteService;
+use Modules\Distribution\Models\RepTarget;
 
 /** Distribution on the rep's phone (the van's till): today's route and target, visits and orders taken on the road. */
 class VanController extends Controller

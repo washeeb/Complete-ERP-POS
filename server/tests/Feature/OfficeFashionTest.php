@@ -1,11 +1,8 @@
 <?php
 
-use App\Domain\Catalog\CatalogService;
-use App\Domain\Inventory\InventoryService;
 use App\Domain\Purchasing\SupplierService;
 use App\Models\Alteration;
 use App\Models\ConsignmentSale;
-use App\Models\Product;
 use App\Models\Style;
 use App\Models\Supplier;
 use App\Models\SupplierBill;

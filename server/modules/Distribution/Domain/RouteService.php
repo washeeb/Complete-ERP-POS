@@ -11,19 +11,19 @@ use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\CustomerOrder;
 use App\Models\Device;
-use Modules\Distribution\Models\RepTarget;
-use Modules\Distribution\Models\RouteStop;
-use Modules\Distribution\Models\SalesRoute;
 use App\Models\Tenant;
 use App\Models\Till;
 use App\Models\User;
-use Modules\Distribution\Models\Visit;
 use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Support\Codes;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Modules\Distribution\Models\RepTarget;
+use Modules\Distribution\Models\RouteStop;
+use Modules\Distribution\Models\SalesRoute;
+use Modules\Distribution\Models\Visit;
 
 /**
  * Routes, visits, rep targets and orders taken on the road.

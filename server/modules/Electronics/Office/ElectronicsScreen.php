@@ -2,22 +2,17 @@
 
 namespace Modules\Electronics\Office;
 
-use Modules\Electronics\Domain\RepairService;
 use App\Domain\Inventory\Preparers;
 use App\Domain\Inventory\SerialRegistry;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\ProductUom;
-use Modules\Electronics\Models\RepairJob;
-use Modules\Electronics\Models\RepairJobLine;
 use App\Models\Sale;
 use App\Models\SerialNumber;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Models\Warehouse;
-use Modules\Electronics\Office\Rules\RepairJobRules;
-use Modules\Electronics\Office\Rules\SerialNumberRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
@@ -25,6 +20,11 @@ use App\Support\Ui\Fields;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Modules\Electronics\Domain\RepairService;
+use Modules\Electronics\Models\RepairJob;
+use Modules\Electronics\Models\RepairJobLine;
+use Modules\Electronics\Office\Rules\RepairJobRules;
+use Modules\Electronics\Office\Rules\SerialNumberRules;
 
 /**
  * Electronics in the new back office (part 36 of the rewrite), as the current pages: Repairs (list, new, one repair job)

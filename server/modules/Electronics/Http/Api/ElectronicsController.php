@@ -2,13 +2,11 @@
 
 namespace Modules\Electronics\Http\Api;
 
-use Modules\Electronics\Domain\RepairService;
 use App\Domain\Inventory\SerialRegistry;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Device;
-use Modules\Electronics\Models\RepairJob;
 use App\Models\Sale;
 use App\Models\SerialNumber;
 use App\Models\Till;
@@ -16,6 +14,8 @@ use App\Models\Warehouse;
 use App\Support\Qty;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Electronics\Domain\RepairService;
+use Modules\Electronics\Models\RepairJob;
 
 /** Electronics at the till: serial / warranty lookup and repair job cards. */
 class ElectronicsController extends Controller

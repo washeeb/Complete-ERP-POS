@@ -3,13 +3,13 @@
 use App\Domain\Customers\CustomerService;
 use App\Domain\Inventory\InventoryService;
 use App\Models\Customer;
-use Modules\Distribution\Models\RepTarget;
-use Modules\Distribution\Models\SalesRoute;
 use App\Models\StockLevel;
 use App\Models\Till;
-use Modules\Distribution\Models\VanSettlement;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
+use Modules\Distribution\Models\RepTarget;
+use Modules\Distribution\Models\SalesRoute;
+use Modules\Distribution\Models\VanSettlement;
 
 // Sales & distribution in the new back office (part 34): vans, van settlements, routes, visits, rep targets, rep performance.
 

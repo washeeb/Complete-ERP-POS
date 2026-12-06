@@ -3,10 +3,10 @@
 namespace Modules\Distribution\Office\Rules;
 
 use App\Domain\Modules\ModuleService;
-use Modules\Distribution\Models\RepTarget;
 use App\Support\Erp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Modules\Distribution\Models\RepTarget;
 
 /** Who may open and use RepTargetResource's screens, and which records they see (moved from the classic class, part 3). */
 class RepTargetRules

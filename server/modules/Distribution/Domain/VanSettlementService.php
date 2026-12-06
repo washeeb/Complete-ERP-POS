@@ -14,13 +14,13 @@ use App\Models\ProductUom;
 use App\Models\Shift;
 use App\Models\Tenant;
 use App\Models\Till;
-use Modules\Distribution\Models\VanSettlement;
-use Modules\Distribution\Models\VanSettlementLine;
 use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Support\Qty;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Modules\Distribution\Models\VanSettlement;
+use Modules\Distribution\Models\VanSettlementLine;
 
 /**
  * End-of-day van settlement (owner decision 2026-10-23: load plus daily settlement). Back at the depot:

@@ -2,20 +2,20 @@
 
 namespace Modules\Electronics\Http;
 
-use Modules\Electronics\Domain\RepairService;
 use App\Domain\Inventory\InventoryService;
-use Modules\Electronics\Office\ElectronicsScreen;
 use App\Domain\Office\StockScreen;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Product;
 use App\Models\Warehouse;
-use Modules\Electronics\Office\Rules\RepairJobRules;
-use Modules\Electronics\Office\Rules\SerialNumberRules;
 use App\Support\Erp;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Modules\Electronics\Domain\RepairService;
+use Modules\Electronics\Office\ElectronicsScreen;
+use Modules\Electronics\Office\Rules\RepairJobRules;
+use Modules\Electronics\Office\Rules\SerialNumberRules;
 
 /**
  * Electronics in the new back office (Modules\Electronics\Office\ElectronicsScreen): repairs (new job, update progress — sent to

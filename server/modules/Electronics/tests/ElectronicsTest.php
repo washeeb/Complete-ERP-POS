@@ -5,7 +5,6 @@ use App\Domain\Catalog\CatalogService;
 use App\Domain\Customers\CustomerService;
 use App\Domain\Devices\DeviceService;
 use App\Domain\Devices\OfflineGrant;
-use Modules\Electronics\Domain\RepairService;
 use App\Domain\Finance\AutoPoster;
 use App\Domain\Finance\GlCheck;
 use App\Domain\Inventory\InventoryService;
@@ -31,12 +30,13 @@ use App\Models\SerialNumber;
 use App\Models\StockTransfer;
 use App\Models\Supplier;
 use App\Models\Till;
-use Modules\Electronics\Models\TradeIn;
 use App\Models\Warehouse;
 use App\Security\ScopeType;
 use App\Support\Qty;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Modules\Electronics\Domain\RepairService;
+use Modules\Electronics\Models\TradeIn;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
