@@ -51,7 +51,7 @@ The client's real name, internet name and server address are replaced here by ex
 
 The installation uses a **release package made for this client** (`release:build`, run by SyncLytics): the code stamped with the client's name and signed with the SyncLytics key, plus the till app. The Ubuntu `install.sh` is copied beside it.
 
-A client with one kind of business gets that product's package, for example **ZionEX Pharmacy**. It holds only what a pharmacy uses, so the menus stay short and nothing from other industries is installed. If the business later adds, say, a restaurant, SyncLytics sends a new licence key and the fuller package. Nothing is reinstalled, and no records move, because every package keeps the same database.
+A client with one kind of business gets that product's package, for example **ZionEX Pharmacy**. It holds only what a pharmacy uses, so the menus stay short and nothing from other industries is installed. If the business later adds, say, a restaurant, SyncLytics sends a new licence key and the fuller package. Nothing is reinstalled, and no records move, because every package keeps the same database. The package also carries its product's name: the sign-in page, the till's window and the "Powered by" line on receipts say *ZionEX Pharmacy*, and the logo and app icon are in the Pharmacy colour (green, where the Suite is teal). Staff see the product the client bought. When the fuller package is installed, the name changes with it.
 
 **Lesson (fixed on 14 October 2026):** the first package built for this client showed that the signed manifest was never copied to servers, so tamper protection was silently off everywhere. Since the fix, the package is checked before sending (signature valid, protected files unchanged).
 

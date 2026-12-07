@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Branding\Branding;
 use App\Domain\Licensing\Edition;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Licensing\LicenseService;
@@ -74,6 +75,23 @@ it('refuses a licence without the edition\'s industry, and asks for the update w
         ReleaseManifest::forget();
         expect(Edition::current())->toBe(['key' => 'pharmacy', 'name' => 'ZionEX Pharmacy', 'industry' => 'pharmacy', 'modules' => ['core', 'pharmacy']]);
 
+        // The copy is named after its edition wherever the product name shows (sign-in, receipts, messages); a
+        // reseller's own name (BRAND_NAME) is kept.
+        config(['brand.name' => 'Acme POS']);
+        Edition::applyBrand();
+        expect(config('brand.name'))->toBe('Acme POS');
+        config(['brand.name' => 'ZionEX Suite']);
+        Edition::applyBrand();
+        expect(config('brand.name'))->toBe('ZionEX Pharmacy')
+            ->and(Branding::poweredBy())->toBe('ZionEX Pharmacy · Powered by SES Labs')
+            // ...and its own colour of the artwork (pos/scripts/brand-editions.mjs): green where the Suite is teal.
+            ->and(config('brand.logo'))->toBe('/brand/pharmacy/logo.svg')
+            ->and(config('brand.favicon'))->toBe('/brand/pharmacy/favicon.svg')
+            ->and(file_get_contents(public_path('brand/pharmacy/logo.svg')))->toContain('#16A34A')->not->toContain('#06AAAA');
+        foreach (array_keys(config('editions.editions')) as $key) { // every edition has its colour, generated and committed
+            expect($key === 'suite' || is_file(public_path("brand/{$key}/mark.svg")))->toBeTrue($key);
+        }
+
         $s = $license(['restaurant']);
         expect($s['state'])->toBe('read_only')->and($s['message'])->toStartWith('This copy is ZionEX Pharmacy, but the licence does not include Pharmacy.');
 
@@ -90,6 +108,9 @@ it('refuses a licence without the edition\'s industry, and asks for the update w
         LicenseManager::forget();
     }
     expect(Edition::current()['key'])->toBe('suite')->and(Edition::current()['modules'])->toBeNull(); // a development copy is the Suite
+    config(['brand.name' => 'ZionEX Suite']);
+    Edition::applyBrand();
+    expect(config('brand.name'))->toBe('ZionEX Suite');
 });
 
 it('lists the editions and add-ons, and keeps what an edition is made of', function () {

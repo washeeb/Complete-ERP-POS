@@ -93,4 +93,5 @@ for (const dir of [out.tauri, join(root, 'desktop/src-tauri')]) {
   }
 }
 await import('./brand-loader.mjs') // the loader animation, same source everywhere
+await import('./brand-editions.mjs') // each edition's colour variant of the artwork
 console.log(`Product brand "${brand.name}" written to server/public/brand, pos/public, pos/src-tauri/icons, installer/windows/app.ico`)

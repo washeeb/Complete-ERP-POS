@@ -23,6 +23,28 @@ final class Edition
     }
 
     /**
+     * An edition copy carries its own product name (owner plan 2026-12-06, part 2b): ZionEX Pharmacy on the sign-in page,
+     * in "Powered by …" on receipts, in messages and licence texts, everywhere config('brand.name') is read. Only the
+     * default name gives way; a reseller's own BRAND_NAME (white label) is kept. Called once at boot.
+     */
+    public static function applyBrand(): void
+    {
+        $edition = self::current();
+        if ($edition['key'] === 'suite' || config('brand.name') !== config('editions.editions.suite.name')) {
+            return;
+        }
+        config(['brand.name' => $edition['name']]);
+        // Its own colour of the ZionEX artwork (owner request 2026-12-07: pos/scripts/brand-editions.mjs writes
+        // public/brand/<edition>/), so the editions are told apart by colour as well as name.
+        foreach (['logo', 'logo_dark', 'mark', 'mark_flat', 'logo_mono', 'favicon'] as $kind) {
+            $path = '/brand/'.$edition['key'].'/'.basename((string) config("brand.{$kind}"));
+            if (is_file(public_path($path))) {
+                config(["brand.{$kind}" => $path]);
+            }
+        }
+    }
+
+    /**
      * The modules an edition copy keeps: the core ones, the edition's industry and the add-ons asked for. Null for the
      * Suite (everything).
      *

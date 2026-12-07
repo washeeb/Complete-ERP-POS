@@ -124,7 +124,9 @@ class ReleaseBuildCommand extends Command
         // 4. Till app with the same stamp.
         if ($this->option('with-pos')) {
             $pos = $repo.DIRECTORY_SEPARATOR.'pos';
-            $b = Process::path($pos)->env(['VITE_BUILD_STAMP' => $build, 'POS_OUT_DIR' => $root.DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR.'pos'])
+            // An edition's till and back office carry its name and colour (window title, home-screen name and icon).
+            $named = $keep === null ? [] : ['PRODUCT_NAME' => config("editions.editions.{$edition}.name"), 'PRODUCT_EDITION' => $edition];
+            $b = Process::path($pos)->env(['VITE_BUILD_STAMP' => $build, 'POS_OUT_DIR' => $root.DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR.'pos'] + $named)
                 ->timeout(600)->run(['npm', 'run', 'build:server']);
             if (! $b->successful()) {
                 $this->error('Till build failed: '.$b->errorOutput());
@@ -134,7 +136,7 @@ class ReleaseBuildCommand extends Command
             // The new back office (/office), from the same folder, with the same stamp.
             // An edition's back office holds only its modules' screens (OFFICE_MODULES: vite.office.config.ts).
             $b = Process::path($pos)->env(['VITE_BUILD_STAMP' => $build, 'OFFICE_OUT_DIR' => $root.DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR.'office']
-                + ($keep === null ? [] : ['OFFICE_MODULES' => implode(',', array_keys($kept))]))
+                + ($keep === null ? [] : ['OFFICE_MODULES' => implode(',', array_keys($kept))]) + $named)
                 ->timeout(600)->run(['npm', 'run', 'build:office']);
             if (! $b->successful()) {
                 $this->error('New back office build failed: '.$b->errorOutput());

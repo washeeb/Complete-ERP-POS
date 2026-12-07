@@ -8,5 +8,15 @@
   "tile": "#031E4C",
   "tillProductName": "ZionEX Till",
   "tillIdentifier": "app.seslabs.till",
-  "tillTitle": "ZionEX Till"
+  "tillTitle": "ZionEX Till",
+  "editions": {
+    "suite": { "accent": "#06AAAA", "light": "#3FD0C9", "pale": "#BFEDEA", "tile": ["#0A3172", "#031E4C"] },
+    "pharmacy": { "accent": "#16A34A", "light": "#4ADE80", "pale": "#C6F0D4", "tile": ["#166534", "#052E16"] },
+    "restaurant": { "accent": "#DC2626", "light": "#F87171", "pale": "#FBD5D5", "tile": ["#B91C1C", "#450A0A"] },
+    "grocery": { "accent": "#65A30D", "light": "#A3E635", "pale": "#E0F2C0", "tile": ["#3F6212", "#1A2E05"] },
+    "fashion": { "accent": "#DB2777", "light": "#F472B6", "pale": "#FAD1E4", "tile": ["#9D174D", "#500724"] },
+    "electronics": { "accent": "#2563EB", "light": "#60A5FA", "pale": "#CFE0FC", "tile": ["#1D4ED8", "#172554"] },
+    "retail_wholesale": { "accent": "#D97706", "light": "#FBBF24", "pale": "#FBE6BF", "tile": ["#92400E", "#451A03"] },
+    "services": { "accent": "#7C3AED", "light": "#A78BFA", "pale": "#E2D6FB", "tile": ["#6D28D9", "#2E1065"] }
+  }
 }
