@@ -8,11 +8,13 @@ Every installation needs a **licence key from SyncLytics** (hotline 024 563 6889
 - Which **industry modules** you may switch on (Grocery, Pharmacy, Restaurant, Electronics, Fashion, Services…).
 - Whether **Finance** (accounts) and **HR & payroll** are included.
 - Until when it is valid.
+- Which **product** it is for, such as *ZionEX Pharmacy*. A key for one edition opens that edition or the full ZionEX Suite, but not another edition: a ZionEX Restaurant key does not open ZionEX Pharmacy. A *ZionEX Suite* key opens every ZionEX copy. Why: one key per product keeps each client on the software they bought.
 
 Parts that are not licensed are hidden from the menus.
 
 **Reading the licence page (Setup → Licence):**
 
+- **Licensed for** names the product the key is for. Older keys, issued before products were named, show *ZionEX Suite*: they keep working as before.
 - **In use** beside **Allowed** shows how much of the licence you are using. **Limit reached** means nothing more can be added, so ask for a new key first. Why: a new branch, till or user is refused once its limit is full.
 - **Branches** include head office. A company with head office and one shop is already using 2.
 - **Features** and **Paid add-ons** list what is included. Anything not listed stays out of the menus.
@@ -71,11 +73,11 @@ To update the app itself, copy `latest.json` and the installer that `npm run rel
 | **Active** | Normal | Everything you bought |
 | **Attention** (yellow banner) | 30 days before expiry; no check-in for 30 days; software moved to another server | Everything |
 | **Grace** | Up to 14 days after expiry | Everything, with a banner |
-| **Read-only** | After the grace period; licence withdrawn; no check-in for 44 days; moved and not re-activated within 14 days; software modified | You can **view** everything, but nothing can be changed, sold or printed. Tills keep their unsent sales until the licence is renewed. **Nothing is deleted.** |
+| **Read-only** | After the grace period; licence withdrawn; no check-in for 44 days; moved and not re-activated within 14 days; software modified; key for another product or edition | You can **view** everything, but nothing can be changed, sold or printed. Tills keep their unsent sales until the licence is renewed. **Nothing is deleted.** |
 
 ## 6.5 Renewing, adding branches or modules
 
-Ask SyncLytics for a new key. It reaches head office at the next daily check-in, or paste it on the Licence page straight away.
+Ask SyncLytics for a new key. If the Licence page says the key is for another product, tell SyncLytics which software you have (the name on the sign-in page); they send the key for it, and nothing is lost meanwhile. It reaches head office at the next daily check-in, or paste it on the Licence page straight away.
 
 ## 6.6 Moving to a new server
 

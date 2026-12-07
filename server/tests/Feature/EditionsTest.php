@@ -8,6 +8,7 @@ use App\Domain\Licensing\ReleaseManifest;
 use App\Domain\Licensing\Signer;
 use App\Domain\Licensing\Vendor\LicenseIssuer;
 use App\Domain\Support\Actor;
+use App\Office\Reports\LicensePage;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
@@ -64,9 +65,9 @@ it('refuses a licence without the edition\'s industry, and asks for the update w
     $m = ['build_id' => 'BTEST1234', 'customer' => 'Test', 'kid' => 'syn-test', 'edition' => 'pharmacy', 'modules' => ['core', 'pharmacy'],
         'files' => ReleaseManifest::hashes(base_path())];
     $m['sig'] = Signer::sign($m, $this->prod['secret']);
-    $license = function (?array $modules): array {
+    $license = function (?array $modules, array $more = []): array {
         $issued = LicenseIssuer::issue(['customer' => 'Test', 'request_code' => LicenseService::installationCode(), 'expires_at' => now()->addYear()->toDateString(),
-            'modules' => $modules], $this->prod, record: false);
+            'modules' => $modules] + $more, $this->prod, record: false);
         $this->licenses->activate(Actor::system($this->tenant->id, 'Test', 'system'), $issued['key']);
         LicenseManager::forget();
 
@@ -104,6 +105,18 @@ it('refuses a licence without the edition\'s industry, and asks for the update w
 
         expect($license(['pharmacy'])['state'])->toBe('active')
             ->and($license(null)['state'])->toBe('active'); // a licence for every module: the Pharmacy copy runs as Pharmacy
+
+        // A key names its product and edition (licences per product): another product's key never runs here, nor
+        // another edition's key on an edition copy; the Pharmacy key, and a Suite key, do.
+        $s = $license(null, ['product' => 'ecclesia']);
+        expect($s['state'])->toBe('read_only')->and($s['message'])->toStartWith('This licence key is for ZionEX Ecclesia, not ZionEX Pharmacy.');
+        $s = $license(null, ['product' => 'zionex', 'edition' => 'restaurant']);
+        expect($s['state'])->toBe('read_only')->and($s['message'])->toStartWith('This licence is for ZionEX Restaurant, but this copy is ZionEX Pharmacy.');
+        $s = $license(['pharmacy'], ['product' => 'zionex', 'edition' => 'pharmacy']);
+        expect($s['state'])->toBe('active')->and($s['edition'])->toBe('pharmacy')
+            ->and((new LicensePage)->covers()['Licensed for'])->toBe('ZionEX Pharmacy')
+            ->and($license(null, ['product' => 'zionex', 'edition' => 'suite'])['state'])->toBe('active');
+        expect(fn () => $license(null, ['edition' => 'bakery']))->toThrow(InvalidArgumentException::class, 'Unknown edition');
     } finally {
         @unlink($path);
         ReleaseManifest::forget();
@@ -150,5 +163,25 @@ it('lists the editions and add-ons, and keeps what an edition is made of', funct
     }
     foreach (config('editions.editions') as $key => $e) { // every edition's industry is a real module
         expect($e['industry'] === null || is_file(base_path('modules/'.str_replace(' ', '', ucwords(str_replace('_', ' ', $e['industry']))).'/module.json')))->toBeTrue($key);
+    }
+});
+
+it('license:issue names the edition and always includes its industry', function () {
+    $keyFile = tempnam(sys_get_temp_dir(), 'synkey');
+    file_put_contents($keyFile, json_encode(['kid' => 'syn-test', 'secret' => base64_encode($this->prod['secret'])]));
+    try {
+        $this->artisan('license:issue', ['--key' => $keyFile, '--customer' => 'Test', '--code' => LicenseService::installationCode(),
+            '--until' => now()->addYear()->toDateString(), '--modules' => 'storefront', '--edition' => 'pharmacy', '--checkin' => 0])->assertSuccessful();
+        $p = DB::table('vendor_licenses')->orderByDesc('id')->value('payload');
+        $p = is_string($p) ? json_decode($p, true) : (array) $p;
+        expect($p['product'])->toBe('zionex')->and($p['edition'])->toBe('pharmacy')->and($p['modules'])->toBe(['storefront', 'pharmacy']);
+
+        $this->artisan('license:issue', ['--key' => $keyFile, '--customer' => 'Test', '--code' => LicenseService::installationCode(),
+            '--until' => now()->addYear()->toDateString(), '--checkin' => 0])->assertSuccessful();
+        $p = DB::table('vendor_licenses')->orderByDesc('id')->value('payload');
+        $p = is_string($p) ? json_decode($p, true) : (array) $p;
+        expect($p)->not->toHaveKey('product')->not->toHaveKey('edition');
+    } finally {
+        @unlink($keyFile);
     }
 });

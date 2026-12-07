@@ -246,6 +246,16 @@ it('feeds licences issued in /vendor to the app, and a cursor only moves forward
     $lic = app(VendorLicensing::class)->issue(actorFor($this->owner), ['customer_id' => $customer->id, 'request_code' => LicenseService::installationCode(), 'kind' => 'trial'], TestCase::$licenseKeys);
     $r = syncCall($this, 'pull', ['cursor' => $start])->assertOk()->json();
     expect(collect($r['changes'])->firstWhere('id', $lic->id)['data']['license_key'])->toBe($lic->license_key)->and($r['cursor'])->toBeGreaterThan($start);
+
+    // Licences per product: the key names the product and edition, an edition's industry joins its modules, and the
+    // app is told the products and editions it can offer.
+    expect($lic->payload['product'])->toBe('zionex')->and($lic->payload['edition'])->toBe('suite')
+        ->and($r['meta']['editions']['pharmacy'])->toBe(['name' => 'ZionEX Pharmacy', 'industry' => 'pharmacy'])
+        ->and($r['meta']['products']['ecclesia'])->toBe('ZionEX Ecclesia');
+    $ph = app(VendorLicensing::class)->issue(actorFor($this->owner), ['customer_id' => $customer->id, 'request_code' => LicenseService::installationCode(), 'kind' => 'trial',
+        'edition' => 'pharmacy', 'modules' => ['storefront']], TestCase::$licenseKeys);
+    expect($ph->payload['edition'])->toBe('pharmacy')->and($ph->payload['modules'])->toBe(['storefront', 'pharmacy'])
+        ->and(app(VendorLicensing::class)->renew(actorFor($this->owner), $ph, [], TestCase::$licenseKeys)->payload['edition'])->toBe('pharmacy');
 });
 
 it('lets SyncLytics staff add, list and stop devices from the command line, and offers a code once', function () {

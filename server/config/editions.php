@@ -8,6 +8,11 @@
  * Every table still ships, empty, so moving to the Suite is a new key and an update, never a data move.
  */
 return [
+    // The product this codebase is (owner decision 2026-12-06: one licence app for every product). A licence key that
+    // names another product, such as ZionEX Ecclesia, is refused here; a key that names none is this product's.
+    'product' => 'zionex',
+    'products' => ['zionex' => 'ZionEX', 'ecclesia' => 'ZionEX Ecclesia'],
+
     // key => name and the industry module it is built around (null: every module, the Suite).
     'editions' => [
         'suite' => ['name' => 'ZionEX Suite', 'industry' => null],

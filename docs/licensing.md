@@ -100,6 +100,14 @@ The command line (`license:issue`, `license:revoke`) still works; licences issue
      move: every table ships in every edition. The copy carries the edition's name (`Edition::applyBrand()` at boot,
      `PRODUCT_NAME` for the till and back-office builds): sign-in page, window titles, "Powered by ZionEX Pharmacy" on
      receipts, messages. A reseller's own `BRAND_NAME` is kept.
+   - **Licences per product** (2026-12-07): the key payload may carry `product` (`config('editions.product')`,
+     `zionex` here; `ecclesia` for the church app) and `edition` (`suite`, `pharmacy`, …). Both are written only when
+     given, so older keys keep their exact form and read as `zionex` / `suite`. A key for another product makes the copy
+     read-only; so does an edition key on another edition's copy. A Suite copy takes edition keys (their modules limit
+     it) and an edition copy takes Suite keys. The licence page shows **Licensed for**. The generator and SES Licensing
+     pick the edition (suggested by the plan's only industry, kept on renewal) and always add its industry to the
+     modules; sync `meta` sends `products` and `editions`. Department modules (storefront, logistics) can now be
+     licensed from the generator too. `license:issue --edition=pharmacy` does the same from the command line.
 4. **Hidden watermarks on output**:
    - Every printed document carries the licence and build reference twice: as a tiny "Ref" line, and as invisible characters inside the company name, which survive copy-paste.
    - Till receipts carry the "Ref" line, and back-office pages carry it in a meta tag.
