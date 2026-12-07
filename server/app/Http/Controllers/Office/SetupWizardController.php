@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Office;
 
 use App\Domain\Branding\Branding;
+use App\Domain\Licensing\Edition;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Org\OrgService;
 use App\Domain\Support\Actor;
@@ -44,14 +45,19 @@ class SetupWizardController extends Controller
         $modules = collect(ModuleService::licensed());
         $licensed = $modules->keys()->all();
         $branch = fn (string $name, bool $hq, string $module) => ['name' => $name, 'is_hq' => $hq, 'tills' => '2', 'modules' => array_values(array_intersect([$module], $licensed))];
+        // An edition copy (ZionEX Pharmacy) suggests its own industry only: head office and one branch, both pharmacies.
+        $industry = Edition::current()['industry'];
+        $layout = $industry !== null
+            ? [$branch('Head Office', true, $industry), $branch('Branch A', false, $industry)]
+            : [$branch('Head Office & Warehouse', true, 'retail_wholesale'), $branch('Branch A — Grocery', false, 'grocery'),
+                $branch('Branch B — Restaurant', false, 'restaurant'), $branch('Branch C — Pharmacy', false, 'pharmacy')];
 
         return response()->json(['done' => false, 'modes' => self::pairs(OrgService::DEPLOYMENT_MODES), 'countries' => self::pairs(self::COUNTRIES),
             'currencies' => self::pairs(self::CURRENCIES), 'timezones' => array_values(timezone_identifiers_list(\DateTimeZone::AFRICA)),
             'modules' => $modules->map(fn ($m) => ['id' => $m->key, 'label' => $m->name, 'detail' => $m->statusLabel().' — '.$m->description])->values()->all(),
             'values' => ['deployment_mode' => 'cloud', 'company' => ['name' => $tenant->name, 'country_code' => 'GH', 'currency_code' => 'GHS', 'timezone' => 'Africa/Accra'],
                 'legal_entity' => ['name' => '', 'tin' => '', 'vat_no' => ''], 'brand' => ['color' => '', 'receipt_logo' => true],
-                'branches' => [$branch('Head Office & Warehouse', true, 'retail_wholesale'), $branch('Branch A — Grocery', false, 'grocery'),
-                    $branch('Branch B — Restaurant', false, 'restaurant'), $branch('Branch C — Pharmacy', false, 'pharmacy')]]]);
+                'branches' => $layout]]);
     }
 
     /** Finish setup: sent as a form (the values as JSON in "data", the logo and icon as files). */

@@ -8,6 +8,8 @@ In this chapter the software goes in `C:\SESLabs` and PHP in `C:\php`. If you ch
 
 SyncLytics gives you **`SESLabs-server-setup-<version>.exe`** with your release. It does everything in 4.2–4.9 for you.
 
+For a product made for one kind of business, the file is named after it, for example **`SESLabs-pharmacy-server-setup-<version>.exe`** for ZionEX Pharmacy, with that product's name and icon colour. It installs exactly as below, into the same folder. **Why:** if the business later moves to ZionEX Suite, the Suite's setup file installs over it as an update and keeps all the data.
+
 1. Do 4.1 (prepare the computer) first.
 2. Double-click the setup file, click **Yes** when Windows asks for permission (it must install a database and services).
 3. Choose **Setup A** (this PC is also the till) or **Setup B** (shop server for tills on the network). Leave the server id as **HQ** unless SyncLytics gave you a branch server id (Chapter 10).

@@ -1,6 +1,9 @@
 ; The business server's Windows installer (setup.exe). Build with Inno Setup 6:
 ;   iscc /DReleaseZip=C:\path\ses-labs-<customer>-<build>.zip /DAppVersion=0.34.3 installer\windows\server-setup.iss
 ; Task names come from /DBrand (default SES Labs, the earlier product name, kept so updates replace them), the shown name from /DDisplay (default ZionEX) and /DSlug (no spaces: folder and service); the icon is app.ico (npm run brand).
+; One edition (owner plan 2026-12-06, part 2c): add /DEdition=pharmacy "/DDisplay=ZionEX Pharmacy" for that product's
+; name, its colour of the icon (editions\pharmacy.ico, npm run brand:editions) and file name. The app id, folder, service
+; and task names stay the same for every edition, so the Suite's setup later installs over it as an update.
 ; The installer copies the release and install.ps1, asks a few questions, then runs install.ps1 in a visible window
 ; (it downloads PostgreSQL, PHP and Composer from their official sites, so the PC needs internet during installation).
 
@@ -18,6 +21,16 @@
 #endif
 #ifndef AppVersion
   #define AppVersion "0.0.0"
+#endif
+#ifndef Edition
+  #define Edition ""
+#endif
+#if Edition != ""
+  #define Icon "editions\" + Edition + ".ico"
+  #define OutName Slug + "-" + Edition
+#else
+  #define Icon "app.ico"
+  #define OutName Slug
 #endif
 #ifndef ReleaseZip
   #error Pass /DReleaseZip=<path to the release ZIP>
@@ -37,8 +50,8 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-OutputBaseFilename={#Slug}-server-setup-{#AppVersion}
-SetupIconFile=app.ico
+OutputBaseFilename={#OutName}-server-setup-{#AppVersion}
+SetupIconFile={#Icon}
 UninstallDisplayIcon={app}\installer\app.ico
 Compression=lzma2
 SolidCompression=yes
@@ -49,7 +62,7 @@ MinVersion=10.0
 [Files]
 Source: "{#ReleaseZip}"; DestDir: "{app}\installer"; DestName: "release.zip"; Flags: ignoreversion
 Source: "install.ps1"; DestDir: "{app}\installer"; Flags: ignoreversion
-Source: "app.ico"; DestDir: "{app}\installer"; Flags: ignoreversion
+Source: "{#Icon}"; DestDir: "{app}\installer"; DestName: "app.ico"; Flags: ignoreversion
 
 [Run]
 Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\install.ps1"" -Release ""{app}\installer\release.zip"" -Dir ""{app}"" -Setup {code:SetupType} -Role {code:Role} -NodeId {code:NodeId} -Brand ""{#Brand}"" -Slug {#Slug}{code:InternetArgs}"; \
@@ -62,7 +75,7 @@ Filename: "powershell.exe"; Parameters: "-NoProfile -Command ""Get-ScheduledTask
   Flags: runhidden; RunOnceId: "StopServices"
 
 [Messages]
-FinishedLabel=The {#Brand} server is installed.%n%nOpen the back office at the address shown in the installation window (for example https://localhost/office/). The database files and backups in C:\{#Slug} are kept if you uninstall.
+FinishedLabel=The {#Display} server is installed.%n%nOpen the back office at the address shown in the installation window (for example https://localhost/office/). The database files and backups in C:\{#Slug} are kept if you uninstall.
 
 [Code]
 var

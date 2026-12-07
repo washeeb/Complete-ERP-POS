@@ -1,6 +1,9 @@
 // Builds the installation & setup manual (docs/manual/*.md, in file-name order) into one PDF:
 //   docs/manual/<Product>-Installation-Guide.pdf (the product name from branding/product/brand.json)
 // Run from the pos folder: npm run manual
+// One edition's guide (owner plan 2026-12-06, part 2c): npm run manual -- --edition=pharmacy writes
+//   docs/manual/ZionEX-Pharmacy-Installation-Guide.pdf: that product's name and colour of the logo, and without the
+//   other industries' sections (a chapter marks them <!-- industry: grocery --> … <!-- /industry -->).
 // Markdown is turned into HTML (marked) and printed to A4 by the Chromium that Playwright already installed for tests.
 import { readdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { join, resolve, dirname } from 'node:path'
@@ -11,7 +14,23 @@ import { chromium } from '@playwright/test'
 const here = dirname(fileURLToPath(import.meta.url))
 const dir = resolve(here, '../../docs/manual')
 const brand = JSON.parse(readFileSync(resolve(here, '../../branding/product/brand.json'), 'utf8'))
-const out = join(dir, `${(brand.slug ?? brand.name).replace(/\s+/g, '-')}-Installation-Guide.pdf`)
+const edition = process.argv.find((a) => a.startsWith('--edition='))?.slice(10) ?? 'suite'
+let logo = 'img/product-logo.svg'
+let outName = brand.slug ?? brand.name
+if (edition !== 'suite') {
+  // The edition's name from the server's list (config/editions.php), its colour from npm run brand:editions.
+  const name = readFileSync(resolve(here, '../../server/config/editions.php'), 'utf8').match(new RegExp(`'${edition}' => \\['name' => '([^']+)'`))?.[1]
+  const art = resolve(here, `../../server/public/brand/${edition}/logo.svg`)
+  if (!name || !brand.editions?.[edition]) throw new Error(`Unknown edition "${edition}" (server/config/editions.php)`)
+  brand.name = name
+  brand.tile = brand.editions[edition].tile[1]
+  logo = pathToFileURL(art).href
+  outName = name.replace(/&/g, 'and')
+}
+const out = join(dir, `${outName.replace(/\s+/g, '-')}-Installation-Guide.pdf`)
+/** An edition's guide leaves out the other industries' sections. */
+const forEdition = (md) => edition === 'suite' ? md
+  : md.replace(/<!-- industry: (\w+) -->[\s\S]*?<!-- \/industry -->\n?/g, (block, key) => key === edition ? block : '')
 const files = readdirSync(dir).filter((f) => /^\d\d-.*\.md$/.test(f)).sort()
 if (!files.length) throw new Error(`No chapters found in ${dir}`)
 
@@ -37,7 +56,7 @@ marked.use({
 const version = JSON.parse(readFileSync(resolve(here, '../../server/modules/Core/module.json'), 'utf8')).version ?? ''
 const changelog = readFileSync(resolve(here, '../../CHANGELOG.md'), 'utf8')
 const release = (changelog.match(/^## \[([^\]]+)\] — (\S+)/m) ?? [])
-const chapters = files.map((f) => `<section class="chapter">${marked.parse(readFileSync(join(dir, f), 'utf8'))}</section>`).join('\n')
+const chapters = files.map((f) => `<section class="chapter">${marked.parse(forEdition(readFileSync(join(dir, f), 'utf8')))}</section>`).join('\n')
 const tocHtml = toc.map((t) => `<li class="d${t.depth}"><a href="#${t.id}">${t.text}</a></li>`).join('')
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><title>${brand.name} — Installation & Setup Guide</title>
@@ -69,7 +88,7 @@ const html = `<!doctype html><html><head><meta charset="utf-8"><title>${brand.na
   .toc a { color: inherit; text-decoration: none; }
   a { color: #1d4ed8; }
 </style></head><body>
-<div class="cover"><img class="cover-logo" src="img/product-logo.svg" alt="${brand.name}"><h1>${brand.name}</h1><div class="sub">${brand.tagline}</div><div class="sub">Installation &amp; Setup Guide</div>
+<div class="cover"><img class="cover-logo" src="${logo}" alt="${brand.name}"><h1>${brand.name}</h1><div class="sub">${brand.tagline}</div><div class="sub">Installation &amp; Setup Guide</div>
 <div class="sub">Requirements · Definitions · Every installation scenario · Modules · Devices · Daily running · Troubleshooting</div>
 <div class="meta">${brand.company ? `Published by ${brand.company}<br>` : ''}Software version ${release[1] ?? version} (${release[2] ?? ''}) · Guide generated ${new Date().toISOString().slice(0, 10)}<br>This guide is updated with every release.</div></div>
 <nav class="toc"><h1>Contents</h1><ol>${tocHtml}</ol></nav>
@@ -83,7 +102,7 @@ const page = await browser.newPage()
 await page.goto(pathToFileURL(htmlFile).href, { waitUntil: 'load' })
 await page.pdf({ path: out, format: 'A4', printBackground: true, displayHeaderFooter: true,
   headerTemplate: '<div></div>',
-  footerTemplate: '<div style="font:8pt Segoe UI,Arial;color:#6b7280;width:100%;padding:0 16mm;display:flex;justify-content:space-between"><span>${brand.name} — Installation &amp; Setup Guide</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>',
+  footerTemplate: `<div style="font:8pt Segoe UI,Arial;color:#6b7280;width:100%;padding:0 16mm;display:flex;justify-content:space-between"><span>${brand.name.replace(/&/g, '&amp;')} — Installation &amp; Setup Guide</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>`,
   margin: { top: '18mm', bottom: '20mm', left: '16mm', right: '16mm' } })
 await browser.close()
 rmSync(htmlFile, { force: true }) // keep the folder tidy
