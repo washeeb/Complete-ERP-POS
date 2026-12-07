@@ -170,7 +170,11 @@ class ReleaseBuildCommand extends Command
             'built_by' => get_current_user(), 'created_at' => now()]);
         $this->info("Build {$build} for {$customer}: {$zip} ({$n} files stamped, ".count($manifest['files']).' files guarded).');
         if ($keep !== null) {
-            $this->line(config("editions.editions.{$edition}.name").': modules '.implode(', ', $kept).'.');
+            $name = config("editions.editions.{$edition}.name");
+            $this->line("{$name}: modules ".implode(', ', $kept).'.');
+            // Its own guide and Windows installer (part 2c): the product's name, colour and only its industry's sections.
+            $this->line("Its guide: cd pos && npm run manual -- --edition={$edition}");
+            $this->line("Its Windows installer: iscc \"/DReleaseZip={$zip}\" /DEdition={$edition} \"/DDisplay={$name}\" /DAppVersion=<version> installer\\windows\\server-setup.iss");
         }
         $this->line('Install it with `composer install --no-dev`, then `php artisan migrate --force`; the customer activates with their licence key.');
 

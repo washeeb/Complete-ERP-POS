@@ -35,6 +35,22 @@ async function png(svg, size, { pad = 0, background = 'transparent' } = {}) {
   return page.screenshot({ omitBackground: background === 'transparent', type: 'png' })
 }
 
+/** A Windows .ico holding PNG images (as brand.mjs makes app.ico). */
+function ico(images) {
+  const header = Buffer.alloc(6 + 16 * images.length)
+  header.writeUInt16LE(0, 0); header.writeUInt16LE(1, 2); header.writeUInt16LE(images.length, 4)
+  let offset = header.length
+  images.forEach(([size, data], i) => {
+    const e = 6 + 16 * i
+    header.writeUInt8(size >= 256 ? 0 : size, e); header.writeUInt8(size >= 256 ? 0 : size, e + 1)
+    header.writeUInt16LE(1, e + 4); header.writeUInt16LE(32, e + 6); header.writeUInt32LE(data.length, e + 8); header.writeUInt32LE(offset, e + 12)
+    offset += data.length
+  })
+  return Buffer.concat([header, ...images.map(([, d]) => d)])
+}
+const icoDir = join(root, 'installer/windows/editions') // the edition's setup.exe icon (server-setup.iss /DEdition)
+mkdirSync(icoDir, { recursive: true })
+
 for (const [key, c] of Object.entries(brand.editions)) {
   if (key === 'suite') continue // the Suite is the master artwork in server/public/brand itself
   const out = join(root, 'server/public/brand', key)
@@ -47,6 +63,7 @@ for (const [key, c] of Object.entries(brand.editions)) {
   writeFileSync(join(out, 'icon-192.png'), await png(mark, 192))
   writeFileSync(join(out, 'icon-512.png'), await png(mark, 512))
   writeFileSync(join(out, 'icon-maskable-512.png'), await png(mark, 512, { pad: 0.1, background: c.tile[1] }))
+  writeFileSync(join(icoDir, `${key}.ico`), ico([[16, await png(mark, 16)], [32, await png(mark, 32)], [48, await png(mark, 48)], [256, await png(mark, 256)]]))
 }
 await browser.close()
-console.log(`Edition artwork written to server/public/brand/<edition> (${Object.keys(brand.editions).length - 1} editions)`)
+console.log(`Edition artwork written to server/public/brand/<edition> and installer/windows/editions (${Object.keys(brand.editions).length - 1} editions)`)

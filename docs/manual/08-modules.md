@@ -172,6 +172,7 @@ When an industry is first switched on, the system creates its company under **Se
 
 **Check:** open `https://<your-domain>/shop/<address>` — your products appear with prices and availability.
 
+<!-- industry: grocery -->
 ### Grocery / Supermarket
 
 1. Products with use-by dates: tick **Batches and expiry dates** (works in any shop, but essential for grocery).
@@ -185,6 +186,9 @@ When an industry is first switched on, the system creates its company under **Se
 
 **Check:** print a test label on the scale and scan it at a till: the item appears with its weight and price.
 
+<!-- /industry -->
+
+<!-- industry: pharmacy -->
 ### Pharmacy
 
 1. On each medicine (Stock → Products → **Medicine**): **schedule** (OTC, Prescription only, Controlled), generic name, strength, form, FDA registration number, **active ingredients**. Switch on **Batches and expiry dates** (required for medicines).
@@ -221,6 +225,9 @@ When an industry is first switched on, the system creates its company under **Se
 
 **Check:** sell a POM medicine on a till: with the default setting the till asks for the patient, the prescription and the pharmacist's PIN. With NHIS on, sell a listed medicine to a patient with a valid card: **NHIS pays …** appears in Payment.
 
+<!-- /industry -->
+
+<!-- industry: restaurant -->
 ### Restaurant / Café / Bar
 
 1. **Industries → Restaurant → Kitchen stations:** e.g. `KITCHEN`, `BAR`. Tick *Print tickets* for a station that has a printer instead of a screen.
@@ -235,6 +242,9 @@ When an industry is first switched on, the system creates its company under **Se
 
 **Check:** open a table on a till, send a dish, and see it on the kitchen screen.
 
+<!-- /industry -->
+
+<!-- industry: electronics -->
 ### Electronics / Technology
 
 1. On serial-numbered products (Stock → Products → **Serial numbers and warranty**): tick **Serial / IMEI numbers**, enter the **warranty** in months.
@@ -246,6 +256,9 @@ When an industry is first switched on, the system creates its company under **Se
 
 **Check:** add a serial-numbered product at a till: it asks for the number and refuses one that is not in stock there.
 
+<!-- /industry -->
+
+<!-- industry: fashion -->
 ### Fashion & Boutique
 
 1. **Industries → Styles → New style:** code, name, tax, season, collection, sizes, colours and price. Then **Create sizes and colours** to make one product per size and colour, each with SKU and barcode.
@@ -254,6 +267,8 @@ When an industry is first switched on, the system creates its company under **Se
 4. Give tailors the **Tailor** role.
 
 **Check:** pick any variant of a style at the till: the size × colour grid opens with the stock at that till.
+
+<!-- /industry -->
 
 ### Sales & Distribution (vans, routes, reps)
 
@@ -284,6 +299,7 @@ When an industry is first switched on, the system creates its company under **Se
 
 **Check:** make a small order of a product, then look at *Stock on hand*: the materials went down, the product went up, and the work order's *Actual cost* section shows the cost per unit.
 
+<!-- industry: services -->
 ### Services & Packages (salons, spas, gyms, clinics, consultancies)
 
 1. **Services:** on each service (Stock → Products → **Services**) enter the **duration** in minutes and switch **Track stock** off. Optionally a **commission** rate of its own.
@@ -298,6 +314,8 @@ When an industry is first switched on, the system creates its company under **Se
 **Check:** book an appointment in **More → Staff calendar**, check it out at a till with **Appointments (F10)**, and see the commission under **More → Commissions**.
 
 **Note:** memberships are invoiced by **head office** each day (01:30) for every period that has started; the invoices go on the customer's account (Sales → Invoices) and are paid like any invoice.
+
+<!-- /industry -->
 
 ## 8.3 Company-wide features (licence options)
 

@@ -139,6 +139,10 @@ jobs:
           choco install innosetup -y --no-progress
           Compress-Archive -Path server -DestinationPath release.zip -Force
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DReleaseZip=$env:GITHUB_WORKSPACE\release.zip" /DAppVersion=0.34.3 installer\windows\server-setup.iss
+          if ($LASTEXITCODE -ne 0) { throw 'setup.exe failed to build' }
+          # One edition's setup (its name, icon and file name), as release:build prints for an edition copy.
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DReleaseZip=$env:GITHUB_WORKSPACE\release.zip" /DAppVersion=0.34.3 /DEdition=pharmacy "/DDisplay=ZionEX Pharmacy" installer\windows\server-setup.iss
+          if ($LASTEXITCODE -ne 0 -or -not (Test-Path installer\windows\Output\SESLabs-pharmacy-server-setup-0.34.3.exe)) { throw 'the Pharmacy setup.exe failed to build' }
       - uses: actions/upload-artifact@v4
         with:
           name: seslabs-server-setup

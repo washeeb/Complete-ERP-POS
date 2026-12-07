@@ -28,7 +28,9 @@ it('builds an edition with only the core, its industry and the add-ons asked for
     $out = sys_get_temp_dir().DIRECTORY_SEPARATOR.'synrel'.bin2hex(random_bytes(4));
     try {
         $this->artisan('release:build', ['--customer' => 'Kofi Chemists', '--key' => $keyFile, '--out' => $out, '--without-assets' => true,
-            '--edition' => 'pharmacy', '--addons' => 'storefront'])->assertSuccessful();
+            '--edition' => 'pharmacy', '--addons' => 'storefront'])
+            ->expectsOutputToContain('npm run manual -- --edition=pharmacy')
+            ->expectsOutputToContain('/DEdition=pharmacy "/DDisplay=ZionEX Pharmacy"')->assertSuccessful();
         $build = DB::table('vendor_builds')->sole();
         $root = "{$out}/{$build->id}/server";
         $manifest = json_decode(file_get_contents("{$root}/".ReleaseManifest::PATH), true);
@@ -113,11 +115,39 @@ it('refuses a licence without the edition\'s industry, and asks for the update w
     expect(config('brand.name'))->toBe('ZionEX Suite');
 });
 
+it('suggests only the edition\'s industry in the setup wizard', function () {
+    withMfa($this->owner);
+    $this->actingAs($this->owner, 'web');
+    $layout = fn () => collect($this->getJson('/office-api/setup-wizard')->assertOk()->json('values.branches'))
+        ->map(fn ($b) => [$b['name'], $b['modules']])->all();
+    expect($layout())->toBe([['Head Office & Warehouse', ['retail_wholesale']], ['Branch A — Grocery', ['grocery']],
+        ['Branch B — Restaurant', ['restaurant']], ['Branch C — Pharmacy', ['pharmacy']]]); // the Suite: one of each
+
+    $path = base_path(ReleaseManifest::PATH);
+    try {
+        file_put_contents($path, json_encode(['build_id' => 'BTEST1234', 'edition' => 'pharmacy', 'modules' => ['core', 'pharmacy']]));
+        expect($layout())->toBe([['Head Office', ['pharmacy']], ['Branch A', ['pharmacy']]]);
+    } finally {
+        @unlink($path);
+        ReleaseManifest::forget();
+        LicenseManager::forget();
+    }
+});
+
 it('lists the editions and add-ons, and keeps what an edition is made of', function () {
     expect(Edition::keep('suite', [], ['core']))->toBeNull()
         ->and(Edition::keep('restaurant', ['distribution'], ['core']))->toBe(['core', 'restaurant', 'distribution'])
         ->and(fn () => Edition::keep('bakery', [], ['core']))->toThrow(InvalidArgumentException::class, 'Unknown edition')
         ->and(Edition::moduleName('retail_wholesale'))->toBe('Retail & Wholesale');
+    // An edition's guide (npm run manual -- --edition=…) drops the other industries' sections: every marked section
+    // names a real industry and is closed, or the rest of the guide would vanish from that edition's copy.
+    $industries = array_filter(array_column(config('editions.editions'), 'industry'));
+    foreach (glob(base_path('../docs/manual/*.md')) as $chapter) {
+        $md = file_get_contents($chapter);
+        preg_match_all('/<!-- industry: (\w+) -->/', $md, $open);
+        expect(substr_count($md, '<!-- /industry -->'))->toBe(count($open[1]), basename($chapter))
+            ->and(array_diff($open[1], $industries))->toBe([], basename($chapter));
+    }
     foreach (config('editions.editions') as $key => $e) { // every edition's industry is a real module
         expect($e['industry'] === null || is_file(base_path('modules/'.str_replace(' ', '', ucwords(str_replace('_', ' ', $e['industry']))).'/module.json')))->toBeTrue($key);
     }
