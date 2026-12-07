@@ -83,7 +83,14 @@ it('refuses a licence without the edition\'s industry, and asks for the update w
         config(['brand.name' => 'ZionEX Suite']);
         Edition::applyBrand();
         expect(config('brand.name'))->toBe('ZionEX Pharmacy')
-            ->and(Branding::poweredBy())->toBe('ZionEX Pharmacy · Powered by SES Labs');
+            ->and(Branding::poweredBy())->toBe('ZionEX Pharmacy · Powered by SES Labs')
+            // ...and its own colour of the artwork (pos/scripts/brand-editions.mjs): green where the Suite is teal.
+            ->and(config('brand.logo'))->toBe('/brand/pharmacy/logo.svg')
+            ->and(config('brand.favicon'))->toBe('/brand/pharmacy/favicon.svg')
+            ->and(file_get_contents(public_path('brand/pharmacy/logo.svg')))->toContain('#16A34A')->not->toContain('#06AAAA');
+        foreach (array_keys(config('editions.editions')) as $key) { // every edition has its colour, generated and committed
+            expect($key === 'suite' || is_file(public_path("brand/{$key}/mark.svg")))->toBeTrue($key);
+        }
 
         $s = $license(['restaurant']);
         expect($s['state'])->toBe('read_only')->and($s['message'])->toStartWith('This copy is ZionEX Pharmacy, but the licence does not include Pharmacy.');

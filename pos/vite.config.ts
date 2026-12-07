@@ -1,6 +1,8 @@
 /// <reference types="vitest/config" />
 import react from '@vitejs/plugin-react'
-import { readFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdtempSync, readFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
@@ -14,12 +16,26 @@ const PRODUCT = JSON.parse(readFileSync(new URL('../branding/product/brand.json'
 // An edition build (release:build --edition) names the product after the edition: "ZionEX Pharmacy Till".
 if (process.env.PRODUCT_NAME) PRODUCT.name = process.env.PRODUCT_NAME
 
+// ...and gives it the edition's colour of the artwork (server/public/brand/<edition>, npm run brand:editions): a copy of
+// public/ with the edition's icons and logos laid over it, so the precache lists the right files.
+function editionPublic(edition: string | undefined): string | undefined {
+  const from = edition ? new URL(`../server/public/brand/${edition}/`, import.meta.url) : undefined
+  if (!from || !existsSync(from)) return undefined
+  const dir = mkdtempSync(join(tmpdir(), 'till-public-'))
+  cpSync(new URL('./public/', import.meta.url), dir, { recursive: true })
+  const files: Record<string, string> = { 'favicon.svg': 'favicon.svg', 'brand-logo.svg': 'logo.svg', 'brand-logo-dark.svg': 'logo-dark.svg',
+    'icon-192.png': 'icon-192.png', 'icon-512.png': 'icon-512.png', 'icon-maskable-512.png': 'icon-maskable-512.png' }
+  for (const [to, f] of Object.entries(files)) cpSync(new URL(f, from), join(dir, to))
+  return dir
+}
+
 // `npm run build:server` (mode "server") builds the till into the server's public/pos folder, so the server itself hands
 // it out at https://<server>/pos/ — same address as the API, no separate web server for the till.
 export default defineConfig(({ mode }) => {
   const base = mode === 'server' ? '/pos/' : '/'
   return {
     base,
+    publicDir: editionPublic(process.env.PRODUCT_EDITION) ?? 'public',
     // A release build (release:build --with-pos) writes into its own copy of the server via POS_OUT_DIR.
     build: {
       ...(mode === 'server' ? { outDir: process.env.POS_OUT_DIR ?? '../server/public/pos', emptyOutDir: true } : {}),

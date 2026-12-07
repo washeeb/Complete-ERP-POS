@@ -124,8 +124,8 @@ class ReleaseBuildCommand extends Command
         // 4. Till app with the same stamp.
         if ($this->option('with-pos')) {
             $pos = $repo.DIRECTORY_SEPARATOR.'pos';
-            // An edition's till and back office carry its name in the window title and home-screen icon (ZionEX Pharmacy).
-            $named = $keep === null ? [] : ['PRODUCT_NAME' => config("editions.editions.{$edition}.name")];
+            // An edition's till and back office carry its name and colour (window title, home-screen name and icon).
+            $named = $keep === null ? [] : ['PRODUCT_NAME' => config("editions.editions.{$edition}.name"), 'PRODUCT_EDITION' => $edition];
             $b = Process::path($pos)->env(['VITE_BUILD_STAMP' => $build, 'POS_OUT_DIR' => $root.DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR.'pos'] + $named)
                 ->timeout(600)->run(['npm', 'run', 'build:server']);
             if (! $b->successful()) {

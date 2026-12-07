@@ -30,8 +30,17 @@ final class Edition
     public static function applyBrand(): void
     {
         $edition = self::current();
-        if ($edition['key'] !== 'suite' && config('brand.name') === config('editions.editions.suite.name')) {
-            config(['brand.name' => $edition['name']]);
+        if ($edition['key'] === 'suite' || config('brand.name') !== config('editions.editions.suite.name')) {
+            return;
+        }
+        config(['brand.name' => $edition['name']]);
+        // Its own colour of the ZionEX artwork (owner request 2026-12-07: pos/scripts/brand-editions.mjs writes
+        // public/brand/<edition>/), so the editions are told apart by colour as well as name.
+        foreach (['logo', 'logo_dark', 'mark', 'mark_flat', 'logo_mono', 'favicon'] as $kind) {
+            $path = '/brand/'.$edition['key'].'/'.basename((string) config("brand.{$kind}"));
+            if (is_file(public_path($path))) {
+                config(["brand.{$kind}" => $path]);
+            }
         }
     }
 
