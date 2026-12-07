@@ -116,3 +116,9 @@ include the edition's industry. Because shared code finds modules only through `
 `import.meta.glob`, a copy without a module folder needs no other change. The copy is also named after its edition:
 `Edition::applyBrand()` sets `brand.name` at boot (unless a reseller set `BRAND_NAME`), and `release:build` passes
 `PRODUCT_NAME` to the till and back-office builds for their window titles and home-screen names.
+
+The edition's client also gets:
+- **its own guide:** `npm run manual -- --edition=pharmacy`. Mark a chapter's industry-only section
+  `<!-- industry: pharmacy -->` … `<!-- /industry -->` so other editions' guides leave it out;
+- **its own Windows installer:** `server-setup.iss /DEdition=pharmacy "/DDisplay=ZionEX Pharmacy"`;
+- **a first-run wizard that suggests only its industry.**
