@@ -94,7 +94,8 @@ final class LicenseManager
 
     /**
      * @return array{state: string, read_only: bool, message: ?string, license_id: ?string, short: ?string, customer: ?string, expires_at: ?string,
-     *               days_left: ?int, limits: array, features: ?array, modules: ?array, checkin_url: ?string, problems: list<string>}
+     *               days_left: ?int, limits: array, features: ?array, modules: ?array, checkin_url: ?string, product: ?string, edition: ?string,
+     *               problems: list<string>}
      */
     public function status(): array
     {
@@ -111,7 +112,7 @@ final class LicenseManager
     private function compute(): array
     {
         $base = ['license_id' => null, 'short' => null, 'customer' => null, 'expires_at' => null, 'days_left' => null, 'limits' => [], 'features' => null,
-            'modules' => null, 'checkin_url' => null, 'problems' => []];
+            'modules' => null, 'checkin_url' => null, 'product' => null, 'edition' => null, 'problems' => []];
         try {
             $row = DB::table('licenses')->where('is_current', true)->orderByDesc('activated_at')->first();
         } catch (Throwable) {
@@ -132,7 +133,8 @@ final class LicenseManager
         $expires = Carbon::parse($p['expires_at']);
         $status = ['license_id' => $p['license_id'], 'short' => strtoupper(substr(str_replace('-', '', $p['license_id']), -8)), 'customer' => $p['customer'] ?? null,
             'expires_at' => $expires->toIso8601String(), 'days_left' => (int) floor($now->diffInDays($expires, false)), 'limits' => $p['limits'] ?? [],
-            'features' => $p['features'] ?? null, 'modules' => $p['modules'] ?? null, 'checkin_url' => $p['server_url'] ?? null] + $base;
+            'features' => $p['features'] ?? null, 'modules' => $p['modules'] ?? null, 'checkin_url' => $p['server_url'] ?? null,
+            'product' => $p['product'] ?? config('editions.product'), 'edition' => $p['edition'] ?? 'suite'] + $base;
 
         $readOnly = [];
         $warnings = [];
@@ -154,6 +156,18 @@ final class LicenseManager
         // An edition copy (release:build --edition) and its licence must agree: a ZionEX Pharmacy copy refuses a licence
         // without Pharmacy; a licence with modules the copy does not contain asks for the update that adds them.
         $edition = Edition::current();
+        // A key names its product and edition (owner decision 2026-12-06; keys from before name neither and are the
+        // Suite's): one for another product never runs here, nor one for another edition on an edition copy.
+        $product = $p['product'] ?? config('editions.product');
+        if ($product !== config('editions.product')) {
+            $readOnly[] = 'This licence key is for '.(config("editions.products.{$product}") ?? $product).', not '.config('brand.name')
+                .'. Ask '.Branding::vendorContact().' for the key for this software.';
+        }
+        $keyEdition = $p['edition'] ?? 'suite';
+        if ($edition['industry'] !== null && $keyEdition !== 'suite' && $keyEdition !== $edition['key']) {
+            $readOnly[] = 'This licence is for '.(config("editions.editions.{$keyEdition}.name") ?? $keyEdition).", but this copy is {$edition['name']}."
+                .' Ask '.Branding::vendorContact()." for a {$edition['name']} licence, or for the copy your licence is for.";
+        }
         if ($edition['industry'] !== null && $status['modules'] !== null && ! in_array($edition['industry'], $status['modules'], true)) {
             $readOnly[] = "This copy is {$edition['name']}, but the licence does not include ".Edition::moduleName($edition['industry'])
                 .'. Ask '.Branding::vendorContact()." for a {$edition['name']} licence, or for the copy your licence is for.";

@@ -15,7 +15,7 @@ final class LicenseIssuer
 {
     /**
      * @param  array{customer: string, request_code?: string, installation?: array{installation_id: string, fingerprint: string}, expires_at: string, branches?: ?int, devices?: ?int, users?: ?int, features?: ?array, modules?: ?array,
-     *               grace_days?: int, checkin_days?: ?int, server_url?: ?string, dev?: bool}  $o
+     *               grace_days?: int, checkin_days?: ?int, server_url?: ?string, product?: ?string, edition?: ?string, dev?: bool}  $o
      * @return array{license_id: string, key: string, payload: array}
      */
     public static function issue(array $o, array $keys, ?string $issuedBy = null, bool $record = true): array
@@ -29,7 +29,14 @@ final class LicenseIssuer
             'grace_days' => (int) ($o['grace_days'] ?? 14), 'checkin_days' => array_key_exists('checkin_days', $o) ? $o['checkin_days'] : 30, 'server_url' => $o['server_url'] ?? null,
             'limits' => ['branches' => $o['branches'] ?? null, 'devices' => $o['devices'] ?? null, 'users' => $o['users'] ?? null],
             'features' => $o['features'] ?? null, 'modules' => $o['modules'] ?? null,
-        ] + (! empty($o['dev']) ? ['dev' => true] : []);
+        ] + (! empty($o['product']) ? ['product' => $o['product']] : []) + (! empty($o['edition']) ? ['edition' => $o['edition']] : [])
+          + (! empty($o['dev']) ? ['dev' => true] : []);
+        if (isset($payload['product']) && ! config("editions.products.{$payload['product']}")) {
+            throw new \InvalidArgumentException("Unknown product \"{$payload['product']}\".");
+        }
+        if (isset($payload['edition']) && ! config("editions.editions.{$payload['edition']}")) {
+            throw new \InvalidArgumentException("Unknown edition \"{$payload['edition']}\".");
+        }
         $key = LicenseKey::encode($payload, Signer::sign($payload, $keys['secret']));
         if ($record) {
             DB::table('vendor_licenses')->insert(['id' => $payload['license_id'], 'customer' => $o['customer'], 'installation_id' => $req['installation_id'],

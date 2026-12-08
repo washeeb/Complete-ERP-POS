@@ -41,6 +41,10 @@ trait LicensePageData
         $registry = app(ModuleRegistry::class);
 
         return [
+            // The product and edition the key is for (a key from before editions is the Suite's).
+            'Licensed for' => ($s['product'] ?? config('editions.product')) === config('editions.product')
+                ? (config('editions.editions.'.($s['edition'] ?? 'suite').'.name') ?? config('editions.editions.suite.name'))
+                : (config('editions.products.'.$s['product']) ?? $s['product']),
             'Features' => $s['features'] === null ? 'All standard features' : (implode(', ', $named(array_values(array_intersect($features, self::STANDARD)))) ?: 'None'),
             'Paid add-ons' => implode(', ', $named(array_values(array_diff($features, self::STANDARD)))) ?: 'None',
             'Industry modules' => $s['modules'] === null ? 'All' : (implode(', ', array_map(function ($key) use ($registry) {

@@ -49,10 +49,15 @@ final class VendorLicensing
         return $user->is_active && ($user->security_level >= 6 || in_array(strtolower((string) $user->email), $staff, true));
     }
 
-    /** @return array<string, string> industry modules a licence can include */
+    /**
+     * The modules a licence can include: every one but the core, the industries and the add-on departments (Online
+     * Storefront, Logistics), since the installation checks the licence before switching any of them on.
+     *
+     * @return array<string, string>
+     */
     public static function modules(): array
     {
-        return collect(app(ModuleRegistry::class)->all())->filter(fn ($m) => $m->kind === 'industry')
+        return collect(app(ModuleRegistry::class)->all())->filter(fn ($m) => $m->kind !== 'core')
             ->mapWithKeys(fn ($m) => [$m->key => $m->name])->all();
     }
 
@@ -97,7 +102,8 @@ final class VendorLicensing
      *
      * @param  array{customer_id: string, request_code?: ?string, replaces?: ?string, plan_id?: ?string, addons?: array, kind?: string, site?: ?string,
      *   starts_on?: ?string, expires_on?: ?string, branches?: ?int, devices?: ?int, users?: ?int, modules?: ?array, features?: ?array, price_minor?: ?int,
-     *   grace_days?: ?int, checkin_days?: ?int, notes?: ?string, invoice?: bool, due_days?: ?int}  $d  limits/modules/features/price given override the package
+     *   grace_days?: ?int, checkin_days?: ?int, notes?: ?string, invoice?: bool, due_days?: ?int, edition?: ?string}  $d  limits/modules/features/price given
+     *   override the package; edition (default: the renewed licence's, else the Suite) is named in the key
      */
     public function issue(Actor $actor, array $d, ?array $keys = null): VendorLicense
     {
@@ -132,16 +138,23 @@ final class VendorLicensing
         }
         $modules = $pick('modules');
         $features = $pick('features');
+        // The edition the key is for (config/editions.php): an edition's licence always includes its industry.
+        $edition = (string) ($d['edition'] ?? ($old->payload['edition'] ?? 'suite'));
+        $industry = config("editions.editions.{$edition}") ? config("editions.editions.{$edition}.industry")
+            : throw new DomainException("Unknown edition \"{$edition}\".");
+        if ($industry !== null && $modules !== null && ! in_array($industry, $modules, true)) {
+            $modules[] = $industry;
+        }
         $price = $kind === 'paid' ? (int) (isset($d['price_minor']) && $d['price_minor'] !== null ? $d['price_minor'] : $pkg['price_minor']) : 0;
         $keys ??= VendorKeys::load();
 
-        return DB::transaction(function () use ($actor, $d, $customer, $old, $code, $installation, $plan, $pkg, $kind, $starts, $expires, $limits, $modules, $features, $price, $keys) {
+        return DB::transaction(function () use ($actor, $d, $customer, $old, $code, $installation, $plan, $pkg, $kind, $starts, $expires, $limits, $modules, $features, $price, $keys, $edition) {
             $issued = LicenseIssuer::issue(['customer' => $customer->legal_name ?: $customer->name, 'installation' => $installation, 'expires_at' => $expires->toDateString(),
                 'branches' => $limits['branches'], 'devices' => $limits['devices'], 'users' => $limits['users'],
                 'features' => $features === null ? null : array_values(array_intersect($features, array_keys(self::FEATURES))),
                 'modules' => $modules === null ? null : array_values(array_intersect($modules, array_keys(self::modules()))),
                 'grace_days' => (int) ($d['grace_days'] ?? 14), 'checkin_days' => array_key_exists('checkin_days', $d) && $d['checkin_days'] !== null ? (int) $d['checkin_days'] : 30,
-                'server_url' => config('license.server.url') ?: config('app.url')], $keys, $actor->name);
+                'server_url' => config('license.server.url') ?: config('app.url'), 'product' => config('editions.product'), 'edition' => $edition], $keys, $actor->name);
             $lic = VendorLicense::findOrFail($issued['license_id']);
             $lic->forceFill(['customer_id' => $customer->id, 'plan_id' => $plan?->id, 'addons' => $pkg['addons'] ?: null, 'kind' => $kind,
                 'site' => mb_substr(trim((string) ($d['site'] ?? $old?->site ?? '')), 0, 120) ?: null, 'starts_on' => $starts->toDateString(), 'expires_on' => $expires->toDateString(),
@@ -152,7 +165,8 @@ final class VendorLicensing
             }
             $this->audit->record($actor, $old ? 'vendor.license.renewed' : 'vendor.license.issued', $lic,
                 ['customer' => [null, $customer->name], 'expires_on' => [$old?->expires_on?->toDateString(), $expires->toDateString()], 'limits' => [null, $limits],
-                    'modules' => [null, $modules], 'features' => [null, $features], 'price_minor' => [null, $price]], $d['notes'] ?? null);
+                    'modules' => [null, $modules], 'features' => [null, $features], 'price_minor' => [null, $price], 'edition' => [$old?->payload['edition'] ?? null, $edition]],
+                $d['notes'] ?? null);
             if (! empty($d['invoice']) && $price > 0) {
                 $this->billing->invoiceForLicense($actor, $lic, (int) ($d['due_days'] ?? 14));
             }

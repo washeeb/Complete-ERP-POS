@@ -21,6 +21,7 @@ class LicenseIssueCommand extends Command
         {--users= : maximum active users}
         {--features= : comma list of finance,hr,white_label and add-ons such as integrations,crm,offsite_backup (blank = all standard features; add-ons and white_label must be named)}
         {--modules= : comma list of industry modules (blank = all)}
+        {--edition= : the product edition the key opens, such as pharmacy (blank = an older-style key for any copy; suite = every copy)}
         {--grace=14 : grace days after expiry}
         {--checkin=30 : days the installation may go without reaching the licence server (0 = no check-in)}
         {--server= : licence server URL for check-ins}
@@ -41,10 +42,17 @@ class LicenseIssueCommand extends Command
 
             return self::FAILURE;
         }
+        $modules = $list($this->option('modules'));
+        $edition = $this->option('edition') ?: null;
+        $industry = $edition ? config("editions.editions.{$edition}.industry") : null;
+        if ($industry && $modules !== null && ! in_array($industry, $modules, true)) {
+            $modules[] = $industry;
+        }
         $issued = LicenseIssuer::issue(['customer' => $this->option('customer'), 'request_code' => $code, 'expires_at' => $this->option('until'),
             'branches' => $int($this->option('branches')), 'devices' => $int($this->option('devices')), 'users' => $int($this->option('users')),
-            'features' => $list($this->option('features')), 'modules' => $list($this->option('modules')), 'grace_days' => (int) $this->option('grace'),
-            'checkin_days' => (int) $this->option('checkin'), 'server_url' => $this->option('server') ?: null, 'dev' => $keys['kid'] === 'dev'], $keys);
+            'features' => $list($this->option('features')), 'modules' => $modules, 'grace_days' => (int) $this->option('grace'),
+            'checkin_days' => (int) $this->option('checkin'), 'server_url' => $this->option('server') ?: null,
+            'product' => $edition ? config('editions.product') : null, 'edition' => $edition, 'dev' => $keys['kid'] === 'dev'], $keys);
         if ($old = $this->option('replaces')) {
             DB::table('vendor_licenses')->where('id', $old)->update(['superseded_by' => $issued['license_id'], 'updated_at' => now()]);
         }
