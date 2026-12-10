@@ -9,9 +9,9 @@
  */
 return [
     // The product this codebase is (owner decision 2026-12-06: one licence app for every product). A licence key that
-    // names another product, such as ZionEX Ecclesia, is refused here; a key that names none is this product's.
+    // names another product, such as ZionEX Zoe, is refused here; a key that names none is this product's.
     'product' => 'zionex',
-    'products' => ['zionex' => 'ZionEX', 'ecclesia' => 'ZionEX Ecclesia'],
+    'products' => ['zionex' => 'ZionEX', 'zoe' => 'ZionEX Zoe'],
 
     // key => name and the industry module it is built around (null: every module, the Suite).
     'editions' => [

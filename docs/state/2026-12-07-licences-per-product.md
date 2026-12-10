@@ -12,4 +12,4 @@ Branch `licences-per-product` (ERP) and the same branch in SES-Licensing.
 - `LicensePageData::covers()` first row "Licensed for".
 - SES Licensing: Product select on the Issue screen (suggested by `editionFor(plan modules)`), Product on the licence,
   certificate and CSV; edition from server `meta.editions`, else the built-in list.
-- Next: ZionEX Platform repo, then ZionEX Ecclesia (its key will carry `product: ecclesia`).
+- Next: ZionEX Platform repo, then ZionEX Zoe (its key will carry `product: zoe`).
