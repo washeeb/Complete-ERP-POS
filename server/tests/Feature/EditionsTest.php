@@ -108,8 +108,8 @@ it('refuses a licence without the edition\'s industry, and asks for the update w
 
         // A key names its product and edition (licences per product): another product's key never runs here, nor
         // another edition's key on an edition copy; the Pharmacy key, and a Suite key, do.
-        $s = $license(null, ['product' => 'ecclesia']);
-        expect($s['state'])->toBe('read_only')->and($s['message'])->toStartWith('This licence key is for ZionEX Ecclesia, not ZionEX Pharmacy.');
+        $s = $license(null, ['product' => 'zoe']);
+        expect($s['state'])->toBe('read_only')->and($s['message'])->toStartWith('This licence key is for ZionEX Zoe, not ZionEX Pharmacy.');
         $s = $license(null, ['product' => 'zionex', 'edition' => 'restaurant']);
         expect($s['state'])->toBe('read_only')->and($s['message'])->toStartWith('This licence is for ZionEX Restaurant, but this copy is ZionEX Pharmacy.');
         $s = $license(['pharmacy'], ['product' => 'zionex', 'edition' => 'pharmacy']);

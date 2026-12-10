@@ -13,7 +13,7 @@ The owner wants single-industry products, because some clients have only one ind
    - Rejected: separate projects sharing a core. Every core fix would need 11 releases, and multi-industry clients would need a combined product plus a data move.
 2. **Names:**
    - Master brand plus descriptor: **ZionEX Suite** (all industries), **ZionEX Pharmacy**, **ZionEX Restaurant**, **ZionEX Grocery**, **ZionEX Fashion**, **ZionEX Electronics**, **ZionEX Retail & Wholesale** and **ZionEX Services**.
-   - Church: **ZionEX Ecclesia** (name to be checked for domains and existing products before launch).
+   - Church: **ZionEX Zoe** (name to be checked for domains and existing products before launch).
 3. **Line-up: 7 editions plus 4 add-ons.** Each edition is one industry plus the core. Online Storefront, Sales & Distribution, Logistics and Manufacturing are add-ons that any edition can license. The Suite includes everything.
 4. **Shared platform packages.** The parts every app needs move into "ZionEX Platform" packages, a Composer package plus npm packages:
    - sign-in, passkeys and two-step sign-in
@@ -28,7 +28,7 @@ The owner wants single-industry products, because some clients have only one ind
    Code moves out of the Suite **only when a second app needs it**, so neither product stalls.
 5. **Repos:**
    - The Suite repo stays as it is.
-   - New private repos: `zionex-platform` and `zionex-ecclesia`.
+   - New private repos: `zionex-platform` and `zionex-zoe`.
    - Apps pin a platform version (semantic versioning, with a changelog), so a platform change never breaks an app by surprise.
    - Packages are served privately: Composer from the private Git repo, npm from GitHub Packages.
 6. **Licensing:**
@@ -40,7 +40,7 @@ The owner wants single-industry products, because some clients have only one ind
    1. Firmer walls between industries.
    2. Edition builds, installers and manuals.
    3. Platform packages.
-   4. ZionEX Ecclesia.
+   4. ZionEX Zoe.
 8. **Technology for new apps:**
    - The same stack: Laravel 13, PostgreSQL, React and Fluent v9.
    - Members get an installable web app (PWA), with a phone app later.
@@ -55,5 +55,5 @@ The owner wants single-industry products, because some clients have only one ind
 - **Per-edition branding:** name, logo, colours, installer name, sign-in page, receipts footer ("Powered by ZionEX Pharmacy"), manual PDF and practice company.
 - **Upgrade path:** an edition client who buys the Suite or an add-on enters the new key. The extra menus appear without a reinstall, and no data moves.
 - **One support console and one update channel** across all products, each release labelled with its product and edition.
-- **Data protection:** church records include religious belief, a special category of personal data under Ghana's Data Protection Act 2012 (Act 843). Ecclesia therefore needs consent records, need-to-know access, an export or delete-on-request process, and masked names for any cloud AI, as the Suite does.
-- **Brand checks before launch:** domains, social handles and a trademark search for ZionEX Ecclesia and the edition names.
+- **Data protection:** church records include religious belief, a special category of personal data under Ghana's Data Protection Act 2012 (Act 843). Zoe therefore needs consent records, need-to-know access, an export or delete-on-request process, and masked names for any cloud AI, as the Suite does.
+- **Brand checks before launch:** domains, social handles and a trademark search for ZionEX Zoe and the edition names.

@@ -1,5 +1,5 @@
 ## Industry walls, part 1a (branch `industry-walls`)
-- Owner 2026-12-06: ZionEX product line. There are single-industry editions of the Suite (one codebase, firmer walls), then a ZionEX Platform repo and ZionEX Ecclesia. Plan and reasons: `docs/decisions/2026-12-06-zionex-product-line.md`. How modules work: `server/modules/README.md`.
+- Owner 2026-12-06: ZionEX product line. There are single-industry editions of the Suite (one codebase, firmer walls), then a ZionEX Platform repo and ZionEX Zoe. Plan and reasons: `docs/decisions/2026-12-06-zionex-product-line.md`. How modules work: `server/modules/README.md`.
 - **Framework:**
   - `App\Modules\Module` is the base class: `menu()`, `search()`, `syncChildren()`, `archiveTypes()`.
   - `App\Modules\ModuleParts` is a singleton. It finds `modules/*/Module.php` and merges their parts. `routes($group)` includes `modules/*/routes/<group>.php` inside the shared route group (office for now).

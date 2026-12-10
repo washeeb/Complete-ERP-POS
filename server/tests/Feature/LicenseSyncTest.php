@@ -251,7 +251,7 @@ it('feeds licences issued in /vendor to the app, and a cursor only moves forward
     // app is told the products and editions it can offer.
     expect($lic->payload['product'])->toBe('zionex')->and($lic->payload['edition'])->toBe('suite')
         ->and($r['meta']['editions']['pharmacy'])->toBe(['name' => 'ZionEX Pharmacy', 'industry' => 'pharmacy'])
-        ->and($r['meta']['products']['ecclesia'])->toBe('ZionEX Ecclesia');
+        ->and($r['meta']['products']['zoe'])->toBe('ZionEX Zoe');
     $ph = app(VendorLicensing::class)->issue(actorFor($this->owner), ['customer_id' => $customer->id, 'request_code' => LicenseService::installationCode(), 'kind' => 'trial',
         'edition' => 'pharmacy', 'modules' => ['storefront']], TestCase::$licenseKeys);
     expect($ph->payload['edition'])->toBe('pharmacy')->and($ph->payload['modules'])->toBe(['storefront', 'pharmacy'])
