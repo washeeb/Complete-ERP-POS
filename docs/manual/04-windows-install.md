@@ -22,6 +22,33 @@ For a product made for one kind of business, the file is named after it, for exa
 
 **Note:** the passwords the installer created (database) are in `C:\SESLabs\installer-secrets.txt`, readable by administrators only. Running the installer again (a newer version) updates the software and keeps your data, settings and keys.
 
+### 4.0.1 No internet at the installation? Use the offline pack (backup route)
+
+The usual way above needs internet. If the shop has no internet on the day, or the download sites cannot be reached
+(the installer then stops with *Could not download … (no internet, or the site cannot be reached)*), use the
+**offline pack** instead. Nothing else changes.
+
+1. **Beforehand, on any PC that has internet** (your office PC is fine), open PowerShell in the folder holding
+   **`offline-pack.ps1`** (SyncLytics gives it with the setup file) and run:
+
+   ```
+   powershell -ExecutionPolicy Bypass -File offline-pack.ps1 -Out D:\offline-pack
+   ```
+
+   **Why:** it downloads PostgreSQL, PHP, the Caddy web server and Composer (about 450 MB) and checks each one against
+   the fingerprint its maker publishes, so a damaged or tampered file is caught before it reaches the shop. It writes
+   `offline-pack.json`, the list of files and their fingerprints.
+2. Copy the setup file and the **`offline-pack`** folder **side by side** onto a USB stick, then onto the server PC.
+3. Double-click the setup file as in 4.0. It finds the `offline-pack` folder beside it by itself and says
+   *Using the offline pack … nothing is downloaded*.
+
+**Why this works:** the release already carries the server's libraries (the release ZIP includes them since
+December 2026), so with the offline pack nothing at all is downloaded: not from GitHub, Packagist or anywhere else.
+The installer checks every file of the pack again before using it. Keep the pack for the next installation; make a new
+one now and then so it carries current security fixes.
+
+**Advanced:** `install.ps1 ... -OfflinePack D:\offline-pack` does the same without the setup file.
+
 **Advanced:** the same steps without the setup file: `powershell -ExecutionPolicy Bypass -File install.ps1 -Release <release.zip> -Setup B` (as administrator).
 
 The server is then reached over **https** only: `https://localhost/office` (setup A), or `https://<server-address>/office` (setup B, for example `https://192.168.1.10/office`). For setup B, every till, tablet and other PC must trust the server once: see **4.9**.
@@ -130,13 +157,15 @@ Open PowerShell and go to the server folder:
 cd C:\SESLabs\server
 ```
 
-1. **Download the server's libraries:**
+1. **Put the server's libraries in place:**
 
    ```
    composer install --no-dev --optimize-autoloader
    ```
 
-   **Why:** the release contains only ZionEX's own code; this downloads the open-source libraries it builds on, at the exact versions it was tested with. `--no-dev` leaves out testing tools.
+   **Why:** ZionEX builds on open-source libraries, at the exact versions it was tested with. The release ZIP
+   carries them (the `vendor` folder), so this only checks them and finishes without downloading anything, even with
+   no internet. With an older release that has no `vendor` folder, it downloads them. `--no-dev` leaves out testing tools.
 
 2. **Create the settings file** from the example:
 

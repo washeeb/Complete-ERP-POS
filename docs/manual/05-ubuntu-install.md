@@ -164,6 +164,10 @@ cp .env.example .env
 nano .env
 ```
 
+**Why the first line:** it puts the libraries ZionEX builds on in place. The release ZIP carries them (the `vendor`
+folder), so it downloads nothing; the install script copies them for you. Ubuntu itself (PostgreSQL, PHP, Caddy)
+still comes from the internet through `apt`, so an Ubuntu server needs internet while it is installed.
+
 In the editor, change these lines (move with the arrow keys; save with **Ctrl+O**, **Enter**, exit with **Ctrl+X**):
 
 ```

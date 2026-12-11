@@ -25,7 +25,8 @@ param(
   [int]$PgPort = 5432,
   [switch]$Ci,                                                 # automated test: no company creation, no firewall
   [switch]$SkipCompany,
-  [switch]$SkipBackup                                          # updates only: do not take the backup first (not recommended)
+  [switch]$SkipBackup,                                         # updates only: do not take the backup first (not recommended)
+  [string]$OfflinePack = ''                                    # backup route: a folder made by offline-pack.ps1 (PHP, PostgreSQL, Caddy, Composer)
 )
 $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
@@ -46,13 +47,38 @@ $admin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdenti
 if (-not $admin) { Die 'Right-click PowerShell and choose "Run as administrator", then run this again.' }
 New-Item -ItemType Directory -Force $Dir, "$Dir\tmp", "$Dir\downloads" | Out-Null
 $dl = "$Dir\downloads"
+# Downloads go through here: one clear message when there is no internet or a site cannot be reached.
+function Get-Download($url, $file) {
+  if (Test-Path $file) { return }
+  try { Invoke-WebRequest $url -OutFile $file }
+  catch {
+    Remove-Item $file -Force -ErrorAction SilentlyContinue
+    Die "Could not download $(Split-Path $file -Leaf) from $(([uri]$url).Host) (no internet, or the site cannot be reached). Use the offline pack instead: run again with -OfflinePack <folder>, or put the offline-pack folder beside setup.exe (installation guide, Chapter 4)."
+  }
+}
+# The backup route (owner 2026-12-11): with no internet, or when the download sites cannot be reached, everything comes
+# from an offline pack made beforehand with offline-pack.ps1 on a PC that has internet, each file checked against the
+# fingerprint recorded when it was downloaded (and, where the maker publishes one, theirs).
+$pack = $null
+if ($OfflinePack) {
+  $manifest = Join-Path $OfflinePack 'offline-pack.json'
+  if (-not (Test-Path $manifest)) { Die "No offline-pack.json in $OfflinePack. Make the pack with offline-pack.ps1." }
+  $pack = Get-Content $manifest -Raw | ConvertFrom-Json
+  foreach ($f in $pack.files) {
+    $from = Join-Path $OfflinePack $f.file
+    if (-not (Test-Path $from) -or (Get-FileHash $from -Algorithm SHA256).Hash.ToLower() -ne $f.sha256.ToLower()) { Die "$($f.file) in the offline pack is missing or damaged (fingerprint differs). Copy the pack again." }
+    Copy-Item $from (Join-Path $dl $f.file) -Force
+  }
+  $PgVersion = $pack.postgresql; $CaddyVersion = $pack.caddy
+  Say "   Using the offline pack in $OfflinePack (made $($pack.made)): nothing is downloaded"
+}
 
 # ---------------------------------------------------------------------------------------------------------------
 Say '1/10 PostgreSQL 17 (why: the database where everything the business records is kept)'
 $pgBin = "$PgDir\bin"
 if (-not (Test-Path "$pgBin\pg_ctl.exe")) {
   $zip = "$dl\postgresql-$PgVersion-binaries.zip"
-  if (-not (Test-Path $zip)) { Invoke-WebRequest "https://get.enterprisedb.com/postgresql/postgresql-$PgVersion-windows-x64-binaries.zip" -OutFile $zip }
+  Get-Download "https://get.enterprisedb.com/postgresql/postgresql-$PgVersion-windows-x64-binaries.zip" $zip
   Expand-Archive $zip -DestinationPath "$Dir\pg-extract" -Force
   Move-Item "$Dir\pg-extract\pgsql" $PgDir -Force
   Remove-Item "$Dir\pg-extract" -Recurse -Force
@@ -72,11 +98,15 @@ icacls $secrets /inheritance:r /grant:r 'Administrators:F' 'SYSTEM:F' | Out-Null
 # ---------------------------------------------------------------------------------------------------------------
 Say '2/10 PHP 8.4 (why: the language the server is written in)'
 if (-not (Test-Path "$PhpDir\php.exe")) {
-  $rel = Invoke-RestMethod 'https://windows.php.net/downloads/releases/releases.json'
-  $build = $rel.'8.4'.'nts-vs17-x64'
-  $zip = "$dl\$($build.zip.path)"
-  if (-not (Test-Path $zip)) { Invoke-WebRequest "https://windows.php.net/downloads/releases/$($build.zip.path)" -OutFile $zip }
-  if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $build.zip.sha256.ToLower()) { Die 'The PHP download is damaged (checksum differs). Run again.' }
+  if ($pack) { $phpZip = $pack.php; $phpSha = ($pack.files | Where-Object { $_.file -eq $phpZip }).sha256 }
+  else {
+    try { $rel = Invoke-RestMethod 'https://windows.php.net/downloads/releases/releases.json' }
+    catch { Die 'Could not reach windows.php.net (no internet, or the site cannot be reached). Use the offline pack instead: run again with -OfflinePack <folder> (installation guide, Chapter 4).' }
+    $build = $rel.'8.4'.'nts-vs17-x64'; $phpZip = $build.zip.path; $phpSha = $build.zip.sha256
+  }
+  $zip = "$dl\$phpZip"
+  Get-Download "https://windows.php.net/downloads/releases/$phpZip" $zip
+  if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $phpSha.ToLower()) { Remove-Item $zip -Force; Die 'The PHP download is damaged (checksum differs). Run again.' }
   Expand-Archive $zip -DestinationPath $PhpDir -Force
 }
 $ini = "$PhpDir\php.ini"
@@ -102,9 +132,9 @@ $env:Path = "$PhpDir;$pgBin;$env:Path"
 [Environment]::SetEnvironmentVariable('Path', (([Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';' | Where-Object { $_ -and $_ -notin @($PhpDir, $pgBin) }) + $PhpDir + $pgBin) -join ';', 'Machine')
 
 # ---------------------------------------------------------------------------------------------------------------
-Say '3/10 Composer (why: downloads the libraries the server builds on, at tested versions)'
+Say '3/10 Composer (why: puts the libraries the server builds on in place, at tested versions; a release ZIP carries them)'
 $composer = "$PhpDir\composer.phar"
-if (-not (Test-Path $composer)) { Invoke-WebRequest 'https://getcomposer.org/download/latest-stable/composer.phar' -OutFile $composer }
+if (-not (Test-Path $composer)) { Get-Download 'https://getcomposer.org/download/latest-stable/composer.phar' "$dl\composer.phar"; Copy-Item "$dl\composer.phar" $composer }
 
 # ---------------------------------------------------------------------------------------------------------------
 Say '4/10 Caddy web server (why: serves the system over HTTPS, so passwords and sales cannot be read on the network)'
@@ -116,8 +146,8 @@ if (-not (Test-Path $caddy) -or -not ((& $caddy version) -match "^v$([regex]::Es
   $name = "caddy_$($CaddyVersion)_windows_amd64.zip"
   $base = "https://github.com/caddyserver/caddy/releases/download/v$CaddyVersion"
   $zip = "$dl\$name"; $sums = "$dl\caddy_$($CaddyVersion)_checksums.txt"
-  if (-not (Test-Path $zip)) { Invoke-WebRequest "$base/$name" -OutFile $zip }
-  if (-not (Test-Path $sums)) { Invoke-WebRequest "$base/caddy_$($CaddyVersion)_checksums.txt" -OutFile $sums }
+  Get-Download "$base/$name" $zip
+  Get-Download "$base/caddy_$($CaddyVersion)_checksums.txt" $sums
   $want = ((Get-Content $sums | Where-Object { $_ -match "\s$([regex]::Escape($name))$" }) -split '\s+')[0]
   if (-not $want -or (Get-FileHash $zip -Algorithm SHA512).Hash.ToLower() -ne $want.ToLower()) { Remove-Item $zip, $sums -Force; Die 'The Caddy download is damaged (checksum differs). Run again.' }
   Expand-Archive $zip -DestinationPath "$Dir\caddy" -Force
@@ -283,6 +313,12 @@ if ((Test-Path "$Dir\server\.env") -and (Test-Path "$Dir\server\artisan") -and -
 # Code is replaced; .env and storage (uploads, backups, logs) are kept on updates.
 robocopy "$src\server" "$Dir\server" /MIR /XD "$src\server\storage" "$src\server\vendor" /XF .env /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Die 'Copying the software failed.' }
+# A release ZIP carries the PHP libraries (vendor\), exactly the tested versions: put them in place too, so step 7
+# finds everything and downloads nothing (no GitHub or Packagist needed).
+if (Test-Path "$src\server\vendor\autoload.php") {
+  robocopy "$src\server\vendor" "$Dir\server\vendor" /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+  if ($LASTEXITCODE -ge 8) { Die 'Copying the libraries failed.' }
+}
 # PHP on Windows comes without an OpenSSL configuration, and without one it cannot make keys: phone notifications (till
 # requests) could not be turned on or sent. Point every PHP the system starts at the one shipped with the server.
 $sslConf = "$Dir\server\resources\openssl\openssl.cnf"
