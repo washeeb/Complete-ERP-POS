@@ -17,6 +17,7 @@ use App\Security\Authorizer;
 use App\Support\Money;
 use App\Support\Qty;
 use App\Support\Settings;
+use App\Support\Words;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
@@ -125,7 +126,7 @@ final class StockAdjustmentService
             throw new DomainException("{$product->sku}: enter a quantity above zero".($mode === 'set' ? ' (or 0 to set the stock to nothing)' : '').'.');
         }
         if ($milli % (10 ** (3 - $unit->uom->decimals)) !== 0) {
-            throw new DomainException("{$product->sku}: {$unit->uom->name} allows {$unit->uom->decimals} decimal place(s).");
+            throw new DomainException("{$product->sku}: {$unit->uom->name} allows ".Words::count($unit->uom->decimals, 'decimal place').'.');
         }
         $serials = $product->track_serials ? SerialRegistry::normalise(is_array($l['serials'] ?? null) ? $l['serials'] : preg_split('/[|,\s]+/', (string) ($l['serials'] ?? ''), -1, PREG_SPLIT_NO_EMPTY)) : [];
         if ($product->track_serials && ($mode === 'set' || count($serials) * 1000 !== Qty::toBaseMilli($milli, Qty::factorMicro($unit->factor)))) {

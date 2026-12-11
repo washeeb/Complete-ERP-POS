@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\PricingRule;
 use App\Office\Rules\PricingRuleRules;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -66,7 +67,7 @@ class PricingController extends Controller
         return $this->act(function (Actor $actor) use ($pricing) {
             $r = $pricing->followAll($actor);
 
-            return ['message' => "{$r['applied']} price(s) set, {$r['suggested']} waiting for review."];
+            return ['message' => Words::count($r['applied'], 'price')." set, {$r['suggested']} waiting for review."];
         });
     }
 
@@ -100,7 +101,7 @@ class PricingController extends Controller
         return $this->act(function (Actor $actor) use ($pricing, $rows, $step) {
             $n = $step === 'approve' ? $pricing->approve($actor, $rows) : $pricing->dismiss($actor, $rows);
 
-            return ['message' => "{$n} price(s) ".($step === 'approve' ? 'approved.' : 'kept as they are.')];
+            return ['message' => Words::count($n, 'price').' '.($step === 'approve' ? 'approved.' : 'kept as they are.')];
         });
     }
 }

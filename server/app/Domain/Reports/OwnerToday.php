@@ -8,6 +8,7 @@ use App\Models\Branch;
 use App\Models\DayClose;
 use App\Models\Tenant;
 use App\Support\Money;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -68,9 +69,9 @@ final class OwnerToday
             'closes' => (clone $closed)->count(), 'over_short' => $overShort, 'over_short_text' => $overShort === 0 ? 'balanced' : ($overShort > 0 ? 'over ' : 'short ').$m(abs($overShort)),
             'attention' => array_values(array_filter([
                 $healthFails ? ['tone' => 'danger', 'text' => 'Server needs attention: '.implode(', ', $healthFails), 'link' => 'health'] : null,
-                $refused ? ['tone' => 'warning', 'text' => "{$refused} till item(s) refused, waiting in the review queue", 'link' => 'review'] : null,
-                $approvals ? ['tone' => 'warning', 'text' => "{$approvals} document(s) waiting for approval", 'link' => null] : null,
-                $expiring ? ['tone' => 'warning', 'text' => "{$expiring} batch(es) expired or expiring within 30 days", 'link' => 'expiry'] : null,
+                $refused ? ['tone' => 'warning', 'text' => Words::count($refused, 'till item').' refused, waiting in the review queue', 'link' => 'review'] : null,
+                $approvals ? ['tone' => 'warning', 'text' => Words::count($approvals, 'document').' waiting for approval', 'link' => null] : null,
+                $expiring ? ['tone' => 'warning', 'text' => Words::count($expiring, 'batch', 'batches').' expired or expiring within 30 days', 'link' => 'expiry'] : null,
             ])),
         ];
     }

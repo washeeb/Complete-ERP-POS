@@ -1,11 +1,11 @@
 import {
-  Dropdown, Field, Input, makeStyles, Option, SearchBox, Tag, TagGroup, Text, tokens,
+  Button, Dropdown, Field, Input, makeStyles, MessageBar, MessageBarBody, MessageBarTitle, Option, SearchBox, Tag, TagGroup, Text, tokens,
 } from '@fluentui/react-components'
 import { useEffect, useState } from 'react'
-import { api, type MovementRow, type MovementsOptions, type Option as Choice } from '../api'
+import { api, type FoundProduct, type MovementRow, type MovementsOptions, type Option as Choice } from '../api'
 import { DataTable, Pager, type Column } from '../list/DataTable'
 import { ExportMenu } from '../list/ExportMenu'
-import { PageHead, PeriodButtons, usePageStyles, when } from '../list/ListParts'
+import { Cards, PageHead, PeriodButtons, usePageStyles, when } from '../list/ListParts'
 import { list, serialize, str, useQueryParams, type Params } from '../list/query'
 import { useList } from '../list/useList'
 import { FilterPanel, ItemFilter } from '../list/FilterPanel'
@@ -46,6 +46,8 @@ export function MovementsPage() {
     { key: 'entered', label: 'Entered', end: true, render: (r) => r.entered },
     { key: 'qty', label: 'Base qty', end: true, render: (r) => (
       <Text weight="semibold" style={{ color: r.in ? 'var(--zx-good)' : 'var(--zx-bad)' }}>{r.in && !r.qty.startsWith('-') ? '+' : ''}{r.qty} <Text size={200} className={s.muted}>{r.unit}</Text></Text>) },
+    ...(data?.card ? [{ key: 'balance', label: 'Balance after', end: true, render: (r: MovementRow) => (
+      <Text weight="semibold">{r.balance ?? '—'} <Text size={200} className={s.muted}>{r.unit}</Text></Text>) }] : []),
     { key: 'prepared_by', label: 'Prepared by', render: (r) => r.prepared_by ?? r.by ?? '—' },
     { key: 'by', label: 'Posted by', render: (r) => r.by ?? '—' },
   ]
@@ -74,11 +76,44 @@ export function MovementsPage() {
         </TagGroup>
       )}
       {error && <Text style={{ color: tokens.colorPaletteRedForeground1 }}>{error}</Text>}
+      {data?.card && <Cards items={[
+        { label: data.card.dated ? 'On hand at the start' : 'Opening', value: `${data.card.opening} ${data.card.unit ?? ''}` },
+        { label: 'Came in', value: `${data.card.in} ${data.card.unit ?? ''}`, tone: 'var(--zx-good)' },
+        { label: 'Went out', value: `${data.card.out} ${data.card.unit ?? ''}` },
+        { label: data.card.dated ? 'On hand at the end' : 'On hand now', value: `${data.card.closing} ${data.card.unit ?? ''}`,
+          tone: Number(data.card.closing.replace(/,/g, '')) < 0 ? 'var(--zx-bad)' : undefined },
+      ]} />}
+      {data?.card && <Text block size={200} className={s.muted} style={{ marginBottom: 8 }}>Balances cover {data.card.scope}. Choose one warehouse in the filters for its own balance.</Text>}
+      {data && data.total === 0 && data.found.length > 0 && <NoMovements found={data.found} filtered={chips.some((c) => c.key !== 'product') || !!str(params, 'period')}
+        onAll={() => set({ period: '', from: '', to: '', types: [], warehouses: [], categories: [], brands: [], by: '' })} />}
       <DataTable label="Stock ledger" columns={columns} rows={data?.rows ?? []} sort="occurred_at" dir={data?.dir ?? 'desc'} loading={loading}
-        empty="No movements match. Choose All, or clear a filter." onSort={(_, dir) => set({ dir })} onOpen={(r) => navigate(`/office/products/${r.product_id}`)} />
+        empty={data?.found.length ? 'Nothing to list.' : 'No movements match. Choose All, or clear a filter.'} onSort={(_, dir) => set({ dir })} onOpen={(r) => navigate(`/office/products/${r.product_id}`)} />
       {data && <Pager page={data.page} per={data.per} total={data.total} options={options?.per ?? [10, 25, 50, 100]}
         onPage={(p) => set({ page: String(p) })} onPer={(n) => set({ per: String(n) })} />}
     </div>
+  )
+}
+
+/**
+ * The search found the product but nothing to list: say so, with what it has on hand and when it last moved, so it
+ * never looks as if the product is missing. "Never moved": set up, but never received, counted or sold.
+ */
+function NoMovements({ found, filtered, onAll }: { found: FoundProduct[]; filtered: boolean; onAll: () => void }) {
+  return (
+    <MessageBar intent="info" layout="multiline" style={{ marginBottom: 10 }}>
+      <MessageBarBody>
+        <MessageBarTitle>{found.length === 1 ? `${found[0].name}: no movements to show` : 'These products have no movements to show'}</MessageBarTitle>
+        {found.map((f) => (
+          <Text block key={f.id}>
+            {found.length > 1 && <Text weight="semibold">{f.name}: </Text>}
+            On hand {f.on_hand} {f.unit ?? ''}. {f.last_moved ? `Last moved ${when(f.last_moved)}${filtered ? ', outside the dates or filters chosen' : ''}.`
+              : 'It has never moved: it was set up but never received, counted or sold.'}
+            {' '}<Button size="small" appearance="transparent" onClick={() => navigate(`/office/products/${f.id}`)}>Open the product</Button>
+          </Text>
+        ))}
+        {filtered && found.some((f) => f.last_moved) && <Button size="small" onClick={onAll}>Show all dates and kinds</Button>}
+      </MessageBarBody>
+    </MessageBar>
   )
 }
 

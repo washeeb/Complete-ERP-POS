@@ -8,6 +8,7 @@ import { DataTable } from '../list/DataTable'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, useQueryParams } from '../list/query'
 import { day, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { count } from '../../../src/words'
 
 type Row = MyTimeData['rows'][number]
 
@@ -68,7 +69,7 @@ export function MyTimePage() {
   const timer = (action: 'stop') => api.timeTimer(action).then(after).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   return (
     <div className={page.page}>
-      <PageHead title="My time" hint={`Week of ${day(d.from)} – ${day(d.to)} · ${d.total} hour(s). Log your hours, then “Send this week” for approval.`} />
+      <PageHead title="My time" hint={`Week of ${day(d.from)} – ${day(d.to)} · ${count(d.total, 'hour')}. Log your hours, then “Send this week” for approval.`} />
       <div className={s.bar}>
         <Button icon={<ChevronLeftRegular />} onClick={() => set({ week: d.previous })}>Previous week</Button>
         {d.next && <Button icon={<ChevronRightRegular />} iconPosition="after" onClick={() => set({ week: d.next! })}>Next week</Button>}

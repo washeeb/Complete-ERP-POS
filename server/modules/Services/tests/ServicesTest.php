@@ -160,7 +160,7 @@ it('sells a prepaid pack as a pass, counts sessions down at the till, and handle
     $kofi = app(CustomerService::class)->save($this->o, new Customer, ['name' => 'Kofi', 'phone' => '0201234567']);
     expect(fn () => servicesSale($this, [[$this->massage, '1', ['service_pass_id' => $pass->id, 'pass_item' => 0]]], ['customer_id' => $kofi->id]))->toThrow(DomainException::class, 'another customer')
         ->and(fn () => servicesSale($this, [[$this->cut, '1', ['service_pass_id' => $pass->id, 'pass_item' => 0]]], ['customer_id' => $this->ama->id]))->toThrow(DomainException::class, 'does not cover')
-        ->and(fn () => servicesSale($this, [[$this->massage, '4', ['service_pass_id' => $pass->id, 'pass_item' => 0]]], ['customer_id' => $this->ama->id]))->toThrow(DomainException::class, '3 session(s) left');
+        ->and(fn () => servicesSale($this, [[$this->massage, '4', ['service_pass_id' => $pass->id, 'pass_item' => 0]]], ['customer_id' => $this->ama->id]))->toThrow(DomainException::class, '3 sessions left');
 
     // A session handed back; a pack with sessions used cannot come back at the till; an unused one is voided.
     servicesReturn($this, $use, 0, '1', 0);

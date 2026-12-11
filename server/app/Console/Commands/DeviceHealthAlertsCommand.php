@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Remote\DeviceHealth;
 use App\Models\Tenant;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 /** Tell IT about tills with problems (offline while trading, stuck sales, storage, old version): once a day per problem. */
@@ -19,7 +20,7 @@ class DeviceHealthAlertsCommand extends Command
         foreach (Tenant::all() as $tenant) {
             app(TenantContext::class)->set($tenant->id);
             $n = $health->alert($tenant->id);
-            $this->info("{$tenant->name}: {$n} notification(s).");
+            $this->info("{$tenant->name}: ".Words::count($n, 'notification').'.');
         }
 
         return self::SUCCESS;

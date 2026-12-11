@@ -16,6 +16,7 @@ use App\Support\Money;
 use App\Support\NotifyPrefs;
 use App\Support\Qty;
 use App\Support\Settings;
+use App\Support\Words;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Facades\DB;
@@ -152,7 +153,7 @@ final class EntryChecks
                 }
             }
             if ($new > 0) {
-                $this->recorder->audit->record($actor, 'entry_checks.run', 'entry_findings', [], "{$new} new finding(s)");
+                $this->recorder->audit->record($actor, 'entry_checks.run', 'entry_findings', [], Words::count($new, 'new finding'));
             }
         });
 
@@ -414,7 +415,7 @@ final class EntryChecks
                 ->selectRaw("branch_id, {$day} AS day, COUNT(*) AS n, SUM(total_minor) AS total, MIN(occurred_at) AS first, string_agg(DISTINCT cashier_name, ', ') AS who")->get() as $n) {
                 $out[] = ['check' => 'out_of_hours', 'severity' => 'warning', 'fingerprint' => "night:{$n->branch_id}:{$n->day}", 'branch_id' => $n->branch_id,
                     'subject_type' => null, 'subject_id' => null, 'user_id' => null, 'user_name' => $n->who, 'occurred_at' => $n->first, 'amount_minor' => (int) $n->total,
-                    'title' => "{$n->n} sale(s) out of hours on the night of {$n->day}, ".$this->money($c, (int) $n->total),
+                    'title' => Words::count($n->n, 'sale')." out of hours on the night of {$n->day}, ".$this->money($c, (int) $n->total),
                     'detail' => "From {$this->local($c, $n->first)}, by {$n->who}. Fine if the branch was open late; otherwise ask why."];
             }
         }

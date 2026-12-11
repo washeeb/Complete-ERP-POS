@@ -7,6 +7,7 @@ import { TextField } from '../form/Fields'
 import { DataTable } from '../list/DataTable'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { day, Panel, useProcStyles } from './ProcurementParts'
+import { count } from '../../../src/words'
 
 type Row = TimeApprovalData['people'][number]['rows'][number]
 
@@ -45,7 +46,7 @@ export function TimeApprovalsPage() {
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
       {d.people.length === 0 && <Panel title="Nothing to approve"><Text className={s.muted}>Nobody has sent time for approval.</Text></Panel>}
       {d.people.map((p) => (
-        <Panel key={p.id} title={`${p.name} · ${p.total} hour(s)`}>
+        <Panel key={p.id} title={`${p.name} · ${count(p.total, 'hour')}`}>
           <DataTable<Row> label={`Time from ${p.name}`} rows={p.rows} sort="day" dir="asc" loading={false} empty="" onSort={() => undefined} onOpen={() => undefined}
             selected={ticked} onSelect={tick}
             columns={[

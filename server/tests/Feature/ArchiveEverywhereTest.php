@@ -85,7 +85,7 @@ it('refuses a category with products in use and a standard role', function () {
     $p = makeProduct($this->owner, 'MILO', 'Milo 400g', '45');
     $cat = Category::create(['tenant_id' => $this->tenant->id, 'name' => 'Drinks', 'is_active' => true]);
     $p->forceFill(['category_id' => $cat->id])->save();
-    expect($this->archive->blockers($cat)[0])->toContain('1 product(s) are in it');
+    expect($this->archive->blockers($cat)[0])->toContain('1 product is in it');
     expect($this->archive->blockers(Role::where('key', 'teller')->first()))->toContain('It is one of the standard roles.');
 });
 

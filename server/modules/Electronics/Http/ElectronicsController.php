@@ -10,6 +10,7 @@ use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Product;
 use App\Models\Warehouse;
 use App\Support\Erp;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Electronics\Domain\RepairService;
@@ -132,7 +133,7 @@ class ElectronicsController extends Controller
         return $this->act(function (Actor $actor) use ($svc, $warehouse, $product, $d) {
             $n = $svc->registerSerials($actor, $warehouse, $product, $d['serials']);
 
-            return ['message' => "{$n} serial number(s) registered."];
+            return ['message' => Words::count($n, 'serial number').' registered.'];
         });
     }
 }

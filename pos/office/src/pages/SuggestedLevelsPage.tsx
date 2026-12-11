@@ -5,6 +5,7 @@ import { api, type Option as Choice, type SuggestedRow } from '../api'
 import { DataTable, Pager, type Column } from '../list/DataTable'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -60,9 +61,9 @@ export function SuggestedLevelsPage() {
         </Dropdown>
         <span className={s.grow} />
         <Button icon={<ListRegular />} onClick={() => navigate('/office/reorder-levels')}>Reorder levels</Button>
-        <Button icon={<ArrowClockwiseRegular />} disabled={busy} onClick={() => run(api.recalculateLevels().then((r) => `${r.suggested} suggestion(s).`))}>Work them out now</Button>
+        <Button icon={<ArrowClockwiseRegular />} disabled={busy} onClick={() => run(api.recalculateLevels().then((r) => `${count(r.suggested, 'suggestion')}.`))}>Work them out now</Button>
         <Button appearance="primary" icon={<CheckmarkRegular />} disabled={busy || ticked.size === 0}
-          onClick={() => run(api.acceptLevels([...ticked]).then((r) => `${r.accepted} level(s) accepted.`))}>Accept{ticked.size ? ` (${ticked.size})` : ''}</Button>
+          onClick={() => run(api.acceptLevels([...ticked]).then((r) => `${count(r.accepted, 'level')} accepted.`))}>Accept{ticked.size ? ` (${ticked.size})` : ''}</Button>
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\User;
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Http\Kernel;
 use Illuminate\Http\Request;
@@ -64,7 +65,7 @@ class PageTimingsCommand extends Command
 
                 return ['path' => $path, 'ms' => (int) round((microtime(true) - $t) * 1000), 'queries' => $queries, 'status' => $res->getStatusCode(), 'body' => (string) $res->getContent()];
             };
-            $this->info('Opening '.$calls->count().' page(s) as '.$user->name.'…');
+            $this->info('Opening '.Words::count($calls->count(), 'page').' as '.$user->name.'…');
             $bar = $this->output->createProgressBar($calls->count());
             $deep = [];
             foreach ($calls as $path) {
@@ -91,7 +92,7 @@ class PageTimingsCommand extends Command
             $rows = $rows->where('status', '>=', 500)->values();
         }
         $this->table(['Page data', 'ms', 'Queries', 'Status'], $rows->take((int) $this->option('top'))->map(fn ($r) => [$r['path'], $r['ms'], $r['queries'], $r['status']])->all());
-        $this->line(sprintf('%d call(s): median %d ms, slowest %d ms; %d over 1 s; %d answered with an error.', $rows->count(), (int) $rows->median('ms'), (int) $rows->max('ms'),
+        $this->line(Words::count($rows->count(), 'call').sprintf(': median %d ms, slowest %d ms; %d over 1 s; %d answered with an error.', $rows->count(), (int) $rows->median('ms'), (int) $rows->max('ms'),
             $rows->where('ms', '>', 1000)->count(), $rows->where('status', '>=', 500)->count()));
 
         return self::SUCCESS;

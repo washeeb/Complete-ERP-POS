@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { api, type WhtMonth } from '../api'
 import { money } from '../home/format'
 import { Cards, PageHead, usePageStyles } from '../list/ListParts'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -50,7 +51,7 @@ export function WithholdingTaxPage() {
         <Button icon={<ArrowDownloadRegular />} onClick={() => { window.location.href = api.withholdingCsvUrl(data.month) }}>Download for GRA (CSV)</Button>
       </div>
       {!data.enabled && <MessageBar intent="info" style={{ marginBottom: 12 }}><MessageBarBody>Withholding tax is off: switch it on under Settings → Withholding tax; each supplier payment then keeps it back.</MessageBarBody></MessageBar>}
-      {noTin > 0 && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>{noTin} payment(s) to suppliers with no TIN: add it on the supplier before filing.</MessageBarBody></MessageBar>}
+      {noTin > 0 && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>{count(noTin, 'payment')} to suppliers with no TIN: add it on the supplier before filing.</MessageBarBody></MessageBar>}
       <Cards items={[
         { label: 'Kept back this month', value: m(data.total) },
         { label: 'Pay GRA by', value: day(data.due) },

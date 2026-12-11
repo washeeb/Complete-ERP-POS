@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Reports\ReportService;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 /** Sends the scheduled reports that are due (head office only: branch servers do not send reports). */
@@ -19,7 +20,7 @@ class ReportsCommand extends Command
 
             return self::SUCCESS;
         }
-        $this->info($reports->runDue().' report(s) sent.');
+        $this->info(Words::count($reports->runDue(), 'report').' sent.');
 
         return self::SUCCESS;
     }

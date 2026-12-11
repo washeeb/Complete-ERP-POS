@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\SupplierReturn;
 use App\Models\Warehouse;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -101,7 +102,7 @@ class ExpiryController extends Controller
                 }
             }
 
-            return ['message' => "{$n} batch(es) marked down. Print the stickers from Batches & expiry."];
+            return ['message' => Words::count($n, 'batch', 'batches').' marked down. Print the stickers from Batches & expiry.'];
         });
     }
 }

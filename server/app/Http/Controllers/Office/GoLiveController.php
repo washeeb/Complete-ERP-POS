@@ -20,6 +20,7 @@ use App\Models\Tenant;
 use App\Models\Warehouse;
 use App\Support\Exports\Exporter;
 use App\Support\Money;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -92,7 +93,7 @@ class GoLiveController extends Controller
                 'plan' => $svc->savePlan($actor, $d + ['go_live_on' => null, 'parallel_until' => null, 'pilot_branch_ids' => [], 'support_email' => null]) ? 'Plan saved.' : '',
                 'step' => $svc->markStep($actor, $d['key'], $d['do'], ($d['note'] ?? '') ?: null) ? '' : '',
                 'old_totals' => $svc->saveOldTotals($actor, array_map(fn ($v) => $v === null ? null : (string) $v, $d['figures'] ?? [])) ? 'Saved.' : '',
-                'check' => ($r = $svc->reconciliation($screen->plan(), post: true))['ok'] ? 'Everything matches.' : count($r['problems']).' thing(s) to look at.',
+                'check' => ($r = $svc->reconciliation($screen->plan(), post: true))['ok'] ? 'Everything matches.' : Words::count(count($r['problems']), 'thing').' to look at.',
                 'parallel_day' => $svc->recordParallelDay($actor, Branch::findOrFail($d['branch_id']), $d['day'], Money::toMinor((string) $d['old_sales'], $c),
                     ($d['old_cash'] ?? '') !== '' && $d['old_cash'] !== null ? Money::toMinor((string) $d['old_cash'], $c) : null,
                     ($d['old_receipts'] ?? '') !== '' && $d['old_receipts'] !== null ? (int) $d['old_receipts'] : null, ($d['note'] ?? '') ?: null) ? 'Day recorded.' : '',
@@ -258,9 +259,9 @@ class GoLiveController extends Controller
         $n = $r->rows_error;
 
         return match ($r->status) {
-            'checked' => $n ? "Checked: {$n} row(s) have errors — nothing was imported." : "Checked: all {$r->rows_total} row(s) are fine — press “Import this file” to import it.",
-            'imported' => "Imported {$r->rows_ok} row(s)".($n ? ", skipped {$n} with errors." : '.'),
-            default => "Not imported: {$n} row(s) have errors. Fix them (download the error report) or import skipping those rows.",
+            'checked' => $n ? 'Checked: '.Words::count($n, 'row').' '.Words::verb($n, 'has', 'have').' errors — nothing was imported.' : 'Checked: all '.Words::count($r->rows_total, 'row').' '.Words::verb($r->rows_total, 'is', 'are').' fine — press “Import this file” to import it.',
+            'imported' => 'Imported '.Words::count($r->rows_ok, 'row').($n ? ", skipped {$n} with errors." : '.'),
+            default => 'Not imported: '.Words::count($n, 'row').' '.Words::verb($n, 'has', 'have').' errors. Fix them (download the error report) or import skipping those rows.',
         };
     }
 

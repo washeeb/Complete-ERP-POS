@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\BelongsToTenant;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 
@@ -25,7 +26,7 @@ class ServiceLevel extends Model
     public static function span(int $minutes): string
     {
         return match (true) {
-            $minutes % 1440 === 0 => ($minutes / 1440).' day(s)',
+            $minutes % 1440 === 0 => Words::count(intdiv($minutes, 1440), 'day'),
             $minutes % 60 === 0 => ($minutes / 60).' h',
             default => $minutes.' min',
         };

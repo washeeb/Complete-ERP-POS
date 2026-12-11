@@ -21,6 +21,7 @@ use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Support\IndustryContext;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -98,7 +99,7 @@ class DemoScaleCommand extends Command
         $seq = (int) DB::table('sales')->where('device_id', $device->id)->max('device_seq');
         $n = (int) $this->option('sales');
         $days = max(1, (int) $this->option('days'));
-        $this->info("Sales: adding {$n} over {$days} day(s)…");
+        $this->info("Sales: adding {$n} over ".Words::count($days, 'day').'…');
         $bar = $this->output->createProgressBar($n);
         for ($s = 0; $s < $n; $s++) {
             $lines = $engine = [];

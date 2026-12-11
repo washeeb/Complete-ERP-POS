@@ -13,6 +13,7 @@ use App\Office\Rules\MomoChargeRules;
 use App\Office\Rules\SalesChannelRules;
 use App\Office\Rules\SyncPeerRules;
 use App\Support\Settings;
+use App\Support\Words;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -68,17 +69,17 @@ final class IntegrationsOverview
 
         $api = DB::table('api_clients')->where('tenant_id', $tenantId)->where('is_active', true);
         $cards[] = $this->card('api', 'Other systems (API)', 'Programs that read or send data through the API, and webhooks.', (clone $api)->exists(),
-            (clone $api)->count().' connected system(s)', $this->date((clone $api)->max('last_used_at')),
+            Words::count((clone $api)->count(), 'connected system'), $this->date((clone $api)->max('last_used_at')),
             (int) DB::table('webhook_endpoints')->where('tenant_id', $tenantId)->where('is_active', true)->sum('failures'), $this->url(ApiClientRules::class), 'Set up');
 
         $peers = DB::table('sync_peers')->where('tenant_id', $tenantId)->where('is_active', true);
         $cards[] = $this->card('sync', 'Branch servers', 'Branch servers sending and receiving the company\'s data.', (clone $peers)->exists(),
-            (clone $peers)->count().' server(s)', $this->date((clone $peers)->max('last_success_at')),
+            Words::count((clone $peers)->count(), 'server').'', $this->date((clone $peers)->max('last_success_at')),
             (clone $peers)->whereNotNull('last_error')->whereColumn('last_attempt_at', '>', 'last_success_at')->count(), $this->url(SyncPeerRules::class), 'Set up');
 
         $dest = DB::table('backup_destinations')->where('is_active', true);
         $cards[] = $this->card('backups', 'Backups off the server', 'Encrypted copies of the data kept somewhere else, in case the server is lost.', (clone $dest)->exists(),
-            (clone $dest)->count().' place(s)', $this->date((clone $dest)->max('last_ok_at')),
+            Words::count((clone $dest)->count(), 'place').'', $this->date((clone $dest)->max('last_ok_at')),
             (clone $dest)->whereNotNull('last_error')->count(), $this->url(BackupsRules::class), 'Set up and test');
 
         $ai = (string) $this->setting('ai.provider', $tenantId, 'off');

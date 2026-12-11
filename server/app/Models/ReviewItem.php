@@ -52,7 +52,7 @@ class ReviewItem extends Model
 
     protected function casts(): array
     {
-        return ['details' => 'array', 'resolved_at' => 'datetime'];
+        return ['details' => 'array', 'resolved_at' => 'datetime', 'last_seen_at' => 'datetime', 'occurrences' => 'integer'];
     }
 
     public function branch(): BelongsTo

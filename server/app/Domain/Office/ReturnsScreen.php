@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Office\Rules\ReturnsReportRules;
 use App\Support\Money;
 use App\Support\People;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -98,7 +99,7 @@ final class ReturnsScreen
         $note = $top->n >= self::AT_LEAST && $top->n / $n > self::SHARE ? " Worth a look: {$top->cashier_name} did {$top->n} of them." : '';
         $currency = $this->user->tenant?->currency_code ?? 'GHS';
 
-        return "{$n} return(s) in the last 30 days, worth ".Money::display(-(int) (clone $last)->sum('total_minor'), $currency).'.'.$note;
+        return Words::count($n, 'return').' in the last 30 days, worth '.Money::display(-(int) (clone $last)->sum('total_minor'), $currency).'.'.$note;
     }
 
     public function list(array $p): array

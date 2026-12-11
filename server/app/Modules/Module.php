@@ -99,7 +99,7 @@ abstract class Module
         return [];
     }
 
-    /** @return array<string, list<array{0: class-string, 1: string, 2: string}>> its records that follow a merge: kind (customer, category…) => [[model, column, "membership(s)"]] (MergeService) */
+    /** @return array<string, list<array{0: class-string, 1: string, 2: string}>> its records that follow a merge: kind (customer, category…) => [[model, column, "membership" (one, made plural when counted)]] (MergeService) */
     public function mergeMoves(): array
     {
         return [];

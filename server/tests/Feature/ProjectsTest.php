@@ -114,7 +114,7 @@ it('collects a time-and-materials job\'s costs by themselves and invoices them, 
     $invoice = $this->projects->invoiceTime(actorFor($this->owner), $p->fresh());
     expect($invoice)->project_id->toBe($p->id)->customer_ref->toBe($p->number)->net_minor->toBe(34900)
         ->and($invoice->lines()->orderBy('line_no')->pluck('net_minor')->all())->toBe([25000, 4400, 3300, 2200])
-        ->and($invoice->lines()->orderBy('line_no')->value('name'))->toBe('Clinic network: 2.5 hour(s)')
+        ->and($invoice->lines()->orderBy('line_no')->value('name'))->toBe('Clinic network: 2.5 hours')
         ->and($this->projects->unbilled($p))->toHaveCount(0)
         ->and(ProjectBilling::sole())->released_minor->toBe(4000 + 3000 + 2000)->reason->toBe('invoice');
 

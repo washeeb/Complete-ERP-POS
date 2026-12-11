@@ -11,6 +11,7 @@ use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Product;
 use App\Models\Uom;
 use App\Support\Erp;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -101,8 +102,8 @@ class ReferenceListsController extends Controller
         return $this->act(function (Actor $actor) use ($action, $catalog, $archive, $s, $r, $field, $d) {
             return ['message' => match ($action) {
                 'delete' => [$catalog->deleteSimple($actor, $r, $s->managePermission()), 'Deleted.'][1],
-                'move' => $catalog->moveProducts($actor, Product::where($field, $r->getKey())->pluck('id')->all(), $field, $d['to'] ?? null).' product(s) moved.',
-                'merge' => ($r->code ?? '').' merged: '.$catalog->mergeUom($actor, $r, Uom::findOrFail($d['to'])).' product(s) moved.',
+                'move' => Words::count($catalog->moveProducts($actor, Product::where($field, $r->getKey())->pluck('id')->all(), $field, $d['to'] ?? null), 'product').' moved.',
+                'merge' => ($r->code ?? '').' merged: '.Words::count($catalog->mergeUom($actor, $r, Uom::findOrFail($d['to'])), 'product').' moved.',
                 'verify' => [$catalog->verifyTaxGroup($actor, $r, (string) $d['note']), 'Accountant check recorded.'][1],
                 'archive' => [$archive->archive($actor, $r, (string) $d['reason']), 'Archived.'][1],
                 default => [$archive->restore($actor, $r), 'Restored.'][1],

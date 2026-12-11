@@ -17,6 +17,7 @@ use App\Models\Tenant;
 use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Money;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -60,7 +61,7 @@ final class DayCloseService
         $counted = (int) (clone $closes)->sum('counted_cash_minor');
         $overShort = (int) (clone $closes)->sum('over_short_minor');
         $short = (clone $closes)->where('over_short_minor', '<', 0)->groupBy('closed_by_name')->selectRaw('closed_by_name, SUM(over_short_minor) AS v')->pluck('v', 'closed_by_name');
-        $add('cash', 'Cash counted', $overShort === 0 ? 'ok' : ($overShort < 0 ? 'warn' : 'ok'), (clone $closes)->count().' close(s), '.$m($counted).' counted; '
+        $add('cash', 'Cash counted', $overShort === 0 ? 'ok' : ($overShort < 0 ? 'warn' : 'ok'), Words::count((clone $closes)->count(), 'close').', '.$m($counted).' counted; '
             .($overShort === 0 ? 'balanced.' : ($overShort > 0 ? 'over '.$m($overShort).'.' : 'short '.$m(-$overShort).': '.$short->map(fn ($v, $who) => "{$who} {$m(-(int) $v)}")->implode(', ').'.')));
 
         // Cash control (vaults, handovers to a cashier, deposits): only where the company uses it.
@@ -69,10 +70,10 @@ final class DayCloseService
             $notReceived = (clone $handovers)->where('status', '!=', 'received')->count();
             $notBanked = (clone $handovers)->where('status', 'received')->whereNull('deposit_transfer_id')->count();
             $add('handovers', 'Cash handed over and banked', $notReceived ? 'fail' : ($notBanked ? 'warn' : 'ok'), $notReceived
-                ? "{$notReceived} handover(s) not yet received by the controller (Sales → Cash desk)."
-                : ($notBanked ? "{$notBanked} handover(s) received but not yet deposited." : 'Handed over, received and banked.'));
+                ? Words::count($notReceived, 'handover').' not yet received by the controller (Sales → Cash desk).'
+                : ($notBanked ? Words::count($notBanked, 'handover').' received but not yet deposited.' : 'Handed over, received and banked.'));
             $variances = DB::table('cash_variances')->where('branch_id', $branch->id)->where('status', 'open')->count();
-            $add('variances', 'Cash differences decided', $variances ? 'warn' : 'ok', $variances ? "{$variances} difference(s) waiting for a decision (Sales → Cash desk)." : 'None waiting.');
+            $add('variances', 'Cash differences decided', $variances ? 'warn' : 'ok', $variances ? Words::count($variances, 'difference').' waiting for a decision (Sales → Cash desk).' : 'None waiting.');
         }
 
         // Sales from the tills: nothing waiting on a till, nothing refused.
@@ -81,7 +82,7 @@ final class DayCloseService
         $refused = DB::table('review_items')->where('branch_id', $branch->id)->where('status', 'open')->count();
         $add('sync', 'Every sale received', $waiting->isEmpty() && ! $refused ? 'ok' : 'warn', match (true) {
             $waiting->isNotEmpty() => 'Still to be sent from: '.$waiting->implode(', ').'. Keep those tills switched on and connected.',
-            $refused > 0 => "{$refused} item(s) in the review queue (Sales → Review queue).",
+            $refused > 0 => Words::count($refused, 'item').' in the review queue (Sales → Review queue).',
             default => 'All tills have sent everything.',
         });
 
@@ -94,12 +95,12 @@ final class DayCloseService
 
         // Approvals waiting at this branch.
         $approvals = array_filter([
-            'purchase order(s)' => DB::table('purchase_orders')->where('branch_id', $branch->id)->where('status', 'pending_approval')->count(),
-            'stock adjustment(s)' => DB::table('stock_adjustments')->where('branch_id', $branch->id)->where('status', 'submitted')->count(),
-            'stock count(s)' => DB::table('stock_counts')->where('branch_id', $branch->id)->where('status', 'submitted')->count(),
-            'expense claim(s)' => DB::table('expense_claims')->where('branch_id', $branch->id)->where('status', 'submitted')->count(),
+            'purchase order' => DB::table('purchase_orders')->where('branch_id', $branch->id)->where('status', 'pending_approval')->count(),
+            'stock adjustment' => DB::table('stock_adjustments')->where('branch_id', $branch->id)->where('status', 'submitted')->count(),
+            'stock count' => DB::table('stock_counts')->where('branch_id', $branch->id)->where('status', 'submitted')->count(),
+            'expense claim' => DB::table('expense_claims')->where('branch_id', $branch->id)->where('status', 'submitted')->count(),
         ]);
-        $add('approvals', 'Approvals', $approvals ? 'warn' : 'ok', $approvals ? 'Waiting: '.collect($approvals)->map(fn ($n, $w) => "{$n} {$w}")->implode(', ').'.' : 'Nothing waiting.');
+        $add('approvals', 'Approvals', $approvals ? 'warn' : 'ok', $approvals ? 'Waiting: '.collect($approvals)->map(fn ($n, $w) => Words::count($n, $w))->implode(', ').'.' : 'Nothing waiting.');
 
         // Earlier days' deposits: on the bank statement yet? (Bank reconciliation, statements imported from the bank.)
         $late = DayClose::where('branch_id', $branch->id)->whereNotNull('deposit_transfer_id')->where('business_date', '<', $date)

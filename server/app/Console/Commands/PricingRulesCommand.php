@@ -6,6 +6,7 @@ use App\Domain\Pricing\PricingRules;
 use App\Domain\Support\Actor;
 use App\Models\Tenant;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -40,7 +41,7 @@ class PricingRulesCommand extends Command
                 continue;
             }
             $r = DB::transaction(fn () => $rules->follow(Actor::system($tenant->id, 'Pricing rules'), $ids->all(), 'recent deliveries'));
-            $this->info("{$tenant->id}: {$r['applied']} price(s) set, {$r['suggested']} waiting for review.");
+            $this->info("{$tenant->id}: ".Words::count($r['applied'], 'price')." set, {$r['suggested']} waiting for review.");
         }
 
         return self::SUCCESS;

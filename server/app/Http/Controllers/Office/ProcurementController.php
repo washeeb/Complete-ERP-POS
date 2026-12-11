@@ -204,7 +204,7 @@ class ProcurementController extends Controller
                     $pos = $svc->award($actor, $rfq, $d['awards'], $d['note'] ?? null);
                     $extra['open'] = count($pos) === 1 ? "/office/purchase-orders/{$pos[0]->id}/edit" : '/office/purchase-orders';
 
-                    return 'Awarded: '.implode(', ', array_map(fn ($p) => $p->number, $pos)).'. Check and submit the draft order(s) for approval.';
+                    return 'Awarded: '.implode(', ', array_map(fn ($p) => $p->number, $pos)).'. Check and submit the draft '.(count($pos) === 1 ? 'order' : 'orders').' for approval.';
                 })(),
                 default => ($svc->cancel($actor, $rfq, $d['reason']) ? 'Cancelled.' : ''),
             };

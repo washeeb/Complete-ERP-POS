@@ -13,6 +13,7 @@ import { useList } from '../../list/useList'
 import { navigate } from '../../nav'
 import { Pick } from '../../pages/CrmLeadsPage'
 import { day, ToneBadge, useProcStyles } from '../../pages/ProcurementParts'
+import { count } from '../../../../src/words'
 
 type Row = SerialList['rows'][number]
 
@@ -45,7 +46,7 @@ export function SerialsPage() {
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
-      {!!data?.gaps && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>{data.gaps} product and warehouse pair(s) do not match their stock now.</MessageBarBody></MessageBar>}
+      {!!data?.gaps && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>{count(data.gaps, 'product and warehouse pair')} do not match their stock now.</MessageBarBody></MessageBar>}
       <DataTable<Row> label="Serial numbers" rows={data?.rows ?? []} sort="updated" dir="desc" loading={loading} empty="No serial numbers yet."
         onSort={() => undefined} onOpen={(r) => navigate(`/office/electronics/serials/${r.id}`)}
         columns={[

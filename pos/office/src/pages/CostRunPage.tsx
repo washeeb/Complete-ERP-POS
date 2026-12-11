@@ -12,6 +12,7 @@ import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { day, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { BackLink } from '../list/BackLink'
+import { count, word } from '../../../src/words'
 
 type Dialog = 'replace' | 'submit' | 'post' | 'cancel' | 'undo' | null
 type Action = 'recalculate' | 'replace' | 'submit' | 'post' | 'cancel' | 'undo'
@@ -78,7 +79,7 @@ export function CostRunPage({ id, onTitle }: { id: string; onTitle: (t: string) 
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {r.nothing !== null && (
         <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>
-          Nothing to do: the {r.nothing} product line(s) chosen already have a cost, and this run only fills in missing costs. To give them a new cost, press "Replace their costs too".
+          Nothing to do: the {count(r.nothing, 'product line')} chosen already {word(r.nothing, 'has', 'have')} a cost, and this run only fills in missing costs. To give them a new cost, press "Replace their costs too".
         </MessageBarBody></MessageBar>
       )}
 
@@ -133,7 +134,7 @@ export function CostRunPage({ id, onTitle }: { id: string; onTitle: (t: string) 
 
       {dialog === 'replace' && (
         <Ask title="Replace the costs these products already have?" go="Replace their costs too" ready onClose={() => setDialog(null)} run={() => run('replace')}>
-          <Text>The {r.already_costed} product line(s) that already had a cost get the cost worked out from the price. Their real cost from deliveries is lost from the average,
+          <Text>The {count(r.already_costed, 'product line')} that already had a cost get the cost worked out from the price. Their real cost from deliveries is lost from the average,
             and the difference goes to Stock losses when posted. Nothing changes until it is posted.</Text>
         </Ask>
       )}

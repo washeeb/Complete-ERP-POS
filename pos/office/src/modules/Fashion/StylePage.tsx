@@ -12,6 +12,7 @@ import { navigate } from '../../nav'
 import { Status } from '../../pages/CompanyParts'
 import { Fact, Panel, useProcStyles } from '../../pages/ProcurementParts'
 import { BackLink } from '../../list/BackLink'
+import { count, word } from '../../../../src/words'
 
 type Action = 'generate' | 'price' | 'archive' | 'restore'
 
@@ -67,7 +68,7 @@ export function StylePage({ id, onTitle }: { id: string; onTitle: (t: string) =>
         {d.description && <Text block style={{ marginTop: 10, whiteSpace: 'pre-wrap' }}>{d.description}</Text>}
       </Panel>
       <Panel title="Sizes and colours" about="On hand now (all warehouses) and sold in the last 30 days; each cell is its own product.">
-        {d.missing > 0 && <Text block className={s.muted} style={{ marginBottom: 8 }}>{d.missing} size and colour pair(s) are not created yet: press Create sizes and colours.</Text>}
+        {d.missing > 0 && <Text block className={s.muted} style={{ marginBottom: 8 }}>{count(d.missing, 'size and colour pair')} {word(d.missing, 'is', 'are')} not created yet: press Create sizes and colours.</Text>}
         <Table size="small" aria-label="Sizes and colours">
           <TableHeader><TableRow><TableHeaderCell>Colour</TableHeaderCell>{d.sizes.map((z) => <TableHeaderCell key={z}>{z}</TableHeaderCell>)}</TableRow></TableHeader>
           <TableBody>{d.colours.map((c) => (

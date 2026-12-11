@@ -7,6 +7,7 @@ import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, useQueryParams } from '../list/query'
 import { END, Panel, useProcStyles } from './ProcurementParts'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'flex-end', gap: '10px', flexWrap: 'wrap', marginBottom: '12px' },
@@ -79,12 +80,12 @@ export function SpendAnalyticsPage() {
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       <Cards items={[
-        { label: 'Spend (before VAT)', value: <>{m(t.spend)}{sub(`${t.bills} bill(s) from ${t.suppliers} supplier(s)`)}</> },
+        { label: 'Spend (before VAT)', value: <>{m(t.spend)}{sub(`${count(t.bills, 'bill')} from ${count(t.suppliers, 'supplier')}`)}</> },
         { label: 'Bought on an approved order', value: <>{c.on_order_pct} %{sub(`${m(t.spend - c.on_order)} without one`)}</> },
         { label: 'Under contracts', value: <>{c.on_contract_pct} %{sub(`${m(c.on_contract)} at agreed prices`)}</> },
         { label: 'Biggest supplier / biggest five', value: <>{k.top1} % / {k.top5} %{sub('of all spend')}</> },
-        { label: 'Billed above order prices', value: <>{m(v.above)}{sub(`on ${v.bills_above} bill(s); ${v.held} needed approval`)}</> },
-        { label: 'Saved by asking for quotes', value: <>{m(rfq.saved)}{sub(`${rfq.rfqs} request(s) awarded${rfq.quotes_per_rfq !== null ? `, ${rfq.quotes_per_rfq} quotes each, ${rfq.response_pct} % of suppliers answered` : ''}`)}</> },
+        { label: 'Billed above order prices', value: <>{m(v.above)}{sub(`on ${count(v.bills_above, 'bill')}; ${v.held} needed approval`)}</> },
+        { label: 'Saved by asking for quotes', value: <>{m(rfq.saved)}{sub(`${count(rfq.rfqs, 'request')} awarded${rfq.quotes_per_rfq !== null ? `, ${rfq.quotes_per_rfq} quotes each, ${rfq.response_pct} % of suppliers answered` : ''}`)}</> },
       ]} />
       <div style={{ height: 14 }} />
       <Panel title="Spend by month" about="The twelve months up to the end of the period.">

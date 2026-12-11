@@ -5,6 +5,7 @@ import { api, type TemperatureLogData } from '../api'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, useQueryParams } from '../list/query'
 import { useProcStyles } from './ProcurementParts'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   log: { backgroundColor: tokens.colorNeutralBackground1, border: `1px solid ${tokens.colorNeutralStroke2}`, borderRadius: tokens.borderRadiusXLarge, padding: '16px', overflowX: 'auto' },
@@ -60,7 +61,7 @@ export function TemperatureLogPage() {
         <div className={`${c.log} zx-print-log`} role="region" aria-label="Temperature log">
           <h2 style={{ margin: '0 0 4px' }}>{d.company} — temperature log</h2>
           <Text block><b>{log.name}</b> ({log.number}), {log.branch} · {log.period} · acceptable range {log.range}</Text>
-          <Text block style={{ marginBottom: 12 }}>Lowest {log.lowest}, highest {log.highest}, out of range {log.out} this month · {log.alarm_count} alarm(s).</Text>
+          <Text block style={{ marginBottom: 12 }}>Lowest {log.lowest}, highest {log.highest}, out of range {log.out} this month · {count(log.alarm_count, 'alarm')}.</Text>
           <table className={c.table}>
             <thead><tr><th>Date</th><th>Lowest</th><th>Highest</th><th>Average</th><th>Out of range</th><th>Checks (time, display, signed by)</th></tr></thead>
             <tbody>{log.days.map((r) => (

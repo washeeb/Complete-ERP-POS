@@ -118,7 +118,7 @@ it('lists medicines sold without a pharmacist and lets a pharmacist sign them of
     $list = $this->getJson('/office-api/medicine-signoffs')->assertOk()->json();
     expect($list['can_sign'])->toBeTrue()->and($list['total'])->toBe(1)
         ->and($list['rows'][0])->toMatchArray(['id' => $sale->id, 'receipt' => $sale->receipt_no, 'medicines' => 'AMOXICILLIN 500MG CAPS', 'controlled' => false, 'signed_by' => null]);
-    $this->postJson('/office-api/medicine-signoffs', ['ids' => [$sale->id], 'note' => 'Checked'])->assertOk()->assertJsonPath('message', '1 sale(s) signed off.');
+    $this->postJson('/office-api/medicine-signoffs', ['ids' => [$sale->id], 'note' => 'Checked'])->assertOk()->assertJsonPath('message', '1 sale signed off.');
     expect($this->getJson('/office-api/medicine-signoffs')->json('total'))->toBe(0)
         ->and($this->getJson('/office-api/medicine-signoffs?status=signed')->json('rows.0'))->toMatchArray(['signed_by' => $this->pharmacist->name, 'note' => 'Checked']);
     $csv = $this->get('/office-api/medicine-signoffs/csv?status=all')->assertOk()->streamedContent();

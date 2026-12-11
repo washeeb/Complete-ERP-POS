@@ -75,7 +75,7 @@ it('lists expiring batches and disposes, returns and marks them down from the ti
 
     // Mark down: what has already expired is skipped.
     $this->postJson('/office-api/expiry/markdown', ['keys' => [officeExpKey($this, 'A-OLD'), officeExpKey($this, 'A-SOON')], 'percent' => 30])
-        ->assertOk()->assertJsonPath('message', '1 batch(es) marked down. Print the stickers from Batches & expiry.');
+        ->assertOk()->assertJsonPath('message', '1 batch marked down. Print the stickers from Batches & expiry.');
     expect(Markdown::count())->toBe(1);
 
     $url = $this->getJson("/office-api/expiry/register?warehouse={$this->wh->id}&from=".now()->startOfMonth()->toDateString().'&to='.now()->toDateString())->assertOk()->json('url');

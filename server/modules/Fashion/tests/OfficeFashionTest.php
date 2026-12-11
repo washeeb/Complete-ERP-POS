@@ -37,7 +37,7 @@ it('keeps styles: new, change, create sizes and colours, one price for all, arch
     $one = $this->getJson("/office-api/fashion/styles/{$id}")->assertOk()->json();
     expect($one)->toMatchArray(['name' => 'Kente wrap dress', 'missing' => 4, 'sizes' => ['S', 'M'], 'colours' => ['Black', 'Gold']])
         ->and($one['actions'])->toMatchArray(['edit' => true, 'generate' => true, 'price' => true]);
-    expect($this->postJson("/office-api/fashion/styles/{$id}/action", ['action' => 'generate'])->assertOk()->json('message'))->toStartWith('4 new product(s)');
+    expect($this->postJson("/office-api/fashion/styles/{$id}/action", ['action' => 'generate'])->assertOk()->json('message'))->toStartWith('4 new products');
     $one = $this->getJson("/office-api/fashion/styles/{$id}")->assertOk()->json();
     expect($one['missing'])->toBe(0)->and($one['cells']['Gold']['M']['on_hand'])->toBe('0.000');
     $this->postJson("/office-api/fashion/styles/{$id}/action", ['action' => 'price', 'price' => '500'])->assertOk();

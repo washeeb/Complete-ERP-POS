@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Analytics\InsightAlerts;
 use App\Models\Tenant;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 /** Nightly insights: forecasts, stock health, margins, loss prevention and cash flow turned into alerts. No AI model needed. */
@@ -19,7 +20,7 @@ class InsightsCommand extends Command
         foreach (Tenant::all() as $tenant) {
             app(TenantContext::class)->set($tenant->id);
             $open = $alerts->run($tenant->id);
-            $this->info("{$tenant->name}: ".array_sum($open).' open alert(s).');
+            $this->info("{$tenant->name}: ".Words::count(array_sum($open), 'open alert').'.');
         }
 
         return self::SUCCESS;

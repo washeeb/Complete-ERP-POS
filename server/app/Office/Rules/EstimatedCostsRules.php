@@ -4,6 +4,7 @@ namespace App\Office\Rules;
 
 use App\Models\StockCostRunLine;
 use App\Support\Erp;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -39,9 +40,9 @@ class EstimatedCostsRules
     {
         $row = DB::query()->fromSub(self::withRealCost(self::baseQuery())->toBase(), 'x')
             ->selectRaw('COUNT(*) AS n, COUNT(real_cost) AS d, AVG(CASE WHEN real_cost > 0 THEN price / real_cost END) AS f')->first();
-        $real = $row->d ? ' Real factor so far: '.number_format((float) $row->f, 2).' on '.$row->d.' product(s).' : ' No deliveries yet to compare with.';
+        $real = $row->d ? ' Real factor so far: '.number_format((float) $row->f, 2).' on '.Words::count($row->d, 'product').'.' : ' No deliveries yet to compare with.';
 
-        return $row->n.' product(s) carry an estimated cost until a delivery replaces it.'.$real;
+        return Words::count($row->n, 'product').' '.Words::verb($row->n, 'carries', 'carry').' an estimated cost until a delivery replaces it.'.$real;
     }
 
     public static function shouldRegisterNavigation(): bool

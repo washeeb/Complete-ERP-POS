@@ -278,7 +278,7 @@ it('shows the sales to sign off and the branch pharmacy rules on screen', functi
     $sale = rxSale($this, [[$this->amox, '1']], ['customer_id' => $this->ama->id]);
     $this->actingAs(withMfa($this->pharmacist), 'web');
     expect($this->getJson('/office-api/medicine-signoffs')->assertOk()->json('rows.0'))->toMatchArray(['receipt' => $sale->receipt_no, 'medicines' => 'AMOXICILLIN 500MG CAPS']);
-    $this->postJson('/office-api/medicine-signoffs', ['ids' => [$sale->id], 'note' => 'Checked'])->assertOk()->assertJsonPath('message', '1 sale(s) signed off.');
+    $this->postJson('/office-api/medicine-signoffs', ['ids' => [$sale->id], 'note' => 'Checked'])->assertOk()->assertJsonPath('message', '1 sale signed off.');
     expect(DB::table('pharmacy_signoffs')->value('signed_by_name'))->toBe($this->pharmacist->name);
 
     $this->actingAs(withMfa($this->owner), 'web');

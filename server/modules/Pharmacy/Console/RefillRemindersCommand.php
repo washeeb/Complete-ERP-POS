@@ -2,6 +2,7 @@
 
 namespace Modules\Pharmacy\Console;
 
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Modules\Pharmacy\Domain\RefillReminders;
 
@@ -15,7 +16,7 @@ class RefillRemindersCommand extends Command
     public function handle(RefillReminders $reminders): int
     {
         $r = $reminders->run();
-        $this->info("{$r['made']} reminder(s) made, {$r['sent']} customer(s) reminded.");
+        $this->info(Words::count($r['made'], 'reminder').' made, '.Words::count($r['sent'], 'customer').' reminded.');
 
         return self::SUCCESS;
     }

@@ -4,6 +4,7 @@ namespace App\Domain\Licensing\Vendor;
 
 use App\Models\Vendor\VendorLicense;
 use App\Office\Rules\SupportConsoleRules;
+use App\Support\Words;
 use Illuminate\Support\Collection;
 
 /**
@@ -33,7 +34,7 @@ final class SupportConsole
         $problems = collect($h['checks'] ?? [])->where('status', '!=', 'ok')->sortBy(fn ($c) => $c['status'] === 'fail' ? 0 : 1)
             ->map(fn ($c) => $c['check'].': '.$c['detail'])->take(3)->values()->all();
         if ($n = (int) ($h['devices']['with_problems'] ?? 0)) {
-            $problems[] = "{$n} till(s) with problems";
+            $problems[] = Words::count($n, 'till').' with problems';
         }
         $access = $h['support']['access_open'] ?? [];
 

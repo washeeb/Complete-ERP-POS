@@ -59,7 +59,7 @@ it('merges a customer: points, gift cards move; the copy is archived and points 
     DB::transaction(fn () => app(StoredValues::class)->issue($this->o, 'store_credit', 5000, 'test', (string) Str::uuid7(), 'T-2', $copy));
 
     $preview = $this->merges->preview('customer', $copy, $keep);
-    expect($preview['blockers'])->toBe([])->and(implode(' ', $preview['moves']))->toContain('120 loyalty point(s)')->toContain('1 gift card(s)');
+    expect($preview['blockers'])->toBe([])->and(implode(' ', $preview['moves']))->toContain('120 loyalty points')->toContain('1 gift card or store credit moves');
 
     // A teller may not merge.
     $teller = staff($this->owner, 'esi', 2, 'teller', ScopeType::Till, Till::where('branch_id', $this->branches['HQ']->id)->first()->id);

@@ -131,7 +131,7 @@ test('sells online, keeps selling with the server down, then sends the signed qu
   await expect(page.getByText(/while offline|sent to the server/)).toHaveCount(0) // nothing about the connection on the receipt
   await expect(page.getByText('Receipt HQ-T01A-000002')).toBeVisible()
   await page.getByRole('button', { name: 'New sale' }).click()
-  await expect(page.getByText(/1 sale\(s\) kept on this till/)).toBeVisible()
+  await expect(page.getByText(/1 sale kept on this till/)).toBeVisible()
   expect(s.syncBodies).toHaveLength(0)
 
   // The server comes back: the queue is sent, signed, and the banner clears.

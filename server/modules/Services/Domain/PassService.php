@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Security\Authorizer;
 use App\Support\Qty;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -170,8 +171,8 @@ final class PassService
             $remaining = self::remaining($pass);
             $left = array_key_exists((int) $l->pass_item, $remaining) ? $remaining[(int) $l->pass_item] : 0; // null = unlimited
             if ($left !== null && $left < $n) {
-                $offline ? $flags[] = ['pass_conflict', "Pass {$pass->number}: {$n} session(s) used offline with {$left} left"]
-                    : throw new DomainException("Pass {$pass->number} has {$left} session(s) left.", 'pass_invalid');
+                $offline ? $flags[] = ['pass_conflict', "Pass {$pass->number}: ".Words::count($n, 'session')." used offline with {$left} left"]
+                    : throw new DomainException("Pass {$pass->number} has ".Words::count($left, 'session').' left.', 'pass_invalid');
             }
             $this->use($actor, $pass, (int) $l->pass_item, $l->product_id, $n, $sale, $l->id);
         }

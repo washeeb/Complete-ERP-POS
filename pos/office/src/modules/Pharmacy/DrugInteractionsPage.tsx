@@ -8,6 +8,7 @@ import { PageHead, usePageStyles } from '../../list/ListParts'
 import { serialize, str, useQueryParams } from '../../list/query'
 import { useList } from '../../list/useList'
 import { navigate } from '../../nav'
+import { count, word } from '../../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -52,7 +53,7 @@ export function DrugInteractionsPage() {
     <div className={page.page}>
       <PageHead title="Drug interactions" hint="Ingredient pairs that interact. The till warns the pharmacist when both are dispensed together." />
       {!!data?.unchecked && <MessageBar intent="warning" style={{ marginBottom: 10 }}><MessageBarBody>
-        {data.unchecked} medicine(s) have neither a generic name nor active ingredients, so allergies and interactions cannot be checked for them. <Link onClick={() => navigate('/office/products')}>Add them on the products</Link>.
+        {count(data.unchecked, 'medicine')} {word(data.unchecked, 'has', 'have')} neither a generic name nor active ingredients, so allergies and interactions cannot be checked for them. <Link onClick={() => navigate('/office/products')}>Add them on the products</Link>.
       </MessageBarBody></MessageBar>}
       <div className={s.bar}>
         <SearchBox className={s.search} placeholder="Ingredient" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search interactions" />

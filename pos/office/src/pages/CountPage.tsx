@@ -14,6 +14,7 @@ import { navigate } from '../nav'
 import { COUNT_STATUS } from './CountsPage'
 import { BackLink } from '../list/BackLink'
 import { RenamedHint, renamedNow } from '../list/Person'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap', marginBottom: '8px' },
@@ -142,7 +143,7 @@ export function CountPage({ id, onTitle }: { id: string; onTitle: (t: string) =>
         )}
       </Panel>
 
-      {entering && <EnterCounts c={c} onClose={() => setEntering(false)} onSaved={(next, n) => { setC(next); setEntering(false); setError(''); setDone(`${n} count(s) saved.`) }} />}
+      {entering && <EnterCounts c={c} onClose={() => setEntering(false)} onSaved={(next, n) => { setC(next); setEntering(false); setError(''); setDone(`${count(n, 'count')} saved.`) }} />}
       {explaining && <Explain c={c} line={explaining} onClose={() => setExplaining(null)}
         onSaved={(next) => { setC(next); setExplaining(null); setError(''); setDone('Reason saved.') }} />}
       {ask && <Confirm id={c.id} ask={ask} onClose={() => setAsk(null)}
@@ -229,7 +230,7 @@ function Confirm({ id, ask, onClose, onDone }: { id: string; ask: Ask; onClose: 
               setBusy(true)
               setError('')
               api.countAction(id, ask.action, ask.reason ? reason.trim() : undefined)
-                .then((c) => onDone(c, ask.action === 'post' ? `Posted: ${c.posted_lines ?? 0} difference(s) booked into stock.` : ask.action === 'submit' ? 'Submitted for approval.' : 'Cancelled.'))
+                .then((c) => onDone(c, ask.action === 'post' ? `Posted: ${count(c.posted_lines ?? 0, 'difference')} booked into stock.` : ask.action === 'submit' ? 'Submitted for approval.' : 'Cancelled.'))
                 .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false))
             }}>{busy ? 'Working…' : ask.go}</Button>
           </DialogActions>

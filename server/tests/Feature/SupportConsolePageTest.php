@@ -41,7 +41,7 @@ it('lists every client worst first and opens one whole report', function () {
     expect(collect($r['rows'])->pluck('license_id')->all())->toBe([$this->failId, $this->silentId, $this->noneId, $this->okId])
         ->and($r['counts'])->toMatchArray(['fail' => 1, 'silent' => 1, 'none' => 1, 'ok' => 1]);
     $busy = $r['rows'][0];
-    expect($busy['label'])->toBe('Needs attention')->and($busy['problems'])->toBe(['Backups: No backup for 2 days', '1 till(s) with problems'])
+    expect($busy['label'])->toBe('Needs attention')->and($busy['problems'])->toBe(['Backups: No backup for 2 days', '1 till with problems'])
         ->and($busy['open_reports'])->toBe(1)->and($busy['access'])->toBe('See only');
 
     expect(collect($this->getJson('/office-api/support-console?show=attention')->json('rows'))->pluck('client')->all())->toBe(['Busy Pharmacy', 'Quiet Shop'])

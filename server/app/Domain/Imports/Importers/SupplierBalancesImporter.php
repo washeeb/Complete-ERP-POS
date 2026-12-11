@@ -50,7 +50,7 @@ final class SupplierBalancesImporter extends Importer
             ['name' => 'supplier', 'required' => true, 'help' => 'Supplier code or exact name.', 'example' => 'OLAM'],
             ['name' => 'balance', 'required' => true, 'help' => 'What you owe them.', 'example' => '8400.00'],
             ['name' => 'due_on', 'required' => false, 'help' => 'Date it must be paid.', 'example' => '2026-11-30'],
-            ['name' => 'reference', 'required' => false, 'help' => 'Their invoice number(s).', 'example' => 'INV 5521'],
+            ['name' => 'reference', 'required' => false, 'help' => 'Their invoice number, or numbers.', 'example' => 'INV 5521'],
         ];
     }
 

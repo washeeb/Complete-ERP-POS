@@ -12,6 +12,7 @@ use App\Models\Sale;
 use App\Models\SaleLine;
 use App\Security\Authorizer;
 use App\Support\Qty;
+use App\Support\Words;
 use Illuminate\Support\Facades\DB;
 use Modules\Services\Models\LicenceKey;
 
@@ -70,7 +71,7 @@ final class LicenceKeyService
             $need = intdiv(Qty::toMilli((string) $l->qty), 1000);
             $got = $this->assign($actor, $sale, $l->id, $l->product_id, $need);
             if ($got < $need) {
-                $offline ? $flags[] = ['licence_key_short', "{$l->name}: ".($need - $got).' licence key(s) still to give the customer']
+                $offline ? $flags[] = ['licence_key_short', "{$l->name}: ".Words::count($need - $got, 'licence key').' still to give the customer']
                     : throw new DomainException("{$l->name}: no licence keys left at this branch. Load more under More → Licence keys.", 'licence_keys_out');
             }
         }

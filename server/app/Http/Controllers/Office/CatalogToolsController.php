@@ -9,6 +9,7 @@ use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Industry;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -57,7 +58,7 @@ class CatalogToolsController extends Controller
         $d = $request->validate(['industry' => ['required', Rule::in(Industry::licensed()->pluck('id')->all())]], ['industry.*' => 'Choose the industry.']);
         @set_time_limit(1800);
 
-        return $this->act(fn (Actor $actor) => ['message' => $shared->moveAll($actor, $d['industry']).' product(s) moved.']);
+        return $this->act(fn (Actor $actor) => ['message' => Words::count($shared->moveAll($actor, $d['industry']), 'product').' moved.']);
     }
 
     /** The ticked products to their suggested industry; those with no suggestion stay. */
@@ -71,7 +72,7 @@ class CatalogToolsController extends Controller
             $n = $shared->moveSuggested($actor, $products);
             $left = $products->count() - $n;
 
-            return ['message' => "{$n} product(s) moved.".($left ? " {$left} with no suggestion stayed." : '')];
+            return ['message' => Words::count($n, 'product').' moved.'.($left ? " {$left} with no suggestion stayed." : '')];
         });
     }
 }

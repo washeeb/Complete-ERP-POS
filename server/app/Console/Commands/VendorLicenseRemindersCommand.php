@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Models\Vendor\VendorLicense;
 use App\Notifications\BellNotice;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -68,7 +69,7 @@ class VendorLicenseRemindersCommand extends Command
             DB::table('vendor_reminders')->insert(['id' => (string) Str::uuid7(), 'license_id' => $lic->id, 'kind' => $kind, 'channels' => implode(',', $channels), 'sent_at' => now()]);
             $sent++;
         }
-        $this->info("{$sent} reminder(s).");
+        $this->info(Words::count($sent, 'reminder').'.');
 
         return self::SUCCESS;
     }

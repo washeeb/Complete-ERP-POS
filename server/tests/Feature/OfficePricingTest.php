@@ -55,7 +55,7 @@ it('adds and changes a pricing rule, refuses a second one for the same place, an
     expect($row)->toMatchArray(['applies_to' => 'Whole company', 'active' => true, 'can_edit' => true])->and($row['values']['value'])->toBe('1.5');
 
     officePricingDeliver($this, '240.00'); // 10.00 a piece
-    $this->postJson('/office-api/pricing-rules/apply-all')->assertOk()->assertJsonPath('message', fn ($m) => str_contains($m, 'price(s) set'));
+    $this->postJson('/office-api/pricing-rules/apply-all')->assertOk()->assertJsonPath('message', fn ($m) => (bool) preg_match('/prices? set/', $m));
     expect(Price::where('price_list_id', $this->retail->id)->where('product_uom_id', $this->pc->id)->whereNull('starts_at')->value('amount_minor'))->toBe(1500);
 });
 

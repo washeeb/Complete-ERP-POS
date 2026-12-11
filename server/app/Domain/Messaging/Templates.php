@@ -18,7 +18,7 @@ final class Templates
     /** key => [label, placeholders, [channel => [subject, body, active, whatsapp template]]] */
     public const DEFAULTS = [
         'receipt' => ['Receipt (sent from the till on request)', '{company} {branch} {receipt_no} {date} {total} {items} {lines}', [
-            'sms' => [null, 'Thank you for shopping at {company} {branch}. Receipt {receipt_no} of {date}: {items} item(s), total {total}.', true, null],
+            'sms' => [null, 'Thank you for shopping at {company} {branch}. Receipt {receipt_no} of {date}: items: {items}, total {total}.', true, null],
             'whatsapp' => [null, 'Thank you for shopping at {company}. Receipt {receipt_no}, total {total}.', true, 'receipt'],
             'email' => ['Your receipt {receipt_no} from {company}', "Thank you for shopping at {company} {branch}.\n\nReceipt {receipt_no} — {date}\n\n{lines}\n\nTotal: {total}", true, null],
         ]],
@@ -60,9 +60,9 @@ final class Templates
             'email' => ['{method} payment of {amount} — {receipt_no}', "{method} payment of {amount}\n\nReceipt {receipt_no}, {branch} ({till}), {time}\nCashier: {cashier}\nReference: {reference}\n\n{company}", true, null],
         ]],
         'payment_summary' => ['Daily mobile money and card summary', '{company} {date} {total} {count} {lines}', [
-            'whatsapp' => [null, '{company}: mobile money and card on {date}: {total} in {count} payment(s).', true, 'payment_summary'],
-            'sms' => [null, '{company} {date}: MoMo and card {total} in {count} payment(s). {lines}', true, null],
-            'email' => ['Mobile money and card on {date}: {total}', "Mobile money and card payments on {date}: {total} in {count} payment(s).\n\n{lines}\n\n{company}", true, null],
+            'whatsapp' => [null, '{company}: mobile money and card on {date}: {total}; payments: {count}.', true, 'payment_summary'],
+            'sms' => [null, '{company} {date}: MoMo and card {total}; payments: {count}. {lines}', true, null],
+            'email' => ['Mobile money and card on {date}: {total}', "Mobile money and card payments on {date}: {total}; payments: {count}.\n\n{lines}\n\n{company}", true, null],
         ]],
         'signin_code' => ['Sign-in code (back office)', '{code} {company} {minutes}', [
             'whatsapp' => [null, '{code} is your sign-in code for {company}. It works for {minutes} minutes. Do not share it.', true, 'signin_code'],
@@ -73,16 +73,16 @@ final class Templates
             'whatsapp' => [null, '{company}: purchase order {number} for {total}. Download it here: {link}', true, 'purchase_order'],
         ]],
         'rfq_invite' => ['Request for quotation to a supplier', '{company} {supplier} {number} {title} {lines} {closes} {note} {link}', [
-            'email' => ['Request for quotation {number} from {company}', "Dear {supplier},\n\nPlease quote your best prices for {title} ({lines} item(s)), before VAT, with your delivery time and credit terms.\n\nOpen this link to see the list and enter your prices: {link}\n\nQuotes close on {closes}. Quotes are sealed: no one sees them before then.\n\n{note}\n\nThank you.\n{company}", true, null],
-            'whatsapp' => [null, '{company}: request for quotation {number}, {title} ({lines} item(s)). Enter your prices here before {closes}: {link}', true, 'rfq_invite'],
+            'email' => ['Request for quotation {number} from {company}', "Dear {supplier},\n\nPlease quote your best prices for {title} (items: {lines}), before VAT, with your delivery time and credit terms.\n\nOpen this link to see the list and enter your prices: {link}\n\nQuotes close on {closes}. Quotes are sealed: no one sees them before then.\n\n{note}\n\nThank you.\n{company}", true, null],
+            'whatsapp' => [null, '{company}: request for quotation {number}, {title} (items: {lines}). Enter your prices here before {closes}: {link}', true, 'rfq_invite'],
         ]],
         'supplier_portal' => ['Supplier portal link', '{company} {supplier} {link}', [
             'email' => ['Your supplier page at {company}', "Dear {supplier},\n\nThis is your own page at {company}: {link}\n\nOn it you can quote on our requests, confirm our purchase orders with a delivery date, tell us when goods are on the way, send invoices, and see what is due and what we have paid.\n\nKeep the link private: anyone who has it can see your page.\n\n{company}", true, null],
             'whatsapp' => [null, '{company}: your supplier page (orders, invoices, payments). Keep this link private: {link}', true, 'supplier_portal'],
         ]],
         'scheduled_report' => ['Scheduled report', '{company} {report} {period} {rows}', [
-            'email' => ['{report} — {period}', "Attached: {report} for {period} ({rows} row(s)).\n\nSent automatically by {company}'s business system. Change the schedule under Reports.", true, null],
-            'whatsapp' => [null, '{company}: {report} for {period} is ready ({rows} row(s)). It was e-mailed to the recipients.', true, 'report_ready'],
+            'email' => ['{report} — {period}', "Attached: {report} for {period} (rows: {rows}).\n\nSent automatically by {company}'s business system. Change the schedule under Reports.", true, null],
+            'whatsapp' => [null, '{company}: {report} for {period} is ready (rows: {rows}). It was e-mailed to the recipients.', true, 'report_ready'],
         ]],
         'iot_alarm' => ['Sensor alarm to staff on duty', '{sensor} {problem} {value} {since} {number}', [
             'whatsapp' => [null, 'ALARM {number}: {problem} — {sensor} {value}, since {since}. Check it and acknowledge in ZionEX.', true, 'sensor_alarm'],

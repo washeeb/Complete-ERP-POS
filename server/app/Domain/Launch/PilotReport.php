@@ -11,6 +11,7 @@ use App\Models\SupportReport;
 use App\Models\Tenant;
 use App\Support\Money;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -46,7 +47,7 @@ final class PilotReport
         $warnings = [];
         foreach ($branches as $b) {
             $t = $this->golive->dayTotals($b, $day);
-            $lines[] = "{$b->code} {$b->name}: {$t['receipts']} receipt(s), sales {$money($t['sales'])}, cash {$money($t['cash'])}.";
+            $lines[] = "{$b->code} {$b->name}: ".Words::count($t['receipts'], 'receipt').", sales {$money($t['sales'])}, cash {$money($t['cash'])}.";
             $os = (int) DB::table('shifts')->where('branch_id', $b->id)->where('status', 'closed')->where('closed_at', '>=', $from)->where('closed_at', '<', $to)->sum('over_short_minor');
             if ($os !== 0) {
                 $warnings[] = "{$b->code}: tills closed {$money(abs($os))} ".($os < 0 ? 'short' : 'over').'.';
@@ -54,11 +55,11 @@ final class PilotReport
             $late = DB::table('sales')->where('branch_id', $b->id)->where('occurred_at', '>=', $from)->where('occurred_at', '<', $to)
                 ->whereRaw("received_at - occurred_at > interval '1 hour'")->count();
             if ($late) {
-                $warnings[] = "{$b->code}: {$late} sale(s) reached the server more than an hour late (a till was offline).";
+                $warnings[] = "{$b->code}: ".Words::count($late, 'sale').' reached the server more than an hour late (a till was offline).';
             }
             $open = DB::table('shifts')->where('branch_id', $b->id)->where('status', 'open')->where('opened_at', '<', $from)->count();
             if ($open) {
-                $warnings[] = "{$b->code}: {$open} till shift(s) left open from an earlier day.";
+                $warnings[] = "{$b->code}: ".Words::count($open, 'till shift').' left open from an earlier day.';
             }
             if ($p = ParallelDay::withoutGlobalScopes()->where('branch_id', $b->id)->whereDate('day', $day)->first()) {
                 $d = $p->differenceMinor();
@@ -85,7 +86,7 @@ final class PilotReport
         }
         $errors = count(SupportReports::recentErrors(50));
         if ($errors) {
-            $warnings[] = "{$errors} error line(s) in the server log in the last 24 hours.";
+            $warnings[] = Words::count($errors, 'error line').' in the server log in the last 24 hours.';
         }
 
         return ['title' => "Pilot report {$tenant->name} — ".Carbon::parse($day)->format('D j M Y').' ('.GoLivePlan::STATUSES[$plan->status].')', 'lines' => $lines, 'warnings' => $warnings];

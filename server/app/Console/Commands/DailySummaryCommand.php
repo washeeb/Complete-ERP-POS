@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Messaging\DailySummary;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 /** The daily summary of the business, once a day after the time set (Setup → Settings → Daily summary). */
@@ -14,7 +15,7 @@ class DailySummaryCommand extends Command
 
     public function handle(DailySummary $summary): int
     {
-        $this->info($summary->sendDue().' person(s) told.');
+        $this->info(Words::count($summary->sendDue(), 'person', 'people').' told.');
 
         return self::SUCCESS;
     }

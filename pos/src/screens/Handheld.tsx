@@ -9,6 +9,7 @@ import { act, cachedGet, discard, lookupLocal, updateCopy, waiting, type ActResu
 import { CameraScan } from './CameraScan'
 import type { WmsBin, WmsBootstrap, WmsCatalog, WmsCount, WmsOrder, WmsTransfer, WmsUnit, WmsWarehouse } from '../types'
 import { LogoLoader } from './LogoLoader'
+import { count } from '../words'
 
 /**
  * Warehouse handheld (scanner phone): receive purchase orders, put away into bins, receive transfers, count.
@@ -114,7 +115,7 @@ export function Handheld({ onLogout }: { onLogout: () => void }) {
       {(!online || queue.pending > 0) && (
         <p className={online ? 'banner' : 'banner warn'} role="status">
           {online ? '' : 'Working offline: everything is saved on this handheld. '}
-          {queue.pending > 0 ? `${queue.pending} action(s) waiting to be sent.` : ''}
+          {queue.pending > 0 ? `${count(queue.pending, 'action')} waiting to be sent.` : ''}
         </p>
       )}
       {flash && mode === 'home' && <p className="banner" role="status">{flash}</p>}

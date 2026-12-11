@@ -342,7 +342,7 @@ function Opening({ prefix, onClose, run }: { prefix: string; onClose: () => void
         <TextField label="Amount" required type="number" min={0} step="any" prefix={prefix} value={v.amount} onChange={(x) => setV({ ...v, amount: x })} />
         <TextField label="As at" required type="date" value={v.as_of} onChange={(x) => setV({ ...v, as_of: x })} />
         <TextField label="Due" type="date" value={v.due_on} onChange={(x) => setV({ ...v, due_on: x })} />
-        <TextField label="Their invoice number(s)" maxLength={60} value={v.reference} onChange={(x) => setV({ ...v, reference: x })} />
+        <TextField label="Their invoice numbers" maxLength={60} value={v.reference} onChange={(x) => setV({ ...v, reference: x })} />
       </div>
     </Ask>
   )

@@ -14,6 +14,7 @@ use App\Security\Authorizer;
 use App\Support\Money;
 use App\Support\NotifyPrefs;
 use App\Support\Settings;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -94,7 +95,7 @@ final class DailySummary
         $total = (int) $sales($from, $to)->sum('total_minor'); // returns are negative: this is the net
         $lastWeek = (int) $sales($from->copy()->subWeek(), $to->copy()->subWeek())->sum('total_minor');
         $change = $lastWeek ? ' ('.($total >= $lastWeek ? '+' : '').round(($total - $lastWeek) * 100 / $lastWeek).' % on last '.$day->format('l').')' : '';
-        $lines[] = "Sales: {$m($total)}{$change}, ".$sales($from, $to)->where('kind', 'sale')->count().' sale(s)';
+        $lines[] = "Sales: {$m($total)}{$change}, ".Words::count($sales($from, $to)->where('kind', 'sale')->count(), 'sale');
         $byBranch = $sales($from, $to)->groupBy('branch_id')->selectRaw('branch_id, SUM(total_minor) AS t')->pluck('t', 'branch_id');
         foreach ($branches as $b) {
             if (isset($byBranch[$b->id])) {
@@ -110,14 +111,14 @@ final class DailySummary
         // End-of-day close (Sales → Close the day): who closed each branch's day, or that it is not closed yet.
         $closes = DB::table('day_closes')->where('tenant_id', $tenant->id)->where('business_date', $day->copy()->setTimezone($tz)->toDateString())->get()->keyBy('branch_id');
         $lines[] = 'Day closed: '.$branches->map(fn ($b) => $b->name.' — '.(isset($closes[$b->id])
-            ? 'by '.$closes[$b->id]->closed_by_name.($closes[$b->id]->problems ? " ({$closes[$b->id]->problems} problem(s): {$closes[$b->id]->note})" : '')
+            ? 'by '.$closes[$b->id]->closed_by_name.($closes[$b->id]->problems ? ' ('.Words::count($closes[$b->id]->problems, 'problem').": {$closes[$b->id]->note})" : '')
             : 'not yet'))->implode('; ');
 
         $warehouses = Warehouse::withoutGlobalScopes()->where('tenant_id', $tenant->id)->get();
         $low = $warehouses->sum(fn ($w) => count(app(ReorderService::class)->suggestions($w)));
         $batches = fn () => DB::table('stock_batch_levels as l')->join('stock_batches as b', 'b.id', '=', 'l.batch_id')->where('b.tenant_id', $tenant->id)->where('l.on_hand', '>', 0);
         $today = StockBatches::today();
-        $lines[] = "Stock: {$low} product(s) low, ".$batches()->where('b.expires_on', '<', $today)->count().' batch(es) expired still in stock, '
+        $lines[] = 'Stock: '.Words::count($low, 'product').' low, '.Words::count($batches()->where('b.expires_on', '<', $today)->count(), 'batch', 'batches').' expired still in stock, '
             .$batches()->whereBetween('b.expires_on', [$today, now()->addDays(30)->toDateString()])->count().' expiring within 30 days';
         $loss = (int) DB::table('stock_movements')->where('tenant_id', $tenant->id)->whereIn('type', ['adjustment', 'count'])->where('qty_base', '<', 0)
             ->whereBetween('occurred_at', [$from, $to])->selectRaw('-SUM(ROUND(qty_entered * COALESCE(unit_cost_minor, 0)))::bigint AS v')->value('v');
@@ -125,13 +126,13 @@ final class DailySummary
         $lines[] = 'Losses today: '.$m($loss).($unusual ? " ({$unusual} larger than usual in the last 30 days — Stock → My day)" : '');
 
         $waiting = [
-            'purchase order(s)' => DB::table('purchase_orders')->where('tenant_id', $tenant->id)->where('status', 'pending_approval')->count(),
-            'stock adjustment(s)' => DB::table('stock_adjustments')->where('tenant_id', $tenant->id)->where('status', 'submitted')->count(),
-            'stock count(s)' => DB::table('stock_counts')->where('tenant_id', $tenant->id)->where('status', 'submitted')->count(),
-            'expense claim(s)' => DB::table('expense_claims')->where('tenant_id', $tenant->id)->where('status', 'submitted')->count(),
+            'purchase order' => DB::table('purchase_orders')->where('tenant_id', $tenant->id)->where('status', 'pending_approval')->count(),
+            'stock adjustment' => DB::table('stock_adjustments')->where('tenant_id', $tenant->id)->where('status', 'submitted')->count(),
+            'stock count' => DB::table('stock_counts')->where('tenant_id', $tenant->id)->where('status', 'submitted')->count(),
+            'expense claim' => DB::table('expense_claims')->where('tenant_id', $tenant->id)->where('status', 'submitted')->count(),
         ];
         $waiting = array_filter($waiting);
-        $lines[] = $waiting ? 'Waiting for approval: '.collect($waiting)->map(fn ($n, $what) => "{$n} {$what}")->implode(', ') : 'Nothing waiting for approval.';
+        $lines[] = $waiting ? 'Waiting for approval: '.collect($waiting)->map(fn ($n, $what) => Words::count($n, $what))->implode(', ') : 'Nothing waiting for approval.';
 
         $date = $day->copy()->setTimezone($tz)->format('D j M Y');
 

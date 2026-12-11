@@ -8,6 +8,7 @@ import { BookingsPanel, DeliveryDialog, WasteDialog } from './RestaurantExtras'
 import type { DiningItem, DiningOrder, DiningTable, Floor as FloorData, Product, Restaurant } from '../types'
 import { ManagerApproval } from './ManagerApproval'
 import { LogoLoader } from './LogoLoader'
+import { count } from '../words'
 
 const COURSES = ['Now', 'Starter', 'Main', 'Dessert'] as const
 const STATUS: Record<DiningItem['status'], string> = { held: 'Waiting', fired: 'In kitchen', ready: 'Ready', served: 'Served', void: 'Voided' }
@@ -149,7 +150,7 @@ export function FloorView({ products, money, onOpenBill, onClose }: {
                         aria-label={`Table ${t.code}${o ? ', open bill' : booked ? `, reserved for ${booked.reservation.guest_name}` : ', free'}`}
                         onClick={() => (o ? onOpenBill(o) : booked ? setPanel('bookings') : setOpening({ table: t }))}>
                         <strong>{t.code}</strong>
-                        <span className="small">{o ? `${unpaid(o).length} item(s) · ${minutesSince(o.opened_at, now)} min` : booked
+                        <span className="small">{o ? `${count(unpaid(o).length, 'item')} · ${minutesSince(o.opened_at, now)} min` : booked
                           ? `${new Date(booked.reservation.starts_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })} ${booked.reservation.guest_name} (${booked.reservation.party_size})${booked.late ? ' · late' : ''}`
                           : `${t.seats} seats`}</span>
                         {ready && <span className="small">Food ready</span>}
@@ -163,7 +164,7 @@ export function FloorView({ products, money, onOpenBill, onClose }: {
             <div className="row wrap">
               {floor.orders.filter((o) => !o.dining_table_id).map((o) => (
                 <button key={o.id} type="button" className="table-tile busy" onClick={() => onOpenBill(o)}>
-                  <strong>{o.label}</strong><span className="small">{unpaid(o).length} item(s)</span>
+                  <strong>{o.label}</strong><span className="small">{count(unpaid(o).length, 'item')}</span>
                 </button>
               ))}
               <button type="button" onClick={() => setOpening({ tab: true })}>New bar tab</button>

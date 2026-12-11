@@ -9,6 +9,7 @@ import { Cards, PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { navigate } from '../nav'
+import { count, word } from '../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -132,7 +133,7 @@ function Dispose({ options, rows, onClose, onDone }: { options: ExpiryOptions; r
   const needFile = options.evidence === 'method_witness_certificate'
   const ready = (!needMethod || method !== '') && (!needWitness || witness.trim() !== '') && (!needFile || file !== null) && on !== ''
   return (
-    <Ask title={`Dispose of ${rows.length} batch(es)`} go="Prepare the disposal" ready={ready} width={560} onClose={onClose}
+    <Ask title={`Dispose of ${count(rows.length, 'batch')}`} go="Prepare the disposal" ready={ready} width={560} onClose={onClose}
       run={async () => {
         const body = new FormData()
         rows.forEach((r) => body.append('keys[]', r.id))
@@ -165,7 +166,7 @@ function ReturnToSupplier({ options, rows, onClose, onDone }: { options: ExpiryO
   const [reason, setReason] = useState(rows.every((r) => r.days_left < 0) ? 'expired' : 'near_expiry')
   const [note, setNote] = useState('')
   return (
-    <Ask title={`Return ${rows.length} batch(es) to a supplier`} go="Prepare the return" ready={supplier !== '' && settlement !== '' && reason !== ''} width={560} onClose={onClose}
+    <Ask title={`Return ${count(rows.length, 'batch')} to a supplier`} go="Prepare the return" ready={supplier !== '' && settlement !== '' && reason !== ''} width={560} onClose={onClose}
       run={async () => { const r = await api.returnBatches({ keys: rows.map((x) => x.id), supplier, settlement, reason, note }); onDone(r.message, r.open) }}>
       <div className={s.form}>
         <Choose label="Supplier" list={options.suppliers} value={supplier} onChange={setSupplier} />
@@ -181,9 +182,9 @@ function MarkDown({ rows, onClose, onDone }: { rows: ExpiryRow[]; onClose: () =>
   const [percent, setPercent] = useState('30')
   const expired = rows.filter((r) => r.days_left < 0).length
   return (
-    <Ask title={`Mark down ${rows.length} batch(es)`} go="Mark down" ready={Number(percent) >= 1 && Number(percent) <= 90} onClose={onClose}
+    <Ask title={`Mark down ${count(rows.length, 'batch')}`} go="Mark down" ready={Number(percent) >= 1 && Number(percent) <= 90} onClose={onClose}
       run={async () => onDone((await api.markDownBatches(rows.map((r) => r.id), percent)).message)}>
-      <Text block style={{ marginBottom: 10 }}>{expired ? `${expired} ticked batch(es) have already expired and are skipped. ` : ''}Print the stickers afterwards from Batches &amp; expiry.</Text>
+      <Text block style={{ marginBottom: 10 }}>{expired ? `${count(expired, 'ticked batch')} ${word(expired, 'has', 'have')} already expired and are skipped. ` : ''}Print the stickers afterwards from Batches &amp; expiry.</Text>
       <Field label="% off" required><Input type="number" min={1} max={90} value={percent} onChange={(_, d) => setPercent(d.value)} /></Field>
     </Ask>
   )

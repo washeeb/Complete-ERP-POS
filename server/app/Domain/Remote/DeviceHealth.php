@@ -12,6 +12,7 @@ use App\Models\Device;
 use App\Models\DeviceCommand;
 use App\Models\User;
 use App\Security\Authorizer;
+use App\Support\Words;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -117,10 +118,10 @@ final class DeviceHealth
             return $out; // the rest of an old snapshot says nothing about now
         }
         if (($h['oldest_pending_min'] ?? 0) >= self::STUCK_MINUTES) {
-            $out[] = ($h['queue_pending'] ?? 0).' item(s) waiting to be sent for '.$h['oldest_pending_min'].' min';
+            $out[] = Words::count((int) ($h['queue_pending'] ?? 0), 'item').' waiting to be sent for '.$h['oldest_pending_min'].' min';
         }
         if (($h['queue_review'] ?? 0) > 0) {
-            $out[] = $h['queue_review'].' item(s) refused by the server';
+            $out[] = Words::count($h['queue_review'], 'item').' refused by the server';
         }
         if (($h['storage_free_mb'] ?? null) !== null && $h['storage_free_mb'] < self::LOW_STORAGE_MB) {
             $out[] = "storage nearly full ({$h['storage_free_mb']} MB free)";

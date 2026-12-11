@@ -44,6 +44,7 @@ use App\Support\Caps;
 use App\Support\Money;
 use App\Support\Qty;
 use App\Support\Settings;
+use App\Support\Words;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -180,7 +181,7 @@ final class SaleService
                 throw new DomainException("{$product->name}: quantity must be above zero.");
             }
             if ($qty % (10 ** (3 - $unit->uom->decimals)) !== 0) {
-                throw new DomainException("{$product->name}: {$unit->uom->name} allows {$unit->uom->decimals} decimal place(s).");
+                throw new DomainException("{$product->name}: {$unit->uom->name} allows ".Words::count($unit->uom->decimals, 'decimal place').'.');
             }
             $unitPrice = (int) $l['unit_price_minor'];
             $note = isset($l['note']) ? mb_substr(trim((string) $l['note']), 0, 255) ?: null : null;
@@ -226,8 +227,8 @@ final class SaleService
                         $current ? "The price of {$product->name} changed. Refresh the till and try again." : "{$product->name} has no {$list->name} price.",
                         'price_changed');
                 }
-                $priceDiffs[] = ['product' => $product->name, 'sku' => $product->sku, 'unit' => $unit->uom->code,
-                    'charged_minor' => $unitPrice, 'current_minor' => $current?->amount_minor];
+                $priceDiffs[] = ['product_id' => $product->id, 'product' => $product->name, 'sku' => $product->sku, 'unit' => $unit->uom->code,
+                    'qty' => Words::qty($qty, null, true), 'charged_minor' => $unitPrice, 'current_minor' => $current?->amount_minor, 'line' => $i + 1];
             }
             // Tax set-up as it is now. (Rates rarely change; a change during an outage shows as a totals mismatch → review.)
             $rates = $product->taxGroup->rates->where('is_active', true)
@@ -295,7 +296,11 @@ final class SaleService
                 $results[$l['key']] = ['key' => $l['key'], 'list_total' => $list0, 'discount' => $list0 - $l['given'], 'manual_discount' => 0,
                     'total' => $t['gross'], 'net' => $t['net'], 'tax' => $t['tax'], 'breakdown' => $t['breakdown'], 'promotions' => []];
             }
-            $flags[] = ['offline_price', 'Promotions or discounts on the till differed from the server’s'];
+            $cur = $list->currency_code;
+            $charged = (int) ($tot['total_minor'] ?? 0); // not $till: that is the till itself, used for the receipt number
+            $flags[] = ['offline_price', 'the till charged '.Money::display($charged, $cur).'; with the promotions and discounts the server has, it comes to '
+                .Money::display($calc['total'], $cur).' ('.Money::display(abs($charged - $calc['total']), $cur).($charged < $calc['total'] ? ' less' : ' more').' charged)',
+                ['till_minor' => $charged, 'server_minor' => $calc['total'], 'currency' => $cur]];
         }
         $lineBreakdowns = array_map(fn ($l) => $results[$l['key']]['breakdown'], $lines);
         $net = array_sum(array_map(fn ($l) => $results[$l['key']]['net'], $lines));
@@ -306,7 +311,7 @@ final class SaleService
         }
         $discount = array_sum(array_map(fn ($l) => $results[$l['key']]['discount'], $lines));
         if ($priceDiffs) {
-            $flags[] = ['offline_price', count($priceDiffs).' line(s) sold at a price different from the current one'];
+            $flags[] = ['offline_price', self::priceDiffSummary($priceDiffs, $list->currency_code), ['lines' => $priceDiffs, 'currency' => $list->currency_code]];
         }
 
         // Manual discounts within the cashier's own limit (owner: cashier 0 %, supervisor 10 %, manager 25 %), else a supervisor PIN.
@@ -409,7 +414,7 @@ final class SaleService
         $actor = Actor::user($user, 'pos', $device->id);
 
         try {
-            $sale = $this->recorder->transaction(function () use ($p, $device, $till, $branch, $warehouse, $shift, $user, $list, $occurredAt, $hash, $receiptNo, $lines, $lineBreakdowns, $net, $tax, $total, $paid, $change, $payments, $actor, $offline, $grant, &$flags, $priceDiffs, $customer, $onAccount, $creditApprovedBy, $results, $discount, $coupon, $saleBp, $discountApprovedBy, $calc, $rules, $saleColumns, $tip, $tipUserId, $steps, $details) {
+            $sale = $this->recorder->transaction(function () use ($p, $device, $till, $branch, $warehouse, $shift, $user, $list, $occurredAt, $hash, $receiptNo, $lines, $lineBreakdowns, $net, $tax, $total, $paid, $change, $payments, $actor, $offline, $grant, &$flags, $customer, $onAccount, $creditApprovedBy, $results, $discount, $coupon, $saleBp, $discountApprovedBy, $calc, $rules, $saleColumns, $tip, $tipUserId, $steps, $details) {
                 $sale = new Sale;
                 $sale->forceFill([
                     'id' => $p['id'], 'tenant_id' => $device->tenant_id, 'branch_id' => $branch->id, 'warehouse_id' => $warehouse->id,
@@ -467,10 +472,13 @@ final class SaleService
                     $flags[] = ['serial_problem', "Sold offline: {$problem}"]; // serial register to be put right
                 }
                 if ($offline) {
-                    $expired = DB::table('stock_movements as m')->join('stock_batches as b', 'b.id', '=', 'm.batch_id')->where('m.source_type', 'sale')
-                        ->where('m.source_id', $sale->id)->where('b.expires_on', '<', $occurredAt->toDateString())->pluck('b.batch_no')->unique();
+                    $expired = DB::table('stock_movements as m')->join('stock_batches as b', 'b.id', '=', 'm.batch_id')->join('products as p', 'p.id', '=', 'm.product_id')
+                        ->where('m.source_type', 'sale')->where('m.source_id', $sale->id)->where('b.expires_on', '<', $occurredAt->toDateString())
+                        ->get(['p.id as product_id', 'p.name', 'b.batch_no', 'b.expires_on'])->unique(fn ($r) => $r->product_id.$r->batch_no);
                     if ($expired->isNotEmpty()) {
-                        $flags[] = ['expired_sold', 'expired batch(es) sold while offline: '.$expired->implode(', ')];
+                        $flags[] = ['expired_sold', Words::count($expired->count(), 'expired batch', 'expired batches').' sold while offline: '
+                            .Words::list($expired->map(fn ($r) => "{$r->name} (batch {$r->batch_no}, expired ".Carbon::parse($r->expires_on)->format('j M Y').')')),
+                            ['lines' => $expired->map(fn ($r) => ['product_id' => $r->product_id, 'product' => $r->name, 'batch' => $r->batch_no, 'expired' => $r->expires_on])->values()->all()]];
                     }
                 }
 
@@ -486,17 +494,16 @@ final class SaleService
                 DB::afterCommit(fn () => app(PaymentAlerts::class)->forSale($sale->id)); // MoMo / card alerts, once the sale is safely saved
 
                 if ($offline) {
-                    foreach ($flags as [$type, $summary]) {
-                        $this->reviews->add($actor, $type, 'sale', $sale->id, "{$receiptNo}: {$summary}",
-                            $type === 'offline_price' ? ['lines' => $priceDiffs] : [], $branch->id);
+                    foreach ($flags as $flag) {
+                        $this->reviews->add($actor, $flag[0], 'sale', $sale->id, "{$receiptNo}: {$flag[1]}", ($flag[2] ?? []) + ['sale_id' => $sale->id, 'receipt_no' => $receiptNo], $branch->id);
                     }
                     $negative = DB::table('stock_levels')->where('warehouse_id', $warehouse->id)
                         ->whereIn('product_id', array_map(fn ($e) => $e['product']->id, $stockEntries))->where('on_hand', '<', 0)
                         ->pluck('on_hand', 'product_id');
                     foreach ($negative as $productId => $onHand) {
-                        $name = collect($stockEntries)->first(fn ($e) => $e['product']->id === $productId)['product']->name;
-                        $this->reviews->add($actor, 'negative_stock', 'product', $productId,
-                            "{$name} is at {$onHand} in {$warehouse->code} after offline sale {$receiptNo} — count it", ['sale_id' => $sale->id], $branch->id);
+                        $product = collect($stockEntries)->first(fn ($e) => $e['product']->id === $productId)['product'];
+                        $this->reviews->negativeStock($actor, $product, $warehouse, (string) $onHand, "offline sale {$receiptNo}",
+                            ['sale_id' => $sale->id, 'receipt_no' => $receiptNo], $branch->id);
                     }
                 }
 
@@ -702,5 +709,23 @@ final class SaleService
         ksort($out);
 
         return $out;
+    }
+
+    /**
+     * What an offline sale charged against today's price, naming each line: "TM INJECTION (line 2): 2 BOX at GH₵ 12.00
+     * each; the price now is GH₵ 15.00". Several lines are listed by name; the rest are counted.
+     *
+     * @param  list<array<string, mixed>>  $diffs
+     */
+    public static function priceDiffSummary(array $diffs, string $currency): string
+    {
+        $one = fn (array $d) => "{$d['product']}".(isset($d['line']) ? " (line {$d['line']})" : '').': '
+            .(isset($d['qty']) ? Words::qty($d['qty'], $d['unit'] ?? null).' at ' : '').Money::display((int) $d['charged_minor'], $currency)
+            .(isset($d['qty']) ? ' each' : '').'; '.($d['current_minor'] === null ? 'it has no price now' : 'the price now is '.Money::display((int) $d['current_minor'], $currency));
+        if (count($diffs) === 1) {
+            return Words::fit('sold at an old price: '.$one($diffs[0]), 230);
+        }
+
+        return Words::fit(Words::count(count($diffs), 'line').' sold at old prices: '.Words::list(array_map($one, $diffs), 2), 230);
     }
 }

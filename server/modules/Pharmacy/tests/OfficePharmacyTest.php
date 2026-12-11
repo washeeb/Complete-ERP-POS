@@ -105,7 +105,7 @@ it('keeps the interaction table and shows the controlled-drug register', functio
     expect(DrugInteraction::find($id)->severity)->toBe('moderate');
     $this->postJson('/office-api/drug-interactions', ['ingredient_a' => 'x'])->assertStatus(422);
     $added = $this->postJson('/office-api/drug-interactions/starter')->assertOk()->json('message');
-    expect($added)->toContain('interaction(s) added');
+    expect($added)->toContain('interactions added');
     $list = $this->getJson('/office-api/drug-interactions?q=warfarin')->assertOk()->json();
     expect($list['can_manage'])->toBeTrue()->and($list['starter'])->toBe(count(InteractionStarter::ROWS))->and($list['total'])->toBeGreaterThan(1);
 

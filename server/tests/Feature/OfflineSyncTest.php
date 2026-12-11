@@ -217,7 +217,7 @@ it('keeps an offline sale that missed a promotion started while the till was off
     $sale = Sale::latest('received_at')->first();
     expect(collect($r->json('results'))->pluck('status')->unique()->all())->toBe(['accepted'])
         ->and($sale->total_minor)->toBe(5800)->and($sale->discount_minor)->toBe(0)
-        ->and(ReviewItem::where('type', 'offline_price')->where('summary', 'like', '%Promotions or discounts%')->exists())->toBeTrue();
+        ->and(ReviewItem::where('type', 'offline_price')->where('summary', 'like', '%promotions and discounts the server has%')->exists())->toBeTrue();
 });
 
 it('accepts an offline discount approved by a supervisor with the limit, and flags one without', function () {

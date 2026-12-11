@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Imports\ImportService;
 use App\Models\DataImport;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
@@ -29,7 +30,7 @@ class ImportsCommand extends Command
             while ($next = DataImport::withoutGlobalScopes()->where('status', 'queued')->orderBy('created_at')->first()) {
                 $tenants->set($next->tenant_id);
                 $done = $imports->runQueued($next);
-                $this->line("{$done->file_name}: {$done->status}, {$done->rows_ok} of {$done->rows_total} row(s)");
+                $this->line("{$done->file_name}: {$done->status}, {$done->rows_ok} of ".Words::count($done->rows_total, 'row'));
             }
         } finally {
             $lock->release();

@@ -19,6 +19,8 @@ use App\Support\People;
 use App\Support\Ui\Fields;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Stock on hand and the stock ledger in the new back office (release 3, part 3): the current screens' lists, filters
@@ -192,8 +194,8 @@ final class StockScreen
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->whereIn('product_id', self::productsMatching($s));
         }
-        if (filled($p['product'] ?? null)) {
-            $q->where('product_id', (string) $p['product']);
+        if (filled($p['product'] ?? null)) { // a damaged address finds nothing rather than an error
+            is_string($p['product']) && Str::isUuid($p['product']) ? $q->where('product_id', $p['product']) : $q->whereRaw('1 = 0');
         }
         $period = (string) ($p['period'] ?? '');
         if ($period === 'today') {
@@ -257,12 +259,100 @@ final class StockScreen
         [$per, $page, $dir] = $this->page($p, 'desc');
         $rows = $this->movementsSorted($p)->forPage($page, $per)->get();
         $prepared = Preparers::forMovements($rows);
+        $productId = is_string($p['product'] ?? null) && Str::isUuid($p['product']) ? $p['product'] : null;
+        $balances = $productId ? $this->balances($productId, $p, $rows->modelKeys()) : [];
 
         return [
             'total' => $total, 'page' => $page, 'per' => $per, 'sort' => 'occurred_at', 'dir' => $dir,
-            'product' => filled($p['product'] ?? null) ? Product::whereKey((string) $p['product'])->value('name') : null,
-            'rows' => $rows->map(fn (StockMovement $m) => $this->movementRow($m, $prepared[$m->id] ?? null))->all(),
+            'product' => $productId ? Product::whereKey($productId)->value('name') : null,
+            'rows' => $rows->map(fn (StockMovement $m) => $this->movementRow($m, $prepared[$m->id] ?? null) + ($productId ? ['balance' => $balances[$m->id] ?? null] : []))->all(),
+            'card' => $productId ? $this->stockCard($productId, $p) : null,
+            // Nothing to list for what was searched: say why, with what is on hand, rather than look as if the product is not there.
+            'found' => $total === 0 && ($productId || trim((string) ($p['q'] ?? '')) !== '') ? $this->foundWithoutMovements($p) : [],
         ];
+    }
+
+    /** The warehouses a product's balance covers: those chosen in the filter, else every one the person can see. */
+    private function balanceScope(string $productId, array $p): Builder
+    {
+        $q = StockMovementRules::getEloquentQuery()->where('product_id', $productId);
+        if ($w = array_filter((array) ($p['warehouses'] ?? []), 'is_string')) {
+            $q->whereIn('warehouse_id', $w);
+        }
+
+        return $q;
+    }
+
+    /**
+     * The balance after each movement shown (a stock card): the running total of all the product's movements in the
+     * warehouses covered, in time order, whatever else the filters hide.
+     *
+     * @param  list<string>  $ids
+     * @return array<string, string>
+     */
+    private function balances(string $productId, array $p, array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $running = $this->balanceScope($productId, $p)->toBase()->select('id')
+            ->selectRaw('SUM(qty_base) OVER (ORDER BY occurred_at, id ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW) AS balance');
+
+        return DB::query()->fromSub($running, 'r')->whereIn('id', $ids)->pluck('balance', 'id')
+            ->map(fn ($b) => ProductsScreen::qty((string) $b))->all();
+    }
+
+    /** One product's stock card: on hand at the start and end of the dates chosen, what came in and what went out. */
+    private function stockCard(string $productId, array $p): array
+    {
+        $tz = $this->user->tenant?->timezone ?: 'UTC';
+        $from = $to = null;
+        $today = CarbonImmutable::now($tz)->startOfDay();
+        $period = (string) ($p['period'] ?? '');
+        if ($period === 'today') {
+            $from = $today;
+        } elseif (in_array($period, ['7', '30', '90'], true)) {
+            $from = $today->subDays((int) $period - 1);
+        }
+        foreach (['from', 'to'] as $k) {
+            if (is_string($p[$k] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $p[$k])) {
+                $at = CarbonImmutable::createFromFormat('Y-m-d', $p[$k], $tz)->startOfDay();
+                $k === 'from' ? $from = $at : $to = $at->addDay();
+            }
+        }
+        $sum = fn ($q) => (string) $q->sum('qty_base');
+        $opening = $from ? $sum($this->balanceScope($productId, $p)->where('occurred_at', '<', $from->utc())) : '0';
+        $within = $this->balanceScope($productId, $p)->when($from, fn ($q) => $q->where('occurred_at', '>=', $from->utc()))
+            ->when($to, fn ($q) => $q->where('occurred_at', '<', $to->utc()));
+        $in = $sum((clone $within)->where('qty_base', '>', 0));
+        $out = $sum((clone $within)->where('qty_base', '<', 0));
+        $closing = (float) $opening + (float) $in + (float) $out;
+        $product = Product::with('baseUom')->find($productId);
+        $chosen = array_filter((array) ($p['warehouses'] ?? []), 'is_string');
+
+        return ['opening' => ProductsScreen::qty($opening), 'in' => ProductsScreen::qty($in), 'out' => ProductsScreen::qty(ltrim($out, '-')),
+            'closing' => ProductsScreen::qty((string) $closing), 'unit' => $product?->baseUom?->code, 'dated' => $from !== null || $to !== null,
+            'scope' => $chosen ? 'the warehouses chosen' : 'every warehouse you can see'];
+    }
+
+    /**
+     * The products the search found that have no movement to show, with what each has on hand and when it last moved:
+     * "never moved" (set up, never received or sold), or moved only outside the dates and filters chosen.
+     *
+     * @return list<array{id: string, name: string, sku: ?string, on_hand: string, unit: ?string, last_moved: ?string}>
+     */
+    private function foundWithoutMovements(array $p): array
+    {
+        $products = is_string($p['product'] ?? null) && Str::isUuid($p['product']) ? Product::with('baseUom')->whereKey($p['product'])->get()
+            : Product::with('baseUom')->whereIn('id', self::productsMatching(trim((string) $p['q'])))->orderBy('name')->limit(5)->get();
+
+        return $products->map(function (Product $pr) {
+            $levels = StockLevelRules::getEloquentQuery()->where('product_id', $pr->id);
+            $last = StockMovementRules::getEloquentQuery()->where('product_id', $pr->id)->max('occurred_at');
+
+            return ['id' => $pr->id, 'name' => $pr->name, 'sku' => $pr->sku, 'on_hand' => ProductsScreen::qty((string) $levels->sum('on_hand')),
+                'unit' => $pr->baseUom?->code, 'last_moved' => $last ? CarbonImmutable::parse($last)->toIso8601String() : null];
+        })->all();
     }
 
     public function movementsOptions(): array

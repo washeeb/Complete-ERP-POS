@@ -30,6 +30,7 @@ use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Progress;
 use App\Support\Qty;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -389,7 +390,7 @@ final class CatalogService
                     foreach ($recipe as $r) {
                         RecipeLine::create(['product_id' => $product->id] + $r);
                     }
-                    $summary['recipe'] = count($recipe).' ingredient(s)';
+                    $summary['recipe'] = Words::count(count($recipe), 'ingredient').'';
                 }
             }
             if (array_filter($summary)) {

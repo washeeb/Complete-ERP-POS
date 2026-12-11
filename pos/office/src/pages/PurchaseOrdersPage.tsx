@@ -12,6 +12,7 @@ import { list, serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { ItemFinder } from '../list/FilterPanel'
 import { navigate } from '../nav'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -107,7 +108,7 @@ function ImportOrder({ o, onClose }: { o: NonNullable<PoOptions['import']>; onCl
   const [result, setResult] = useState<{ id: string; number: string; lines: number; skipped: string[] } | null>(null)
   if (result) {
     return (
-      <Ask title={`${result.number}: ${result.lines} line(s) in`} go="Check the draft" ready onClose={onClose}
+      <Ask title={`${result.number}: ${count(result.lines, 'line')} in`} go="Check the draft" ready onClose={onClose}
         run={async () => navigate(`/office/purchase-orders/${result.id}/edit`)}>
         {result.skipped.length ? (
           <MessageBar intent="warning"><MessageBarBody>

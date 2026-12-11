@@ -17,6 +17,7 @@ use App\Models\Warehouse;
 use App\Support\Caps;
 use App\Support\IndustryContext;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 /**
@@ -135,7 +136,7 @@ class DemoCatalogCommand extends Command
             return self::FAILURE;
         }
 
-        $this->info("Added {$n} sample products and {$m} sample medicines with prices and opening stock in {$warehouses->count()} warehouse(s).");
+        $this->info("Added {$n} sample products and {$m} sample medicines with prices and opening stock in ".Words::count($warehouses->count(), 'warehouse').'.');
 
         return self::SUCCESS;
     }

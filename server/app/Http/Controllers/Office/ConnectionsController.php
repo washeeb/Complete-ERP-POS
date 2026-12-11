@@ -20,6 +20,7 @@ use App\Models\MomoGateway;
 use App\Models\SupportAccessGrant;
 use App\Models\SyncPeer;
 use App\Support\Erp;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -167,7 +168,7 @@ class ConnectionsController extends Controller
             $ids = $p->inbox()->whereIn('status', ['staged', 'skipped'])->where('sync_group', $d['group'])->pluck('id')->all();
             $n = app(SyncEngine::class)->decide($p, $ids, (bool) $d['accept'], $request->user()->id);
 
-            return response()->json(['good' => true, 'message' => ($d['accept'] ? 'Applied ' : 'Rejected ').$n.' change(s).', 'sync' => $screen->sync()]);
+            return response()->json(['good' => true, 'message' => ($d['accept'] ? 'Applied ' : 'Rejected ').Words::count($n, 'change').'.', 'sync' => $screen->sync()]);
         }
         if ($a === 'resync') {
             abort_unless((bool) $p->base_url, 422);
@@ -224,7 +225,7 @@ class ConnectionsController extends Controller
             if ($d['kind'] === 'sync') {
                 $r = app(SyncFile::class)->import($content);
 
-                return response()->json(['good' => true, 'message' => "Imported {$r['received']} change(s) from {$r['peer']->name}. Applied {$r['applied']}, waiting for review {$r['staged']}, failed {$r['failed']}.",
+                return response()->json(['good' => true, 'message' => 'Imported '.Words::count($r['received'], 'change')." from {$r['peer']->name}. Applied {$r['applied']}, waiting for review {$r['staged']}, failed {$r['failed']}.",
                     'sync' => $screen->sync()]);
             }
             $r = app(TillFileImport::class)->import(Actor::user($request->user(), 'web'), $content);

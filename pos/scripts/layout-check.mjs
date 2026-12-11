@@ -22,7 +22,8 @@ const secrets = Object.fromEntries(readFileSync(resolve(here, '../../.local-secr
   .map((l) => l.match(/^([a-z_]+):\s*(.+)$/)).filter(Boolean).map((m) => [m[1], m[2].trim()]))
 const PAGES = ['/office/products', '/office/audit-log', '/office/profile', '/office/stock/movements', '/office/sales', '/office/customers/new',
   '/office/invoices', '/office/adjustments', '/office/shifts', '/office/stock', '/office/counts', // these five: each list's Filters (or Item) panel
-  '/office/ask', '/office/settings'] // the Ask box pinned to the bottom, the Settings bar to the top
+  '/office/ask', '/office/settings', // the Ask box pinned to the bottom, the Settings bar to the top
+  '/office/review-queue'] // its Details and Resolve buttons in each row (2026-12-11)
 const LOOKS = ['top', 'side']
 const SIZES = [[1920, 1000], [1366, 720], [1280, 720], [390, 800]] // desktop, laptop, phone (a phone always gets the side menu)
 

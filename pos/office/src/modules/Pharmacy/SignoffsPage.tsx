@@ -7,6 +7,7 @@ import { DataTable, Pager, type Column } from '../../list/DataTable'
 import { PageHead, usePageStyles, when } from '../../list/ListParts'
 import { serialize, str, useQueryParams } from '../../list/query'
 import { useList } from '../../list/useList'
+import { count } from '../../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'flex-end', gap: '8px 12px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -74,7 +75,7 @@ export function SignoffsPage() {
         selected={data?.can_sign ? ticked : undefined} onSelect={data?.can_sign ? select : undefined}
         onSort={() => undefined} onOpen={(r) => { if (data?.can_sign && !r.signed_by) select([r.id], !ticked.has(r.id)) }} />
       {data && <Pager page={data.page} per={data.per} total={data.total} options={[10, 25, 50, 100]} onPage={(p) => set({ page: String(p) })} onPer={(n) => set({ per: String(n) })} />}
-      {signing && <Ask title={`Sign off ${ticked.size} sale(s)?`} go="Sign off" ready onClose={() => setSigning(false)}
+      {signing && <Ask title={`Sign off ${count(ticked.size, 'sale')}?`} go="Sign off" ready onClose={() => setSigning(false)}
         run={async () => { const r = await api.signOff([...ticked], note); setSigning(false); setTicked(new Set()); setDone(r.message); setNonce((n) => n + 1) }}>
         <Field label="Note (optional)"><Input value={note} maxLength={255} placeholder="e.g. checked with the patient, counselled" onChange={(_, d) => setNote(d.value)} /></Field>
       </Ask>}

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Fiscal\FiscalService;
 use App\Domain\Office\EvatScreen;
 use App\Http\Controllers\Controller;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -64,7 +65,7 @@ class EvatController extends Controller
         }
         $n = $fiscal->batch($tenant);
 
-        return response()->json(['sent' => $n, 'message' => "{$n} sale(s) accepted by GRA."]);
+        return response()->json(['sent' => $n, 'message' => Words::count($n, 'sale').' accepted by GRA.']);
     }
 
     private function allowed(bool $can): void

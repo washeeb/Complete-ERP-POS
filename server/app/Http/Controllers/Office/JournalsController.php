@@ -11,6 +11,7 @@ use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
 use App\Office\Rules\JournalEntryRules;
 use App\Security\ReconfirmNeeded;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -90,7 +91,7 @@ class JournalsController extends Controller
         $n = array_sum($r['posted']);
 
         return response()->json(['posted' => $n, 'errors' => $r['errors'],
-            'message' => $r['errors'] ? 'Some records could not be posted: '.implode(' ', $r['errors']) : ($n ? "{$n} record(s) posted." : 'Everything is already posted.')]);
+            'message' => $r['errors'] ? 'Some records could not be posted: '.implode(' ', $r['errors']) : ($n ? Words::count($n, 'record').' posted.' : 'Everything is already posted.')]);
     }
 
     private function act(callable $fn): JsonResponse

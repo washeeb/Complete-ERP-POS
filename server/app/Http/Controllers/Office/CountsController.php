@@ -53,12 +53,14 @@ class CountsController extends Controller
     public function start(Request $request, StockCountService $svc): JsonResponse
     {
         $this->allowed();
-        $d = $request->validate(['warehouse_id' => ['required', 'uuid'], 'bin_id' => ['nullable', 'uuid'], 'blind' => ['boolean'], 'note' => ['nullable', 'string', 'max:255']]);
+        // product_ids: a spot count of only these products (from the review queue: "count it").
+        $d = $request->validate(['warehouse_id' => ['required', 'uuid'], 'bin_id' => ['nullable', 'uuid'], 'blind' => ['boolean'], 'note' => ['nullable', 'string', 'max:255'],
+            'product_ids' => ['nullable', 'array', 'max:50'], 'product_ids.*' => ['uuid']]);
         abort_unless(isset(Fields::warehouses('stock.count')[$d['warehouse_id']]), 403, 'You cannot count in this warehouse.');
         $warehouse = Warehouse::findOrFail($d['warehouse_id']);
         $bin = filled($d['bin_id'] ?? null) ? Bin::where('warehouse_id', $warehouse->id)->findOrFail($d['bin_id']) : null;
 
-        return $this->act($request, fn (Actor $actor) => ['id' => $svc->start($actor, $warehouse, $bin, (bool) ($d['blind'] ?? true), null, $d['note'] ?? null)->id]);
+        return $this->act($request, fn (Actor $actor) => ['id' => $svc->start($actor, $warehouse, $bin, (bool) ($d['blind'] ?? true), ($d['product_ids'] ?? null) ?: null, $d['note'] ?? null)->id]);
     }
 
     /** Counted quantities: several products at once, each in the unit it was counted in. */

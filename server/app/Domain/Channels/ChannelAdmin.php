@@ -15,6 +15,7 @@ use App\Models\SalesChannel;
 use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Support\Qty;
+use App\Support\Words;
 use Illuminate\Support\Str;
 
 final class ChannelAdmin
@@ -121,7 +122,7 @@ final class ChannelAdmin
                 $job->forceFill(['status' => 'done', 'last_error' => trim($job->last_error.' (retried)')])->save();
                 $n++;
             }
-            $this->recorder->save($actor, $channel, 'channel.retried', "{$n} failed update(s) queued again");
+            $this->recorder->save($actor, $channel, 'channel.retried', Words::count($n, 'failed update').' queued again');
 
             return $n;
         });

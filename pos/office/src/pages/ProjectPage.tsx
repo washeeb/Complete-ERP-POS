@@ -16,6 +16,7 @@ import { Pick } from './CrmLeadsPage'
 import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
 import { BackLink } from '../list/BackLink'
+import { count, word } from '../../../src/words'
 
 type Stock = { return: boolean; warehouse_id: string; note: string; lines: { unit: UnitOption | null; qty: string }[] }
 const blankTask: TaskValues = { name: '', assigned_to: '', status: 'todo', due_on: '', estimate_hours: '', billable: true, sort: '0' }
@@ -196,7 +197,7 @@ export function ProjectPage({ id, onTitle }: { id: string | null; onTitle: (t: s
       {dialog === 'invoice_time' && (
         <Ask title="Invoice time and materials?" go="Invoice" ready onClose={() => setDialog(null)}
           run={() => api.projectAction(d.id!, 'invoice_time', ticked.size ? { cost_ids: [...ticked] } : {}).then(after)}>
-          <Text>{ticked.size ? `The ${ticked.size} ticked cost(s) go on one invoice.` : `Everything not yet invoiced (${m(fig?.unbilled ?? 0)} before tax) goes on one invoice. To leave some out, tick the costs to invoice in the list instead.`}</Text>
+          <Text>{ticked.size ? `The ${count(ticked.size, 'ticked cost')} ${word(ticked.size, 'goes', 'go')} on one invoice.` : `Everything not yet invoiced (${m(fig?.unbilled ?? 0)} before tax) goes on one invoice. To leave some out, tick the costs to invoice in the list instead.`}</Text>
         </Ask>
       )}
       {dialog === 'finish' && (

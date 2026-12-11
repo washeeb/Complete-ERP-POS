@@ -6,6 +6,7 @@ use App\Domain\Support\DomainException;
 use App\Models\Product;
 use App\Models\Warehouse;
 use App\Support\Qty;
+use App\Support\Words;
 use Illuminate\Support\Facades\DB;
 use Ramsey\Uuid\Uuid;
 
@@ -84,15 +85,15 @@ final class SerialRegistry
             if (in_array($type, self::REQUIRED, true) && ! $alreadyHappened) {
                 throw new DomainException("{$product->name}: scan or type the serial number of each unit ({$n}).", 'serial_required');
             }
-            $this->anomalies[] = "{$product->name}: {$n} unit(s) moved without serial numbers ({$type})";
+            $this->anomalies[] = "{$product->name}: ".Words::count($n, 'unit')." moved without serial numbers ({$type})";
 
             return;
         }
         if (count($serials) !== $n) {
             if (! $alreadyHappened) {
-                throw new DomainException("{$product->name}: {$n} unit(s) but ".count($serials).' serial number(s).', 'serial_required');
+                throw new DomainException("{$product->name}: ".Words::count($n, 'unit').' but '.Words::count(count($serials), 'serial number').'.', 'serial_required');
             }
-            $this->anomalies[] = "{$product->name}: {$n} unit(s) but ".count($serials).' serial number(s)';
+            $this->anomalies[] = "{$product->name}: ".Words::count($n, 'unit').' but '.Words::count(count($serials), 'serial number');
         }
 
         $incoming = $e['qty_milli'] > 0;

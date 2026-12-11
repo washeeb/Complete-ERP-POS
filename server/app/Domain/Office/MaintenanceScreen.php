@@ -59,7 +59,7 @@ final class MaintenanceScreen
 
     public static function span(int $minutes): string
     {
-        return $minutes >= 1440 ? round($minutes / 1440, 1).' day(s)' : intdiv($minutes, 60).' h '.($minutes % 60).' min';
+        return $minutes >= 1440 ? (($d = round($minutes / 1440, 1)) == 1 ? '1 day' : "{$d} days") : intdiv($minutes, 60).' h '.($minutes % 60).' min';
     }
 
     public static function canView(): bool

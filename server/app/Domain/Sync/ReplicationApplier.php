@@ -14,6 +14,8 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\AuditLog;
 use App\Domain\Support\DomainException;
 use App\Models\Customer;
+use App\Models\Product;
+use App\Models\Warehouse;
 use App\Support\Qty;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -253,11 +255,12 @@ final class ReplicationApplier
         }
         foreach ($touched as [$m, $after]) {
             if ($after < 0) {
-                $name = DB::table('products')->where('id', $m['product_id'])->value('name');
-                $wh = DB::table('warehouses')->where('id', $m['warehouse_id'])->value('code');
-                $this->reviews->add($actor, 'negative_stock', 'product', $m['product_id'],
-                    "{$name} is at ".Qty::format($after)." in {$wh} after merging movements from {$m['origin_node']} — count it",
-                    ['movement_id' => $m['id']], $m['branch_id']);
+                $product = Product::withoutGlobalScopes()->with('baseUom')->find($m['product_id']);
+                $warehouse = Warehouse::withoutGlobalScopes()->find($m['warehouse_id']);
+                if ($product && $warehouse) {
+                    $this->reviews->negativeStock($actor, $product, $warehouse, Qty::format($after), "merging stock movements from {$m['origin_node']}",
+                        ['movement_id' => $m['id'], 'origin_node' => $m['origin_node']], $m['branch_id']);
+                }
             }
         }
     }

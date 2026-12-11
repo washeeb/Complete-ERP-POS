@@ -6,6 +6,7 @@ use App\Domain\Iot\Clouds;
 use App\Domain\Iot\Sensors;
 use App\Models\Tenant;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 /** Every minute at head office (sensors add-on): read sensor clouds, find silent sensors and late alarms, remind and escalate. */
@@ -25,7 +26,7 @@ class IotCommand extends Command
             $read = $clouds->pollDue($tenant->id);
             $w = $sensors->watch($tenant->id);
             if ($read + array_sum($w) > 0) {
-                $this->info("{$tenant->id}: {$read} reading(s) from clouds; {$w['silent']} silent, {$w['late']} late, {$w['reminded']} reminded, {$w['escalated']} escalated.");
+                $this->info("{$tenant->id}: ".Words::count($read, 'reading')." from clouds; {$w['silent']} silent, {$w['late']} late, {$w['reminded']} reminded, {$w['escalated']} escalated.");
             }
         }
 

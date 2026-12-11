@@ -8,6 +8,7 @@ import { ExportMenu } from '../list/ExportMenu'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -70,7 +71,7 @@ export function PriceListPage() {
     <div className={page.page}>
       <PageHead title="Price list" hint="Every product in every unit with its price on the list you choose. Narrow it with the filters, then Export to Excel, CSV or PDF." />
       {data?.ticked !== null && data?.ticked !== undefined && <MessageBar intent="info" style={{ marginBottom: 10 }}>
-        <MessageBarBody>{data.ticked} product(s) ticked on the Products list.</MessageBarBody>
+        <MessageBarBody>{count(data.ticked, 'product')} ticked on the Products list.</MessageBarBody>
         <MessageBarActions><Button size="small" onClick={() => set({ only: '' })}>Show all products</Button></MessageBarActions>
       </MessageBar>}
       <div className={s.bar}>

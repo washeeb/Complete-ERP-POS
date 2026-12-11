@@ -8,6 +8,7 @@ use App\Domain\Ai\Providers\OpenAiCompatibleProvider;
 use App\Domain\Support\Actor;
 use App\Models\AiRequest;
 use App\Support\Settings;
+use App\Support\Words;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Throwable;
@@ -115,7 +116,7 @@ final class AiGateway
         $log = fn (string $status, ?AiReply $reply, ?string $error) => AiRequest::create(['tenant_id' => $actor->tenantId, 'user_id' => $actor->user?->id,
             'user_name' => $actor->name, 'feature' => $feature, 'provider' => $provider->name(), 'model' => $provider->model(),
             'prompt' => Str::limit(json_encode(array_map(fn ($m) => array_intersect_key($m, ['role' => 1, 'content' => 1, 'tool_calls' => 1]), $messages),
-                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).($images ? ' [+'.count($images).' file(s)]' : ''), 20000),
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).($images ? ' [+'.Words::count(count($images), 'file').']' : ''), 20000),
             'response' => $reply ? Str::limit($reply->text, 20000) : null, 'tools' => $reply ? array_map(fn ($c) => ['name' => $c['name'], 'arguments' => $c['arguments']], $reply->toolCalls) : [],
             'tokens_in' => $reply?->tokensIn ?? 0, 'tokens_out' => $reply?->tokensOut ?? 0,
             'cost_micro_usd' => $reply ? $provider->costMicroUsd($reply->tokensIn, $reply->tokensOut) : 0, 'status' => $status, 'error' => $error ? Str::limit($error, 250) : null,
