@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d6c3c4711ea4677b7f500612d632c4fd",
+    "content-hash": "0dcdb3ee4f06cf3b5d4445f73a041a2e",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -9070,6 +9070,56 @@
             ],
             "time": "2026-11-28T16:34:09+00:00",
             "published-time": "2026-12-10T12:18:55+00:00"
+        },
+        {
+            "name": "synclytics/zionex-platform",
+            "version": "0.6.0",
+            "dist": {
+                "type": "zip",
+                "url": "packages/zionex-platform-0.6.0.zip",
+                "shasum": "3fa462b40f49d5e7f5b73218dd34e48773b40e5a"
+            },
+            "require": {
+                "bacon/bacon-qr-code": "^3.0",
+                "ext-json": "*",
+                "ext-sodium": "*",
+                "illuminate/database": "^13.0",
+                "illuminate/support": "^13.0",
+                "php": "^8.4",
+                "pragmarx/google2fa-qrcode": "^3.0",
+                "spatie/laravel-passkeys": "^1.8"
+            },
+            "require-dev": {
+                "orchestra/testbench": "^11.3",
+                "phpunit/phpunit": "^12.0"
+            },
+            "type": "library",
+            "extra": {
+                "laravel": {
+                    "providers": [
+                        "ZionEX\\Platform\\PlatformServiceProvider"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "ZionEX\\Platform\\": "php/src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "ZionEX\\Platform\\Tests\\": "php/tests/"
+                }
+            },
+            "scripts": {
+                "test": [
+                    "phpunit"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "ZionEX Platform: the parts every ZionEX app shares (licensing, audit trail and outbox)."
         },
         {
             "name": "tijsverkoyen/css-to-inline-styles",

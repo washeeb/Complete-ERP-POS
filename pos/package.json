@@ -30,6 +30,8 @@
   "dependencies": {
     "@fluentui/react-components": "9.75.1",
     "@fluentui/react-icons": "2.0.345",
+    "@washeeb/zionex-office-ui": "file:packages/washeeb-zionex-office-ui-0.6.0.tgz",
+    "@washeeb/zionex-tokens": "file:packages/washeeb-zionex-tokens-0.6.0.tgz",
     "dexie": "^4.4.6",
     "html-to-image": "1.11.13",
     "laravel-echo": "^2.5.0",

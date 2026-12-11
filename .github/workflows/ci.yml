@@ -6,6 +6,9 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Started by the platform update job for the pull request it opens (GitHub does not start checks for pull requests a
+  # workflow opens); the results show on that pull request.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

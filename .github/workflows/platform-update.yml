@@ -1,0 +1,71 @@
+name: Platform update
+
+# Weekly and on demand (Actions → Platform update → Run workflow): when ZionEX Platform has a newer release than the one
+# kept in server/packages, open a pull request that swaps in its package files (owner 2026-12-11). Client servers and
+# CI never fetch the platform: it is in this repository. Only this job reads the platform's releases, with the
+# PLATFORM_READ_TOKEN secret (read-only access to washeeb/zionex-platform and nothing else).
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: platform-update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is there a newer platform release?
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.PLATFORM_READ_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::Add the PLATFORM_READ_TOKEN secret (Settings → Secrets and variables → Actions): a read-only token for washeeb/zionex-platform."
+            exit 1
+          fi
+          latest="$(gh release view --repo washeeb/zionex-platform --json tagName --jq .tagName)"; latest="${latest#v}"
+          have="$(ls server/packages/zionex-platform-*.zip | sed -E 's#.*/zionex-platform-(.*)\.zip#\1#')"
+          echo "Kept here: $have. Newest release: $latest."
+          newest="$(printf '%s\n%s\n' "$have" "$latest" | sort -V | tail -1)"
+          if [ "$latest" = "$have" ] || [ "$newest" != "$latest" ]; then echo "Up to date."; exit 0; fi
+          if git ls-remote --exit-code --heads origin "platform-$latest" >/dev/null; then echo "A pull request for $latest is already open."; exit 0; fi
+          echo "new=$latest" >> "$GITHUB_OUTPUT"; echo "have=$have" >> "$GITHUB_OUTPUT"
+      - uses: shivammathur/setup-php@v2
+        if: steps.check.outputs.new
+        with: { php-version: '8.4', extensions: 'bcmath, gd, intl, pdo_pgsql, sodium, zip', tools: composer, coverage: none }
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.new
+        with: { node-version: '24' }
+      - name: Swap in the new files
+        if: steps.check.outputs.new
+        env:
+          GH_TOKEN: ${{ secrets.PLATFORM_READ_TOKEN }}
+        run: bash .github/scripts/platform-update.sh "${{ steps.check.outputs.new }}"
+      - name: Open the pull request and start its checks
+        if: steps.check.outputs.new
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEW: ${{ steps.check.outputs.new }}
+          HAVE: ${{ steps.check.outputs.have }}
+          READ: ${{ secrets.PLATFORM_READ_TOKEN }}
+        run: |
+          b="platform-$NEW"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -c "$b"
+          git add server/packages server/composer.json server/composer.lock pos/packages pos/package.json pos/package-lock.json
+          git commit -q -m "ZionEX Platform $NEW (was $HAVE)"
+          git push -q origin "$b"
+          GH_TOKEN="$READ" gh release view "v$NEW" --repo washeeb/zionex-platform --json body --jq .body > notes.md
+          gh pr create --head "$b" --title "ZionEX Platform $NEW (was $HAVE)" --body "$(printf 'The platform files kept in this repository (server/packages, pos/packages) move to %s, opened by the weekly Platform update job.\n\nWhat changed in the platform:\n\n%s\n\nMerge when the checks pass; nothing else to do.' "$NEW" "$(cat notes.md)")"
+          gh workflow run ci.yml --ref "$b"
+          gh workflow run packaging.yml --ref "$b"
