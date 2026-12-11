@@ -1,5 +1,0 @@
-## AI service defaults re-checked; busy retry as a setting (2026-12-04)
-- **Owner:** yes to a setting for the busy retry (on by default) and to checking Groq, OpenRouter and Mistral for lighter models.
-- **Found:** Groq's built-in models (llama-3.3-70b-versatile, llama-4-scout) were shut down in July/August 2026 and OpenRouter's free llama-3.3 / gemma-3 were no longer listed, so those two services could not answer at all; OpenAI's gpt-4o-mini shuts down 2027-01-14. Mistral's mistral-small-latest is current (Small 4).
-- **Decided:** replace the dead defaults with each service's current tool-capable model; add a lighter model per service for busy moments, a separate one for pictures where the text one cannot read them (Groq's gpt-oss-20b reads no pictures, so Groq has none for photos); send gpt-6-luna's `reasoning_effort: none` only to that model. OpenAI gets no lighter model (none smaller is listed).
-- **Why:** never ship a model name that was not checked on the service's own page; a default that silently died left a client's AI broken with no hint.
