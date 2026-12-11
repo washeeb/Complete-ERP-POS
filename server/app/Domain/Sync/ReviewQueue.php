@@ -58,6 +58,50 @@ final class ReviewQueue
             $branchId ?? $warehouse->branch_id, "negative_stock:{$warehouse->id}:{$product->id}");
     }
 
+    /**
+     * Items opened before repeats were grouped (owner 2026-12-11): the open items of one situation (one product below
+     * zero in one warehouse) become one. The newest stays open with the times added up and every occasion; the others
+     * are closed by the system, saying which item they were merged into. Each group in its own transaction, audited.
+     *
+     * @return int how many items were merged into another
+     */
+    public function mergeRepeats(): int
+    {
+        $merged = 0;
+        $groups = ReviewItem::withoutGlobalScopes()->where('status', 'open')->whereNotNull('group_key')
+            ->groupBy('tenant_id', 'type', 'group_key')->havingRaw('count(*) > 1')->get(['tenant_id', 'type', 'group_key']);
+        foreach ($groups as $g) {
+            $merged += $this->recorder->transaction(function () use ($g) {
+                $items = ReviewItem::withoutGlobalScopes()->where('tenant_id', $g->tenant_id)->where('type', $g->type)->where('group_key', $g->group_key)
+                    ->where('status', 'open')->orderByRaw('COALESCE(last_seen_at, created_at) DESC, id DESC')->lockForUpdate()->get();
+                $keep = $items->shift();
+                if (! $keep || $items->isEmpty()) {
+                    return 0;
+                }
+                $actor = Actor::system($keep->tenant_id, 'Review queue', 'sync');
+                $occasions = [];
+                foreach ($items->reverse() as $old) { // oldest first, as they happened
+                    $d = (array) ($old->details ?? []);
+                    $occasions = [...$occasions, ...((array) ($d['occasions'] ?? [array_diff_key($d, ['occasions' => 1])]))];
+                }
+                $d = (array) ($keep->details ?? []);
+                $occasions = array_slice([...$occasions, ...((array) ($d['occasions'] ?? [array_diff_key($d, ['occasions' => 1])]))], -20);
+                $keep->forceFill(['occurrences' => (int) $keep->occurrences + (int) $items->sum('occurrences'), 'details' => [...$d, 'occasions' => $occasions],
+                    'last_seen_at' => $keep->last_seen_at ?? $keep->created_at]);
+                $this->recorder->save($actor, $keep, 'review.repeated', 'merged '.Words::count($items->count(), 'earlier item'), $keep->branch_id);
+                foreach ($items as $old) {
+                    $why = 'Merged into the newer item for the same situation, which stays open: '.Words::fit($keep->summary, 160);
+                    $old->forceFill(['status' => 'resolved', 'resolved_by_name' => 'System', 'resolved_at' => now(), 'resolution' => Words::fit($why)]);
+                    $this->recorder->save($actor, $old, 'review.resolved', $why, $old->branch_id);
+                }
+
+                return $items->count();
+            });
+        }
+
+        return $merged;
+    }
+
     /** The system itself fixed the cause (e.g. a failed sync event applied on retry). */
     public function closeBySystem(string $subjectType, string $subjectId, string $resolution): void
     {

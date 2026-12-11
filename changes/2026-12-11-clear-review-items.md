@@ -8,6 +8,8 @@
   product and its stock ledger, and **Count it**, which starts a count of only that product in that warehouse.
 - **Repeats are grouped.** A product that keeps going below zero in one warehouse is one open item that shows how many
   times it happened, not a new line for every sale.
+  Entries already open from before this update are merged the same way: the newest stays open with the times added
+  up, the others close saying where they went.
 - **Stock ledger: stock card and empty searches.** With one product chosen the ledger shows on hand at the start and
   end, what came in and went out, and the balance after every line. A search for a product that has never moved now
   says so, with what it has on hand, instead of "No movements match".

@@ -21,3 +21,8 @@ modules, the till and the back office.
 
 **Why.** An item that does not say what to look at gets resolved without checking, or not at all; the review queue
 exists for the cases the system must not decide alone.
+
+**Owner, 2026-12-11.** These improvements are free. The open below-zero items from before grouping are merged too
+(migration `2027_01_25_100002`, `ReviewQueue::mergeRepeats()`): the newest stays open with the times added up and
+every occasion; the others are closed by the system with "Merged into the newer item…", audited. The wording helper
+moves into ZionEX Platform 0.5.0 so every product shares one copy.

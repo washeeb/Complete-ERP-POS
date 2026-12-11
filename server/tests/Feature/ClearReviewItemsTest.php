@@ -5,6 +5,7 @@ use App\Domain\Catalog\CatalogService;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Office\StockScreen;
 use App\Domain\Pos\SaleService;
+use App\Domain\Sync\ReviewQueue;
 use App\Models\PriceList;
 use App\Models\ReviewItem;
 use App\Models\StockCount;
@@ -121,4 +122,27 @@ it('explains an empty ledger search with what is on hand, and gives one product 
     expect($later['total'])->toBe(0)
         ->and($later['card'])->toMatchArray(['opening' => '7', 'closing' => '7', 'dated' => true])
         ->and($later['found'][0]['last_moved'])->not->toBeNull();
+});
+
+it('merges the repeats already open into one item, closing the others with where they went', function () {
+    $base = ['tenant_id' => $this->tenant->id, 'status' => 'open', 'updated_at' => now(), 'subject_type' => 'product', 'subject_id' => $this->bread->id,
+        'origin_node' => 'hq', 'type' => 'negative_stock', 'group_key' => "negative_stock:{$this->wh->id}:{$this->bread->id}", 'occurrences' => 1];
+    $ids = [];
+    foreach ([3, 2, 1] as $i => $hoursAgo) {
+        $ids[] = $id = (string) Str::uuid7();
+        DB::table('review_items')->insert($base + ['id' => $id, 'created_at' => now()->subHours($hoursAgo), 'summary' => "BREAD (BREAD) is at -{$i} PC",
+            'details' => json_encode(['after' => "offline sale R-{$i}", 'on_hand' => "-{$i}", 'unit' => 'PC'])]);
+    }
+
+    expect(app(ReviewQueue::class)->mergeRepeats())->toBe(2);
+
+    $keep = ReviewItem::find($ids[2]);
+    expect($keep->status)->toBe('open')->and($keep->occurrences)->toBe(3)
+        ->and(array_column($keep->details['occasions'], 'after'))->toBe(['offline sale R-0', 'offline sale R-1', 'offline sale R-2']);
+    foreach ([$ids[0], $ids[1]] as $id) {
+        expect(ReviewItem::find($id))->status->toBe('resolved')->resolved_by_name->toBe('System')
+            ->resolution->toStartWith('Merged into the newer item for the same situation');
+    }
+    expect(DB::table('audit_events')->where('action', 'review.resolved')->count())->toBe(2)
+        ->and(app(ReviewQueue::class)->mergeRepeats())->toBe(0); // nothing left to merge
 });
