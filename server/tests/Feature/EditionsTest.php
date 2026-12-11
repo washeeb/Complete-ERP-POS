@@ -28,7 +28,7 @@ it('builds an edition with only the core, its industry and the add-ons asked for
     file_put_contents($keyFile, json_encode(['kid' => 'syn-test', 'secret' => base64_encode($this->prod['secret'])]));
     $out = sys_get_temp_dir().DIRECTORY_SEPARATOR.'synrel'.bin2hex(random_bytes(4));
     try {
-        $this->artisan('release:build', ['--customer' => 'Kofi Chemists', '--key' => $keyFile, '--out' => $out, '--without-assets' => true,
+        $this->artisan('release:build', ['--customer' => 'Kofi Chemists', '--key' => $keyFile, '--out' => $out, '--without-assets' => true, '--without-libraries' => true,
             '--edition' => 'pharmacy', '--addons' => 'storefront'])
             ->expectsOutputToContain('npm run manual -- --edition=pharmacy')
             ->expectsOutputToContain('/DEdition=pharmacy "/DDisplay=ZionEX Pharmacy"')->assertSuccessful();

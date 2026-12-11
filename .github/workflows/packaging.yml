@@ -146,7 +146,51 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: seslabs-server-setup
-          path: installer/windows/Output/*.exe
+          # With the script that makes the offline pack (the backup route when there is no internet at the installation).
+          path: |
+            installer/windows/Output/*.exe
+            installer/windows/offline-pack.ps1
+
+  windows-offline:
+    # The backup route (owner 2026-12-11): a release ZIP that carries the PHP libraries plus the offline pack installs
+    # with every download site blocked (GitHub, Packagist, Composer, PHP, PostgreSQL). The job above tests the usual
+    # online route.
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '24' }
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', extensions: 'curl, fileinfo, gd, intl, mbstring, openssl, pdo_pgsql, pgsql, sodium, zip', tools: composer, coverage: none }
+      - name: A release as release:build makes it (built assets and the PHP libraries)
+        shell: pwsh
+        run: |
+          Push-Location pos; npm ci; $env:POS_OUT_DIR = "$env:GITHUB_WORKSPACE\server\public\pos"; npm run build:server; $env:OFFICE_OUT_DIR = "$env:GITHUB_WORKSPACE\server\public\office"; npm run build:office; Pop-Location
+          Push-Location server; npm ci; npm run build; Remove-Item node_modules -Recurse -Force
+          composer install --no-dev --optimize-autoloader --no-interaction --no-progress --no-scripts; Pop-Location
+          if (-not (Test-Path server\vendor\autoload.php)) { throw 'no libraries in the release' }
+      - name: Make the offline pack (on a PC with internet)
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File installer\windows\offline-pack.ps1 -Out "$env:RUNNER_TEMP\offline-pack"
+      - name: Cut off every download site
+        shell: pwsh
+        run: |
+          $sites = 'github.com', 'api.github.com', 'codeload.github.com', 'objects.githubusercontent.com', 'repo.packagist.org', 'packagist.org',
+            'getcomposer.org', 'windows.php.net', 'get.enterprisedb.com', 'registry.npmjs.org'
+          Add-Content "$env:SystemRoot\System32\drivers\etc\hosts" ($sites | ForEach-Object { "0.0.0.0 $_" })
+          ipconfig /flushdns | Out-Null
+          $reached = $true; try { Invoke-WebRequest https://windows.php.net -TimeoutSec 15 -UseBasicParsing | Out-Null } catch { $reached = $false }
+          if ($reached) { throw 'windows.php.net is still reachable' }
+      - name: Install from the release and the offline pack
+        shell: powershell
+        env: { COMPOSER_CACHE_DIR: '${{ runner.temp }}\empty-composer-cache' }
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File installer\windows\install.ps1 -Release "$env:GITHUB_WORKSPACE" -Setup A -Ci -OfflinePack "$env:RUNNER_TEMP\offline-pack"
+      - name: The server answers
+        shell: pwsh
+        run: |
+          if (-not ((Invoke-WebRequest https://localhost/office/sign-in -UseBasicParsing).Content -match '/office/assets/')) { throw 'login page missing' }
+          Set-Location C:\SESLabs\server; C:\php\php.exe artisan erp:backup
 
   desktop-till:
     runs-on: windows-latest

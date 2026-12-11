@@ -25,7 +25,10 @@ use ZipArchive;
  *     copy names the customer it was given to (`license:trace`);
  *  3. a release manifest: the hashes of the files that enforce licensing, signed with the vendor's key —
  *     the installation refuses to run normally if they are changed, and only trusts production keys;
- *  4. optionally the till app, built with the same stamp into the release's public/pos (served by the server at /pos/).
+ *  4. optionally the till app, built with the same stamp into the release's public/pos (served by the server at /pos/);
+ *  5. the PHP libraries (vendor/, exactly composer.lock, no development tools), so installing or updating needs no
+ *     download from GitHub or Packagist: `composer install` on the server then finds everything in place and works
+ *     with no internet (owner 2026-12-11; the online route stays the usual one, this is the fallback that is always there).
  *
  * --edition (config/editions.php, owner decision 2026-12-06) builds one product, such as ZionEX Pharmacy: the core, that
  * industry and the --addons asked for. Every other module's code, server side and back-office screens, is left out;
@@ -36,6 +39,8 @@ class ReleaseBuildCommand extends Command
     protected $signature = 'release:build {--customer= : who this copy is for} {--license= : their licence id, if known}
         {--key= : path to the private key file} {--out= : output folder (default ../dist)} {--with-pos : also build the till app}
         {--without-assets : skip building the server\'s own assets (tests only; the online shop needs them)}
+        {--without-libraries : leave out vendor/ (tests only; installs would then download the libraries)}
+        {--composer=composer : how to run Composer here (a composer.phar path is run with this PHP)}
         {--edition=suite : the product: suite, or one industry edition (config/editions.php)} {--addons= : add-ons in an edition, comma-separated}';
 
     protected $description = 'Vendor only: build a stamped, signed release for one customer';
@@ -156,6 +161,23 @@ class ReleaseBuildCommand extends Command
             File::copyDirectory(public_path('build'), $root.DIRECTORY_SEPARATOR.'public'.DIRECTORY_SEPARATOR.'build');
         }
 
+        // 6. The PHP libraries, so the server needs no download to install or update (see 5 above).
+        if (! $this->option('without-libraries')) {
+            $composer = (string) $this->option('composer');
+            $cmd = str_ends_with(strtolower($composer), '.phar') ? [PHP_BINARY, $composer] : [$composer];
+            $b = Process::path($root)->timeout(1800)
+                ->run([...$cmd, 'install', '--no-dev', '--optimize-autoloader', '--no-interaction', '--no-progress']);
+            if (! $b->successful() || ! is_file($root.'/vendor/autoload.php')) {
+                $this->error('Adding the PHP libraries failed (or give --composer=<path to composer.phar>): '.$b->errorOutput());
+
+                return self::FAILURE;
+            }
+            // Made on this PC: the server makes its own when it installs.
+            foreach (glob($root.'/bootstrap/cache/*.php') ?: [] as $cached) {
+                @unlink($cached);
+            }
+        }
+
         $product = $edition === 'suite' ? (string) config('brand.slug') : config("editions.editions.{$edition}.name");
         $zip = $out.DIRECTORY_SEPARATOR.Str::slug($product).'-'.Str::slug($customer).'-'.$build.'.zip';
         $z = new ZipArchive;
@@ -176,7 +198,7 @@ class ReleaseBuildCommand extends Command
             $this->line("Its guide: cd pos && npm run manual -- --edition={$edition}");
             $this->line("Its Windows installer: iscc \"/DReleaseZip={$zip}\" /DEdition={$edition} \"/DDisplay={$name}\" /DAppVersion=<version> installer\\windows\\server-setup.iss");
         }
-        $this->line('Install it with `composer install --no-dev`, then `php artisan migrate --force`; the customer activates with their licence key.');
+        $this->line('Install it with the installer (or `composer install --no-dev`, which needs no download when vendor/ is in the ZIP), then `php artisan migrate --force`; the customer activates with their licence key.');
 
         return self::SUCCESS;
     }

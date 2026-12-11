@@ -65,7 +65,7 @@ Source: "install.ps1"; DestDir: "{app}\installer"; Flags: ignoreversion
 Source: "{#Icon}"; DestDir: "{app}\installer"; DestName: "app.ico"; Flags: ignoreversion
 
 [Run]
-Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\install.ps1"" -Release ""{app}\installer\release.zip"" -Dir ""{app}"" -Setup {code:SetupType} -Role {code:Role} -NodeId {code:NodeId} -Brand ""{#Brand}"" -Slug {#Slug}{code:InternetArgs}"; \
+Filename: "powershell.exe"; Parameters: "-NoProfile -ExecutionPolicy Bypass -File ""{app}\installer\install.ps1"" -Release ""{app}\installer\release.zip"" -Dir ""{app}"" -Setup {code:SetupType} -Role {code:Role} -NodeId {code:NodeId} -Brand ""{#Brand}"" -Slug {#Slug}{code:InternetArgs}{code:PackArgs}"; \
   StatusMsg: "Installing the database, PHP and the server (this takes several minutes)…"; Flags: waituntilterminated
 
 [UninstallRun]
@@ -105,6 +105,15 @@ begin
   Result := '';
   if Trim(NetPage.Values[0]) <> '' then
     Result := ' -Domain "' + Lowercase(Trim(NetPage.Values[0])) + '" -Email "' + Trim(NetPage.Values[1]) + '"';
+end;
+
+{ The backup route (owner 2026-12-11): an offline-pack folder beside setup.exe (made with offline-pack.ps1) is used
+  instead of downloading PHP, PostgreSQL, Caddy and Composer, for when there is no internet or the sites cannot be reached. }
+function PackArgs(Param: String): String;
+begin
+  Result := '';
+  if FileExists(ExpandConstant('{src}\offline-pack\offline-pack.json')) then
+    Result := ' -OfflinePack "' + ExpandConstant('{src}\offline-pack') + '"';
 end;
 
 function SetupType(Param: String): String;

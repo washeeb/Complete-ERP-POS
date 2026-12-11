@@ -6,6 +6,8 @@ Find the symptom, then try the fixes in order.
 
 | Symptom | Cause and fix |
 |---|---|
+| The Windows installer stops with *Could not download … (no internet, or the site cannot be reached)* | The shop has no internet, or that site is down or blocked. Make the **offline pack** on a PC with internet and install with it (4.0.1). Nothing was changed yet, so just run the setup again with the pack beside it. |
+| *… in the offline pack is missing or damaged (fingerprint differs)* | The copy on the USB stick is incomplete or damaged. Copy the `offline-pack` folder again (or make it again) and rerun. |
 | `php` is not recognised | PHP is not on the path. Repeat 4.3 step 6, then **close and reopen** PowerShell. |
 | `could not find driver` or `pdo_pgsql` missing | The extension is not switched on. Check `php.ini` (4.3 step 5) and that `extension_dir = "ext"`. Run `php -m` to confirm. |
 | PHP does not start: *VCRUNTIME140.dll missing* | Install the Visual C++ Redistributable (4.3 step 1). |

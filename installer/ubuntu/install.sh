@@ -171,6 +171,9 @@ fi
 # Code is replaced; .env, storage (uploads, backups, logs) are kept on updates.
 rsync -a --delete --exclude '.env' --exclude 'storage/' --exclude 'vendor/' "$SRC/server/" "$DIR/server/" 2>/dev/null \
   || { apt-get install -y -q rsync && rsync -a --delete --exclude '.env' --exclude 'storage/' --exclude 'vendor/' "$SRC/server/" "$DIR/server/"; }
+# A release ZIP carries the PHP libraries (vendor/), exactly the tested versions: put them in place too, so the
+# composer step below finds everything and downloads nothing (no GitHub or Packagist needed).
+if [ -f "$SRC/server/vendor/autoload.php" ]; then rsync -a --delete "$SRC/server/vendor/" "$DIR/server/vendor/"; fi
 mkdir -p "$DIR/server/storage/app/private" "$DIR/server/storage/framework/"{cache,sessions,views} "$DIR/server/storage/logs" "$DIR/server/bootstrap/cache"
 cd "$DIR/server"
 
@@ -217,7 +220,7 @@ for k in REVERB_APP_ID REVERB_APP_KEY REVERB_APP_SECRET; do
   grep -Eq "^${k}=[A-Za-z0-9]{16,}" .env || set_env "$k" "$(head -c 32 /dev/urandom | base64 | tr -dc 'a-z0-9' | head -c 24)"
 done
 
-say "4/10 Libraries (composer)"
+say "4/10 Libraries (composer; nothing to download when the release ZIP carries them)"
 COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader --no-interaction --no-progress
 
 say "5/10 Keys (created once, never changed — they are in your backups)"
