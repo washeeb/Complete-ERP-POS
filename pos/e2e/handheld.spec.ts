@@ -103,11 +103,11 @@ test('keeps receiving when the server cannot be reached, and sends it when it is
   await page.getByLabel('Received now Gino tomato paste 400g').fill('2')
   await page.getByRole('button', { name: 'Post receipt' }).click()
   await expect(page.getByText(/saved on this handheld/)).toBeVisible()
-  await expect(page.getByText('1 action(s) waiting to be sent.')).toBeVisible()
+  await expect(page.getByText('1 action waiting to be sent.')).toBeVisible()
   expect(server.sent).toHaveLength(0)
 
   server.down = false // back: the handheld sends it by itself
-  await expect(page.getByText('1 action(s) waiting to be sent.')).toBeHidden({ timeout: 40_000 })
+  await expect(page.getByText('1 action waiting to be sent.')).toBeHidden({ timeout: 40_000 })
   expect(server.sent).toHaveLength(1)
   expect(server.sent[0]).toMatchObject({ type: 'wms_receive', payload: { lines: [{ qty: '2' }] } })
 })
