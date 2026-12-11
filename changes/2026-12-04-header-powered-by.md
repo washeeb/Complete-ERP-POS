@@ -1,4 +1,0 @@
-### Changed
-- **"Powered by ZionEX" moved to the top of the back office**, small and greyed under the company name (right-aligned, with the ZionEX lettermark; it opens the SyncLytics website). The line at the foot of the pages is gone. The sign-in page, receipts and documents are unchanged; white-label licences show none.
-### Added
-- **A busy AI service is asked again by itself.** When Google Gemini, another cloud service or Claude answers that it is busy ("high demand", overloaded), the ERP waits 2 and then 5 seconds and asks again (sooner when the service says when). With Gemini, a lighter model (*gemini-3.5-flash-lite*) answers if the chosen one stays busy; the AI usage log names the model that answered. Limits and refused keys are not retried. Error messages name the service properly ("Google Gemini", not "gemini").

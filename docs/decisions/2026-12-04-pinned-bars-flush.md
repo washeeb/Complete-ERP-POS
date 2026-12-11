@@ -1,4 +1,0 @@
-## Pinned bars: one rule, checked by measurement (2026-12-04)
-- **Found:** the Ask box repeated the save bar's 2026-11-26 mistake, because each bar wrote its own sticky style and the layout check only measured the save bar. The progress card's padding was a template written in double quotes, which the type checker accepts.
-- **Decided:** one shared style for pinned bars (shell/edgeBar) and a source rule forbidding hand-written sticky bottoms; the layout check measures any sticky bar, not a named one; a source rule for `${…}` in quotes. The progress card moves above pinned bars rather than the Ask page hiding it (it carries the time left).
-- **Why:** the owner asked to fix it everywhere and make sure it does not happen again; checks that find the mistake by its shape catch the next bar too.

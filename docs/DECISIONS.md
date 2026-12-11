@@ -2373,3 +2373,457 @@ office only, so this was live.
   - `rsync --delete` mirrors that folder into the server, so the deleted views came back.
 - **Decided:** empty the folder before unpacking, as the Windows installer already does. Keep `rsync --delete`; it was right once its source is right.
 - **Why it never showed before:** releases rarely deleted files that something reads on its own. Compiling every view does: it compiles all the views in the folder, used or not.
+
+## AI empty boxes, Powered by placement, sign-in card (2026-12-04)
+- **Found:** the owner's AI settings showed empty model and address boxes with no hint of what would be used; the built-in Gemini default (`gemini-2.5-flash`) had been shut down by Google on 2026-12-01. "Powered by" stayed fixed at the foot of the window because each page scrolls inside itself and the line sat after it. On the sign-in card a long message stretched the content to 848 px while the card stayed 420 px.
+- **Decided:** show the effective value as the box's placeholder (from config, per chosen service) rather than filling the setting, so a later default change still reaches installs that never chose a model; move Gemini to `gemini-3.8-flash`. Put the line at the end of the scrolling page with its own box kept last, rather than making `main` the scroller (the sticky Settings bar and save bars measure from the page's own padding). Constrain the sign-in card's grid column so messages wrap.
+- **Why:** the owner asked for the details to be filled and the line only at the very bottom; never guess a model name (checked on Google's pages first).
+
+## AI service defaults re-checked; busy retry as a setting (2026-12-04)
+- **Owner:** yes to a setting for the busy retry (on by default) and to checking Groq, OpenRouter and Mistral for lighter models.
+- **Found:** Groq's built-in models (llama-3.3-70b-versatile, llama-4-scout) were shut down in July/August 2026 and OpenRouter's free llama-3.3 / gemma-3 were no longer listed, so those two services could not answer at all; OpenAI's gpt-4o-mini shuts down 2027-01-14. Mistral's mistral-small-latest is current (Small 4).
+- **Decided:** replace the dead defaults with each service's current tool-capable model; add a lighter model per service for busy moments, a separate one for pictures where the text one cannot read them (Groq's gpt-oss-20b reads no pictures, so Groq has none for photos); send gpt-6-luna's `reasoning_effort: none` only to that model. OpenAI gets no lighter model (none smaller is listed).
+- **Why:** never ship a model name that was not checked on the service's own page; a default that silently died left a client's AI broken with no hint.
+
+## Ask your business: product name, live steps, charts, export, suggestions (2026-12-04)
+- **Owner:** "Make it asking ZionEX Business Intelligence. Keep the AI model behind the scenes"; chose all four extras (live steps, follow-up suggestions, automatic charts, export and copy), all free.
+- **Found:** the Gemini error was ours (thought signature dropped); and the free gemini-3.8-flash allows only 20 requests a day per model, so a pharmacy using Ask your business would run dry by mid-morning.
+- **Decided:** the name is the product's (white-label brands get theirs); service errors are reworded by reason, setup messages stay as they are; a limit or a hang goes to the lighter model at once (limits are per model on free plans), still never waiting on a limit; charts are drawn in the browser from the same table (no new figures, nothing recomputed); CSV made in the browser (the figures are already on the page); suggestions come from the model's last line rather than a second request (no extra quota).
+- **Why:** staff trust what they can follow (steps, the table behind the chart); free quotas are small, so nothing should spend a request it does not need.
+
+## Powered by under the company name; busy AI retried (2026-12-04)
+- **Owner:** remove the page footer; put "Powered by ZionEX" under the company/industry name, aligned right. Answers to the follow-up questions: the sign-in page keeps its line; the new wording is for the back office only (receipts and printouts keep "ZionEX · Powered by SES Labs"); small grey text linking to the website, with the ZionEX lettermark after "Powered by"; a busy AI service is retried and then a lighter model answers (free, all installs).
+- **Found:** with the key set, Gemini answered "This model is currently experiencing high demand", a 503 that usually passes within seconds; nothing retried it.
+- **Decided:** two retries (2 s, 5 s; honour a short Retry-After) for the 5xx/529 "busy" answers only, never for 429 limits or refused keys (waiting does not change those); then one lighter model of the same service, only where checked (Gemini 3.5 Flash-Lite: free tier, tools and images). Claude gets the retry but no fallback (its price differs per model and the budget counts it). Hidden on phones: no room beside the menu.
+- **Why:** best practice for cloud AI is exponential backoff on transient errors plus a graceful fallback, so people are not asked to press Ask again for a moment's overload.
+
+## Pinned bars: one rule, checked by measurement (2026-12-04)
+- **Found:** the Ask box repeated the save bar's 2026-11-26 mistake, because each bar wrote its own sticky style and the layout check only measured the save bar. The progress card's padding was a template written in double quotes, which the type checker accepts.
+- **Decided:** one shared style for pinned bars (shell/edgeBar) and a source rule forbidding hand-written sticky bottoms; the layout check measures any sticky bar, not a named one; a source rule for `${…}` in quotes. The progress card moves above pinned bars rather than the Ask page hiding it (it carries the time left).
+- **Why:** the owner asked to fix it everywhere and make sure it does not happen again; checks that find the mistake by its shape catch the next bar too.
+
+## Entry checks: rules find, the AI explains (2026-12-05)
+- **Owner:** chose all four areas (cash, refunds and discounts, stock, timing and edits), a page plus the bell plus Ask, free, staff names masked, and a switch to keep a person out (Owner and Superadmin always in).
+- **Decided:**
+  - The findings come from fixed rules over the entries, not from the AI. They are repeatable, they work with the AI off and they cost no quota; the AI only ranks and explains the open ones on request.
+  - Findings are kept until someone marks them (unlike alerts, which close by themselves), because a past shortfall does not go away.
+  - "Checked" needs a note, and nobody marks a finding about their own entry.
+  - The per-user switch is a flag on the user rather than a role change, so the owner can keep one manager out without touching the role.
+  - Rounding below one unit is not "stock below zero".
+- **Why:** a finding names staff, so it must be fair (a reason to look, not proof), visible only to the right people, and its review recorded.
+
+# Editions, part 2a: building one product per industry (2026-12-06)
+
+## Found
+- The product-line record said both that an edition copy "leaves out other industries' code" and that upgrading needs
+  no reinstall. Only one can be literally true.
+- Releases are built per customer already (`release:build`): committed code, a hidden stamp, and a signed manifest of
+  the licensing files. The licence lists the modules a client may use.
+- After part 1, shared code finds modules only through ModuleParts, ModuleRegistry (`module.json`) and, in the back
+  office, `import.meta.glob`. Seeding copes with missing modules: roles take only permissions that exist. Only 3 module
+  routes have names, and shared code uses none of them.
+
+## Decided
+- **Leave other modules' code out (owner, 2026-12-06).** An edition copy holds the core, its industry and the add-ons
+  named. Other industries' code never reaches the client. Upgrading is a new licence key and then the Suite copy as an
+  update: no reinstall and no data move, but not instant. Every table still ships.
+- **The edition lives in the signed manifest**, not in `.env` or settings, so a client cannot turn a Pharmacy copy into
+  another edition by editing a file. `Edition.php` sits in the guarded licensing folder, and `config/editions.php` was
+  added to the guarded files.
+- **The licence must agree with the copy.** A copy goes read-only on a licence without its industry. A licence with
+  modules the copy lacks only warns and asks for the update, so a client who has just bought an upgrade keeps working
+  until it arrives. A licence for every module (no list) runs on any edition.
+- **The back office drops screens at build time** through a Vite plugin (`OFFICE_MODULES`) that turns other modules'
+  `routes.ts` and `pages.tsx` into empty stubs. Their screens are then never imported, and the working tree is never
+  touched during a build. The shared `api.ts` still names other modules' API addresses; that text is harmless, and it
+  moves out when `api.ts` is split.
+- **Add-ons are named per build** (`--addons`) rather than shipped in every edition, matching "leave other code out".
+  Adding one later is the same path as upgrading.
+- **The till is unchanged** (owner, part 1f): its industry features show only when the server sends that module's data.
+
+# Editions 2b: how an edition gets its name (2026-12-06)
+
+**Found.** Every place the product name appears (sign-in page, receipts' "Powered by", licence texts, emails, SMS,
+the AI assistant, the API docs) already reads `config('brand.name')`; the till and back office take their window title
+and home-screen name from `branding/product/brand.json` at build time.
+
+**Decided.**
+- The server sets `brand.name` from the signed release manifest's edition at boot, rather than a new env key, so the
+  name cannot drift from what the copy actually contains and needs no installer step. The code lives in the guarded
+  `app/Domain/Licensing/Edition.php`.
+- Only the default name gives way: a reseller who set `BRAND_NAME` keeps their name.
+- The builds take `PRODUCT_NAME` from `release:build`, falling back to brand.json, so development builds are unchanged.
+- **Each edition has its own colour** (owner request 2026-12-07), so the products are told apart by colour as well as
+  name. The ZionEX shape and the navy "Zion" lettering stay the same, so they still read as one family.
+  - Each edition's accent replaces the Suite's teal (the Z diagonal, the pale squares and "EX").
+  - The app icon's tile takes a dark shade of that colour instead of navy. The owner saw the icons look alike at
+    taskbar size when only three small squares changed.
+  - The colours: Pharmacy green #16A34A, Restaurant red #DC2626 (not orange: it looked like Retail & Wholesale's
+    amber), Grocery lime #65A30D, Fashion pink #DB2777, Electronics blue #2563EB, Retail & Wholesale
+  amber #D97706, Services violet #7C3AED. The Suite keeps teal #06AAAA.
+  - The colours live in `branding/product/brand.json` ("editions").
+  - `npm run brand:editions` (also run by `npm run brand`) writes `server/public/brand/<edition>/` (SVGs and PNG icons).
+  - The server points `brand.logo` and the rest at them on an edition copy.
+  - `release:build` passes `PRODUCT_EDITION`, so the till build lays the edition's icons over its public folder.
+  - The colours are recoloured copies of the artwork, not new drawings, so a change to the master artwork reaches
+    every edition with one command.
+- Installer file names, manuals and practice data per edition: part 2c.
+
+# Industry walls, part 1a: how modules join shared code (2026-12-06)
+
+## Found
+- About 29 places in shared code name an industry's services directly (sale, return, day close, catalogue, settings, the till API, printouts). Shared lists also name industry models and rules: menu, search, sync children and archiving.
+- Audit and outbox rows store a short type (`work_order`, from `class_basename`), not the class path. Moving classes to another namespace therefore leaves history and sync untouched.
+- The release build packages the whole committed `server/` folder, and every installer mirrors it, then runs composer.
+
+## Decided
+- **Pull, not push:**
+  - Shared code asks `ModuleParts` what the installed modules add. Each module answers through one `Module` class with plain methods.
+  - There are no service-provider tricks or `class_exists` checks scattered through shared code.
+  - An edition built without a module's folder simply gets nothing from it.
+- **Walls by class reference, checked by parsing:**
+  - The wall test resolves every class name with php-parser, the way PHP resolves it, across shared code and modules.
+  - Text keys (permission names, setting keys, table names) are data and stay allowed.
+  - Why parsing rather than Pest's arch plugin: it also covers route files and tests, and it checks that every class a module names exists.
+- **Tables ship in every edition:**
+  - Migrations stay in `database/migrations`.
+  - An edition has empty tables for modules it does not use. Moving to the Suite or adding an add-on is then a new licence key plus a normal update, with no data move.
+  - Shared code that names an industry's tables in text (sync, test-trading reset, accounts posting) keeps working.
+- **Order kept exactly:**
+  - Menu items keep their `order`.
+  - Search inserts module kinds where the classic order put them. Today's order is alphabetical by rules class, except one old quirk (sales orders before sales), so a plain sort would have changed it.
+- **Smallest module first:** Manufacturing had the fewest links (5 shared files), so it proves the framework before the till sale flow is touched. Pharmacy goes last, because it is live at a client.
+
+# Industry walls, part 1b: the till's connection points (2026-12-06)
+
+## Found
+- Electronics was the first industry inside the till sale: `SaleService` called `ElectronicsSales` to check trade-ins
+  before payment and to put them into stock after the sale.
+- Distribution reached the till three ways: offline visits and orders (`PosSyncService`), the van's day in the till's
+  start-up data (`PosController`), and the till API routes.
+- Grocery's shelf-label relay was run by name in `erp:relay`.
+- Near-expiry markdowns started in Grocery, but Pharmacy uses the same service and pages. Waybills sat under
+  Logistics, but transfers, goods receipts, supplier returns and deliveries all print them.
+- **Bug:** the till queues offline `visit` and `order` events, but `PosSyncService::TYPES` never listed them, so the
+  server refused them as malformed. The code that handled them could never run. Reproduced with a signed sync from a
+  test till: both events came back "rejected".
+
+## Decided
+- **One small interface per connection point** (`App\Modules\Hooks`: SaleStep, TillEvent, TillStartPart, Relay), listed
+  by each module's `Module` class and merged by `ModuleParts`. It is the same pull model as part 1a, with no events
+  bus and no service-provider wiring.
+  - Why interfaces rather than Laravel events: a sale step must return findings that the sale uses, such as the
+    trade-in value checked against the tender. It must also run inside the sale's single transaction, in a known
+    order. Events give neither guarantee.
+- **The shared sale keeps its own safety check:** the "trade_in" tender must equal what the steps account for. In an
+  edition without Electronics nothing accounts for it, so a till cannot slip in a trade-in payment with no item.
+  The tender itself (labels, ledger account) was already shared.
+- **A feature used by more than one industry stays shared,** even if it began in one: markdowns, waybills and serial
+  numbers. Its code moved to a neutral namespace (`App\Domain\Inventory`), and the industry module adds only its menu
+  item. Moving it into one industry would have forced Pharmacy to require Grocery.
+- **The till start-up key is left out, not set to null,** when its module is absent. The till already tests it for
+  truth (`boot.van &&`), so both mean "not a van".
+- **The offline visit and order fix comes with the move:** module event types join the accepted list automatically,
+  so a module cannot add a handler that sync then refuses.
+
+# Industry walls, part 1c: cart lines, returns and shared features (2026-12-06)
+
+## Found
+- Fashion and Services reach the till sale per line, not per sale. An alteration has its own price, and a pass session
+  costs nothing. Who did a service, the pass used and the appointment are saved on the sale line.
+- `ServiceSales::settle` also recorded **commissions**, which Distribution's van reps earn too. Moving it with Services
+  would have silently stopped rep commission in an edition without Services.
+- Consignment looked like Fashion, but it is a product field (consignor) with its page under Purchasing, and no module
+  check gates it.
+- Restaurant's booking SMS used Services' SMS gateway, a link from one industry into another.
+- Two Services commands and their schedule lived in shared code. Laravel only auto-discovers `app/Console/Commands`.
+
+## Decided
+- **Per-line connection point (`SaleLinePart`):** a part returns an optional own price, a promotion-engine key and the
+  sale-line columns it fills.
+  - Shared code keeps the order: markdown sticker first, then the first module price, then the price list. This is the
+    order the code had.
+  - Modules read their ids back from the saved sale lines when they settle, so nothing module-shaped travels through
+    the shared sale.
+- **Commissions, consignment and the SMS gateway stay shared** (HR, Purchasing, Messaging). The shared sale and return
+  record commissions after the module steps.
+- **Module commands and schedules are module parts**, registered by the app service provider and routes/console.php.
+  An edition without a module neither lists nor schedules its commands, so nothing fails at 01:30 calling a missing
+  command.
+- **Catalogue and receipt keys are left out when a module is absent.** The till already treats each one as optional
+  (`?? null`, `?? []`).
+
+# Industry walls, part 1d: Restaurant (2026-12-06)
+
+## Found
+- Restaurant reached into the shared till sale in six places: the service charge line, the bill being paid, the tip's
+  waiter, the stock that leaves (recipes), closing the bill or sending a counter order to the kitchen, and booking
+  deposits used as a tender.
+- **Recipes are not Restaurant-only.** RecipeLine is part of the shared catalogue (product form, sync snapshot), and the
+  stock deduction for a dish with a recipe sat inside DiningSales. Moving it with Restaurant would have made a bakery or
+  made-to-order shop in another edition sell recipe items as themselves.
+- **The "booking SMS" relay also sends Services' appointment messages.** It reads only the outbox event; only its
+  reminder queueing read the Reservation table.
+- The kitchen screen routes are a separate route group (the kitchen device itself, no person signed in), so the
+  existing `api` and `office` includes did not cover them.
+- Archiving a table checks for an open bill: a module-specific reason in the shared archive rules.
+
+## Decided
+- **Recipes stay shared** as `App\Domain\Pos\SaleStock::entries()`, called by the shared sale for every edition.
+- **The SMS relay stays shared** in Messaging, with the same outbox consumer name (`sms`). Splitting it into two
+  consumers would have started the new one "from now" and could drop messages queued just before an upgrade.
+  Reservation reminder queueing moved into ReservationService.
+- **DiningSales becomes a sale step.** Steps now see the sale's lines (check and settle) and may return `sale`
+  columns and `tip_to`; shared code saves those without knowing what they mean. The tip check moved after the steps
+  (same rule, same message).
+- **Small, specific connection points instead of one broad one:** service charge, tender uses, till channels, channel
+  intakes (delivery apps), product-form pick lists, archive guards. Each has one caller and an obvious "nothing
+  installed" result.
+- **Without the module, shared code refuses plainly:** a "deposit" payment ("Booking deposits are not taken here."),
+  a delivery-app order ("Delivery app orders need the Restaurant module.", put up for review). The product form keeps
+  empty `stations` and `modifier_groups` lists so the back office screen needs no change.
+- Tables stay in `database/migrations` and ship in every edition, as decided in part 1a.
+
+# Industry walls, part 1e: Pharmacy (2026-12-06)
+
+## Found
+- Pharmacy reached into more shared places than any other industry: the till sale (prescriptions, the pharmacist's
+  approval, NHIS as a payment, health readings, the HIV note), day close (medicine sales to sign off), the customer
+  page and customer merge (the patient record, refill reminders), the till's customer list and catalogue (allergies,
+  NHIS cards, drug interactions), product saving (active ingredients), Batches (near-expiry markdowns), printouts
+  (controlled-drug register, NHIS claims), the shared "counter" page (health checks) and the demo-records command.
+- **Posted sale lines cannot be changed.** A database trigger refuses any update to a posted sale's lines. The first
+  cut filed the prescription after the lines were saved and then stamped `prescription_id` on them; the demo-records
+  run caught the refusal. The old code filed the prescription between saving the sale and saving its lines.
+- The "counter" page mixed Pharmacy's health checks with Grocery's scale items.
+
+## Decided
+- **A sale rule has two steps:** `lines()` runs after the sale row is saved and before its lines, and returns columns
+  for some lines (the prescription each medicine was sold on); `settle()` runs after the lines (health readings). The
+  order of writes is the same as before the move, and the trigger stays as it is.
+- **NHIS is a tender check**, not a sale rule: it adjusts the payments before they are checked. Without the module an
+  "NHIS" payment is refused ("NHIS is not taken here."), or put up for review when it came from an offline till.
+- **Health checks become their own Pharmacy page and controller**; Scale items stay on the shared counter page. The
+  URLs and route names are unchanged.
+- **Pharmacy printouts extend the shared PrintController**, so they keep exactly the same permission, company header
+  and period checks; those three helpers became `protected`.
+- **The pharmacy levels list moved to Settings** (`Settings::PHARMACY_LEVELS`), because the shared Settings page
+  validates it and must not name a module class.
+- **Shared tests keep their checks** and read the pharmacy tables directly (or the menu), rather than moving out of
+  the shared suite; the module's own behaviour is tested in `modules/Pharmacy/tests`.
+- Tables stay in `database/migrations` and ship in every edition, as decided in part 1a.
+
+# Industry walls, part 1f: back-office screens (2026-12-06)
+
+## Found
+- The new back office named every industry page in four shared places:
+  - the `Route` type;
+  - `routeOf`, which turns addresses into pages;
+  - `adminEquivalent` and the classic-address list (`REBUILT`);
+  - App.tsx's page chain and list titles.
+- The industry pages took only `id` and `onTitle`, so one small contract covers all of them.
+- `office-routes.json`, the server's copy of the address map, is written from `appPathFor`. The module pages' classic
+  addresses must keep producing the same file.
+- The office `api.ts` (2,400 lines) also holds the industry types and calls. Moving those is a separate, larger step.
+
+## Decided
+- **Module screens live in `pos/office/src/modules/<Name>/`**, inside the back office's own source root, rather than
+  in `server/modules/<Name>`. Files outside the Vite root and `node_modules` would need path aliases and dedupe rules
+  for React and Fluent UI in both the build and the type checker. Inside the root, a moved page only changes `../` to
+  `../../`. An edition build removes `server/modules/<Name>` and the module's front-end folders together.
+- **Found with `import.meta.glob`, never imported by name**, the front-end counterpart of the server's ModuleParts.
+  Eager globbing keeps the pages in the main bundle exactly as the static imports did, so loading is unchanged.
+- **Two files per module.** `routes.ts` is plain data, with no screens and no React. `paths.ts` and the node tests
+  load it without pulling in a single page, and there is no import cycle through `paths.ts`. `pages.tsx` holds the
+  screens and is loaded only by App.tsx.
+- **One route shape for every module page:** `{ page: 'module', key, id }`. The shared `Route` union stays exact for
+  shared pages, and module pages need no change to shared types.
+- **A code rule, not a convention:** `codeRules.test.ts` fails on any import across the wall. The glob strings are
+  not imports, so they pass.
+- **Scale items went with Grocery** (its menu is Grocery's), although its server screen stays shared.
+- The Markdowns page stays shared: it serves both Grocery and Pharmacy, and the server already takes its kinds from
+  the modules.
+- **The till's industry code stays shared for now (owner, 2026-12-06).** It is woven through the sale screen, the cart
+  and the payment window rather than kept on pages of its own, so splitting it means plug-in points throughout the
+  live till. Each till feature already appears only when the server sends that module's data, and since parts 1a–1e
+  only an installed module sends it, so an edition without a module shows none of its till features. Edition builds
+  come next; the till split waits, ideally for a till rewrite.
+
+# ZionEX product line: editions, platform and new apps (2026-12-06)
+
+## What was asked
+The owner wants single-industry products, because some clients have only one industry, and new products in the ZionEX line. The first new product is a complete church management system, with its own live stream and podcast.
+
+## What was found
+- The 11 industries are already modules (`server/modules/*/module.json`) that are switched on per branch (`ModuleService`). The licence already lists which modules a client may use (`LicenseManager::allowsModule`).
+- Industry code lives in `app/Domain/<Industry>`. Shared code calls an industry directly in about 29 places (measured 2026-12-06), for example `SaleService` → Pharmacy and `Settings` → industry settings. Of these, 7 are Pharmacy, 7 Services, 4 Restaurant, 4 Fashion, and 1–2 for each of the others. The rest of the links are office screens and commands, which belong to the industry anyway.
+
+## Decided (owner, 2026-12-06)
+1. **Editions of one codebase, with firmer walls.** There is one Suite codebase. Each industry moves into its own module (its own code, routes, migrations, settings, menu items and tests). Shared code reaches an industry only through extension points (contracts and events), never by naming its classes. An architecture test fails the build if shared code or another industry reaches in.
+   - Why: one release fixes every edition. A client adds an industry by changing their licence, with no reinstall and no second set of books.
+   - Rejected: separate projects sharing a core. Every core fix would need 11 releases, and multi-industry clients would need a combined product plus a data move.
+2. **Names:**
+   - Master brand plus descriptor: **ZionEX Suite** (all industries), **ZionEX Pharmacy**, **ZionEX Restaurant**, **ZionEX Grocery**, **ZionEX Fashion**, **ZionEX Electronics**, **ZionEX Retail & Wholesale** and **ZionEX Services**.
+   - Church: **ZionEX Zoe** (name to be checked for domains and existing products before launch).
+3. **Line-up: 7 editions plus 4 add-ons.** Each edition is one industry plus the core. Online Storefront, Sales & Distribution, Logistics and Manufacturing are add-ons that any edition can license. The Suite includes everything.
+4. **Shared platform packages.** The parts every app needs move into "ZionEX Platform" packages, a Composer package plus npm packages:
+   - sign-in, passkeys and two-step sign-in
+   - staff, roles and permissions (deny by default)
+   - tenancy, audit trail and outbox
+   - licensing and check-in
+   - signed updates and the installer
+   - offline sync
+   - AI gateway and masking
+   - notifications (bell, push, WhatsApp, SMS, email)
+   - the Fluent v9 shell and design tokens
+   Code moves out of the Suite **only when a second app needs it**, so neither product stalls.
+5. **Repos:**
+   - The Suite repo stays as it is.
+   - New private repos: `zionex-platform` and `zionex-zoe`.
+   - Apps pin a platform version (semantic versioning, with a changelog), so a platform change never breaks an app by surprise.
+   - Packages are served privately: Composer from the private Git repo, npm from GitHub Packages.
+6. **Licensing:**
+   - One licence app (SES Licensing) issues licences for every product.
+   - A licence names the product, edition, modules and limits.
+   - One licence server checks them all in.
+   - Moving from an edition to the Suite, or adding an add-on, is a new licence key.
+7. **Order:**
+   1. Firmer walls between industries.
+   2. Edition builds, installers and manuals.
+   3. Platform packages.
+   4. ZionEX Zoe.
+8. **Technology for new apps:**
+   - The same stack: Laravel 13, PostgreSQL, React and Fluent v9.
+   - Members get an installable web app (PWA), with a phone app later.
+   - The same installer, updates and licensing.
+
+## Added on top of what was asked (best practice)
+- **Edition builds:**
+  - `release:build --edition=pharmacy` leaves out other industries' code, menus, demo data and manual chapters.
+  - Their tables still ship, empty. The upgrade path stays a licence change, and shared code that names a table keeps working (see `2026-12-06-industry-walls-1a.md`).
+  - The licence and the build must agree. A Pharmacy build refuses a Restaurant licence, with a plain message.
+  - Every build gets a software bill of materials (SBOM) and is signed, as today.
+- **Per-edition branding:** name, logo, colours, installer name, sign-in page, receipts footer ("Powered by ZionEX Pharmacy"), manual PDF and practice company.
+- **Upgrade path:** an edition client who buys the Suite or an add-on enters the new key. The extra menus appear without a reinstall, and no data moves.
+- **One support console and one update channel** across all products, each release labelled with its product and edition.
+- **Data protection:** church records include religious belief, a special category of personal data under Ghana's Data Protection Act 2012 (Act 843). Zoe therefore needs consent records, need-to-know access, an export or delete-on-request process, and masked names for any cloud AI, as the Suite does.
+- **Brand checks before launch:** domains, social handles and a trademark search for ZionEX Zoe and the edition names.
+
+# Editions 2c: what an edition's client receives (2026-12-07)
+
+**Found.**
+- The guide, the Windows installer and the setup wizard all assumed the Suite. The guide explains every industry. The
+  installer is called "ZionEX Suite server". The wizard proposes grocery, restaurant and pharmacy branches, which on a
+  Pharmacy copy would come up without modules.
+- The guide's page footer printed `${brand.name}` literally (a template in single quotes).
+- The practice company already copies only the modules the company uses.
+
+**Decided.**
+- **One guide source, filtered per edition.** Industry-only sections are marked in the chapters, not copied into
+  per-edition files, so a fix to a shared step reaches every edition's guide. Add-on sections stay in every edition's
+  guide, because any edition can add them on its licence.
+- **The installer changes only what the client sees:** name, icon and file name. The app id, the folder `C:\SESLabs`,
+  the service and the task names stay the same for every edition. Moving to the Suite (owner decision 2026-12-06: a new
+  key and the Suite copy as an update) is then the Suite's setup.exe run over the edition's, keeping the data.
+- **The wizard suggests the edition's industry only** (a head office and one branch). The owner changes names and the
+  number of branches as before.
+- **Ubuntu and Docker are unchanged:** they show no product name, and the release zip already carries the edition.
+- **Not done:** a separate training guide per edition (`docs/training`). The role guides are mostly industry-neutral.
+  This waits until an edition client needs it.
+
+# Licences per product (2026-12-07)
+
+**Found:** one signing key signs every key, so a Pharmacy client's key would open the Restaurant edition, and a ZionEX
+key would open the coming church app. The key itself has to say what it is for.
+
+**Decided:**
+- Two optional payload fields, `product` and `edition`, added only when given. Keeping old keys byte-identical and
+  `v=1` means no client needs a new key and older ERP versions accept new keys.
+- A key for another product is read-only, not a warning: it is not a licence for this software at all.
+- An edition key on another edition's copy is read-only. A Suite key opens any edition copy (the Suite includes it),
+  and an edition key opens the Suite copy, where its modules already limit what opens. So moving a client to the Suite
+  later needs only the Suite copy, not a new key.
+- No plan field: the edition follows from the plan's only industry, and the issuer can change it. One fewer thing to
+  keep in step between the server and SES Licensing.
+- The industry is always added to an edition key's module list, so a hand-made module list cannot leave the edition
+  without its own module (which would make the copy read-only).
+- Department modules are now licensable from the generator; leaving them out was an oversight in `modules()`.
+
+# The church app is ZionEX Zoe (2026-12-10)
+
+**Decided by the owner:** ZionEX Ecclesia is renamed **ZionEX Zoe**, everywhere.
+
+- The licence product key changes from `ecclesia` to `zoe` (Suite `config/editions.php`, SES Licensing, the Platform
+  tokens, the church app). **Why now:** no church app key had been issued, so the key costs nothing to change today;
+  after the first key it would have needed both names for good.
+- The church app's repository, folder, config file, commands (`zoe:install`…) and databases follow the new name.
+- Earlier notes were rewritten with the new name too (owner's choice), so no reader meets two names for one product.
+
+# Review items people can act on (2026-12-11)
+
+**Found.** The review queue said "1 line(s) sold at a price different from the current one" (which line? which
+product? what price?) and "TM INJECTION is at -2.000 in PHA-W1 after offline sale … — count it" (in what unit? and a
+new line for every sale of the same product). The stock ledger answered a search for a product that never moved with
+"No movements match", which looked as if the product were missing: the dev data had 1,967 stock rows at zero that had
+never moved, and every one would look lost. "(s)" plurals were used in about 200 messages across the server, the
+modules, the till and the back office.
+
+**Decided.**
+- Every review item names the thing to deal with in its summary (product, code, line, quantity with unit, both prices)
+  and keeps the facts in `details`, so the back office can show a table and act (count, open the sale or product).
+- Repeats of the same open situation are one item with a count and the time of the last one, never deleted or
+  merged after resolution: resolving closes it, and the next time opens a new one. Old open duplicates stay as they
+  were (resolving is a person's decision); only their wording is updated.
+- One wording helper per side (`Words` on the server, `words.ts` in the browser) and a test on each side that fails on
+  "(s)" in code people read. Message templates companies can edit keep their placeholders; only the default wording
+  changed, so an edited template never reads "3 payments payment(s)".
+- The stock card's balance is the running total over the product's whole history (a window function), so a date or
+  type filter never changes what "balance after" means; the opening is everything before the first date chosen.
+
+**Why.** An item that does not say what to look at gets resolved without checking, or not at all; the review queue
+exists for the cases the system must not decide alone.
+
+**Owner, 2026-12-11.** These improvements are free. The open below-zero items from before grouping are merged too
+(migration `2027_01_25_100002`, `ReviewQueue::mergeRepeats()`): the newest stays open with the times added up and
+every occasion; the others are closed by the system with "Merged into the newer item…", audited. The wording helper
+moves into ZionEX Platform 0.5.0 so every product shares one copy.
+
+# Installing without GitHub or internet, 2026-12-11
+
+**Found.** The owner asked whether the software can be installed without GitHub. No GitHub account was ever needed,
+but every install and update ran `composer install`, which downloads about 130 libraries, nearly all stored on
+github.com, and the Windows installer fetched Caddy from GitHub and PHP, PostgreSQL and Composer from their sites.
+No internet, or one site down, stopped the installation.
+
+**Decided (owner).**
+- The release ZIP carries the PHP libraries. With `vendor/` matching `composer.lock`, `composer install` downloads
+  nothing (proven with the network blocked), so the installers keep running it unchanged on both routes.
+- A Windows offline pack is the **backup route only**, for when there is no internet at the installation or the
+  sites cannot be reached. The usual installation stays online and unchanged.
+- Free.
+
+**Why this way.**
+- Every install gets exactly the libraries that were tested, and the platform package (next part of the plan) then
+  matters only when a release is built, never on a client's server.
+- The pack is checked twice: against the makers' fingerprints when it is made, and against its own list when it is
+  used, so a damaged USB copy is caught.
+- Ubuntu is not covered by the pack: its system packages come through `apt`, and Ubuntu servers are normally online.
+  The app's own libraries still come from the ZIP there.
+
+# The Suite keeps ZionEX Platform's files in its own repository, 2026-12-11
+
+**Asked.** Share the counted-wording helper between the Suite and Zoe through the platform (owner: yes). The platform
+repository is private, and every Suite install builds on the client's server.
+
+**Options.** A token on every client server (a leaked one exposes the platform's source); making the platform public
+(its licensing and sign-in code visible to all); keeping the Suite's own copy; or keeping the platform's released
+package files in the Suite. **Owner chose the last.**
+
+**Costs and how they were removed (owner approved the plan).**
+- Updating by hand → the weekly Platform update job opens the pull request; merging is the only step.
+- Files in two places → only released, reproducible files (the same commit gives the same file), and the job keeps
+  them in step.
+- The platform's tables would clash with the Suite's → platform 0.6.0 lets an app switch them off.
+
+**Why.** Client servers, installers and CI need no GitHub access or secret; installs stay offline-capable (see
+2026-12-11-offline-install). The only secret is a read-only token used by the update job, kept in GitHub.

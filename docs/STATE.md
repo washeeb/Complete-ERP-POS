@@ -1933,3 +1933,377 @@ One branch, PR and release per stage. Paid = licence option, hidden until licens
 - `installer/ubuntu/install.sh` runs `rm -rf /tmp/${SLUG}-release` before `unzip -oq`. Before, files from earlier releases stayed in that folder and `rsync --delete` copied them into the server, because they were in the source. The Windows installer already emptied its `release-extract` folder first.
 - Found when release BG1RIQGG0 (classic back office removed) failed at `php artisan optimize` (views) on a client server: the old `resources/views/filament/*` views came back.
 - Chapter 13 has the recovery: empty the folder, then run the same install command again.
+
+## AI empty-box hints, Powered by at the page end, sign-in card (branch `office-ai-defaults-footer`)
+- `Settings::DEFINITIONS` may carry `empty_means => [setting, field]` (ai.cloud_model → model, ai.cloud_vision_model → vision, ai.cloud_url → url). `SettingsScreen::emptyMeans()` sends `empty_means: {setting, values: service => config('ai.cloud_services.*.field')}`; SettingsPage shows it as the Input placeholder, following the unsaved choice. Test in OfficeSettingsTest.
+- `config/ai.php` Gemini model and vision: `gemini-3.8-flash` (checked on Google's model and deprecation pages 2026-12-04: 2.5-flash shut down 2026-12-01, routed to 3.5-flash-lite; 3.8-flash free tier, function calling, image input). Other services' defaults were not re-checked.
+- `shell/Frame.tsx` `PoweredBy`: a `display: contents` box, appended to the scrolling page (main's child with overflow-y auto/scroll), moved back to the end when the page adds children (MutationObserver), and to the new page on navigation; falls back to under main. The footer has `marginTop: auto` so a short flex page puts it at the bottom. A React portal straight into the page failed (content loaded later was appended after it).
+- `auth/SignIn.tsx` card: `gridTemplateColumns: minmax(0, 1fr)`.
+- The live two-step "connection dropped" message (support account, 2026-12-04) is **not** explained yet: the live server runs BVHBSOOPQ (office bundle index-CBTrJaBn.js), which has the 2026-12-03 idle fix; locally the code step works and the message only appears when the request itself fails. Needs the browser's network error and the server's nginx/laravel logs.
+
+## AI models re-checked; busy retry setting (branch `ai-models-busy-setting`)
+- `config/ai.php` `cloud_services`: every default re-checked on the services' model and deprecation pages 2026-12-04 (see the table in manual ch. 15). New keys: `vision_fallback` (gateway passes it for the vision purpose, `fallback` otherwise) and `options` per model (OpenAI `gpt-6-luna` => `reasoning_effort: none`, needed for function calling on Chat Completions). Groq has no production vision model: `qwen/qwen3.8-27b` is preview. OpenRouter's free model endpoints were inferred from their provider lists (no explicit status). Mistral's free "Experiment" plan terms were not found on its pages.
+- Setting `ai.busy_retry` (bool, technical, default true). `BusyRetry::send($send, $retry)`; ClaudeProvider and OpenAiCompatibleProvider take `retry`; off = one try and no lighter model.
+- Owner screenshot after BJAYQRMKE: "No answer from the server" on Ask your business (the page's 60 s LIMIT in connection.ts; it keeps waiting only while /progress-status reports work, and Progress went stale after 20 s). `Progress::start(..., quiet:, counted:)`: `quiet` seconds without a tick still count as going (Copilot: 150), `counted: false` makes the ProgressCard show the label with an indeterminate bar. `Copilot::ask` starts it, ticks at each model turn, finishes in `finally`; `TIME_LIMIT` 150 s (app clock): no new turn after it, the tables found are returned with a notice. Server side has no 60 s cut on Ubuntu (Caddy has no read timeout; PHP's max_execution_time does not count network waits on Linux); Docker's nginx/PHP allow 300 s.
+- Tests: AiBusyRetryTest (setting off, per-model options, every service listed completely).
+
+## Ask your business as "ZionEX Business Intelligence" (branch `ask-business-intelligence`)
+- Owner screenshot (prod, after BNSFOUZFL): *The Google Gemini AI service answered with an error: Function call is missing a thought_signature*. Reproduced with a synthetic tool against the live API: Gemini returns `tool_calls[i].extra_content.google.thought_signature`; sent back without it = 400, as returned = 200. `OpenAiCompatibleProvider` keeps it as `extra` on the call and sends it back as `extra_content`.
+- Live probing also showed: gemini-3.8-flash free tier = 20 requests/day **per model** (`GenerateRequestsPerDayPerProjectPerModel-FreeTier`, reset midnight Pacific) and the model can hang to the 120 s timeout. Now: 429 or a timeout (cURL 28) goes to the lighter model once, without waiting (with *Ask a busy AI service again* on); per-call timeout 60 s (120 s with images). Docs do not publish free-tier numbers (only AI Studio, signed in).
+- `AiUnavailable::$reason` (busy, limit, key, unreachable, error) set by Claude/Ollama/OpenAI-compatible providers; `Copilot::plain()` rewords them under `Copilot::name()` (brand name without "Suite" + " Business Intelligence"); reason-less (setup) messages unchanged. The gateway's usage log keeps the original.
+- Live steps: `Copilot::READING` (tool → words); `Progress::tick` now writes at once when the label changes. AskPage polls `progress()` while busy.
+- Suggestions: system prompt asks for a last line `Next: a | b | c`; `Copilot::suggestions()` strips and returns them (`suggestions` in the JSON).
+- Page: `pos/office/src/pages/askChart.ts` (figure parsing, chart choice, TSV, CSV) reuses `home/charts` `HBars`/`TimeChart`.
+- Tests: AskBusinessIntelligenceTest, AiBusyRetryTest (hang, limit → lighter), askChart.test.ts. Not verified live: a signature from gemini-3.8-flash sent to gemini-3.5-flash-lite after a mid-turn switch (main model was at its daily limit).
+
+## Powered by in the header; busy AI retried (branch `office-header-powered-by`)
+- `shell/Frame.tsx`: `PoweredBy` (page footer, portal into the scrolling page) removed and dropped from `App.tsx`; new `PoweredByMark` ("Powered by" + lettermark img, link to `brand.website`, title = `powered_by.text`, hidden under 760 px and when white-labelled). The img needs `aspectRatio: 536 / 160`: the lettermark SVG has only a viewBox, and in a shrink-to-fit box it was drawn 0 wide. `PoweredByLine` stays for the sign-in page.
+- `TopLook`: `brandCol` (column, align end, justifySelf start) holds the home button and the mark. `SideLook`: `name` is a column with the name and the mark.
+- `FrameController::poweredBy()` adds `product` (brand.name) for the img alt.
+- `App\Domain\Ai\Providers\BusyRetry`: retries 500/502/503/504/529 after 2 s and 5 s (Retry-After up to 10 s), `Sleep` so tests fake it. Used by ClaudeProvider and OpenAiCompatibleProvider. OpenAiCompatibleProvider takes `fallback` (config `ai.cloud_services.*.fallback`, only Gemini: `gemini-3.5-flash-lite`), switches `$this->model` when still busy so the usage log records it; the body's model is sent per request (an arrow function had captured the first one). Services carry a `label` for messages. Tests: AiBusyRetryTest.
+- Probed: both looks show the mark right-aligned under the name, link to the website, no `footer` element in the back office.
+
+## Pinned bars flush, progress card padding (branch `pinned-bars-flush`)
+- Owner screenshots after BLBSHAPZI: the Ask box hung 32 px above the window's bottom (hand-written `position: sticky; bottom: 0` inside the page's padded scroller; the same mistake as the save bar on 2026-11-26), and the progress card had no padding (`padding: "${…}"` in double quotes, so Griffel dropped it).
+- `pos/office/src/shell/edgeBar.ts`: `edgeBottom` / `edgeTop` (negative margins equal to the page's `--zx-pad-*`); used by SaveBar, the Ask box and the Settings bar. Elements with `data-edge="bottom"` lift the progress card (Frame `ProgressCard`) above them. An unused sticky `foot` style in ProcurementParts was removed.
+- `pos/codeRules.test.ts` (runs in `npm test`): no `${…}` inside quotes, no sticky bottom outside edgeBar in the back office. Shown to fail on the old Frame line.
+- `scripts/layout-check.mjs`: measures every sticky bar at least 60 % of its page wide (tall spacer added for short pages; a bar in a column is measured against the column; scrolled so the column has started), instead of only the save bar. `/office/ask` and `/office/settings` added. The old build failed it on /office/ask (32 px), the fix passes.
+
+## Entry checks (branch `entry-checks`)
+- Owner 2026-12-04: "can the AI scrutinize entries… short falls, suspicious entries". The owner chose all four areas, a page plus the bell plus Ask, free, names masked, and a per-user off switch (always on for Owner and Superadmin).
+- **Service:** `App\Domain\Analytics\EntryChecks` holds the rules (18 checks in 4 areas; thresholds in settings `checks.*`) and writes `entry_findings` (migration `2027_01_24_100001`, node-local like ai_alerts).
+  - The fingerprint is unique per tenant; open findings get the latest figures; reviewed ones never change.
+  - It also provides `review()` (checked needs a note; never by the person the finding is about; audit + outbox), `setAccess()` (`users.entry_checks_off`, Owner/Superadmin only, never on themselves), `canSee()`, `branchIds()` and `digest()` (bell + push, topic `checks`).
+- **Command:** `erp:entry-checks` daily at 05:15 (`--days`, `--quiet-bell`).
+- **AI:** `App\Domain\Ai\EntryCheckAdvisor` (feature `entry_checks` in the usage log; masker; the normal provider, not personal-local, by the owner's choice). Copilot tool `entry_checks`, gated by `canSee`, plus a quick question.
+- **Office:** `EntryChecksScreen`, `EntryChecksController`, routes `office-api/entry-checks*`, menu "Check entries" (Insights, order 182), `EntryFindingRules`, and `pos/office/src/pages/EntryChecksPage.tsx`.
+- **Tests:** `EntryChecksTest` (5).
+
+## Editions, part 2a (branch `editions-2a`, stacked on `industry-walls-1f`)
+- Owner 2026-12-06:
+  - edition builds come next, and the till stays shared for now (see `industry-walls-1f`);
+  - an edition copy **leaves other modules' code out**: upgrading is a new key plus the next update, not instant.
+- **New:**
+  - `config/editions.php`: the 8 products, with their name and industry; the add-ons; module names.
+  - `App\Domain\Licensing\Edition`: `current()` reads the signed manifest (a development copy is the Suite),
+    `keep()`, `moduleName()`.
+- **`release:build`:**
+  - new options `--edition` (default suite) and `--addons`;
+  - drops module folders outside the edition;
+  - the manifest gains `edition` and `modules`;
+  - the office build gets `OFFICE_MODULES`;
+  - the zip is named after the product (`zionex-pharmacy-<customer>-<build>.zip`).
+- **`vite.office.config.ts`:** the `edition-modules` plugin turns other modules' `routes.ts` and `pages.tsx` into empty
+  stubs when `OFFICE_MODULES` is set.
+- **`LicenseManager`:** goes read-only when the licence lacks the copy's industry; warns when the licence has modules
+  the copy does not contain. `config/editions.php` was added to `ReleaseManifest::PROTECTED`.
+- **Proof:**
+  - EditionsTest (3 tests) and LicensingTest pass;
+  - a Pharmacy office bundle has none of the Restaurant, Manufacturing or Fashion screen text and keeps Pharmacy's
+    (164 KB smaller);
+  - a hand-assembled Pharmacy server copy:
+    - booted with a loader that fails on any class of an absent module;
+    - 848 routes (823 shared + 25 Pharmacy);
+    - only Pharmacy's commands and schedules;
+    - 153 menu items and 40 search kinds (the Suite has 183 and 48);
+    - no leak.
+  - Running the test suite inside that copy was **not** done: the copy borrowed the repo's `vendor` through a link, and
+    Laravel's test base then could not build `ModuleRegistry`. A copy with its own `composer install` would be needed.
+- **Next:**
+  - 2b per-edition branding: name, logo, sign-in page, receipts, till name;
+  - 2c installers and manuals per edition, and demo or practice data per edition;
+  - then licences per product in SES Licensing (product and edition on the key).
+
+# Editions 2b: per-edition product name (2026-12-06)
+
+- `Edition::applyBrand()` (app/Domain/Licensing, guarded) runs first in `AppServiceProvider::boot()`: on an edition copy
+  it replaces the default `brand.name` (ZionEX Suite) with the edition's name. A reseller's `BRAND_NAME` is left alone.
+  Every product-name surface already reads `config('brand.name')`, so nothing else changed on the server.
+- `release:build --edition --with-pos` passes `PRODUCT_NAME` to `build:server` (till) and `build:office`;
+  `vite.config.ts` / `vite.office.config.ts` use it over `branding/product/brand.json`.
+- Proved: EditionsTest (name, reseller name kept, Suite unchanged); artisan boot with a Pharmacy manifest printed
+  "ZionEX Pharmacy · Powered by SES Labs" and "ZionEX Suite" without it; till build title and webmanifest name
+  "ZionEX Pharmacy Till"; back-office title "ZionEX Pharmacy".
+- Edition colours (owner request 2026-12-07):
+  - `brand.json` "editions" holds each edition's accent, light and pale colours.
+  - `pos/scripts/brand-editions.mjs` (`npm run brand:editions`) recolours the master artwork into
+    `server/public/brand/<edition>/`. The output is committed, and the script has to be rerun after any artwork change.
+  - `Edition::applyBrand()` points `brand.logo`, `logo_dark`, `mark`, `mark_flat`, `logo_mono` and `favicon` there.
+  - The till build takes `PRODUCT_EDITION` and lays those icons over a temporary copy of `public/`.
+  - The back office's icon is the till's `/pos/favicon.svg`, so it follows.
+- Gotcha: several of these SVGs inlined on one page share the gradient id `zx-teal`, so the first one wins. Show them as
+  `<img>`, not inline.
+- Installer names, manuals and practice data per edition are part 2c.
+- Next: 2c (installers, manual PDF and practice company per edition).
+
+## Industry walls, part 1a (branch `industry-walls`)
+- Owner 2026-12-06: ZionEX product line. There are single-industry editions of the Suite (one codebase, firmer walls), then a ZionEX Platform repo and ZionEX Zoe. Plan and reasons: `docs/decisions/2026-12-06-zionex-product-line.md`. How modules work: `server/modules/README.md`.
+- **Framework:**
+  - `App\Modules\Module` is the base class: `menu()`, `search()`, `syncChildren()`, `archiveTypes()`.
+  - `App\Modules\ModuleParts` is a singleton. It finds `modules/*/Module.php` and merges their parts. `routes($group)` includes `modules/*/routes/<group>.php` inside the shared route group (office for now).
+  - Composer autoload: `Modules\` maps to `modules/`.
+- **Shared lists that now merge module parts:**
+  - `MenuRegistry::items()`: shared plus modules, sorted by `order`. The frozen menu fixture is unchanged.
+  - `Search::kinds()`: module kinds are inserted before the first shared kind whose rules class sorts after, so the classic order is kept.
+  - `Replication::children()`
+  - `ArchiveRules::types()`
+  - the office-api route group in `routes/web.php`
+- **Moved:** Manufacturing (18 files: services, 7 models, screen, 4 rules, planning report, controller, 2 tests) went to `modules/Manufacturing`. Its tests run from there: Pest `in('Feature', '../modules/*/tests')`, plus a phpunit `Modules` suite.
+- **Wall test:** `tests/Unit/ModuleWallsTest.php` uses `tests/Support/ClassRefs.php` (nikic/php-parser name resolution). It was proven to fail on a shared file importing a module class, and on a module file missing an import.
+- **Release:** `release:build` stamps `modules/` as well as `app/`. All installers copy the whole server folder and run composer after the copy, so nothing else changed.
+- **Next:**
+  - 1b: Logistics, Grocery, Distribution, Electronics.
+  - 1c: Fashion, Services.
+  - 1d: Restaurant.
+  - 1e: Pharmacy.
+  - 1f: back office and till screens.
+  - The till sale flow (`SaleService`, `ReturnService`, `DayCloseService`, `PosController`) needs sale and return extension points. Those arrive with the first industry that uses them.
+
+## Industry walls, part 1b (branch `industry-walls-1b`, on main after PR 333)
+- **Moved:**
+  - `modules/Distribution`: 4 services, 6 models (Visit, VanSettlement(+Line), SalesRoute, RouteStop, RepTarget), screen,
+    6 rules (incl. VanRules), office controller, till controller (`Http/Api/VanController`), 2 test files.
+  - `modules/Electronics`: ElectronicsSales, RepairService, TradeIn, RepairJob(+Line), screen, RepairJobRules,
+    SerialNumberRules, office and till controllers, ElectronicsTest, OfficeElectronicsTest (split from the old
+    OfficeFashionElectronicsTest; the Fashion half is now `tests/Feature/OfficeFashionTest.php`).
+  - `modules/Grocery`: EslRelay, its menu (Markdowns, Scale items) and GroceryTest.
+  - Logistics has no code of its own yet (stage "planned"), so it has no Module.php.
+- **Stayed shared, renamed:** `App\Domain\Inventory\MarkdownService` (was Grocery; Pharmacy uses it too) and
+  `App\Domain\Inventory\WaybillService` (was Logistics; every stock document uses it). The markdown pages and their
+  rules (GroceryMarkdowns/PharmacyMarkdowns) and ScaleItemsRules stay shared; only the Grocery menu items moved.
+- **New connection points** (`App\Modules\Hooks`, merged by `ModuleParts`):
+  - `saleSteps()`: SaleStep check/tenders/settle in `SaleService::post()`. The shared code still insists that the
+    "trade_in" tender equals what the steps account for (0 when no module takes trade-ins).
+  - `tillEvents()`: TillEvent handlers in `PosSyncService` (`types()` = TYPES + module types).
+  - `tillStart()`: TillStartPart keys merged into the till bootstrap (`van`). The key is absent, not null, without the module.
+  - `relays()`: Relay classes run by `erp:relay`, each failure logged and retried.
+  - `routes('api')` in the till group of `routes/api.php`.
+- **Bug fixed:** offline `visit`/`order` till events were never in `PosSyncService::TYPES`, so they were rejected as
+  malformed. Test: `modules/Distribution/tests/DistributionTest.php` "accepts visits and orders the van queued offline".
+  It failed before the change (both rejected) and passes after.
+- **Proof:** the route table is identical (986 routes: same action, name and middleware). Search order equals the
+  pre-walls list (48 kinds). The menu fixture and rules answers are unchanged (8 rules class names updated in
+  `tests/fixtures/office-rules.json`). Full suite results are in the PR.
+- **Next:** 1c Fashion and Services (SaleService alterations/consignment/services, ReturnService, PayrollService →
+  CommissionService, CatalogService → PassService; Restaurant's SmsRelay uses Services' SmsGateway), 1d Restaurant,
+  1e Pharmacy (also BatchesScreen::KINDS for the Pharmacy markdowns page), 1f screens.
+
+## Industry walls, part 1c (branch `industry-walls-1c`, stacked on `industry-walls-1b` / PR 334)
+- **Moved:**
+  - `modules/Fashion`: AlterationService, FashionReports, StyleService, Alteration, Style, screen, StyleReport(+Data),
+    the Alteration/StyleReport/Style rules, both controllers, FashionTest, OfficeFashionTest, and the new AlterationSales.
+  - `modules/Services`: the Appointment, LicenceKey, Membership and Pass services, ServiceSales, 6 models, screen,
+    5 rules, both controllers, `Console/` (erp:appointment-reminders, erp:bill-memberships), ServicesTest,
+    OfficeServicesTest.
+- **Stayed shared, renamed:**
+  - `App\Domain\Purchasing\ConsignmentService`: consignment is a product field, its page sits under Purchasing, and
+    no module check gates it.
+  - `App\Domain\Hr\CommissionService`: Distribution reps earn commission. The shared sale and return now call
+    `record()` themselves, after the module steps.
+  - `App\Domain\Messaging\SmsGateway`: Restaurant's SmsRelay uses it, which removed the Restaurant → Services link.
+  - These rules stay shared: CommissionReportRules, StaffCalendarRules, ConsignmentToPayRules. Only the menu items
+    moved to Services.
+- **New connection points** (`App\Modules\Hooks`):
+  - `saleLines()` → SaleLinePart: `[price, key, columns]` per cart line. The first part with a price prices the line
+    after a markdown sticker. Columns are added to the sale_lines insert.
+  - `returnSteps()`, `tillCatalog()` (keys fashion / services / electronics), `receipt()` (licence_keys),
+    `productFields()` (pack), `mergeMoves()` (customer→Membership, category/brand→Style).
+  - `commands()` are registered in `AppServiceProvider::boot`. `schedule(Schedule)` is called from routes/console.php.
+  - `ServiceSales` and `AlterationSales` act as line part, sale step and (for Services) return step. They read
+    appointment and alteration ids back from sale_lines.
+- **Proof:**
+  - Route table identical (986).
+  - Search order identical to before the walls. Sync and archive entries all kept.
+  - 8 rules class names updated in the fixture.
+  - Targeted tests: 157 passed.
+  - New test: the Services commands run and are scheduled through the module.
+- **Next:**
+  - 1d Restaurant: DiningSales in SaleService, SmsRelay to relays(), reservations schedule, PosController restaurant
+    catalogue / realtime channel / order_number, PrintController, WebhookIntake delivery orders.
+  - 1e Pharmacy: also BatchesScreen::KINDS, MergeService patient records and refill reminders.
+  - 1f screens.
+
+## Industry walls, part 1d (branch `industry-walls-1d`, from main after PRs 334 and 335)
+- **Moved to `modules/Restaurant`:**
+  - Domain: DeliveryOrders, DiningSales, DiningService, ReservationService, RestaurantSetup, WasteService, and
+    `TillParts/` (RestaurantCatalog, OrderNumberOnReceipt, DiningChannel, ServiceCharge, ModifierGroupsField,
+    KitchenStationChoices, ModifierGroupChoices, TableArchiveGuard).
+  - Models: DiningOrder(+Item), DiningTable, KitchenStation, ModifierGroup, ModifierOption, Reservation.
+  - Office: RestaurantScreen, RestaurantReport(+Data), 6 rules. Http: both controllers. `Console/ReservationRemindersCommand`.
+  - Routes: `routes/api.php`, `office.php`, and the new `kds.php` group (kitchen screens; shared api.php keeps the
+    group shell and calls `ModuleParts::routes('kds')`).
+  - Tests: RestaurantTest, RestaurantExtrasTest (2 new tests), OfficeRestaurantTest.
+- **Stayed shared:**
+  - `App\Domain\Pos\SaleStock::entries()` (was DiningSales::stockEntries): recipes are a shared catalogue feature.
+  - `App\Domain\Messaging\SmsRelay` (was Restaurant): it also sends Services' appointment messages and reads only
+    the outbox event. Its `queueReminders()` moved to `ReservationService`. The outbox consumer name stays `sms`, so
+    no message is lost or repeated on upgrade.
+  - RecipeLine, the product `station` column and its check, sale `dining_order_id` / `tip_*` and line
+    `dining_item_id` / `is_service_charge` columns.
+- **New connection points:** `serviceCharge()`, `tenderUses()`, `tillChannels()`, `channelIntakes()`,
+  `productChoices()`, archive guard (6th item of an archiveTypes entry). `SaleStep::check/settle` gained `array $lines`;
+  findings keys `sale` and `tip_to` are read by SaleService. DiningSales is now a SaleStep and TenderUse (`spend`).
+- **Proof:** route table identical (986); search, menu and sync lists identical to 1c; 6 rules FQCNs updated in the
+  fixture; targeted tests 248 passed; new test proves a sale works with no modules installed (recipes still used up,
+  deposit refused, no kitchen ticket).
+- **Next:** 1e Pharmacy (SaleService prescription / NHIS / health readings, PharmacyRules in DayClose and Settings,
+  PatientProfile in CustomersScreen and MergeService, RefillReminder merge, DrugInteraction in the till catalogue,
+  BatchesScreen markdown kinds, PrintController, DemoRecordsCommand, CounterScreen health readings), then 1f screens.
+
+## Industry walls, part 1e (branch `industry-walls-1e`, stacked on `industry-walls-1d`)
+- **Moved to `modules/Pharmacy`:**
+  - Domain: HealthReadings, InteractionStarter, NhisClaims, PharmacyReports, PharmacyRules (levels now
+    `Settings::PHARMACY_LEVELS`), PharmacyService, PharmacySignoffs, RefillReminders.
+  - New Domain classes: PharmacySales (SaleLinePart for the HIV note, SaleRule for prescriptions and health
+    readings), NhisTender (TenderCheck), PharmacyDemo (DemoPart), and `TillParts/` (PharmacyCatalog, PatientFields,
+    SignoffCheck, PatientRecordMerge, PatientRecordPart, IngredientsField, HealthCheckChoices).
+  - Models: DrugInteraction, HealthReading, NhisClaim(+Line), PatientProfile, PharmacySignoff, Prescription,
+    RefillReminder.
+  - Office: PharmacyScreen, NhisClaimsScreen, HealthChecksScreen (split out of CounterScreen), PharmacyMarkdowns
+    report, 9 rules. Http: PharmacyController, PharmacyClaimsController, HealthChecksController (split out of
+    CounterController), PharmacyPrintController (extends PrintController; `allow`, `company`, `period`, `$authz` now
+    protected).
+  - Console: PharmacySignoffsCommand, RefillRemindersCommand (schedules moved from `routes/console.php`).
+  - Routes: `office.php` (17 pharmacy + 5 health-checks), new `print.php` group (3 printouts; `routes/web.php` calls
+    `ModuleParts::routes('print')` inside the print group).
+  - Tests: PharmacyTest (2 new), OfficePharmacyTest, OfficePharmacyClaimsTest, RefillRemindersTest, HealthReadingsTest.
+- **Shared tests** (PosSaleTest, OfficeCompanyTest, OfficeCustomersTest, IndustriesTest, DemoRecordsTest) now read the
+  pharmacy tables with `DB::table` or the menu instead of naming module classes.
+- **New connection points:** `saleRules()` (SaleRule with `lines()` before the lines are saved and `settle()` after),
+  `tenderChecks()`, `tillCustomers()`, `dayCloseChecks()`, `mergeSteps()`, `customerParts()`, `markdownPages()`,
+  `demoParts()`, route group `print`; a SaleLinePart may return a `note`.
+- **Proof:** route table identical (986, moved routes differ only by controller class); search, menu, sync and
+  archive lists identical to 1d; 9 rules FQCNs updated in the fixture; targeted tests 193 passed; new test proves a
+  sale works with no modules installed (medicine sells as an item, no prescription filed, NHIS refused).
+- **Next:** 1f back office and till screens, then edition builds.
+
+## Industry walls, part 1f (branch `industry-walls-1f`, from main after PRs 336 and 337)
+- **Back office:** 48 files (45 pages plus MfgParts, RestaurantParts, ServicesParts) moved from
+  `pos/office/src/pages` to `pos/office/src/modules/<Name>/`. Each module has `routes.ts` (keys, addresses, classic
+  equivalents, list titles, classic redirects) and `pages.tsx` (key → screen).
+- **Shared:**
+  - `moduleKit.ts` holds the types plus `APP` and `UUID`; `paths.ts` re-exports `APP`.
+  - `paths.ts`:
+    - globs `routes.ts`;
+    - `Route` gains `{ page: 'module'; key; id }`;
+    - `routeOf` tries the module pages last;
+    - `adminEquivalent` and `appPathFor` use the module entries;
+    - new `modulePage(key)`.
+  - `App.tsx` globs `pages.tsx` and renders them with `<ModulePage key={key:id}>`; `listTitle` replaces
+    `LIST_TITLES[route.page]` for module pages.
+- **Wall:** `pos/codeRules.test.ts` fails when a shared file imports a module file, or one module imports another.
+  Proven both ways (a shared import and a cross-module import each failed it). Covers `office/src/modules` and
+  `src/modules`.
+- **Proof:**
+  - a temporary test compared the old and new `routeOf` / `adminEquivalent` for all 47 module addresses (with and
+    without a trailing slash, plus near misses): identical;
+  - `office-routes.json` test unchanged and passing;
+  - tsc and all front-end tests pass (120 + 68);
+  - office build OK;
+  - every module list page opened in a real browser with its title and no page errors;
+  - layout check passed (2 looks × 4 sizes × 13 pages).
+- **Next (owner 2026-12-06):** edition builds. The till's industry code stays in `pos/src` for now: each till feature
+  shows only when the server sends that module's data, so editions already behave correctly. The till split waits,
+  ideally for a till rewrite. Moving the industry types and calls out of the office `api.ts` is also still to do.
+
+# Editions 2c: guide, installer and first-run layout per edition (2026-12-07)
+
+- **Guide:** `pos/scripts/manual.mjs --edition=<key>` (`npm run manual -- --edition=pharmacy`).
+  - The name comes from `server/config/editions.php`; the cover logo and colour from `server/public/brand/<key>/` and
+    `brand.json`.
+  - Output: `docs/manual/ZionEX-<Name>-Installation-Guide.pdf` ("&" becomes "and"). Not in git.
+  - Chapters mark industry-only sections `<!-- industry: <key> -->` … `<!-- /industry -->`; an edition's guide drops
+    the other industries'. Only `08-modules.md` §8.2 is marked so far (grocery, pharmacy, restaurant, electronics,
+    fashion, services). Add-on sections (storefront, distribution, manufacturing) stay in every edition's guide, since
+    any edition can add them.
+  - EditionsTest checks every marker is closed and names a real industry.
+- **Windows installer:** `server-setup.iss` takes `/DEdition` and `/DDisplay`.
+  - Icon `installer/windows/editions/<key>.ico` (written by `npm run brand:editions`).
+  - File name `SESLabs-<key>-server-setup-<version>.exe`.
+  - AppId, folder, Slug and Brand (task names) are unchanged, so a Suite setup upgrades an edition install in place.
+  - CI (packaging.yml) builds the Pharmacy setup next to the Suite's. Inno Setup is not installed on the dev PC.
+- **Wizard:** `SetupWizardController::show` suggests Head Office plus Branch A with the edition's industry when
+  `Edition::current()['industry']` is set.
+- **Ubuntu/Docker:** no product name in their output, so nothing changed. The zip's manifest carries the edition.
+- **Practice company:** it copies only the modules the real company has on, and a module the copy does not contain
+  cannot be switched on, so it already matches the edition.
+- **Fixed in passing:**
+  - the guide footer was in single quotes, so it printed `${brand.name}`;
+  - the installer's FinishedLabel used Brand ("SES Labs") instead of Display.
+- **Next:** licences per product in SES Licensing; then the ZionEX Platform repo.
+
+# Licences per product (2026-12-07)
+
+Branch `licences-per-product` (ERP) and the same branch in SES-Licensing.
+
+- Payload fields `product` and `edition`, optional, written only when given (`LicenseIssuer`, `make_key` in
+  `license.rs`). Old keys keep their bytes; old ERPs ignore the fields.
+- Checks in `LicenseManager::compute()`: product ≠ `config('editions.product')` → read-only; edition key ≠ edition copy
+  (and neither is the Suite) → read-only. Status gains `product` and `edition`.
+- `config/editions.php` gains `product` and `products`. `LicenseSync::meta()` sends `products` and `editions`.
+- `VendorLicensing::issue()` takes `edition` (else the replaced licence's, else `suite`) and adds the industry to a
+  module list. `modules()` now lists all non-core modules (storefront and logistics were missing).
+- `LicensePageData::covers()` first row "Licensed for".
+- SES Licensing: Product select on the Issue screen (suggested by `editionFor(plan modules)`), Product on the licence,
+  certificate and CSV; edition from server `meta.editions`, else the built-in list.
+- Next: ZionEX Platform repo, then ZionEX Zoe (its key will carry `product: zoe`).
+
+- 2026-12-10: church app renamed **ZionEX Zoe** (was Ecclesia); licence product key `zoe`. Repo `washeeb/zionex-zoe`,
+  folder `../zionex-zoe`. Decision: `docs/decisions/2026-12-10-church-app-zoe.md`.
+
+# Clear review items, stock card, counted words (2026-12-11)
+
+Branch `clear-review-items`.
+
+- `App\Support\Words` (server) and `pos/src/words.ts` (till and office): `count`, `verb`/`word`, `list`, `qty`, `fit`.
+  `CountedWordsTest` and `pos/src/words.test.ts` fail on any new "word(s)" in code people read.
+- `ReviewQueue::add(..., $group)` brings an open item of the same type and group up to date (occurrences, last_seen_at,
+  details.occasions, last 20); `ReviewQueue::negativeStock()` is the one place that words a product below zero (sales
+  and node sync both use it). New columns: `group_key`, `occurrences`, `last_seen_at` (migration
+  `2027_01_25_100001_clear_review_items`, which also rewords old items; `reword()` is public for its test).
+- `SaleService::priceDiffSummary()` words old-price lines; details carry product, sku, line, qty, unit, both prices.
+- `App\Domain\Office\ReviewDetails` builds what an opened item shows (facts, table, links, occasions, count action);
+  `ReviewQueuePage.tsx` shows it in a dialog. `POST /office-api/counts` takes `product_ids` (spot count).
+- `StockScreen::movements` returns `card` (opening/in/out/closing) and per-row `balance` when one product is chosen
+  (window SUM over the product's whole history in the warehouses covered), and `found` (products the search found
+  with no movement to show: on hand, last moved). `MovementsPage.tsx` shows both.
+- Message templates with `{count}`, `{lines}`, `{rows}` placeholders now read "payments: {count}" etc.; templates a
+  company already edited are theirs and unchanged.
+
+# Offline install (backup route), 2026-12-11
+
+Done (branch offline-install):
+- `release:build` runs `composer install --no-dev --optimize-autoloader` in the release copy (step 6), so the ZIP
+  carries `vendor/`; `--without-libraries` (tests), `--composer=<path>` (a .phar runs with this PHP). Removes
+  bootstrap/cache/*.php made on the build PC. Proven locally: 19.5 MB ZIP, `vendor/autoload.php`, no pestphp.
+- Proven locally: with vendor/ present, `composer install --no-dev` succeeds with the network blocked (dead proxy)
+  and an empty Composer cache.
+- `install.ps1`: copies `vendor\` from the release (robocopy /MIR); `-OfflinePack <folder>` checks every file against
+  `offline-pack.json` and fills the downloads folder, versions from the pack; `Get-Download` gives one clear message.
+- `server-setup.iss`: passes `-OfflinePack` when `{src}\offline-pack\offline-pack.json` exists.
+- `offline-pack.ps1`: PostgreSQL (fingerprint recorded), PHP (windows.php.net SHA-256), Caddy (SHA-512 list),
+  Composer (getcomposer.org SHA-256). Defaults must stay in step with install.ps1's PgVersion/CaddyVersion.
+- `install.sh`: rsyncs vendor/ from the release when present.
+- Packaging job `windows-offline`: builds a release with vendor/, makes the pack, blocks the download hosts in the
+  hosts file, installs with `-OfflinePack`, checks the sign-in page and a backup.
+
+Next (plan in memory `platform-bundling-plan`): platform 0.6.0 (PR 6) → tag → Suite bundles the platform files and
+gets the automatic update PR job (owner adds the read-only PLATFORM_READ_TOKEN secret).
+
+# Platform kept in the Suite, 2026-12-11
+
+Done (branch platform-bundle):
+- `server/packages/zionex-platform-0.6.0.zip` (Composer artifact repository, `only` the platform) and
+  `pos/packages/washeeb-zionex-{tokens,office-ui}-0.6.0.tgz` (`file:` dependencies), straight from the v0.6.0 release.
+  `composer.lock` records the relative path and checksum. `npm ci` works with no npm login (no ~/.npmrc).
+- `config/zionex.php`: `migrations => false`; `migrate --pretend` shows nothing to migrate.
+- `App\Support\Words` delegates count/verb/list/fit/qty to `ZionEX\Platform\Support\Words` (qty passes stored
+  strings through exactly; `$milli` divides by Qty::SCALE). `pos/src/words.ts` re-exports
+  `@washeeb/zionex-office-ui/words`; till and office import paths unchanged. Both apps build; 124 + 68 tests pass.
+- `.github/workflows/platform-update.yml` (Mondays 06:00 UTC and on demand) + `.github/scripts/platform-update.sh`
+  (tested locally against 0.6.0: same files, lock unchanged). CI gained `workflow_dispatch` so the job can start the
+  checks of the PR it opens.
+
+Owner to do once: create a fine-grained GitHub token (repository washeeb/zionex-platform only, Contents: read-only)
+and save it in this repository as the Actions secret `PLATFORM_READ_TOKEN`. Then Actions → Platform update → Run
+workflow should say "Up to date."

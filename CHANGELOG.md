@@ -2,6 +2,191 @@
 
 ## [Unreleased]
 ### Added
+- **Setup → Settings → AI → Ask a busy AI service again** (on by default): switch the automatic retry and lighter model off to see the busy message at once.
+- Ask your business shows what it is doing (*… is reading the sales figures*), draws a chart of each table (bars, or a line by day/week/month; **Show the table** for the figures), saves a table for Excel (CSV), copies an answer, and offers two or three questions to **Ask next**.
+- **A busy AI service is asked again by itself.** When Google Gemini, another cloud service or Claude answers that it is busy ("high demand", overloaded), the ERP waits 2 and then 5 seconds and asks again (sooner when the service says when). With Gemini, a lighter model (*gemini-3.5-flash-lite*) answers if the chosen one stays busy; the AI usage log names the model that answered. Limits and refused keys are not retried. Error messages name the service properly ("Google Gemini", not "gemini").
+- **Insights → Check entries:** each morning, fixed rules look at the last 7 days for:
+  - till shifts short or over, and a person often short;
+  - the drawer opened without a sale, and money paid out without approval;
+  - refunds without a receipt or soon after the sale, and large discounts;
+  - kitchen voids, and cashiers with an unusual pattern;
+  - large stock adjustments and count differences, stock below zero, and expired batches sold;
+  - sales out of hours, backdated journals, many reversals, and documents entered and approved by the same person.
+- **On each finding:** mark it checked (with what was done) or fine. **What should I look at first?** has ZionEX Business Intelligence rank the open findings, with staff names masked for a cloud AI.
+- **Morning bell:** a summary goes to everyone who sees the page (new notification topic *Entries to check*). Ask your business answers from the same checks (*Entries to check* quick question).
+- **Access:** new permission *See Check entries* (General, Finance and Branch managers). The owner can switch a person off; the owner and SyncLytics support always see the page. Limits are in Setup → Settings → Entry checks.
+- **Editions, part 2a:** SyncLytics can build one product per industry, for example ZionEX Pharmacy:
+  `php artisan release:build --edition=pharmacy --addons=storefront`.
+  - The copy holds the core, that industry and the add-ons named. Every other module's code is left out, both on the
+    server and in the back office.
+  - Its signed release file names the edition.
+  - It refuses a licence without its industry, in plain words.
+  - It warns when the licence has modules it does not contain yet.
+- The editions and add-ons are listed in `config/editions.php` (guarded like the licensing code).
+- Nothing changes for current installations: a copy built without `--edition` is the Suite, as before.
+- **Editions, part 2b:** an edition copy carries its own product name, for example **ZionEX Pharmacy**:
+  - on the sign-in page and in the back office, in licence texts and in messages to customers and staff;
+  - on receipts: "ZionEX Pharmacy · Powered by SES Labs";
+  - in the till's and back office's window titles and home-screen names ("ZionEX Pharmacy Till").
+- **Each edition has its own colour** of the ZionEX logo and app icon, so the products are told apart at a glance:
+  - Suite: teal; Pharmacy: green; Restaurant: red; Grocery: lime;
+  - Fashion: pink; Electronics: blue; Retail & Wholesale: amber; Services: violet.
+  - The app icon's whole tile takes the edition's colour, so the icons differ on the taskbar too.
+  - The shape and the navy "Zion" lettering stay the same for the whole family; the Suite keeps its navy icon.
+- A reseller's own product name (`BRAND_NAME`, white label) is kept as before.
+- Nothing changes for current installations: a copy built without `--edition` is ZionEX Suite.
+- **Editions, part 2c:** each edition has its own guide, Windows installer and first-run layout.
+  - **Guide:** `npm run manual -- --edition=pharmacy` writes *ZionEX Pharmacy — Installation & Setup Guide*. It has
+    that product's name and logo colour, and leaves out the other industries' set-up sections.
+  - **Windows installer:** `/DEdition=pharmacy "/DDisplay=ZionEX Pharmacy"` gives `SESLabs-pharmacy-server-setup-<version>.exe`,
+    with the product's name and icon colour. It installs into the same folder, so the Suite's setup can later install
+    over it as an update.
+  - **First-run wizard:** on an edition copy it suggests a head office and one branch of that industry only, instead of
+    the Suite's mix of grocery, restaurant and pharmacy branches.
+  - `release:build --edition` prints the commands for the edition's guide and installer.
+- **Licences per product:** a licence key can now say which product and edition it opens, such as *ZionEX Pharmacy*.
+  - A key for another product (for example the church app) makes the copy read-only, with a message naming the
+    product the key is for. So does a key for one edition on another edition's copy (a Restaurant key on Pharmacy).
+  - A *ZionEX Suite* key still opens every ZionEX copy, and an edition key opens the Suite with its modules only.
+    Keys issued before have no product and read as *ZionEX Suite*, so no client needs a new key.
+  - The licence page shows **Licensed for**.
+  - The licence generator and `license:issue --edition=…` choose the edition and always include its industry; the
+    generator keeps it on renewal.
+  - The sync sends the list of products and editions to SES Licensing.
+### Changed
+- **The AI settings show what an empty box means.** With *Another cloud model*, the model and address boxes show, greyed, the model and address the chosen service uses when they are left empty, and change with the service. Google Gemini now uses *gemini-3.8-flash* (Google retired *gemini-2.5-flash* on 1 December 2026 and was answering with a smaller model in its place).
+- **"Powered by" sits at the very end of each back-office page**, seen when scrolled to the bottom, instead of staying fixed at the foot of the window over the page.
+- Each cloud service now has a lighter model for busy moments: Groq *openai/gpt-oss-20b* (questions), OpenRouter *google/gemma-4-26b-a4b-it:free*, Mistral *ministral-8b-latest*; Gemini keeps *gemini-3.5-flash-lite*, and invoice photos use a lighter model that reads pictures.
+- **Ask your business** speaks as **ZionEX Business Intelligence**: *Asking ZionEX Business Intelligence…* while it works, and its messages no longer name the AI service behind it (Setup → Settings → AI and the AI usage log still do).
+- **"Powered by ZionEX" moved to the top of the back office**, small and greyed under the company name (right-aligned, with the ZionEX lettermark; it opens the SyncLytics website). The line at the foot of the pages is gone. The sign-in page, receipts and documents are unchanged; white-label licences show none.
+- Every bar pinned to the top or bottom of a page (save bars, the Ask box, the Settings bar) now uses one shared rule, and the layout check measures each of them, so a bar that hangs is caught before release.
+- **Groundwork for single-industry editions (ZionEX Pharmacy, ZionEX Restaurant…):** industries and add-ons are moving into their own module folders (`server/modules/<Name>`), each with its own code, routes and tests. Manufacturing is the first to move. Nothing changes for users: same menus, pages, search, archiving and sync.
+- **Automatic wall test:** the build now fails if shared code names a module's classes, if one module uses another it does not require, or if a module names a class that does not exist.
+- **Release builds:** the hidden build stamp now also goes into module code.
+- **Single-industry editions, part 1b:** Sales & Distribution and Electronics now live in their own module folders
+  (`server/modules/Distribution`, `server/modules/Electronics`), and Grocery's shelf-label relay and menu in
+  `server/modules/Grocery`. Shared code reaches them only through connection points: the till sale (trade-ins), the
+  till's offline work (visits, orders), the till's start-up data (the van's day), the relay loop (shelf labels), plus
+  menus, search, sync, archiving and routes. Nothing changes for users: the same pages, menus, search and till screens.
+- Near-expiry markdowns and waybills stay shared features (Grocery and Pharmacy both use markdowns; every stock
+  document uses waybills); their code moved from `App\Domain\Grocery` and `App\Domain\Logistics` to `App\Domain\Inventory`.
+- **Single-industry editions, part 1c:** Fashion and Services now live in their own module folders
+  (`server/modules/Fashion`, `server/modules/Services`). This covers their services, models, screens, rules,
+  controllers, routes, tests, and the Services commands (`erp:appointment-reminders`, `erp:bill-memberships`) with
+  their schedules.
+- **New connection points for the till sale and the rest of the ERP:**
+  - each cart line (alteration charges, prepaid-pass sessions, who did a service)
+  - returns
+  - the till's catalogue and receipt
+  - product fields (prepaid packs)
+  - merging duplicates (memberships, styles)
+  - module commands and schedules
+- **Stay shared, now in neutral places:**
+  - consignment stock (Purchasing), which any shop can use
+  - commissions (HR), which a van's rep earns too
+  - the SMS gateway (Messaging), which Restaurant bookings use too
+  An edition without Services therefore still pays a van rep's commission.
+- Nothing changes for users: the same pages, menus, search, till screens and receipts.
+- **Single-industry editions, part 1d:** Restaurant now lives in its own module folder (`server/modules/Restaurant`).
+  This covers its services, models, screen, report, rules, controllers, routes (till, back office and kitchen
+  screens), tests, and the `erp:reservation-reminders` command with its schedule.
+- **New connection points for the till sale and the rest of the ERP:**
+  - the service charge line
+  - tenders a module handles itself (booking deposits)
+  - the till's live-update channels
+  - online orders a module takes in itself (delivery apps)
+  - pick lists on the product form (kitchen stations, modifiers)
+  - reasons a module's record cannot be archived yet (a table with an open bill)
+  - a sale step now sees the sale's lines and can save columns on the sale (the bill it pays) and name who gets the tip
+- **Stay shared:**
+  - recipes: a dish, or anything made to order, uses up its ingredients when sold, in every edition
+  - the booking-message relay, which Services' appointment messages use too
+- An edition without Restaurant refuses a "deposit" payment in plain words instead of failing.
+- Nothing changes for users: the same pages, menus, search, till screens, kitchen screens and receipts.
+- **Single-industry editions, part 1e:** Pharmacy now lives in its own module folder (`server/modules/Pharmacy`).
+  This covers its services, models, screens (Pharmacy, NHIS claims, Health checks), reports, rules, controllers, routes
+  (back office and printouts), tests, and the `erp:refill-reminders` and `erp:pharmacy-signoffs` commands with their
+  schedules.
+- **New connection points for the till sale and the rest of the ERP:**
+  - sale rules checked after payment (prescriptions, the pharmacist's approval)
+  - checks on a payment method (NHIS)
+  - extra details in the till's customer list (allergies, NHIS card)
+  - day-close checks (medicine sales still to sign off)
+  - steps when merging duplicate customers (the patient record)
+  - sections on the back office customer page (Patient)
+  - markdown pages (near-expiry medicines)
+  - sample records for demo companies
+  - printout routes
+- Health checks moved off the shared "counter" page into Pharmacy; Grocery's scale items stay shared.
+- An edition without Pharmacy refuses an "NHIS" payment in plain words instead of failing.
+- Nothing changes for users: the same pages, menus, search, till screens, printouts and receipts.
+- **Single-industry editions, part 1f:** the industry pages of the new back office moved into module folders
+  (`pos/office/src/modules/<Name>`), 45 pages in all:
+  - Distribution, Manufacturing, Fashion, Electronics, Restaurant and Services
+  - Pharmacy, including Health checks
+  - Grocery's Scale items
+- Each module now brings its own page addresses, its old `/admin` addresses and its list titles. The shared back
+  office finds them by itself, so an edition built without a module has none of its pages.
+- A new code rule stops shared screens from importing a module's screens, and stops one module from importing another.
+- Nothing changes for users: the same pages, addresses, titles, menus and favourites.
+- **The church app is now called ZionEX Zoe** (it was ZionEX Ecclesia). A licence key for the church app now names
+  the product `zoe`. A Suite copy given such a key turns read-only and says the key is for *ZionEX Zoe*. No church
+  app keys had been issued, so no client is affected.
+- **Review queue items say exactly what to deal with.** An offline sale at an old price names the product, the line of
+  the receipt, the quantity and unit, the price charged and the price now (it used to say "1 line(s) sold at a price
+  different from the current one"). A product below zero shows its code and the quantity in its unit ("-2 BOX", not
+  "-2.000"). Expired batches sold offline name each product, batch and date. Items already in the queue are reworded
+  by the update.
+- **Open an item to act on it.** **Details** shows the lines in a table, each time it happened, links to the sale, the
+  product and its stock ledger, and **Count it**, which starts a count of only that product in that warehouse.
+- **Repeats are grouped.** A product that keeps going below zero in one warehouse is one open item that shows how many
+  times it happened, not a new line for every sale.
+  Entries already open from before this update are merged the same way: the newest stays open with the times added
+  up, the others close saying where they went.
+- **Stock ledger: stock card and empty searches.** With one product chosen the ledger shows on hand at the start and
+  end, what came in and went out, and the balance after every line. A search for a product that has never moved now
+  says so, with what it has on hand, instead of "No movements match".
+- **No more "(s)" anywhere.** Every message, notice, printout and page says "1 line" or "3 lines", with the verb to
+  match ("1 row has errors", "3 rows have errors"), on the server, the till and the back office. Tests stop "(s)"
+  coming back.
+# Installing without GitHub or internet (backup route)
+- **The release ZIP carries the PHP libraries** (`vendor/`, exactly the tested versions, no testing tools). Installing
+  or updating no longer downloads about 130 libraries from GitHub and Packagist: `composer install` finds them in place
+  and finishes even with no internet. The ZIP is about 15 MB bigger.
+- **Offline pack for Windows** (`installer/windows/offline-pack.ps1`): made beforehand on any PC with internet, it holds
+  PostgreSQL, PHP, Caddy and Composer, each checked against its maker's fingerprint. Put the `offline-pack` folder
+  beside the setup file and the installer uses it by itself; `install.ps1 -OfflinePack <folder>` does the same.
+  This is the backup route for when there is no internet at the installation or the download sites cannot be
+  reached; the usual online installation is unchanged.
+- When a download fails, the Windows installer says which site could not be reached and points to the offline pack,
+  instead of a PowerShell error.
+- The Ubuntu script copies the libraries from the ZIP too (Ubuntu's own packages still come through `apt`).
+- A new packaging check installs from a release and the offline pack with every download site blocked.
+- Free (owner 2026-12-11).
+# The Suite uses ZionEX Platform, kept in its own repository
+- The Suite now uses the shared ZionEX Platform for its counted wording ("1 line", "3 lines"), the same rules as
+  every ZionEX product. Nothing changes on screen.
+- The platform's package files are kept in this repository (`server/packages`, `pos/packages`): client servers,
+  installers and CI never need access to the private platform repository, and installs stay offline-capable.
+- The platform's own audit and outbox tables are switched off (`config/zionex.php`): the Suite has its own.
+- A weekly **Platform update** job opens a pull request when a newer platform release exists, with its changes in the
+  description and the checks started; merging it is the only step. It needs the `PLATFORM_READ_TOKEN` secret.
+- Free (owner 2026-12-11).
+### Fixed
+- **A long message on the sign-in page ran out of its card** (e.g. "What you just did may not have gone through…" on the two-step step). It now wraps inside the card.
+- **"No answer from the server" on Ask your business** when the AI service took more than a minute. The page now shows *Asking Google Gemini…* (or the service in use) and keeps waiting; after about 2½ minutes the ERP stops asking and shows the figures found so far.
+- **Groq and OpenRouter could not answer at all.** Their built-in models had been retired (Groq's Llama 3.3 and Llama 4 Scout, OpenRouter's free Llama 3.3 and Gemma 3). Groq now uses *openai/gpt-oss-120b* (invoice photos: the preview *qwen/qwen3.8-27b*), OpenRouter the free *google/gemma-4-31b-it*. OpenAI moves from *gpt-4o-mini* (shutting down 14 January 2027) to *gpt-6-luna*.
+- **"Function call is missing a thought_signature"** with Google Gemini 3: the signature Gemini attaches to a report request is now sent back with it.
+- A model's **daily limit** (Gemini's free *gemini-3.8-flash*: 20 requests a day) or a model that **hangs** now hands the question to the lighter model straight away, instead of failing; a hang says *took too long* instead of *check the internet connection*.
+- **Ask your business:** the question box no longer hangs above the bottom of the window with the answers showing beneath it; it sits flush with the bottom and both sides, and on a phone the box takes the whole width.
+- The **progress card** (*Asking ZionEX Business Intelligence…*, imports, bulk changes) had no inner padding; it now has padding and a border, and it rises above a save bar or the Ask box instead of covering their buttons.
+- **Sales & Distribution: visits and orders a van recorded offline are now accepted when it syncs.** The van's till
+  queued them correctly, but the server refused them as "malformed", so they never reached the back office (Visits
+  page, rep performance, customer orders). Resending is still safe: nothing is counted twice.
+- The installation guide's page footer showed `${brand.name}` instead of the product name.
+- The Windows installer's last page named the old product name ("SES Labs") instead of the product.
+- Licences issued from the licence generator could not include the department modules (online store, logistics).
+### Added
 - **Why a count is short or over.** Each line of a stock count takes a reason from a list (miscounted earlier, damaged, expired, sold but not recorded, theft suspected, supplier delivered short or over, other) and an optional note, with the name of who gave it. A line that is short or over needs a reason before the count is posted: on a count that shows the expected figures, before it is submitted; on a blind count, once it is submitted and the differences show.
 - The reason and note go into the stock ledger with each count movement, and can be given in the count's CSV (`reason`, `note` columns).
 - **Find by item** on Till sales and every list of documents with items on them (invoices, stock adjustments, the stock ledger, counts, requests, transfers, purchase orders, goods received, direct purchases, supplier bills, quotes and orders, returns): type part of a name or SKU, or scan a barcode.
