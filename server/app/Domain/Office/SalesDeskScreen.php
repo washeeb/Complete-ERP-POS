@@ -206,12 +206,23 @@ final class SalesDeskScreen
         [$per, $page] = self::page($p);
         $total = (clone $q)->count();
 
+        $countable = Fields::warehouses('stock.count');
+
         return ['status' => $status, 'total' => $total, 'page' => $page, 'per' => $per, 'types' => self::choices(ReviewItem::TYPES),
-            'rows' => $q->orderByDesc('created_at')->forPage($page, $per)->get()->map(fn (ReviewItem $r) => ['id' => $r->id, 'at' => $r->created_at?->toIso8601String(),
+            'rows' => $q->orderByRaw('COALESCE(last_seen_at, created_at) DESC')->forPage($page, $per)->get()->map(fn (ReviewItem $r) => ['id' => $r->id, 'at' => $r->created_at?->toIso8601String(),
+                'last_at' => $r->occurrences > 1 ? $r->last_seen_at?->toIso8601String() : null, 'times' => (int) $r->occurrences,
                 'type' => $r->type, 'type_label' => ReviewItem::TYPES[$r->type] ?? $r->type, 'mild' => in_array($r->type, ['negative_stock', 'offline_price'], true),
                 'branch' => $r->branch?->code, 'summary' => $r->summary, 'status' => $r->status, 'resolution' => $r->resolution,
                 'resolved' => $r->resolved_by_name ? "{$r->resolved_by_name}, {$r->resolved_at?->format('j M Y H:i')}" : null,
-                'sale' => $r->subject_type === 'sale' && $r->subject_id ? "/office/sales/{$r->subject_id}" : null])->all()];
+                'sale' => self::reviewSale($r)] + ReviewDetails::of($r, $countable))->all()];
+    }
+
+    /** The sale behind an item, if any: the item's subject, or the sale named in its details. */
+    private static function reviewSale(ReviewItem $r): ?string
+    {
+        $id = $r->subject_type === 'sale' ? $r->subject_id : ($r->details['sale_id'] ?? null);
+
+        return is_string($id) && $id !== '' ? "/office/sales/{$id}" : null;
     }
 
     // -------------------------------------------------------------------------------------------- Gift cards & credit

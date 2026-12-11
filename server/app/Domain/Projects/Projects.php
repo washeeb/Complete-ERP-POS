@@ -391,7 +391,7 @@ final class Projects
             $lines = [];
             foreach ($costs->where('kind', 'time')->groupBy(fn ($c) => $c->bill_minor && $c->qty > 0 ? (string) round($c->bill_minor / $c->qty) : '0') as $rate => $group) {
                 $hours = (float) $group->sum('qty');
-                $lines[] = [$p->serviceProduct, "{$p->name}: ".rtrim(rtrim(number_format($hours, 2, '.', ''), '0'), '.').' hour(s)', (int) round($hours * 1000), (int) $group->sum('bill_minor')];
+                $lines[] = [$p->serviceProduct, "{$p->name}: ".(($h = rtrim(rtrim(number_format($hours, 2, '.', ''), '0'), '.')) === '1' ? '1 hour' : "{$h} hours"), (int) round($hours * 1000), (int) $group->sum('bill_minor')];
             }
             foreach ($costs->where('kind', 'material')->groupBy('product_id') as $productId => $group) { // net of what came back
                 $milli = (int) round((float) $group->sum('qty') * 1000);

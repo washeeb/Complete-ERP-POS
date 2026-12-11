@@ -46,13 +46,13 @@ it('adds an account, moves money, imports a statement and reconciles it', functi
     $map = ['header_rows' => 1, 'date' => 'Txn Date', 'date_format' => 'auto', 'description' => 'Narration', 'reference' => 'Ref', 'money_in' => 'Credit', 'money_out' => 'Debit', 'balance' => 'Balance'];
     $file = fn () => UploadedFile::fake()->createWithContent('oct.csv', $csv);
     expect($this->post("/office-api/bank-accounts/{$id}/import", $map + ['file' => $file()], ['Accept' => 'application/json'])->assertOk()->json('added'))->toBe(2);
-    expect($this->post("/office-api/bank-accounts/{$id}/import", $map + ['file' => $file()], ['Accept' => 'application/json'])->json('message'))->toBe('0 line(s) added, 2 already there.');
+    expect($this->post("/office-api/bank-accounts/{$id}/import", $map + ['file' => $file()], ['Accept' => 'application/json'])->json('message'))->toBe('0 lines added, 2 already there.');
     $row = collect($this->getJson('/office-api/bank-accounts')->json('rows'))->firstWhere('id', $id);
     expect($row)->toMatchArray(['to_match' => 2, 'kind_label' => 'Bank'])->and($row['mapping']['money_in'])->toBe('Credit');
 
     $r = $this->getJson("/office-api/bank-accounts/{$id}/reconcile?as_at=2026-10-31")->assertOk()->json();
     expect($r['suggestions'])->toBe(1)->and($r['statement'])->toHaveCount(2)->and(collect($r['statement'])->firstWhere('suggested', true)['amount'])->toBe(250000);
-    expect($this->postJson("/office-api/bank-accounts/{$id}/reconcile/auto")->assertOk()->json('message'))->toBe('1 line(s) matched.');
+    expect($this->postJson("/office-api/bank-accounts/{$id}/reconcile/auto")->assertOk()->json('message'))->toBe('1 line matched.');
 
     $charge = BankStatementLine::where('status', 'open')->sole();
     $this->postJson("/office-api/bank-accounts/{$id}/reconcile/post", ['statement' => [$charge->id]])->assertStatus(422); // which account

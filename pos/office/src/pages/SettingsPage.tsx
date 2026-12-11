@@ -7,6 +7,7 @@ import { api, ApiError, type SettingDef, type SettingsData, type UserDone } from
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { edgeTop } from '../shell/edgeBar'
 import { useReconfirm } from './UserForm'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   // Fixed to the top while the settings scroll, edge to edge: the page's own padding is taken back (as the save bar).
@@ -114,7 +115,7 @@ export function SettingsPage() {
             onToggle={(_, d) => { if (!words.length) setOpen(d.openItems as string[]) }}>
             {shown.map((g) => (
               <AccordionItem key={g.group} value={g.group}>
-                <AccordionHeader>{g.group} <Text size={200} className={s.muted} style={{ marginLeft: 8 }}>{g.settings.length} setting(s)</Text></AccordionHeader>
+                <AccordionHeader>{g.group} <Text size={200} className={s.muted} style={{ marginLeft: 8 }}>{count(g.settings.length, 'setting')}</Text></AccordionHeader>
                 <AccordionPanel><div className={s.fields}>{g.settings.map(input)}</div></AccordionPanel>
               </AccordionItem>
             ))}

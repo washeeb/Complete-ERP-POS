@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Analytics\EntryChecks;
 use App\Models\Tenant;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
@@ -22,7 +23,7 @@ class EntryChecksCommand extends Command
             $started = CarbonImmutable::now();
             $r = $checks->run($tenant->id, max(1, min(90, (int) $this->option('days'))));
             $told = $this->option('quiet-bell') ? 0 : $checks->digest($tenant->id, $started);
-            $this->info("{$tenant->name}: {$r['new']} new, {$r['open']} to check; {$told} person(s) told.");
+            $this->info("{$tenant->name}: {$r['new']} new, {$r['open']} to check; ".Words::count($told, 'person', 'people').' told.');
         }
 
         return self::SUCCESS;

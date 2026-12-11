@@ -6,6 +6,7 @@ use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Support\Erp;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Pharmacy\Domain\PharmacyService;
@@ -88,7 +89,7 @@ class PharmacyController extends Controller
         return $this->act(function (Actor $actor) use ($pharmacy) {
             $n = $pharmacy->addStarter($actor);
 
-            return ['message' => $n ? "{$n} interaction(s) added." : 'Every pair of the starter list is already in the table.'];
+            return ['message' => $n ? Words::count($n, 'interaction').' added.' : 'Every pair of the starter list is already in the table.'];
         });
     }
 

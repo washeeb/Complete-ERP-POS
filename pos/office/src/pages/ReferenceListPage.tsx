@@ -13,6 +13,7 @@ import { DataTable, type Column } from '../list/DataTable'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -175,7 +176,7 @@ function RefAction({ kind, doing, options, onClose, onDone }: { kind: RefKind; d
   const r = doing.row
   const blocked = doing.kind === 'archive' && r.archive_blockers.length > 0
   const conf = {
-    move: { title: `Move ${r.products} product(s) from ${r.name}`, go: 'Move them', note: `${r.products} product(s) will move. Nothing else about them changes.` },
+    move: { title: `Move ${count(r.products, 'product')} from ${r.name}`, go: 'Move them', note: `${count(r.products, 'product')} will move. Nothing else about them changes.` },
     merge: { title: `Merge ${String(r.code)} into…`, go: 'Merge', note: `Every product using ${String(r.code)} moves to the unit you choose, with its pack size, prices and barcodes. Past documents keep what they showed. ${String(r.code)} is then no longer offered.` },
     verify: { title: 'Record the accountant check', go: 'Record it', note: 'Confirm that a qualified accountant has checked these rates and the calculation method (tax-inclusive prices split per line, no tax on tax) against current GRA rules.' },
     delete: { title: `Delete ${r.name}?`, go: 'Delete', note: 'Only possible when nothing uses it; otherwise move its products first.' },

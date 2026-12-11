@@ -13,6 +13,7 @@ use App\Models\Sale;
 use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Support\Qty;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -70,7 +71,7 @@ final class ConsignmentService
         return $this->recorder->transaction(function () use ($actor, $consignor, $branch, $upTo, $statementNo, $rows, $total, $cogs) {
             $bill = $this->bills->create($actor, $consignor, $branch, ['supplier_invoice_no' => mb_substr(trim($statementNo), 0, 60), 'bill_date' => now()->toDateString(),
                 'note' => "Consignment sales to {$upTo}", 'lines' => [['account_id' => $cogs->id, 'amount_minor' => $total,
-                    'description' => sprintf('Consignment: %s item(s) sold to %s', Qty::format(Qty::toMilli((string) $rows->sum('qty'))), $upTo)]]]);
+                    'description' => sprintf('Consignment: quantity %s sold to %s', Words::qty((string) $rows->sum('qty')), $upTo)]]]);
             ConsignmentSale::whereIn('id', $rows->pluck('id'))->update(['supplier_bill_id' => $bill->id]);
             $this->recorder->audit->record($actor, 'consignment.settled', $bill, ['lines' => [null, $rows->count()], 'owed_minor' => [null, $total]], null, $branch->id);
 

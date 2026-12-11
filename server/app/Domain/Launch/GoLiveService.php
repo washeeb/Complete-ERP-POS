@@ -21,6 +21,7 @@ use App\Models\Supplier;
 use App\Models\Tenant;
 use App\Security\Authorizer;
 use App\Support\Money;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -218,7 +219,7 @@ final class GoLiveService
         $gl = $this->glCheck->run($tenantId, $sub);
         $unposted = array_sum($this->poster->unposted($tenantId));
         if ($unposted > 0) {
-            $problems[] = "{$unposted} record(s) are not posted to the accounts yet (press “Post and check again”).";
+            $problems[] = Words::count($unposted, 'record').' '.Words::verb($unposted, 'is', 'are').' not posted to the accounts yet (press “Post and check again”).';
         }
         if ($gl['opening_left'] !== 0) {
             $problems[] = '“Opening balances (to clear)” is not zero: '.Money::format(abs($gl['opening_left']), Tenant::find($tenantId)->currency_code)

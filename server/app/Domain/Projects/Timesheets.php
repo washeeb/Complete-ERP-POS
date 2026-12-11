@@ -126,7 +126,7 @@ final class Timesheets
                 'week of '.$from);
             foreach ($entries->pluck('project')->unique('branch_id') as $project) {
                 $this->notifier->toPermission($actor->tenantId, 'projects.approve', $project->branch_id, "{$actor->name}'s time for the week of ".CarbonImmutable::parse($from)->format('j M'),
-                    TimeEntry::hours((int) $entries->sum('minutes')).' hour(s) to approve.', url('/office/time-approvals'), [$actor->id], 'approvals');
+                    (($h = TimeEntry::hours((int) $entries->sum('minutes'))) == '1' ? '1 hour' : "{$h} hours").' to approve.', url('/office/time-approvals'), [$actor->id], 'approvals');
             }
 
             return $entries->count();
@@ -172,7 +172,7 @@ final class Timesheets
             }
             foreach ($entries->groupBy('user_id') as $userId => $mine) {
                 BellNotice::send(User::find($userId), $status === 'approved' ? 'Your time was approved' : 'Your time was sent back: '.$reason,
-                    TimeEntry::hours((int) $mine->sum('minutes')).' hour(s)');
+                    (($h = TimeEntry::hours((int) $mine->sum('minutes'))) == '1' ? '1 hour' : "{$h} hours"));
             }
 
             return $entries->count();

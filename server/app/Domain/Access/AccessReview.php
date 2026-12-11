@@ -5,6 +5,7 @@ namespace App\Domain\Access;
 use App\Models\Permission;
 use App\Models\RoleAssignment;
 use App\Models\User;
+use App\Support\Words;
 use Illuminate\Support\Collection;
 
 /**
@@ -119,7 +120,7 @@ final class AccessReview
         foreach ($people as $p) {
             $u = $p['user'];
             if (! $u->is_active) {
-                $notes[] = ['tone' => 'warning', 'id' => $u->id, 'text' => "{$u->name} is switched off but still has ".count($p['roles']).' role(s) given: take them away so they are not forgotten if the account is switched back on.'];
+                $notes[] = ['tone' => 'warning', 'id' => $u->id, 'text' => "{$u->name} is switched off but still has ".Words::count(count($p['roles']), 'role').' given: take them away so they are not forgotten if the account is switched back on.'];
             } elseif ($u->last_login_at === null || $u->last_login_at->lt($idle)) {
                 $notes[] = ['tone' => 'warning', 'id' => $u->id, 'text' => $u->name.($u->last_login_at ? ' has not signed in since '.$u->last_login_at->toDateString() : ' has never signed in').
                     ' but still has access: take it away if they no longer need it.'];

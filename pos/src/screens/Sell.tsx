@@ -47,6 +47,7 @@ import { Calculator, detailsMissing, detailsPayload, emptyDetails, SaleDetailsDi
 import { SignedIn } from './SignedIn'
 import { personColor } from '../person'
 import { displayBrand, publish } from '../customerDisplay'
+import { count, word } from '../words'
 
 export function Sell({ boot, products, online, catalogVersion, queue, onPosted, onRefresh, onSendNow, onCloseShift, onSettings, onLogout }: {
   boot: Bootstrap; products: Product[]; online: boolean; catalogVersion: string | null
@@ -396,7 +397,7 @@ export function Sell({ boot, products, online, catalogVersion, queue, onPosted, 
     try {
       const milli = toMilli(value || '0')
       if (milli > 0 && !qtyAllowed(line.unit, milli)) {
-        setMessage(`${line.unit.uom_name} allows ${line.unit.decimals} decimal place(s).`)
+        setMessage(`${line.unit.uom_name} allows ${count(line.unit.decimals, 'decimal place')}.`)
         return
       }
       if (milli === 0) guardVoid(lines.filter((x) => x.key !== line.key), () => setLines((l) => setQty(l, line.key, 0)))
@@ -627,8 +628,8 @@ export function Sell({ boot, products, online, catalogVersion, queue, onPosted, 
         <div className={`banner ${queue.review ? 'bad' : 'warn'}`} role="status">
           <span>
             {!online && <strong>Working offline. </strong>}
-            {queue.pending > 0 && `${queue.pending} sale(s) kept on this till${queue.sending ? ' — sending…' : ', sent automatically.'} `}
-            {queue.review > 0 && `${queue.review} item(s) need a supervisor. `}
+            {queue.pending > 0 && `${count(queue.pending, 'sale')} kept on this till${queue.sending ? ' — sending…' : ', sent automatically.'} `}
+            {queue.review > 0 && `${count(queue.review, 'item')} ${word(queue.review, 'needs', 'need')} a supervisor. `}
           </span>
           <span className="row">
             {queue.pending > 0 && <button type="button" onClick={onSendNow} disabled={queue.sending}>Send now</button>}

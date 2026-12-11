@@ -8,6 +8,7 @@ import { DataTable, Pager, type Column } from '../list/DataTable'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
+import { count as counted } from '../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -63,7 +64,7 @@ export function SharedProductsPage() {
         selected={ticked} onSelect={select} empty="No shared products: every product belongs to one industry."
         onSort={(_, dir) => set({ dir: dir === 'desc' ? 'desc' : '' })} onOpen={(r) => select([r.id], !ticked.has(r.id))} />
       {data && <Pager page={data.page} per={data.per} total={data.total} options={[25, 50, 100]} onPage={(p) => set({ page: String(p) })} onPer={(n) => set({ per: String(n) })} />}
-      {doing?.kind === 'suggested' && <Ask title={`Move ${ticked.size} product(s) to their suggested industry?`} go="Move them" ready onClose={() => setDoing(null)}
+      {doing?.kind === 'suggested' && <Ask title={`Move ${counted(ticked.size, 'product')} to their suggested industry?`} go="Move them" ready onClose={() => setDoing(null)}
         run={async () => finish(await api.moveSuggested([...ticked]))}>
         <Text>Each goes to the industry where it has stock or sales. Products with no suggestion stay here. Their stock and prices stay.</Text>
       </Ask>}
@@ -76,7 +77,7 @@ function MoveAll({ count, industries, onClose, onDone }: { count: number; indust
   const [to, setTo] = useState('')
   return (
     <Ask title="Move all shared products to one industry?" go="Move them" ready={to !== ''} onClose={onClose} run={async () => onDone(await api.moveAllShared(to))}>
-      <Text block>{count.toLocaleString()} shared product(s) will move. Their stock and prices stay. You can still move any of them again.</Text>
+      <Text block>{counted(count, 'shared product')} will move. Their stock and prices stay. You can still move any of them again.</Text>
       <div style={{ marginTop: 10 }}><Choose label="Industry" required options={industries} value={to} onChange={setTo} /></div>
     </Ask>
   )

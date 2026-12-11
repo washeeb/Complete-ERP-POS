@@ -3,6 +3,7 @@
 namespace App\Domain\Hr;
 
 use App\Support\Qty;
+use App\Support\Words;
 
 /**
  * One employee's month, in integer pesewas (no floats), on a statutory profile:
@@ -73,7 +74,7 @@ final class PayrollCalculator
 
         $lines = array_values(array_filter([
             ['code' => 'BASIC', 'label' => 'Basic salary', 'kind' => 'earning', 'amount_minor' => $basic],
-            ['code' => 'UNPAID', 'label' => "Unpaid leave ({$unpaidDays} day(s))", 'kind' => 'earning', 'amount_minor' => -$unpaid],
+            ['code' => 'UNPAID', 'label' => 'Unpaid leave ('.Words::count($unpaidDays, 'day').')', 'kind' => 'earning', 'amount_minor' => -$unpaid],
             ['code' => 'TRANSPORT', 'label' => 'Transport allowance', 'kind' => 'earning', 'amount_minor' => $transport],
             ['code' => 'MEAL', 'label' => 'Meal allowance', 'kind' => 'earning', 'amount_minor' => $meal],
             ['code' => 'OVERTIME', 'label' => 'Overtime ('.number_format($otCenti / 100, 2).' h)', 'kind' => 'earning', 'amount_minor' => $overtime],

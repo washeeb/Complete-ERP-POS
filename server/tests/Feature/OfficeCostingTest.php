@@ -84,7 +84,7 @@ it('prepares a cost run, previews it, posts it and undoes it; estimated costs sh
 
     $est = $this->getJson('/office-api/estimated-costs')->assertOk()->json();
     expect($est['total'])->toBe(1)->and($est['rows'][0])->toMatchArray(['product' => 'AMOXICILLIN', 'estimate' => 1000, 'real' => null])
-        ->and($est['summary'])->toContain('1 product(s)');
+        ->and($est['summary'])->toContain('1 product carries');
     expect($this->getJson('/office-api/estimated-costs?delivered=yes')->json('total'))->toBe(0);
 
     $this->postJson("/office-api/cost-runs/{$id}/action", ['action' => 'undo'])->assertStatus(422); // a reason is needed

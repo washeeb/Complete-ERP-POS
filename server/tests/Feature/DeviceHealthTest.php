@@ -36,7 +36,7 @@ it('keeps the till\'s health and names what is wrong in plain words', function (
         'storage_free_mb' => 120, 'latency_ms' => 80, 'printer' => 'EPSON TM-T20', 'secret' => str_repeat('x', 5000)])->assertOk()->assertJson(['commands' => []]);
     $d = Device::find($this->device->id);
     expect($d->health['printer'])->toBe('EPSON TM-T20')->and($d->health)->not->toHaveKey('secret')
-        ->and($this->health->problems($d))->toBe(['4 item(s) waiting to be sent for 45 min', '1 item(s) refused by the server', 'storage nearly full (120 MB free)']);
+        ->and($this->health->problems($d))->toBe(['4 items waiting to be sent for 45 min', '1 item refused by the server', 'storage nearly full (120 MB free)']);
 
     // Silent during trading hours: offline; at night it is not a problem. IT is told once a day.
     Carbon::setTestNow(Carbon::parse('2026-10-21 11:40', 'Africa/Accra'));

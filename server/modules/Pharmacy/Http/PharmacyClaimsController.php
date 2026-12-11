@@ -8,6 +8,7 @@ use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Branch;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -118,7 +119,7 @@ class PharmacyClaimsController extends Controller
         return $this->act(function (Actor $actor) use ($signoffs, $d) {
             $n = $signoffs->sign($actor, $d['ids'], $d['note'] ?? null);
 
-            return ['message' => "{$n} sale(s) signed off."];
+            return ['message' => Words::count($n, 'sale').' signed off.'];
         });
     }
 

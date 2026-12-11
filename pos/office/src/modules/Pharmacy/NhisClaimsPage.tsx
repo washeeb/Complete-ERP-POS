@@ -9,6 +9,7 @@ import { PageHead, usePageStyles } from '../../list/ListParts'
 import { serialize, str, useQueryParams } from '../../list/query'
 import { useList } from '../../list/useList'
 import { navigate } from '../../nav'
+import { count } from '../../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -78,7 +79,7 @@ function PrepareClaim({ data, onClose }: { data: NhisClaimList; onClose: () => v
     setPreview('')
     if (!branch || !upTo) return
     const t = setTimeout(() => {
-      api.nhisUnclaimed(branch, upTo).then((r) => setPreview(`Not claimed yet: ${r.sales} sale(s), ${money(r.amount, r.currency, r.exponent)}.`)).catch(() => setPreview(''))
+      api.nhisUnclaimed(branch, upTo).then((r) => setPreview(`Not claimed yet: ${count(r.sales, 'sale')}, ${money(r.amount, r.currency, r.exponent)}.`)).catch(() => setPreview(''))
     }, 250)
     return () => clearTimeout(t)
   }, [branch, upTo])

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Messaging\PaymentAlerts;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 /** The day's mobile money and card summary, once a day after the time set (Setup → Settings → Payment alerts). */
@@ -14,7 +15,7 @@ class PaymentSummaryCommand extends Command
 
     public function handle(PaymentAlerts $alerts): int
     {
-        $this->info($alerts->dailySummaries().' person(s) told.');
+        $this->info(Words::count($alerts->dailySummaries(), 'person', 'people').' told.');
 
         return self::SUCCESS;
     }

@@ -9,6 +9,7 @@ import { PageHead, usePageStyles } from '../list/ListParts'
 import { str, useQueryParams } from '../list/query'
 import { navigate } from '../nav'
 import { Panel, useProcStyles } from './ProcurementParts'
+import { count } from '../../../src/words'
 
 /**
  * Setup → Import data (part 24), as the current page: 1. what you are importing (and from where, for which industry,
@@ -149,7 +150,7 @@ export function ImportDataPage() {
               </div>
             </div>
           )}
-          <details open style={{ marginTop: 8 }}><summary>Preview: first {up.rows.length} of {up.total} row(s) of {up.file}</summary>
+          <details open style={{ marginTop: 8 }}><summary>Preview: first {up.rows.length} of {count(up.total, 'row')} of {up.file}</summary>
             <div style={{ overflowX: 'auto' }}><Table size="small" aria-label="Preview"><TableHeader><TableRow>{up.headings.map((h) => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHeader>
               <TableBody>{up.rows.map((r, i) => <TableRow key={i}>{up.headings.map((h) => <TableCell key={h}>{r[h] ?? ''}</TableCell>)}</TableRow>)}</TableBody></Table></div>
           </details>
@@ -174,13 +175,13 @@ export function ImportDataPage() {
               <ProgressBar value={pct} style={{ margin: '8px 0' }} />
               <Text size={200} className={s.muted}>{result.progress.left ? `${result.progress.left}. ` : ''}It runs on the server: you can keep working or close this page, and you get a notification when it is done.</Text>
             </> : <>
-              <Text block><b>{result.status_label}</b> — {result.file}: {result.total} row(s){result.counts.length ? `, ${result.counts.join(', ')}` : ''},{' '}
+              <Text block><b>{result.status_label}</b> — {result.file}: {count(result.total, 'row')}{result.counts.length ? `, ${result.counts.join(', ')}` : ''},{' '}
                 <span style={{ color: result.errors ? 'var(--zx-bad)' : undefined }}>{result.errors} with errors</span>.</Text>
               {result.ignored.length > 0 && <Text block size={200} className={s.muted}>Columns not used: {result.ignored.join(', ')}</Text>}
               <div className={s.actions} style={{ marginTop: 8 }}>
                 {result.errors > 0 && <Button size="small" as="a" href={`/office-api/system/import/${result.id}/errors`}>Download error report (CSV)</Button>}
                 {result.status === 'checked' && !result.errors && <Button size="small" appearance="primary" onClick={() => setConfirm({ id: result.id, skip: false })}>Import this file</Button>}
-                {result.status === 'checked' && result.errors > 0 && result.errors < result.total && <Button size="small" onClick={() => setConfirm({ id: result.id, skip: true })}>Import, skipping the {result.errors} row(s) with errors</Button>}
+                {result.status === 'checked' && result.errors > 0 && result.errors < result.total && <Button size="small" onClick={() => setConfirm({ id: result.id, skip: true })}>Import, skipping the {count(result.errors, 'row')} with errors</Button>}
                 {result.status === 'checked' && <Text size={200} className={s.muted}>Uses the file already on the server, as checked: no need to upload it again.</Text>}
                 {result.link && <Link onClick={() => navigate(result.link!.open)}>{result.link.label} →</Link>}
               </div>
@@ -217,7 +218,7 @@ export function ImportDataPage() {
       {confirm && (
         <Ask title="Import this file now?" go={typeof confirm === 'object' && confirm.skip ? 'Import the good rows' : 'Import'} ready onClose={() => setConfirm(null)}
           run={async () => { if (confirm === 'import') { setConfirm(null); run(true) } else await importChecked(confirm.id, confirm.skip) }}>
-          <Text>{typeof confirm === 'object' && confirm.skip && result ? `Import the ${result.total - result.errors} good row(s) and skip the ${result.errors} with errors? ` : ''}
+          <Text>{typeof confirm === 'object' && confirm.skip && result ? `Import the ${count(result.total - result.errors, 'good row')} and skip the ${result.errors} with errors? ` : ''}
             Every row is recorded under your name in the audit log.</Text>
         </Ask>
       )}

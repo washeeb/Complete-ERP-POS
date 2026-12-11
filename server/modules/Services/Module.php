@@ -76,7 +76,7 @@ final class Module extends BaseModule
 
     public function mergeMoves(): array
     {
-        return ['customer' => [[Membership::class, 'customer_id', 'membership(s)']]];
+        return ['customer' => [[Membership::class, 'customer_id', 'membership']]];
     }
 
     public function commands(): array

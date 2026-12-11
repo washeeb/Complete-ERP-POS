@@ -34,7 +34,7 @@ it('runs a large file in the background, shows it waiting, and tells the person 
     Artisan::call('erp:imports');
     expect($import->fresh()->status)->toBe('imported')->and($import->fresh()->rows_ok)->toBe(3)
         ->and(Product::whereIn('name', ['RICE 5KG', 'OIL 1L', 'SUGAR 1KG'])->pluck('industry_id')->unique()->all())->toBe([$this->grocery->id])
-        ->and($this->owner->notifications()->latest()->first()->data['title'])->toBe('Imported products.csv: 3 row(s)');
+        ->and($this->owner->notifications()->latest()->first()->data['title'])->toBe('Imported products.csv: 3 rows');
     expect($this->getJson("/office-api/system/import/{$import->id}")->assertOk()->json('import.status'))->toBe('imported');
 });
 

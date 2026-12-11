@@ -19,6 +19,7 @@ use App\Models\PayrollProfile;
 use App\Security\Authorizer;
 use App\Security\Reconfirm;
 use App\Support\Codes;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 
 /**
@@ -151,7 +152,7 @@ final class HrService
         }
         $left = self::leaveBalance($e, $type, $start->year);
         if ($left !== null && $days > $left) {
-            throw new DomainException("Only {$left} day(s) of {$type->name} left this year.");
+            throw new DomainException('Only '.Words::count($left, 'day')." of {$type->name} left this year.");
         }
         if (LeaveRequest::where('employee_id', $e->id)->whereIn('status', ['requested', 'approved'])->where('starts_on', '<=', $end)->where('ends_on', '>=', $start)->exists()) {
             throw new DomainException('These dates overlap leave already requested.');

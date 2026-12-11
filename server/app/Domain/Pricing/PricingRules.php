@@ -15,6 +15,7 @@ use App\Models\PricingRule;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Security\Authorizer;
+use App\Support\Words;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -213,7 +214,7 @@ final class PricingRules
             }
         }
         if ($fresh > 0) {
-            $this->notifier->toPermission($actor->tenantId, 'pricing.manage', null, "{$fresh} price(s) to review",
+            $this->notifier->toPermission($actor->tenantId, 'pricing.manage', null, Words::count($fresh, 'price').' to review',
                 'The pricing rules worked out new prices that wait for your approval.', url('/office/prices-to-review'), topic: 'pricing');
         }
 

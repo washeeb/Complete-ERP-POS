@@ -11,6 +11,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\SaleLine;
 use App\Support\Ui\FinanceUi;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -229,7 +230,7 @@ class ServicesController extends Controller
         return $this->act(function (Actor $actor) use ($svc, $d) {
             $n = $svc->load($actor, Product::findOrFail($d['product_id']), Branch::findOrFail($d['branch_id']), $d['keys']);
 
-            return ['message' => $n === 0 ? '0 keys loaded: they were all loaded before.' : "{$n} key(s) loaded."];
+            return ['message' => $n === 0 ? '0 keys loaded: they were all loaded before.' : Words::count($n, 'key').' loaded.'];
         });
     }
 
@@ -246,7 +247,7 @@ class ServicesController extends Controller
                 $n += $svc->handOutLater($actor, SaleLine::findOrFail($lineId));
             }
 
-            return ['message' => "{$n} key(s) handed out."];
+            return ['message' => Words::count($n, 'key').' handed out.'];
         });
     }
 

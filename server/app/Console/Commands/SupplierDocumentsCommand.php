@@ -6,6 +6,7 @@ use App\Domain\Purchasing\AgreementService;
 use App\Domain\Purchasing\SupplierOnboarding;
 use App\Models\Tenant;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 /** Daily: supplier documents about to expire, or expired, go to the bell of the people who approve suppliers and buy. */
@@ -24,7 +25,7 @@ class SupplierDocumentsCommand extends Command
         }
         foreach (Tenant::all() as $tenant) {
             app(TenantContext::class)->set($tenant->id);
-            $this->info("{$tenant->name}: ".$onboarding->expiryAlerts($tenant->id).' document alert(s), '.app(AgreementService::class)->endAlerts($tenant->id).' agreement alert(s).');
+            $this->info("{$tenant->name}: ".Words::count($onboarding->expiryAlerts($tenant->id), 'document alert').', '.Words::count(app(AgreementService::class)->endAlerts($tenant->id), 'agreement alert').'.');
         }
 
         return self::SUCCESS;

@@ -65,7 +65,7 @@ it('lists serial numbers with their history and registers numbers for stock alre
     expect($this->getJson('/office-api/electronics/serial-products?q=spark')->json('results.0.id'))->toBe($phone->id);
     $reg = fn (array $s) => $this->postJson('/office-api/electronics/serials/register', ['warehouse_id' => $this->wh->id, 'product_id' => $phone->id, 'serials' => $s]);
     $reg(['111', '222', '333'])->assertStatus(422); // only 2 on hand
-    expect($reg(['356938035643809', '356938035643810'])->assertOk()->json('message'))->toBe('2 serial number(s) registered.');
+    expect($reg(['356938035643809', '356938035643810'])->assertOk()->json('message'))->toBe('2 serial numbers registered.');
     $rows = $this->getJson('/office-api/electronics/serials?status=in_stock&q=3569')->assertOk()->json('rows');
     expect($rows)->toHaveCount(2)->and($rows[0])->toMatchArray(['product' => 'TECNO SPARK 20', 'status' => 'in_stock', 'where' => $this->wh->code]);
     $one = $this->getJson('/office-api/electronics/serials/'.SerialNumber::where('serial', '356938035643809')->value('id'))->assertOk()->json();

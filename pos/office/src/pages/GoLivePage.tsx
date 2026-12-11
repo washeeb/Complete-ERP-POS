@@ -9,6 +9,7 @@ import { PageHead, usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { appPathFor } from '../paths'
 import { END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
+import { count, word } from '../../../src/words'
 
 type Dialog = 'plan' | 'old' | 'day' | 'practice' | 'archive' | 'snapshot' | 'parallel' | 'golive' | 'rollback' | { step: GoLiveStep; do: 'done' | 'skip' | 'undo' } | null
 const TONE: Record<string, string> = { live: 'success', parallel: 'informative', rolled_back: 'danger', planning: 'warning' }
@@ -150,7 +151,7 @@ export function GoLivePage() {
               {' '}{d.practice_result.copied.customers} made-up customers.</Text>
             <Table size="small" aria-label="Practice logins"><TableHeader><TableRow><TableHeaderCell>Name</TableHeaderCell><TableHeaderCell>Back-office sign-in</TableHeaderCell><TableHeaderCell>Till username</TableHeaderCell></TableRow></TableHeader>
               <TableBody>{d.practice_result.logins.map((l) => <TableRow key={l.email}><TableCell>{l.name}</TableCell><TableCell>{l.email}</TableCell><TableCell>{l.username}</TableCell></TableRow>)}</TableBody></Table>
-            {d.practice_result.problems.length > 0 && <details><summary>{d.practice_result.problems.length} item(s) were not copied</summary><ul>{d.practice_result.problems.map((p, i) => <li key={i}>{p}</li>)}</ul></details>}
+            {d.practice_result.problems.length > 0 && <details><summary>{count(d.practice_result.problems.length, 'item')} {word(d.practice_result.problems.length, 'was', 'were')} not copied</summary><ul>{d.practice_result.problems.map((p, i) => <li key={i}>{p}</li>)}</ul></details>}
           </div>
         )}
       </Panel>
@@ -195,7 +196,7 @@ export function GoLivePage() {
             </Field>
             <TextField label="Go-live date (opening balances are “as of” this date)" type="date" value={t('go_live_on')} onChange={put('go_live_on')} />
             {v.cutover_mode === 'parallel' && <TextField label="Parallel run until" type="date" value={t('parallel_until')} onChange={put('parallel_until')} />}
-            <ChooseMany label="Pilot branch(es)" hint="Empty = all branches." options={d.choices.branches} value={(v.pilot_branch_ids as string[]) ?? []} onChange={put('pilot_branch_ids')} />
+            <ChooseMany label="Pilot branches" hint="Empty = all branches." options={d.choices.branches} value={(v.pilot_branch_ids as string[]) ?? []} onChange={put('pilot_branch_ids')} />
             <TextField label="Support e-mail (problem reports and the evening pilot report)" maxLength={255} value={t('support_email')} onChange={put('support_email')} />
             <TextField label="Pilot report time (HH:MM)" maxLength={5} value={t('pilot_report_time')} onChange={put('pilot_report_time')} />
           </div>

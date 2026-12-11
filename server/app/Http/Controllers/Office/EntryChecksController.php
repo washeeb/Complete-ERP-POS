@@ -13,6 +13,7 @@ use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\Progress;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -43,7 +44,7 @@ class EntryChecksController extends Controller
         abort_unless(EntryChecks::alwaysOn($request->user()) || $checks->branchIds($request->user()) === null, 403, 'Checking again needs company-wide access.');
         $r = $checks->run($request->user()->tenant_id);
 
-        return response()->json(['message' => ($r['new'] ? "{$r['new']} new finding(s). " : 'Nothing new. ').$r['open'].' to check.']);
+        return response()->json(['message' => ($r['new'] ? Words::count($r['new'], 'new finding').'. ' : 'Nothing new. ').$r['open'].' to check.']);
     }
 
     /** checked (a real problem: say what was found or done) · fine (nothing wrong), with a note. */

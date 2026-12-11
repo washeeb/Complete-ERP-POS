@@ -15,6 +15,7 @@ use App\Models\Supplier;
 use App\Security\Authorizer;
 use App\Support\Money;
 use App\Support\Qty;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -257,7 +258,7 @@ final class InvoiceScanner
             $out[] = "The invoice quotes order {$d['order_number']}, which is not an order to {$supplier->name}.";
         }
         if (($f['expense_lines'] ?? []) !== [] && $supplier) {
-            $out[] = count($f['expense_lines']).' line(s) matched nothing received or ordered: they are under Other charges; choose the account, or receive the goods first.';
+            $out[] = Words::count(count($f['expense_lines']), 'line').' matched nothing received or ordered: they are under Other charges; choose the account, or receive the goods first.';
         }
 
         return $out;

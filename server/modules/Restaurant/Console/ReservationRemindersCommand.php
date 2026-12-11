@@ -2,6 +2,7 @@
 
 namespace Modules\Restaurant\Console;
 
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Modules\Restaurant\Domain\ReservationService;
 
@@ -13,7 +14,7 @@ class ReservationRemindersCommand extends Command
 
     public function handle(ReservationService $bookings): int
     {
-        $this->info($bookings->queueReminders().' reminder(s) queued.');
+        $this->info(Words::count($bookings->queueReminders(), 'reminder').' queued.');
 
         return self::SUCCESS;
     }

@@ -6,6 +6,7 @@ use App\Domain\Service\Maintenance;
 use App\Domain\Service\ServiceDesk;
 use App\Models\Tenant;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 /** Every five minutes at head office (service add-on): ticket deadlines (warn, escalate, close) and maintenance plans now due. */
@@ -25,7 +26,7 @@ class ServiceCommand extends Command
             $t = $desk->watch($tenant->id);
             $plans = $maintenance->duePlans($tenant->id);
             if (array_sum($t) + $plans > 0) {
-                $this->info("{$tenant->id}: {$t['warned']} warned, {$t['escalated']} late, {$t['closed']} closed; {$plans} work order(s) from plans.");
+                $this->info("{$tenant->id}: {$t['warned']} warned, {$t['escalated']} late, {$t['closed']} closed; ".Words::count($plans, 'work order').' from plans.');
             }
         }
 

@@ -15,6 +15,7 @@ use App\Models\BankStatementLine;
 use App\Models\Branch;
 use App\Security\ReconfirmNeeded;
 use App\Support\Ui\FinanceUi;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,7 @@ class BankingController extends Controller
         return $this->act(function ($actor) use ($banking, $b, $file, $mapping) {
             $r = $banking->import($actor, $b, $file->getClientOriginalName(), (string) file_get_contents($file->getRealPath()), $mapping);
 
-            return $r + ['message' => "{$r['added']} line(s) added".($r['skipped'] ? ", {$r['skipped']} already there" : '').'.'];
+            return $r + ['message' => Words::count($r['added'], 'line').' added'.($r['skipped'] ? ", {$r['skipped']} already there" : '').'.'];
         });
     }
 
@@ -141,7 +142,7 @@ class BankingController extends Controller
                 case 'auto':
                     $n = $banking->autoMatch($actor, $b);
 
-                    return ['message' => $n ? "{$n} line(s) matched." : 'Nothing to match automatically.'];
+                    return ['message' => $n ? Words::count($n, 'line').' matched.' : 'Nothing to match automatically.'];
                 case 'earlier':
                     $banking->clearAsEarlier($actor, $b, $ledger);
 

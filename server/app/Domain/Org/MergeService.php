@@ -27,6 +27,7 @@ use App\Models\User;
 use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Money;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -246,12 +247,12 @@ final class MergeService
                 foreach ($units as $u) {
                     $n = Barcode::where('product_uom_id', $u->id)->count();
                     if ($n && ! DB::table('product_uoms')->where('product_id', $keep->getKey())->where('uom_id', $u->uom_id)->exists()) {
-                        $blockers[] = "{$k} has no unit {$u->code}: add it first, so the {$n} barcode(s) on it can move.";
+                        $blockers[] = "{$k} has no unit {$u->code}: add it first, so the ".Words::count($n, 'barcode').' on it can move.';
                     }
                     $codes += $n;
                 }
-                $codes && $moves[] = "{$codes} barcode(s) move to {$k}, so scanning them sells {$k}.";
-                ($n = SupplierProduct::where('product_id', $copy->getKey())->count()) && $moves[] = "{$n} supplier link(s) move (those {$k} does not have yet).";
+                $codes && $moves[] = Words::count($codes, 'barcode').' '.Words::verb($codes, 'moves', 'move')." to {$k}, so scanning them sells {$k}.";
+                ($n = SupplierProduct::where('product_id', $copy->getKey())->count()) && $moves[] = Words::count($n, 'supplier link').' '.Words::verb($n, 'moves', 'move')." (those {$k} does not have yet).";
                 Branch::whereNotNull('till_favourites')->get()->contains(fn ($b) => in_array($copy->getKey(), (array) $b->till_favourites, true))
                     && $moves[] = "Till favourites showing {$c} show {$k} instead.";
                 break;
@@ -261,31 +262,31 @@ final class MergeService
                 }
                 $open = PurchaseOrder::where('supplier_id', $copy->getKey())->whereIn('status', ['draft', 'pending_approval', 'approved', 'partially_received'])->pluck('number');
                 $open->isNotEmpty() && $blockers[] = 'Finish or cancel its open purchase orders first: '.$open->take(5)->implode(', ').($open->count() > 5 ? '…' : '').'.';
-                ($n = SupplierProduct::where('supplier_id', $copy->getKey())->count()) && $moves[] = "{$n} product link(s) (supplier codes, prices) move to {$k}.";
-                ($n = SupplierDocument::where('supplier_id', $copy->getKey())->count()) && $moves[] = "{$n} document(s) move to {$k}.";
+                ($n = SupplierProduct::where('supplier_id', $copy->getKey())->count()) && $moves[] = Words::count($n, 'product link').' (supplier codes, prices) '.Words::verb($n, 'moves', 'move')." to {$k}.";
+                ($n = SupplierDocument::where('supplier_id', $copy->getKey())->count()) && $moves[] = Words::count($n, 'document').' '.Words::verb($n, 'moves', 'move')." to {$k}.";
                 break;
             case 'customer':
                 if ($bal = (int) DB::table('customer_balances')->where('customer_id', $copy->getKey())->value('balance_minor')) {
                     $blockers[] = "{$c} ".($bal > 0 ? 'owes ' : 'is owed ').$this->money(abs($bal), $copy).': settle it first (a payment or a credit note).';
                 }
-                ($p = $this->loyalty->balance($copy->getKey())) && $moves[] = "{$p} loyalty point(s) move to {$k}.";
-                ($n = StoredValue::where('customer_id', $copy->getKey())->count()) && $moves[] = "{$n} gift card(s) or store credit(s) move to {$k}.";
+                ($p = $this->loyalty->balance($copy->getKey())) && $moves[] = Words::count((int) $p, 'loyalty point').' '.Words::verb((int) $p, 'moves', 'move')." to {$k}.";
+                ($n = StoredValue::where('customer_id', $copy->getKey())->count()) && $moves[] = Words::count($n, 'gift card or store credit', 'gift cards or store credits').' '.Words::verb($n, 'moves', 'move')." to {$k}.";
                 ($n = CrmLead::where('customer_id', $copy->getKey())->count() + CrmDeal::where('customer_id', $copy->getKey())->count()
-                    + CrmActivity::where('customer_id', $copy->getKey())->count()) && $moves[] = "{$n} CRM lead(s), deal(s) and note(s) move to {$k}.";
-                ($n = MaintenanceAsset::where('customer_id', $copy->getKey())->count()) && $moves[] = "{$n} serviced asset(s) move to {$k}.";
+                    + CrmActivity::where('customer_id', $copy->getKey())->count()) && $moves[] = Words::count($n, 'CRM lead, deal or note', 'CRM leads, deals and notes').' '.Words::verb($n, 'moves', 'move')." to {$k}.";
+                ($n = MaintenanceAsset::where('customer_id', $copy->getKey())->count()) && $moves[] = Words::count($n, 'serviced asset').' '.Words::verb($n, 'moves', 'move')." to {$k}.";
                 break;
             case 'category':
             case 'brand':
                 $col = "{$kind}_id";
-                ($n = Product::where($col, $copy->getKey())->count()) && $moves[] = "{$n} product(s) move to {$k}.";
+                ($n = Product::where($col, $copy->getKey())->count()) && $moves[] = Words::count($n, 'product').' '.Words::verb($n, 'moves', 'move')." to {$k}.";
                 if ($kind === 'category') {
                     ($n = Category::where('parent_id', $copy->getKey())->count()) && $moves[] = "{$n} sub-categor(y/ies) move under {$k}.";
-                    ($n = PricingRule::where('category_id', $copy->getKey())->count()) && $moves[] = "{$n} pricing rule(s) move to {$k}.";
+                    ($n = PricingRule::where('category_id', $copy->getKey())->count()) && $moves[] = Words::count($n, 'pricing rule').' '.Words::verb($n, 'moves', 'move')." to {$k}.";
                 }
                 break;
         }
         foreach (ModuleParts::get()->mergeMoves()[$kind] ?? [] as [$class, $column, $what]) { // the industry modules' records, e.g. memberships
-            ($n = $class::where($column, $copy->getKey())->count()) && $moves[] = "{$n} {$what} move to {$k}.";
+            ($n = $class::where($column, $copy->getKey())->count()) && $moves[] = Words::count($n, $what).' '.Words::verb($n, 'moves', 'move')." to {$k}.";
         }
         foreach (ModuleParts::get()->mergeSteps()[$kind] ?? [] as $step) { // e.g. a patient record
             array_push($moves, ...app($step)->moves($copy, $keep, $k, $c));

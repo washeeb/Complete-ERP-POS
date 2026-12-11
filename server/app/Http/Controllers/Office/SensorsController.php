@@ -13,6 +13,7 @@ use App\Models\IotAlarm;
 use App\Models\IotConnection;
 use App\Models\IotSensor;
 use App\Office\Rules\IotSensorRules;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -158,6 +159,6 @@ class SensorsController extends Controller
 
         return $c->last_error
             ? response()->json(['error' => 'cloud', 'detail' => 'Could not read the readings: '.$c->last_error], 422)
-            : response()->json(['message' => "{$n} reading(s) read."]);
+            : response()->json(['message' => Words::count($n, 'reading').' read.']);
     }
 }

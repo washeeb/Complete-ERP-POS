@@ -9,6 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Security\ScopeType;
 use App\Support\StaffCard;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -89,7 +90,7 @@ class AccessPagesController extends Controller
         $users = AccessPagesScreen::cardsQuery()->whereKey($d['ids'])->get();
         abort_if($users->count() !== count(array_unique($d['ids'])), 404);
 
-        return $this->act(fn (Actor $actor) => ['print' => StaffCard::issue($actor, $users, $d['layout']), 'message' => count($users).' card(s) ready to print.']);
+        return $this->act(fn (Actor $actor) => ['print' => StaffCard::issue($actor, $users, $d['layout']), 'message' => Words::count(count($users), 'card').' ready to print.']);
     }
 
     /** Cards lost: they stop at once. */
@@ -102,7 +103,7 @@ class AccessPagesController extends Controller
         return $this->act(function (Actor $actor) use ($access, $users) {
             $users->each(fn ($u) => $access->revokeBadge($actor, $u));
 
-            return ['message' => count($users).' card(s) stopped.'];
+            return ['message' => Words::count(count($users), 'card').' stopped.'];
         });
     }
 }

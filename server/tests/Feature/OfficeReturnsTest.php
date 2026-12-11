@@ -41,7 +41,7 @@ beforeEach(function () {
 it('lists returns with their reason, items and refund, filters them, and exports them', function () {
     $this->actingAs($this->gm, 'web');
     $o = $this->getJson('/office-api/returns/options')->assertOk()->json();
-    expect($o['summary'])->toStartWith('1 return(s) in the last 30 days, worth')->and(array_column($o['products'], 'id'))->toBe([$this->item->id])
+    expect($o['summary'])->toStartWith('1 return in the last 30 days, worth')->and(array_column($o['products'], 'id'))->toBe([$this->item->id])
         ->and(array_column($o['reasons'], 'id'))->toContain('wrong_item');
 
     $l = $this->getJson('/office-api/returns')->assertOk()->json();

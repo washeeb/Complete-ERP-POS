@@ -7,6 +7,7 @@ use App\Domain\Licensing\LicenseManager;
 use App\Models\BackupRun;
 use App\Models\OutboxEvent;
 use App\Models\SyncPeer;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -59,7 +60,7 @@ final class SystemHealth
         if (function_exists('sys_getloadavg') && ($load = @sys_getloadavg()) && is_readable('/proc/cpuinfo')) {
             $cpus = max(1, substr_count((string) @file_get_contents('/proc/cpuinfo'), "\nprocessor") + (str_starts_with((string) @file_get_contents('/proc/cpuinfo'), 'processor') ? 1 : 0));
             $per = $load[1] / $cpus; // the 5-minute average, per processor
-            $add('Server load', $per > 1.5 ? 'fail' : ($per > 0.8 ? 'warning' : 'ok'), sprintf('%.2f over the last 5 minutes on %d processor(s)', $load[1], $cpus)
+            $add('Server load', $per > 1.5 ? 'fail' : ($per > 0.8 ? 'warning' : 'ok'), sprintf('%.2f over the last 5 minutes on %s', $load[1], Words::count((int) $cpus, 'processor'))
                 .($per > 0.8 ? ' — busy: look at Slow pages below, or move to a larger server.' : ''));
         }
         if (is_readable('/proc/meminfo') && preg_match('/MemTotal:\s+(\d+).*?MemAvailable:\s+(\d+)/s', (string) @file_get_contents('/proc/meminfo'), $m)) {

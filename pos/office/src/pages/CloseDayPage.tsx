@@ -9,6 +9,7 @@ import { PageHead, usePageStyles, when } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { BranchPick, dayLabel, END, Panel, useCashStyles } from './CashParts'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   list: { display: 'grid', gap: '8px', marginBottom: '12px' },
@@ -73,7 +74,7 @@ export function CloseDayPage() {
       {!data.branch && <MessageBar intent="info" style={{ marginBottom: 12 }}><MessageBarBody>There is no branch you may close.</MessageBarBody></MessageBar>}
       {data.closed && (
         <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>
-          Closed by {data.closed.by} at {when(data.closed.at)}{data.closed.problems ? ` — with ${data.closed.problems} problem(s): ${data.closed.note ?? ''}` : ''}. You can close it again after fixing something.
+          Closed by {data.closed.by} at {when(data.closed.at)}{data.closed.problems ? ` — with ${count(data.closed.problems, 'problem')}: ${data.closed.note ?? ''}` : ''}. You can close it again after fixing something.
         </MessageBarBody></MessageBar>
       )}
 
@@ -100,7 +101,7 @@ export function CloseDayPage() {
               </Field>
             )}
             <Field label="Kept in the safe"><Input inputMode="decimal" placeholder="0.00" value={form.safe} onChange={(_, d) => put('safe', d.value)} /></Field>
-            <Field className={s.wide} label={problems ? `Why the day is closed with ${problems} problem(s)` : 'Note (optional)'} required={problems > 0}>
+            <Field className={s.wide} label={problems ? `Why the day is closed with ${count(problems, 'problem')}` : 'Note (optional)'} required={problems > 0}>
               <Input maxLength={500} value={form.note} onChange={(_, d) => put('note', d.value)} />
             </Field>
             {fail && <Text block className={`${s.wide} ${c.bad}`}>{fail}</Text>}

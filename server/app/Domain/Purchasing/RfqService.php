@@ -23,6 +23,7 @@ use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Support\Money;
 use App\Support\Qty;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -72,7 +73,7 @@ final class RfqService
                 'branch_id' => $warehouse->branch_id, 'warehouse_id' => $warehouse->id, 'purchase_request_id' => $data['purchase_request_id'] ?? null, 'status' => 'open',
                 'closes_at' => $closes, 'needed_by' => ($data['needed_by'] ?? null) ? Carbon::parse($data['needed_by'])->toDateString() : null,
                 'terms' => trim((string) ($data['terms'] ?? '')) ?: null, 'created_by' => $actor->user?->id, 'created_by_name' => $actor->name]);
-            $this->recorder->save($actor, $rfq, 'rfq.created', count($suppliers).' supplier(s), '.count($lines).' line(s)', $warehouse->branch_id);
+            $this->recorder->save($actor, $rfq, 'rfq.created', Words::count(count($suppliers), 'supplier').', '.Words::count(count($lines), 'line').'', $warehouse->branch_id);
             foreach ($lines as $l) {
                 RfqLine::create(['rfq_id' => $rfq->id] + $l);
             }
@@ -224,7 +225,7 @@ final class RfqService
                 'payment_days' => $int($data['payment_days'] ?? null), 'valid_until' => $validUntil?->toDateString(),
                 'note' => ($data['note'] ?? null) ? mb_substr(trim($data['note']), 0, 500) : null, 'total_minor' => $total])->save();
             // Sealed: the record says who quoted and when, never the price, until the request closes.
-            $this->recorder->audit->record($actor, $again ? 'rfq.quote_changed' : 'rfq.quoted', $rfq, [], "{$supplier->name}: ".count($rows).' line(s)', $rfq->branch_id);
+            $this->recorder->audit->record($actor, $again ? 'rfq.quote_changed' : 'rfq.quoted', $rfq, [], "{$supplier->name}: ".Words::count(count($rows), 'line').'', $rfq->branch_id);
             $this->notifier->toPermission($rfq->tenant_id, 'purchasing.manage', $rfq->branch_id, "Quote from {$supplier->name} on {$rfq->number}",
                 'Prices stay sealed until '.$rfq->closes_at->format('j M H:i').' or until you close the request.', url('/office/rfqs/'.$rfq->id), topic: 'purchasing');
 

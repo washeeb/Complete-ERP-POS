@@ -7,6 +7,7 @@ use App\Models\Branch;
 use App\Modules\Hooks\ArchiveGuard;
 use App\Modules\ModuleParts;
 use App\Security\RoleCatalog;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -113,7 +114,7 @@ final class ArchiveRules
             $r instanceof Models\Product => $add(DB::table('stock_levels')->where('product_id', $r->id)->where('on_hand', '!=', 0)->exists(),
                 'It still has stock. Sell, transfer or count it to zero first.'),
             $r instanceof Models\Category => $add(($n = Models\Product::where('category_id', $r->id)->whereNull('archived_at')->count()) > 0,
-                "{$n} product(s) are in it. Move them to another category first (Move products)."),
+                Words::count($n, 'product').' '.Words::verb($n, 'is', 'are').' in it. Move them to another category first (Move products).'),
             $r instanceof Models\PriceList => $add((bool) $r->is_default, 'It is the default price list. Make another one the default first.'),
             $r instanceof Models\User => [
                 $add($r->id === auth()->id(), 'You cannot archive yourself.'),
@@ -121,10 +122,10 @@ final class ArchiveRules
             ],
             $r instanceof Models\Employee => $add(! $r->termination_date, 'They still work here. Record their leaving date first.'),
             $r instanceof Models\Department => $add(($n = Models\Employee::where('department_id', $r->id)->whereNull('termination_date')->count()) > 0,
-                "{$n} employee(s) are still in it. Move them to another department first."),
+                Words::count($n, 'employee').' '.Words::verb($n, 'is still', 'are still').' in it. Move them to another department first.'),
             $r instanceof Models\Role => [
                 $add(isset(RoleCatalog::ROLES[$r->key]), 'It is one of the standard roles.'),
-                $add(($n = self::holders($r)) > 0, "{$n} person(s) still hold it. Take it off them first."),
+                $add(($n = self::holders($r)) > 0, Words::count($n, 'person', 'people').' '.Words::verb($n, 'still holds', 'still hold').' it. Take it off them first.'),
             ],
             $r instanceof Models\Customer => $add($r->balanceMinor() !== 0, 'Their account still has a balance. Settle it first.'),
             $r instanceof Models\Supplier => $add((int) DB::table('supplier_balances')->where('supplier_id', $r->id)->value('balance_minor') !== 0,
@@ -143,8 +144,8 @@ final class ArchiveRules
                 ->where('r.tax_rate_id', $r->id)->pluck('g.code'))->isNotEmpty(), 'Tax groups use it ('.$groups->implode(', ').'). Take it out of them first.'),
             $r instanceof Models\SalesChannel => $add($r->status === 'active', 'It is still connected and selling. Pause it first.'),
             $r instanceof Models\MaintenanceAsset => $add(($n = $open('maintenance_orders', 'asset_id', ['open', 'working', 'waiting'])) > 0,
-                "{$n} job(s) on it are not finished. Finish or cancel them first."),
-            $r instanceof Models\CrmStage => $add(($n = $open('crm_deals', 'stage_id', ['open'])) > 0, "{$n} deal(s) in progress sit in it. Move them first."),
+                Words::count($n, 'job').' on it are not finished. Finish or cancel them first.'),
+            $r instanceof Models\CrmStage => $add(($n = $open('crm_deals', 'stage_id', ['open'])) > 0, Words::count($n, 'deal').' in progress '.Words::verb($n, 'sits', 'sit').' in it. Move them first.'),
             default => null,
         };
         if ($guard = self::types()[$r::class][5] ?? null) { // a module's own reasons (Module::archiveTypes())

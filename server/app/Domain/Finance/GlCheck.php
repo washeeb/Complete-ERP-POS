@@ -2,6 +2,7 @@
 
 namespace App\Domain\Finance;
 
+use App\Support\Words;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -51,7 +52,7 @@ final class GlCheck
         }
         foreach (DB::select('SELECT a.code, a.name, COUNT(*) AS n FROM journal_lines l JOIN accounts a ON a.id = l.account_id
             WHERE l.tenant_id = ? AND a.is_header GROUP BY a.code, a.name', [$tenantId]) as $r) {
-            $problems[] = "{$r->n} line(s) posted to the heading {$r->code} {$r->name}.";
+            $problems[] = Words::count($r->n, 'line')." posted to the heading {$r->code} {$r->name}.";
         }
         $gl = collect(DB::select('SELECT a.control, COALESCE(SUM(l.amount_minor), 0) AS s FROM accounts a LEFT JOIN journal_lines l ON l.account_id = a.id
             WHERE a.tenant_id = ? AND a.control IS NOT NULL GROUP BY a.control', [$tenantId]))->pluck('s', 'control');

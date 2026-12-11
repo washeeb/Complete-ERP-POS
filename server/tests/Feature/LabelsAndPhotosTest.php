@@ -31,7 +31,7 @@ it('gives products without a barcode an in-store EAN-13 and prints shelf labels 
 
     $url = app(Labels::class)->prepare($this->a, [$this->milo->id, $this->gari->id], ['kind' => 'shelf', 'layout' => 'a4_24', 'price_list_id' => null, 'copies' => 2, 'skip' => 3]);
     $this->actingAs(withMfa($this->owner), 'web')->get($url)->assertOk()->assertSee('MILO 400G')->assertSee('GH₵ 15.00')->assertSee('<svg', false)
-        ->assertSee('4 label(s)');
+        ->assertSee('4 labels');
     $this->actingAs(withMfa(staff($this->owner, 'clerk', 2, 'teller')), 'web')->get($url)->assertNotFound(); // someone else's labels
 });
 

@@ -5,6 +5,7 @@ namespace Modules\Services\Console;
 use App\Domain\Support\Actor;
 use App\Models\Tenant;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Modules\Services\Domain\MembershipService;
 
@@ -27,7 +28,7 @@ class BillMembershipsCommand extends Command
             app(TenantContext::class)->set($tenant->id);
             $n += $memberships->billDue(Actor::system($tenant->id, 'Membership billing', 'system'), $this->option('date'));
         }
-        $this->info("{$n} membership invoice(s) raised.");
+        $this->info(Words::count($n, 'membership invoice').' raised.');
 
         return self::SUCCESS;
     }

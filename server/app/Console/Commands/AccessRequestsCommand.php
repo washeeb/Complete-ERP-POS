@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Access\AccessRequests;
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +20,7 @@ class AccessRequestsCommand extends Command
         foreach (DB::table('tenants')->pluck('id') as $tenant) {
             $n += $requests->expire($tenant);
         }
-        $this->info("{$n} request(s) lapsed.");
+        $this->info(Words::count($n, 'request').' lapsed.');
 
         return self::SUCCESS;
     }

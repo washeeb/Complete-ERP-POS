@@ -11,6 +11,7 @@ use App\Models\Branch;
 use App\Models\Supplier;
 use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Fashion\Domain\AlterationService;
@@ -80,7 +81,7 @@ class FashionController extends Controller
                 return $this->act(function (Actor $actor) use ($svc, $style) {
                     $n = $svc->generate($actor, $style);
 
-                    return ['message' => $n ? "{$n} new product(s) created; sizes and colours are up to date." : 'Sizes and colours are up to date.'];
+                    return ['message' => $n ? Words::count($n, 'new product').' created; sizes and colours are up to date.' : 'Sizes and colours are up to date.'];
                 });
             case 'price':
                 $this->allowed(Erp::can('pricing.manage'));
@@ -89,7 +90,7 @@ class FashionController extends Controller
                 return $this->act(function (Actor $actor) use ($svc, $style, $price) {
                     $n = $svc->setPrice($actor, $style, (string) $price);
 
-                    return ['message' => "Price set on {$n} size(s) and colour(s)."];
+                    return ['message' => 'Price set on '.Words::count($n, 'size and colour', 'sizes and colours').'.'];
                 });
         }
         abort(422, 'Unknown action.');

@@ -12,6 +12,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Office\Rules\AiRequestRules;
 use App\Support\Erp;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -96,7 +97,7 @@ class InsightsAiController extends Controller
         $this->screen($request, InsightsAiScreen::canAlerts());
         abort_unless(Erp::companyWide('insights.view'), 403, 'Refreshing needs company-wide insights.');
 
-        return response()->json(['message' => array_sum($alerts->run($request->user()->tenant_id)).' open alert(s).']);
+        return response()->json(['message' => Words::count(array_sum($alerts->run($request->user()->tenant_id)), 'open alert').'.']);
     }
 
     // -------------------------------------------------------------------------------------------- AI usage log

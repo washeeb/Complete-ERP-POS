@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Domain\Crm\Crm;
 use App\Models\Tenant;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 /** Every five minutes at head office (CRM add-on): reminders of follow-ups now due, and campaigns whose time has come. */
@@ -24,7 +25,7 @@ class CrmCommand extends Command
             $reminded = $crm->remindDue($tenant->id);
             $sent = $crm->sendDue($tenant->id);
             if ($reminded || $sent) {
-                $this->info("{$tenant->id}: {$reminded} reminder(s), {$sent} campaign(s) sent.");
+                $this->info("{$tenant->id}: ".Words::count($reminded, 'reminder').', '.Words::count($sent, 'campaign').' sent.');
             }
         }
 

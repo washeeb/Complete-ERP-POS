@@ -67,7 +67,7 @@ it('shows shared products with where they are used, moves the ticked ones to the
         ->and($rows[$there->id]['suggested'])->toBeNull()->and(collect($l['industries'])->pluck('id')->all())->toContain($grocery->id);
 
     $this->postJson('/office-api/shared-products/move-suggested', ['ids' => [$here->id, $there->id]])->assertOk()
-        ->assertJsonPath('message', '1 product(s) moved. 1 with no suggestion stayed.');
+        ->assertJsonPath('message', '1 product moved. 1 with no suggestion stayed.');
     expect($here->fresh()->industry_id)->toBe($pharmacy->id)->and($there->fresh()->industry_id)->toBeNull();
 
     $this->postJson('/office-api/shared-products/move-all', ['industry' => 'nope'])->assertStatus(422);

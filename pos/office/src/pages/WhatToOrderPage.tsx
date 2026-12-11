@@ -8,6 +8,7 @@ import { money } from '../home/format'
 import { DataTable, Pager, type Column } from '../list/DataTable'
 import { Cards, PageHead, usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -87,7 +88,7 @@ export function WhatToOrderPage() {
           <Option value="">Any supplier</Option>{(options?.suppliers ?? []).map((o) => <Option key={o.id} value={o.id}>{o.label}</Option>)}
         </Dropdown>
         <span className={s.grow} />
-        {Object.keys(changes).length > 0 && <Badge appearance="tint" color="informative">{Object.keys(changes).length} line(s) changed by you</Badge>}
+        {Object.keys(changes).length > 0 && <Badge appearance="tint" color="informative">{count(Object.keys(changes).length, 'line')} changed by you</Badge>}
         <Button icon={<ArrowSwapRegular />} disabled={movable.length === 0} onClick={() => setConfirm('moves')}>Ask other stores to send{movable.length ? ` (${movable.length})` : ''}</Button>
         <Button appearance="primary" icon={<DocumentAddRegular />} disabled={chosen.length === 0} onClick={() => setConfirm('drafts')}>
           Create draft purchase orders{chosen.length ? ` (${chosen.length})` : ''}
@@ -114,19 +115,19 @@ export function WhatToOrderPage() {
       {confirm === 'moves' && (
         <Ask title="Ask other stores to send" go="Send the requests" ready onClose={() => setConfirm(null)}
           run={() => api.whatToOrderMoves(data!.warehouse, movable.map((r) => r.product_id)).then((r) => {
-            setConfirm(null); setTicked(new Set()); setDone(`${r.requests.length} stock request(s) sent: ${r.requests.join(', ')}.`); load(warehouse, supplier, changes)
+            setConfirm(null); setTicked(new Set()); setDone(`${count(r.requests.length, 'stock request')} sent: ${r.requests.join(', ')}.`); load(warehouse, supplier, changes)
           })}>
-          <Text>One stock request to each store with stock to spare, for the {movable.length} ticked line(s) that show "From another store". That store sends it as a transfer.</Text>
+          <Text>One stock request to each store with stock to spare, for the {count(movable.length, 'ticked line')} that show "From another store". That store sends it as a transfer.</Text>
         </Ask>
       )}
       {confirm === 'drafts' && (
         <Ask title="Create draft purchase orders" go="Create them" ready onClose={() => setConfirm(null)}
           run={() => api.whatToOrderDrafts(data!.warehouse, chosen.map((r) => r.product_id), changes).then((r) => {
             setConfirm(null); setChanges({}); setTicked(new Set())
-            setDone(`${r.orders.length} draft purchase order(s) created: ${r.orders.map((o) => o.number).join(', ')}. Check them, then submit them for approval.`)
+            setDone(`${count(r.orders.length, 'draft purchase order')} created: ${r.orders.map((o) => o.number).join(', ')}. Check them, then submit them for approval.`)
             if (r.orders.length === 1) navigate(`/office/purchase-orders/${r.orders[0].id}`)
           })}>
-          <Text>One draft per supplier from the {chosen.length} ticked line(s), with your changes. Lines covered by a move from another store are left out.</Text>
+          <Text>One draft per supplier from the {count(chosen.length, 'ticked line')}, with your changes. Lines covered by a move from another store are left out.</Text>
         </Ask>
       )}
     </div>

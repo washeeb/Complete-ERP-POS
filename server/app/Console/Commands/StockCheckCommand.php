@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Domain\Inventory\StockLedger;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 class StockCheckCommand extends Command
@@ -19,7 +20,7 @@ class StockCheckCommand extends Command
 
             return self::SUCCESS;
         }
-        $this->error(count($bad).' stock level(s) differ from the ledger:');
+        $this->error(Words::count(count($bad), 'stock level').' '.Words::verb(count($bad), 'differs', 'differ').' from the ledger:');
         $this->table(['warehouse', 'product', 'on hand', 'ledger'], array_map(fn ($r) => (array) $r, $bad));
 
         return self::FAILURE;

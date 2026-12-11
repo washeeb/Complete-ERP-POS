@@ -5,6 +5,7 @@ namespace App\Domain\Backup;
 use App\Domain\Support\DomainException;
 use App\Models\BackupDestination;
 use App\Models\BackupRun;
+use App\Support\Words;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -85,7 +86,7 @@ final class BackupService
             $this->pruneLocal();
             $failed = count(array_filter($results, fn ($r) => ! $r['ok']));
             $run->forceFill(['status' => $failed ? 'partial' : 'ok', 'destinations' => $results, 'finished_at' => now(),
-                'error' => $failed ? "{$failed} destination(s) failed" : null])->save();
+                'error' => $failed ? Words::count($failed, 'destination').' failed' : null])->save();
         } catch (Throwable $e) {
             $run->forceFill(['status' => 'failed', 'error' => Str::limit($e->getMessage(), 250), 'finished_at' => now()])->save();
 

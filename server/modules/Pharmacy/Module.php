@@ -106,7 +106,7 @@ final class Module extends BaseModule
 
     public function mergeMoves(): array
     {
-        return ['customer' => [[RefillReminder::class, 'customer_id', 'refill reminder(s)']]];
+        return ['customer' => [[RefillReminder::class, 'customer_id', 'refill reminder']]];
     }
 
     public function mergeSteps(): array

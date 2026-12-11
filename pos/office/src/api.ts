@@ -153,8 +153,15 @@ export type MovementRow = {
   entered: string; qty: string; unit: string | null; in: boolean; reason: string | null
   /** by: who posted it; prepared_by: who made the entry (the same person when nobody else did, 2026-12-03). */
   by: string | null; prepared_by: string | null
+  /** With one product chosen: on hand after this movement, in the warehouses the balance covers (a stock card). */
+  balance?: string | null
 }
-export type MovementsList = { total: number; page: number; per: number; sort: string; dir: 'asc' | 'desc'; product: string | null; rows: MovementRow[] }
+/** One product's stock card for the dates chosen. */
+export type StockCard = { opening: string; in: string; out: string; closing: string; unit: string | null; dated: boolean; scope: string }
+/** A product the search found with no movement to show: what it has, and when it last moved (null: never). */
+export type FoundProduct = { id: string; name: string; sku: string | null; on_hand: string; unit: string | null; last_moved: string | null }
+export type MovementsList = { total: number; page: number; per: number; sort: string; dir: 'asc' | 'desc'; product: string | null; rows: MovementRow[]
+  card: StockCard | null; found: FoundProduct[] }
 export type MovementsOptions = { types: Option[]; warehouses: Option[]; categories: Option[]; brands: Option[]; people: Option[]; per: number[] }
 /** A product unit for a document line ("SKU · Name — CTN × 24"), and what a warehouse holds of it. */
 export type UnitOption = { id: string; product_id: string; label: string; batches: boolean; serialised: boolean }
@@ -646,7 +653,12 @@ export type OfficeReturnDoc = {
   actions: { approve: boolean; why_not: string | null; cancel: boolean; slip: string | null }
 }
 export type ReturnForm = { lines: { line_id: string; name: string; can: string }[]; warehouse_id: string; warehouses: Option[]; reasons: Option[]; refunds: Option[]; accounts: Option[] }
-export type ReviewRow = { id: string; at: string | null; type: string; type_label: string; mild: boolean; branch: string | null; summary: string; status: string; resolution: string | null; resolved: string | null; sale: string | null }
+export type ReviewRow = { id: string; at: string | null; type: string; type_label: string; mild: boolean; branch: string | null; summary: string; status: string; resolution: string | null; resolved: string | null; sale: string | null
+  /** How many times it happened while open, and when last (a product below zero again and again is one item). */
+  times: number; last_at: string | null
+  facts: { label: string; value: string }[]; table: { columns: string[]; rows: string[][] } | null; links: { label: string; to: string }[]; occasions: string[]
+  /** Settles it: count the product in that warehouse (only where the person may count). */
+  count: { warehouse_id: string; product_id: string; label: string } | null }
 export type ReviewList = { status: 'open' | 'resolved' | 'all'; total: number; page: number; per: number; types: Option[]; rows: ReviewRow[] }
 export type GiftCardRow = { id: string; code: string; kind: string; customer: string | null; balance: number; last_used: string | null; status: string }
 export type GiftCardList = { currency: string; exponent: number; total: number; page: number; per: number; kinds: Option[]; rows: GiftCardRow[]; paid_by: Option[]; can_sell: boolean }
@@ -2366,7 +2378,7 @@ export const api = {
   counts: (query: string, signal?: AbortSignal) => call<CountList>(`/office-api/counts?${query}`, { signal }),
   countsOptions: () => call<CountOptions>('/office-api/counts/options'),
   count: (id: string) => call<CountDetail>(`/office-api/counts/${id}`),
-  startCount: (body: { warehouse_id: string; bin_id: string | null; blind: boolean; note: string | null }) =>
+  startCount: (body: { warehouse_id: string; bin_id: string | null; blind: boolean; note: string | null; product_ids?: string[] }) =>
     call<{ id: string }>('/office-api/counts', { method: 'POST', body: JSON.stringify(body) }),
   /** Counted quantities; a product counted again (same bin) replaces its earlier count. */
   recordCount: (id: string, items: { product_uom_id: string; qty: string }[], bin: string | null) =>

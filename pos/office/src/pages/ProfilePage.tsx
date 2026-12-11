@@ -12,6 +12,7 @@ import { Choose, TextField, useFieldStyles } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
 import { Panel, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   layout: { display: 'grid', gridTemplateColumns: 'minmax(0, 240px) minmax(0, 1fr)', gap: '20px', alignItems: 'start', '@media (max-width: 900px)': { gridTemplateColumns: '1fr' } },
@@ -228,7 +229,7 @@ export function ProfilePage() {
             actions={<Badge appearance="tint" color={tfa.enabled ? 'success' : 'subtle'}>{tfa.enabled ? 'On' : 'Off'}</Badge>}>
             {tfa.by_code && <Text block style={{ marginBottom: 8 }}>Your administrator set your sign-in to a code by WhatsApp or e-mail. The authenticator app can be set up too.</Text>}
             {tfa.required && !tfa.enabled && <MessageBar intent="warning" style={{ marginBottom: 8 }}><MessageBarBody>Your account needs two-factor sign-in.</MessageBarBody></MessageBar>}
-            {tfa.enabled && tfa.recoverable && <Text block className={s.muted} style={{ marginBottom: 8 }}>{tfa.codes_left} recovery code(s) left.</Text>}
+            {tfa.enabled && tfa.recoverable && <Text block className={s.muted} style={{ marginBottom: 8 }}>{count(tfa.codes_left, 'recovery code')} left.</Text>}
             <div className={s.actions}>
               {!tfa.enabled && <Button appearance="primary" icon={<ShieldCheckmarkRegular />}
                 onClick={() => { setDone(''); setTf({ code: '', password: '', recovery: '', useRecovery: false }); api.twoFactorStart().then((x) => setTwofa({ what: 'setup', ...x })).catch(say) }}>Set up</Button>}

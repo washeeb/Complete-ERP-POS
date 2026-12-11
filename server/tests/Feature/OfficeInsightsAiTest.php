@@ -63,7 +63,7 @@ it('lists alerts, marks them dealt with or not a problem, and refreshes', functi
     $this->postJson("/office-api/alerts/{$a->id}", ['status' => 'dismissed'])->assertStatus(422); // no longer open
     $this->postJson("/office-api/alerts/{$b->id}", ['status' => 'dismissed'])->assertOk();
     expect($b->fresh()->status)->toBe('dismissed')->and($this->getJson('/office-api/alerts')->json('total'))->toBe(0);
-    $this->postJson('/office-api/alerts/refresh')->assertOk()->assertJsonPath('message', fn ($m) => str_ends_with($m, 'open alert(s).'));
+    $this->postJson('/office-api/alerts/refresh')->assertOk()->assertJsonPath('message', fn ($m) => (bool) preg_match('/open alerts?\.$/', $m));
 
     $this->actingAs($this->cashier, 'web');
     $this->getJson('/office-api/alerts')->assertForbidden();

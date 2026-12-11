@@ -29,6 +29,7 @@ use App\Models\User;
 use App\Notifications\BellNotice;
 use App\Security\Authorizer;
 use App\Support\Progress;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -124,7 +125,7 @@ final class ImportService
         $csv = ImportSources::prepare((string) ($options['source'] ?? 'excel'), $type, $csv); // QuickBooks / other till exports
         $missing = array_diff(array_column(array_filter($importer->columns(), fn ($c) => $c['required'] === true), 'name'), $csv['headings']);
         if ($missing) {
-            throw new DomainException('The file is missing the column(s): '.implode(', ', $missing).'. Download the template to see the layout.');
+            throw new DomainException('The file is missing '.(count($missing) === 1 ? 'the column ' : 'the columns ').Words::list($missing, 10).'. Download the template to see the layout.');
         }
         $known = $importer->headings();
         $ignored = array_values(array_filter($csv['headings'], fn ($h) => ! in_array($h, $known, true) && ! $this->dynamicColumn($importer, $h)));
@@ -221,8 +222,8 @@ final class ImportService
         if ($user) {
             $ok = $done->status === 'imported' || ($done->status === 'checked' && ! $done->rows_error);
             BellNotice::send($user, match ($done->status) {
-                'checked' => "Checked {$done->file_name}: ".($done->rows_error ? "{$done->rows_error} row(s) have errors" : 'all rows are fine'),
-                'imported' => "Imported {$done->file_name}: {$done->rows_ok} row(s)".($done->rows_error ? ", {$done->rows_error} skipped" : ''),
+                'checked' => "Checked {$done->file_name}: ".($done->rows_error ? Words::count($done->rows_error, 'row').' '.Words::verb($done->rows_error, 'has', 'have').' errors' : 'all rows are fine'),
+                'imported' => "Imported {$done->file_name}: ".Words::count($done->rows_ok, 'row').($done->rows_error ? ", {$done->rows_error} skipped" : ''),
                 default => "Not imported: {$done->file_name}",
             }, $done->status === 'checked' && ! $done->rows_error ? 'Open it to import the file: it is already on the server.' : 'Open it for the details.',
                 url('/office/import?'.http_build_query(['type' => $done->type, 'show' => $done->id])), status: $ok ? 'success' : 'danger');
@@ -244,7 +245,7 @@ final class ImportService
             throw new DomainException('The checked file is no longer on the server. Upload it again.');
         }
         if ($checked->rows_error && ! $skipErrors) {
-            throw new DomainException("{$checked->rows_error} row(s) have errors: fix them and upload the file again, or import skipping those rows.");
+            throw new DomainException(Words::count($checked->rows_error, 'row').' '.Words::verb($checked->rows_error, 'has', 'have').' errors: fix them and upload the file again, or import skipping those rows.');
         }
         if ($done = self::alreadyImported($checked->type, $checked->file_hash, $checked->context_id)) {
             throw new DomainException("This file was already imported on {$done->completed_at?->format('j M Y H:i')} by {$done->user_name}.");

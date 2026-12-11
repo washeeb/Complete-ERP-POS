@@ -22,6 +22,7 @@ use App\Office\Rules\WaybillRules;
 use App\Support\Erp;
 use App\Support\Money;
 use App\Support\Ui\FinanceUi;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -229,7 +230,7 @@ class StockFloorController extends Controller
         return $this->act(function (Actor $actor) use ($cycles, $d) {
             $count = $cycles->start($actor, Warehouse::findOrFail($d['warehouse']));
 
-            return ['open' => "/office/counts/{$count->id}", 'message' => "{$count->number} started: ".$count->lines()->count().' product(s) to count.'];
+            return ['open' => "/office/counts/{$count->id}", 'message' => "{$count->number} started: ".Words::count($count->lines()->count(), 'product').' to count.'];
         });
     }
 }

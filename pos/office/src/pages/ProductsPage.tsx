@@ -17,6 +17,7 @@ import { useList } from '../list/useList'
 import { FilterPanel } from '../list/FilterPanel'
 import { navigate } from '../nav'
 import { ProductAction, type ProductActionKind } from './ProductActions'
+import { count as counted } from '../../../src/words'
 
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '10px' },
@@ -194,7 +195,7 @@ function BatchesForAll({ count, note, onClose, onDone }: { count: number; note: 
             <Button onClick={onClose}>Cancel</Button>
             <Button appearance="primary" disabled={busy} onClick={() => {
               setBusy(true)
-              api.batchesAll().then((r) => onDone(`${r.done} product(s) switched on, ${r.untouched} already on${r.skipped.length ? `; ${r.skipped.length} left out: ${r.skipped.slice(0, 5).join(' · ')}` : ''}.`, r.skipped.length > 0))
+              api.batchesAll().then((r) => onDone(`${counted(r.done, 'product')} switched on, ${r.untouched} already on${r.skipped.length ? `; ${r.skipped.length} left out: ${r.skipped.slice(0, 5).join(' · ')}` : ''}.`, r.skipped.length > 0))
                 .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false))
             }}>{busy ? 'Working…' : 'Switch on'}</Button>
           </DialogActions>

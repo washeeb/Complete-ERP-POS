@@ -11,6 +11,7 @@ use App\Support\Erp;
 use App\Support\Exports\Exporter;
 use App\Support\Qty;
 use App\Support\Ui\Fields;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Modules\Manufacturing\Domain\BomService;
@@ -280,7 +281,7 @@ class ManufacturingController extends Controller
             }
             abort_if($n === 0, 422, 'Nothing to raise for that product.');
 
-            return ['message' => "{$n} draft work order(s) raised. They do nothing until released."];
+            return ['message' => Words::count($n, 'draft work order').' raised. They do nothing until released.'];
         });
     }
 

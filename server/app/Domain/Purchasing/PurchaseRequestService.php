@@ -22,6 +22,7 @@ use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Support\Money;
 use App\Support\Qty;
+use App\Support\Words;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -95,7 +96,7 @@ final class PurchaseRequestService
             }
             $this->recorder->outbox->publish($actor, $r->fresh(), 'purchase_request.lines_changed'); // the lines travel inside the snapshot
             $this->notifier->toPermission($actor->tenantId, 'purchasing.manage', $warehouse->branch_id, "Purchase request {$r->number} from {$actor->name}",
-                count($lines)." product(s) for {$warehouse->name}".($neededBy ? ", needed by {$neededBy}" : '').'. Purchasing → Purchase requests.',
+                Words::count(count($lines), 'product')." for {$warehouse->name}".($neededBy ? ", needed by {$neededBy}" : '').'. Purchasing → Purchase requests.',
                 url('/office/purchase-requests'), [$actor->user?->id], topic: 'purchasing');
 
             return $r->fresh('lines');

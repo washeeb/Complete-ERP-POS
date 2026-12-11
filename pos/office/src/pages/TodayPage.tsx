@@ -5,6 +5,7 @@ import { api, type TodayData } from '../api'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { str, useQueryParams } from '../list/query'
 import { navigate } from '../nav'
+import { count } from '../../../src/words'
 
 const useStyles = makeStyles({
   wrap: { display: 'grid', gap: '12px', maxWidth: '640px', margin: '0 auto', width: '100%' },
@@ -66,7 +67,7 @@ export function TodayPage() {
             <section className={s.card} aria-label="Sales">
               <span className={s.label}>Sales</span>
               <span className={s.big}>{shown.sales}</span>
-              <Text>{shown.count} sale(s)
+              <Text>{count(shown.count, 'sale')}
                 {shown.vs_last_week !== null && <> · <b className={shown.vs_last_week >= 0 ? s.up : s.down}>{shown.vs_last_week >= 0 ? '+' : ''}{shown.vs_last_week} %</b> on last week ({shown.last_week})</>}
               </Text>
             </section>
@@ -93,7 +94,7 @@ export function TodayPage() {
               {shown.branches.map((b) => (
                 <div key={b.name} className={s.branch}>
                   <div className={s.branchHead}><strong>{b.name}</strong><span>{b.sales}</span></div>
-                  <Text size={300}>{b.count} sale(s){b.open.length > 0 && <> · <span className={s.warn}>open: {b.open.join(', ')}</span></>}</Text>
+                  <Text size={300}>{count(b.count, 'sale')}{b.open.length > 0 && <> · <span className={s.warn}>open: {b.open.join(', ')}</span></>}</Text>
                   <Text size={300}>{b.closed ? `✓ ${b.closed}` : <span className={s.warn}>Day not closed yet</span>}</Text>
                   {b.deposit && <Text size={300}>{b.deposit}</Text>}
                 </div>

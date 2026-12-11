@@ -14,6 +14,7 @@ use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Support\Money;
 use App\Support\Qty;
+use App\Support\Words;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -156,7 +157,7 @@ final class InventoryService
         }
         $decimals = $unit->uom->decimals;
         if ($milli % (10 ** (3 - $decimals)) !== 0) {
-            throw new DomainException("{$unit->uom->name} allows {$decimals} decimal place(s).");
+            throw new DomainException("{$unit->uom->name} allows ".Words::count($decimals, 'decimal place').'.');
         }
         $cost = $unitCost !== null && $unitCost !== '' ? Money::toMinor($unitCost, $actor->user->tenant->currency_code) : null;
 

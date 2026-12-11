@@ -6,6 +6,7 @@ use App\Domain\Fiscal\FiscalService;
 use App\Models\Tenant;
 use App\Support\Settings;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Illuminate\Console\Command;
 
 /** GRA E-VAT daily mode: once the day's batch time has passed, sends the till sales still waiting (safe to run often). */
@@ -31,7 +32,7 @@ class EvatBatchCommand extends Command
             if (! $this->option('now') && $local->format('H:i') < (string) $settings->get('evat.daily_time', $tenant->id)) {
                 continue;
             }
-            $this->info("{$tenant->name}: ".$fiscal->batch($tenant->id, $local->toDateString()).' sale(s) sent to GRA.');
+            $this->info("{$tenant->name}: ".Words::count($fiscal->batch($tenant->id, $local->toDateString()), 'sale').' sent to GRA.');
         }
 
         return self::SUCCESS;

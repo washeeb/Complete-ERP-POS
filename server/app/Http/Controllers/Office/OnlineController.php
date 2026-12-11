@@ -19,6 +19,7 @@ use App\Models\WhatsappOrder;
 use App\Office\Rules\SalesChannelRules;
 use App\Support\Erp;
 use App\Support\Ui\ServiceUi;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -120,12 +121,12 @@ class OnlineController extends Controller
 
                 return $this->act(fn (Actor $actor) => ['message' => $admin->pause($actor, $c, $reason) ? 'Paused.' : '']);
             case 'retry':
-                return $this->act(fn (Actor $actor) => ['message' => $admin->retryFailed($actor, $c).' update(s) queued again.']);
+                return $this->act(fn (Actor $actor) => ['message' => Words::count($admin->retryFailed($actor, $c), 'update').' queued again.']);
             case 'reconcile':
                 return $this->act(function () use ($reconciler, $c) {
                     $diffs = $reconciler->run($c);
 
-                    return ['message' => $diffs ? count($diffs).' difference(s) found and queued to fix.' : 'Store matches.',
+                    return ['message' => $diffs ? Words::count(count($diffs), 'difference').' found and queued to fix.' : 'Store matches.',
                         'details' => collect($diffs)->take(10)->map(fn ($d) => "{$d['sku']}: {$d['field']} store {$d['store']}, ours {$d['erp']}")->values()->all()];
                 });
         }

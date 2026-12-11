@@ -54,8 +54,8 @@ final class Module extends BaseModule
     public function mergeMoves(): array
     {
         return [
-            'category' => [[Style::class, 'category_id', 'style(s)']],
-            'brand' => [[Style::class, 'brand_id', 'style(s)']],
+            'category' => [[Style::class, 'category_id', 'style']],
+            'brand' => [[Style::class, 'brand_id', 'style']],
         ];
     }
 }

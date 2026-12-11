@@ -10,6 +10,7 @@ import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { Pick } from './CrmLeadsPage'
 import { ToneBadge, useProcStyles } from './ProcurementParts'
+import { count } from '../../../src/words'
 
 type Row = EntryCheckList['rows'][number]
 
@@ -93,7 +94,7 @@ export function EntryChecksPage() {
           <div className={c.aiHead}>
             <SparkleRegular aria-hidden />
             <Text weight="semibold" style={{ flex: '1 1 260px' }}>What should I look at first?</Text>
-            <Tooltip content={data.ai ?? `${name} reads the ${openCount} open finding(s) and ranks them. Staff names are hidden from a cloud AI.`} relationship="description">
+            <Tooltip content={data.ai ?? `${name} reads the ${count(openCount, 'open finding')} and ranks them. Staff names are hidden from a cloud AI.`} relationship="description">
               <Button appearance="primary" icon={<SparkleRegular />} disabled={!!data.ai || advice?.busy} onClick={explain}>{advice?.busy ? 'Reading…' : `Ask ${name}`}</Button>
             </Tooltip>
             {advice?.text && <Button icon={<CopyRegular />} onClick={() => navigator.clipboard?.writeText(advice.text).then(() => say('Copied.'))}>Copy</Button>}

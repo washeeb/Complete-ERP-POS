@@ -51,7 +51,7 @@ it('refuses to archive a branch that still trades, and says what to do first', f
         'name' => 'Till 1', 'kind' => 'pos', 'status' => 'active', 'created_by' => $this->owner->id]);
 
     $why = implode(' ', $this->archive->blockers($ba));
-    expect($why)->toContain('still hold stock')->toContain('device(s) are still enrolled');
+    expect($why)->toContain('still hold stock')->toContain('1 device is still enrolled');
     expect(fn () => $this->archive->archive($this->a, $ba, 'Closed'))->toThrow(DomainException::class);
     expect($ba->fresh()->archived_at)->toBeNull();
 });

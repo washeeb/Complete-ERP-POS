@@ -15,6 +15,7 @@ use App\Models\Till;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Security\Authorizer;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
@@ -174,7 +175,7 @@ final class ArchiveService
             $why[] = 'A till shift is still open there. Close it first.';
         }
         if (($n = Device::where('branch_id', $branch->id)->where('status', 'active')->count()) > 0) {
-            $why[] = "{$n} device(s) are still enrolled there. Once each till has sent its sales, revoke it under Setup → Devices.";
+            $why[] = Words::count($n, 'device').' '.Words::verb($n, 'is still', 'are still').' enrolled there. Once each till has sent its sales, revoke it under Setup → Devices.';
         }
 
         return $why;

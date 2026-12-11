@@ -7,6 +7,7 @@ use App\Domain\Modules\ModuleService;
 use App\Models\Branch;
 use App\Models\Tenant;
 use App\Support\TenantContext;
+use App\Support\Words;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 use Modules\Pharmacy\Domain\PharmacyRules;
@@ -37,9 +38,9 @@ class PharmacySignoffsCommand extends Command
                     continue;
                 }
                 $after === 'signoff'
-                    ? $notifier->toPermission($tenant->id, 'pharmacy.dispense', $branch->id, "{$n} medicine sale(s) to sign off at {$branch->name}",
+                    ? $notifier->toPermission($tenant->id, 'pharmacy.dispense', $branch->id, Words::count($n, 'medicine sale')." to sign off at {$branch->name}",
                         'Prescription-only or controlled medicines sold without a pharmacist. Industries → Pharmacy → Sales to sign off.', url('/office/medicine-signoffs'), topic: 'pharmacy')
-                    : $notifier->toPermission($tenant->id, 'pharmacy.manage', $branch->id, "{$n} medicine sale(s) without a pharmacist today at {$branch->name}",
+                    : $notifier->toPermission($tenant->id, 'pharmacy.manage', $branch->id, Words::count($n, 'medicine sale')." without a pharmacist today at {$branch->name}",
                         'Industries → Pharmacy → Sales to sign off lists them.', url('/office/medicine-signoffs'), topic: 'pharmacy');
                 $this->info("{$branch->code}: {$n}");
             }

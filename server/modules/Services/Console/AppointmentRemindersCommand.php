@@ -2,6 +2,7 @@
 
 namespace Modules\Services\Console;
 
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Modules\Services\Domain\AppointmentService;
 
@@ -13,7 +14,7 @@ class AppointmentRemindersCommand extends Command
 
     public function handle(AppointmentService $appointments): int
     {
-        $this->info($appointments->queueReminders().' reminder(s) queued.');
+        $this->info(Words::count($appointments->queueReminders(), 'reminder').' queued.');
 
         return self::SUCCESS;
     }

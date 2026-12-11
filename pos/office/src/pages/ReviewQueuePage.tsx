@@ -1,5 +1,8 @@
-import { Badge, Button, Dropdown, Field, makeStyles, MessageBar, MessageBarBody, Option, Text, Textarea, tokens } from '@fluentui/react-components'
-import { CheckmarkRegular, ReceiptRegular } from '@fluentui/react-icons'
+import {
+  Badge, Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Dropdown, Field, Link, makeStyles, MessageBar, MessageBarBody,
+  Option, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, Textarea, tokens,
+} from '@fluentui/react-components'
+import { CheckmarkRegular, ClipboardTaskListLtrRegular, OpenRegular, ReceiptRegular } from '@fluentui/react-icons'
 import { useState } from 'react'
 import { api, type ReviewRow } from '../api'
 import { Ask } from '../form/Ask'
@@ -13,14 +16,19 @@ const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'flex-end', gap: '8px 12px', flexWrap: 'wrap', marginBottom: '10px' },
   muted: { color: tokens.colorNeutralForeground3 },
   acts: { display: 'flex', gap: '6px', justifyContent: 'flex-end', flexWrap: 'wrap' },
+  body: { display: 'flex', flexDirection: 'column', gap: '12px', '& > *': { flexShrink: 0 } },
+  facts: { display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 16px', margin: 0 },
+  links: { display: 'flex', flexWrap: 'wrap', gap: '4px 16px' },
+  wide: { overflowX: 'auto' },
 })
 
 const SHOW = [['open', 'Open'], ['resolved', 'Resolved'], ['all', 'All']]
 
 /**
- * The review queue (part 16): offline and sync situations the system must not decide alone — a price sold offline, a
- * sale after its shift was counted, stock below zero after syncing… Open the sale behind one; Resolve says what was
- * checked or done.
+ * The review queue (part 16): offline and sync situations the system must not decide alone. Each entry names what to
+ * deal with (the product, the quantity in its unit, the price charged and the price now); opening it shows the lines,
+ * each time it happened, links to the sale, the product and its stock ledger, and the action that settles it (count the
+ * product). Resolve says what was checked or done.
  */
 export function ReviewQueuePage() {
   const page = usePageStyles()
@@ -28,27 +36,29 @@ export function ReviewQueuePage() {
   const [params, set] = useQueryParams()
   const [nonce, setNonce] = useState(0)
   const { data, loading, error } = useList(api.reviewQueue, serialize(params), nonce)
+  const [open, setOpen] = useState<ReviewRow | null>(null)
   const [resolving, setResolving] = useState<ReviewRow | null>(null)
   const [text, setText] = useState('')
   const [done, setDone] = useState('')
   const type = str(params, 'type')
+  const resolve = (r: ReviewRow) => { setDone(''); setText(''); setOpen(null); setResolving(r) }
   const columns: Column<ReviewRow>[] = [
-    { key: 'at', label: 'When', render: (r) => when(r.at) },
+    { key: 'at', label: 'When', render: (r) => <>{when(r.at)}{r.last_at && <Text block size={200} className={s.muted}>last {when(r.last_at)}</Text>}</> },
     { key: 'type', label: 'Type', render: (r) => <Badge appearance="tint" color={r.mild ? 'warning' : 'danger'}>{r.type_label}</Badge> },
     { key: 'branch', label: 'Branch', render: (r) => r.branch ?? '—' },
-    { key: 'summary', label: 'Summary', render: (r) => r.summary },
+    { key: 'summary', label: 'Summary', render: (r) => <>{r.summary}{r.times > 1 && <Badge appearance="outline" size="small" style={{ marginLeft: 6 }}>{r.times} times</Badge>}</> },
     { key: 'status', label: 'Status', render: (r) => <Badge appearance="tint" color={r.status === 'open' ? 'warning' : 'success'}>{r.status === 'open' ? 'Open' : 'Resolved'}</Badge> },
     { key: 'resolution', label: 'Resolution', render: (r) => (r.resolution ? <>{r.resolution}<Text block size={200} className={s.muted}>{r.resolved}</Text></> : '—') },
     { key: 'acts', label: '', render: (r) => (
       <div className={s.acts}>
-        {r.sale && <Button size="small" icon={<ReceiptRegular />} onClick={(e) => { e.stopPropagation(); navigate(r.sale!) }}>Sale</Button>}
-        {r.status === 'open' && <Button size="small" appearance="primary" icon={<CheckmarkRegular />} onClick={(e) => { e.stopPropagation(); setDone(''); setText(''); setResolving(r) }}>Resolve</Button>}
+        <Button size="small" icon={<OpenRegular />} onClick={(e) => { e.stopPropagation(); setOpen(r) }}>Details</Button>
+        {r.status === 'open' && <Button size="small" appearance="primary" icon={<CheckmarkRegular />} onClick={(e) => { e.stopPropagation(); resolve(r) }}>Resolve</Button>}
       </div>
     ) },
   ]
   return (
     <div className={page.page}>
-      <PageHead title="Review queue" hint="Offline and sync situations a person must decide. Check each one, then say what you checked or did." />
+      <PageHead title="Review queue" hint="Offline and sync situations a person must decide. Open one to see exactly what it is about, then say what you checked or did." />
       <div className={s.bar}>
         <Field label="Show" size="small">
           <Dropdown size="small" style={{ minWidth: 130 }} value={SHOW.find((x) => x[0] === (data?.status ?? 'open'))?.[1] ?? ''} selectedOptions={[data?.status ?? 'open']}
@@ -66,8 +76,9 @@ export function ReviewQueuePage() {
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
       <DataTable label="Review queue" columns={columns} rows={data?.rows ?? []} sort="at" dir="desc" loading={loading}
-        empty="Nothing to review here." onSort={() => undefined} onOpen={() => undefined} />
+        empty="Nothing to review here." onSort={() => undefined} onOpen={(r) => setOpen(r)} />
       {data && <Pager page={data.page} per={data.per} total={data.total} options={[10, 25, 50, 100]} onPage={(p) => set({ page: String(p) })} onPer={(n) => set({ per: String(n) })} />}
+      {open && <Details row={open} onClose={() => setOpen(null)} onResolve={() => resolve(open)} />}
       {resolving && (
         <Ask title="Resolve" go="Resolve" ready={text.trim() !== ''} onClose={() => setResolving(null)}
           run={async () => { const r = await api.resolveReview(resolving.id, text); setResolving(null); setDone(r.message); setNonce((n) => n + 1) }}>
@@ -78,5 +89,67 @@ export function ReviewQueuePage() {
         </Ask>
       )}
     </div>
+  )
+}
+
+/** One entry opened: what it is about, line by line, each time it happened, where to look, and what settles it. */
+function Details({ row, onClose, onResolve }: { row: ReviewRow; onClose: () => void; onResolve: () => void }) {
+  const s = useStyles()
+  const [failed, setFailed] = useState('')
+  const [busy, setBusy] = useState(false)
+  const count = async () => {
+    if (!row.count) return
+    setBusy(true); setFailed('')
+    try {
+      const r = await api.startCount({ warehouse_id: row.count.warehouse_id, bin_id: null, blind: true, note: `Review queue: ${row.summary}`.slice(0, 255), product_ids: [row.count.product_id] })
+      navigate(`/office/counts/${r.id}`)
+    } catch (e) { setFailed(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+  }
+  return (
+    <Dialog open onOpenChange={(_, d) => !d.open && onClose()}>
+      <DialogSurface style={{ maxWidth: 760 }}>
+        <DialogBody>
+          <DialogTitle>{row.type_label}</DialogTitle>
+          <DialogContent className={s.body}>
+            {failed && <MessageBar intent="error"><MessageBarBody>{failed}</MessageBarBody></MessageBar>}
+            <Text weight="semibold">{row.summary}</Text>
+            <Text size={200} className={s.muted}>
+              {[row.branch, `first ${when(row.at)}`, row.last_at ? `last ${when(row.last_at)} (${row.times} times)` : null].filter(Boolean).join(' · ')}
+            </Text>
+            {row.facts.length > 0 && (
+              <dl className={s.facts}>{row.facts.map((f) => (
+                <div key={f.label} style={{ display: 'contents' }}><dt className={s.muted}>{f.label}</dt><dd style={{ margin: 0 }}>{f.value}</dd></div>))}</dl>
+            )}
+            {row.table && (
+              <div className={s.wide}>
+                <Table size="small" aria-label="What it is about">
+                  <TableHeader><TableRow>{row.table.columns.map((c) => <TableHeaderCell key={c}>{c}</TableHeaderCell>)}</TableRow></TableHeader>
+                  <TableBody>{row.table.rows.map((r, i) => <TableRow key={i}>{r.map((c, j) => <TableCell key={j}>{c}</TableCell>)}</TableRow>)}</TableBody>
+                </Table>
+              </div>
+            )}
+            {row.occasions.length > 1 && (
+              <div>
+                <Text weight="semibold" block>Each time</Text>
+                {row.occasions.map((o, i) => <Text block size={200} key={i}>{o}</Text>)}
+              </div>
+            )}
+            {(row.sale || row.links.length > 0) && (
+              <div className={s.links}>
+                {row.sale && <Link onClick={() => navigate(row.sale!)}>The sale</Link>}
+                {row.links.map((l) => <Link key={l.to} onClick={() => navigate(l.to)}>{l.label}</Link>)}
+              </div>
+            )}
+            {row.resolution && <Text>Resolved: {row.resolution} <Text size={200} className={s.muted}>({row.resolved})</Text></Text>}
+          </DialogContent>
+          <DialogActions>
+            <Button onClick={onClose}>Close</Button>
+            {row.sale && <Button icon={<ReceiptRegular />} onClick={() => navigate(row.sale!)}>Open the sale</Button>}
+            {row.status === 'open' && row.count && <Button icon={<ClipboardTaskListLtrRegular />} disabled={busy} onClick={() => void count()}>{row.count.label}</Button>}
+            {row.status === 'open' && <Button appearance="primary" icon={<CheckmarkRegular />} onClick={onResolve}>Resolve</Button>}
+          </DialogActions>
+        </DialogBody>
+      </DialogSurface>
+    </Dialog>
   )
 }

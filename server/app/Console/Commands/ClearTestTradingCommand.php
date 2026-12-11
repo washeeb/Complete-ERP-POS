@@ -6,6 +6,7 @@ use App\Domain\Backup\BackupService;
 use App\Domain\Launch\TestTradingReset;
 use App\Domain\Support\Actor;
 use App\Models\Tenant;
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Throwable;
 
@@ -69,7 +70,7 @@ class ClearTestTradingCommand extends Command
 
             return self::FAILURE;
         }
-        $this->info('Done: '.array_sum($done).' test record(s) removed. Stock is now zero: load the opening stock next.');
+        $this->info('Done: '.Words::count(array_sum($done), 'test record').' removed. Stock is now zero: load the opening stock next.');
         $this->comment('On each till: make sure nothing is waiting to send, then close the till app and open it again.');
 
         return self::SUCCESS;
