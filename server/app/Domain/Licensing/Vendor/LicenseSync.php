@@ -13,6 +13,7 @@ use App\Models\Vendor\VendorInvoice;
 use App\Models\Vendor\VendorLicense;
 use App\Models\Vendor\VendorPayment;
 use App\Models\Vendor\VendorPlan;
+use App\Models\Vendor\VendorRelease;
 use App\Models\Vendor\VendorSyncDevice;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -36,12 +37,13 @@ use Illuminate\Validation\Rule;
 final class LicenseSync
 {
     /** In dependency order: a licence points at its customer and plan, an invoice at its customer, a payment at its invoice. */
-    public const ENTITIES = ['customer' => VendorCustomer::class, 'plan' => VendorPlan::class, 'addon' => VendorAddon::class, 'license' => VendorLicense::class, 'invoice' => VendorInvoice::class, 'payment' => VendorPayment::class];
+    public const ENTITIES = ['customer' => VendorCustomer::class, 'plan' => VendorPlan::class, 'addon' => VendorAddon::class, 'license' => VendorLicense::class, 'invoice' => VendorInvoice::class, 'payment' => VendorPayment::class,
+        'release' => VendorRelease::class];
 
     /** What a push may change on a licence that exists. */
     public const LICENSE_MUTABLE = ['customer_id', 'plan_id', 'addons', 'kind', 'site', 'price_minor', 'currency', 'notes', 'revoked_at', 'revoked_reason', 'revoked_by', 'superseded_by'];
 
-    private const DATE_ONLY = ['starts_on', 'expires_on', 'issued_on', 'due_on', 'received_on'];
+    private const DATE_ONLY = ['starts_on', 'expires_on', 'issued_on', 'due_on', 'received_on', 'released_on'];
 
     public function __construct(private readonly AuditLog $audit, private readonly VendorBilling $billing) {}
 
@@ -93,7 +95,7 @@ final class LicenseSync
     {
         return ['features' => VendorLicensing::FEATURES, 'addon_features' => VendorLicensing::ADDON_FEATURES, 'modules' => VendorLicensing::modules(),
             // The products and editions a key can name, each edition with its industry (config/editions.php).
-            'products' => config('editions.products'), 'editions' => array_map(fn ($e) => ['name' => $e['name'], 'industry' => $e['industry']], config('editions.editions')),
+            'products' => config('editions.products'), 'product_features' => VendorLicensing::PRODUCT_FEATURES, 'editions' => array_map(fn ($e) => ['name' => $e['name'], 'industry' => $e['industry']], config('editions.editions')),
             'public_keys' => array_keys((array) config('license.public_keys')), 'server_url' => config('license.server.url') ?: config('app.url'),
             'support' => SupportConsole::summary()]; // the support console's summary for the app's Client systems
     }
@@ -264,8 +266,11 @@ final class LicenseSync
             'customer' => ['code' => $code, 'name' => ['required', 'string', 'max:255'], 'legal_name' => ['nullable', 'string', 'max:255'], 'contact_name' => ['nullable', 'string', 'max:120'],
                 'email' => ['nullable', 'string', 'max:255'], 'phone' => ['nullable', 'string', 'max:30'], 'whatsapp' => ['nullable', 'string', 'max:30'], 'address' => ['nullable', 'string', 'max:255'],
                 'tin' => ['nullable', 'string', 'max:40'], 'industry' => ['nullable', 'string', 'max:60'], 'notes' => ['nullable', 'string'], 'is_active' => ['boolean']],
-            'plan' => ['code' => $code, 'name' => ['required', 'string', 'max:80'], 'description' => ['nullable', 'string', 'max:500'], 'months' => ['integer', 'min:1', 'max:120']] + $limits,
+            'plan' => ['code' => $code, 'product' => ['nullable', Rule::in(array_keys((array) config('editions.products')))], 'name' => ['required', 'string', 'max:80'], 'description' => ['nullable', 'string', 'max:500'], 'months' => ['integer', 'min:1', 'max:120']] + $limits,
             'addon' => ['code' => $code, 'name' => ['required', 'string', 'max:80']] + $limits,
+            'release' => ['product' => ['required', Rule::in(array_keys((array) config('editions.products')))],
+                'number' => ['required', 'string', 'regex:/^\d{1,4}\.\d{1,4}\.\d{1,4}$/', Rule::unique('vendor_releases', 'number')->where('product', $d['product'] ?? '')->ignore($id)],
+                'released_on' => ['required', 'date'], 'notes' => ['nullable', 'string', 'max:2000'], 'is_published' => ['boolean']],
             'invoice' => ['number' => ['required', 'string', 'max:30', Rule::unique('vendor_invoices', 'number')->ignore($id)], 'customer_id' => ['required', 'uuid', Rule::exists('vendor_customers', 'id')],
                 'license_id' => ['nullable', 'uuid'], 'issued_on' => ['required', 'date'], 'due_on' => ['required', 'date'], 'lines' => ['required', 'array', 'min:1', 'max:100'],
                 'lines.*.description' => ['required', 'string', 'max:255'], 'lines.*.qty' => ['required', 'numeric', 'gt:0'], 'lines.*.unit_minor' => ['required', 'integer', 'min:0'],

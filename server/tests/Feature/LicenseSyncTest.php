@@ -370,3 +370,33 @@ it('hands updates of the app only to signed-in devices, through short-lived link
         File::deleteDirectory($dir);
     }
 });
+
+it('publishes releases per product from the app, and a check-in answer names the newest published one (ZionEX Zoe update notice)', function () {
+    $release = fn (string $number, bool $published = true, string $product = 'zoe') => ['entity' => 'release', 'id' => (string) Str::uuid7(), 'base_version' => 0,
+        'data' => ['product' => $product, 'number' => $number, 'released_on' => '2026-12-20', 'notes' => "Zoe {$number}", 'is_published' => $published]];
+    syncPush($this, [$release('1.9.0'), $release('1.10.0'), $release('2.0.0', false), $release('3.0.0', true, 'zionex')])->assertOk()
+        ->assertJsonPath('results.0.status', 'applied')->assertJsonPath('results.1.status', 'applied');
+    syncPush($this, [$release('1.10.0')])->assertJsonPath('results.0.status', 'rejected'); // the same number twice
+    syncPush($this, [$release('1.2')])->assertJsonPath('results.0.status', 'rejected');
+    syncPush($this, [$release('1.0.0', true, 'bakery')])->assertJsonPath('results.0.status', 'rejected');
+    $pulled = collect(syncCall($this, 'pull', ['cursor' => 0])->assertOk()->json('changes'))->where('entity', 'release');
+    expect($pulled)->toHaveCount(4)->and($pulled->first()['data']['released_on'])->toBe('2026-12-20');
+
+    // A Zoe plan carries its product; the app learns Zoe's paid extras from the meta.
+    syncPush($this, [['entity' => 'plan', 'id' => (string) Str::uuid7(), 'base_version' => 0, 'data' => ['code' => 'ZOE-STD', 'product' => 'zoe', 'name' => 'Zoe standard',
+        'branches' => 10, 'devices' => null, 'users' => 20, 'modules' => null, 'features' => ['giving', 'member_app'], 'months' => 12, 'price_minor' => 100000, 'currency' => 'GHS', 'is_active' => true]]])
+        ->assertJsonPath('results.0.status', 'applied');
+    expect(VendorPlan::query()->where('code', 'ZOE-STD')->value('product'))->toBe('zoe')
+        ->and(syncCall($this, 'pull', ['cursor' => 0])->json('meta.product_features.zoe'))->toHaveKey('member_app');
+
+    // The check-in: newest published by version number (1.10.0 after 1.9.0; 2.0.0 is not published); ZionEX when no product is sent.
+    $issued = syncKey(['product' => 'zoe']);
+    $report = ['license_id' => $issued['license_id'], 'installation_id' => 'inst-1', 'fingerprint' => 'fp', 'nonce' => 'n1', 'version' => '1.0.0'];
+    $a = $this->postJson('/api/license/checkin', $report + ['product' => 'zoe'])->assertOk()->json();
+    expect($a['answer']['latest'])->toBe(['version' => '1.10.0', 'released_on' => '2026-12-20', 'notes' => 'Zoe 1.10.0'])
+        ->and($a['kid'])->toBeString();
+    // Inside the signature, and still verified as the Suite's client verifies it (the signed answer survives JSON).
+    $signed = json_decode(json_encode(CheckinServer::answer($report + ['product' => 'zoe'], null, TestCase::$licenseKeys)), true);
+    expect(Signer::verifyWithTrusted($signed['answer'], $signed['sig'], $signed['kid']))->toBeTrue()->and($signed['answer']['latest']['version'])->toBe('1.10.0');
+    expect($this->postJson('/api/license/checkin', $report)->json('answer.latest.version'))->toBe('3.0.0');
+});

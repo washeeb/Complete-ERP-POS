@@ -59,11 +59,13 @@ Only system health is shared, never sales, customers or prices, and each client 
 2. In the app, open **Sync**, type the server's address and the code, and click **Connect**. **Why:** the app makes its own private key and sends only the public half, so no password travels or sits on the server.
 3. To stop a lost PC from syncing, run `php artisan license:sync-device --list` to see each PC's number, then `php artisan license:sync-device --revoke=` followed by that number. **Why:** the lost PC's key stops working at once, and the other PCs carry on.
 
-Customers, plans, add-ons, licences, invoices and payments then stay the same in both places. **Why:** a payment recorded on either side shows on both, so nobody chases a client who has paid.
+Customers, plans, add-ons, licences, invoices, payments and releases then stay the same in both places. **Why:** a payment recorded on either side shows on both, so nobody chases a client who has paid.
 
 **Check:** `php artisan license:sync-device --list` shows the PC as *active* with a recent *Last seen*, and the app's **Sync** page says it is connected.
 
 To update the app itself, copy `latest.json` and the installer that `npm run release` made into `storage/app/ses-licensing/` on the licence server. **Why:** connected copies of the app find the new version there and offer it under **Settings → Updates**.
+
+**Telling clients a new version is out (ZionEX Zoe):** in the app, open **Releases**, click **+ Release**, choose the product, type the version (three numbers, such as 1.2.0), the date and a line on what is new, tick **Published** and save; it reaches the licence server at the next sync. **Why:** at its daily check-in each client's copy of that product asks the licence server, which names the newest published version, and the client's Licence page then says the update is out. Tick **Published** only once the release ZIP is ready to send, because clients start asking for it as soon as they see the notice.
 
 ## 6.4 Licence states
 

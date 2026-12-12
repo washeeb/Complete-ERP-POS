@@ -19,6 +19,7 @@ class LicenseServerController extends Controller
             'license_id' => ['required', 'uuid'], 'installation_id' => ['required', 'string', 'max:60'], 'fingerprint' => ['required', 'string', 'max:64'],
             'build_id' => ['nullable', 'string', 'max:60'], 'tampered' => ['boolean'], 'problems' => ['array', 'max:20'], 'counts' => ['array'],
             'version' => ['nullable', 'string', 'max:40'], 'nonce' => ['required', 'string', 'max:64'], 'sent_at' => ['nullable', 'string', 'max:40'],
+            'product' => ['nullable', 'string', 'max:20'],
         ]);
 
         return response()->json(CheckinServer::answer($report, $request->ip(), VendorKeys::load()));

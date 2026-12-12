@@ -34,6 +34,13 @@ final class VendorLicensing
         'offsite_backup' => 'Off-site backups (paid add-on: encrypted copies to cloud storage — AWS S3, Backblaze B2, Wasabi, Google Drive — or another server by SFTP; a folder or USB drive is always included)'];
 
     /** Paid add-ons: only when ticked by name; "all features" does not include them (owner decisions 2026-10-20, 2026-11-02). */
+    /**
+     * Features a key may name for another product, by product (licences per product). ZionEX Zoe's paid extras open
+     * only when the key names them (Zoe's config/zoe.php "paid_extras"; owner 2026-12-08).
+     */
+    public const PRODUCT_FEATURES = ['zoe' => ['giving' => 'Giving and finance', 'projects' => 'Projects and tasks', 'inventory' => 'Inventory',
+        'media' => 'Live stream and podcast', 'member_app' => 'Member app']];
+
     public const ADDON_FEATURES = ['remote_access', 'integrations', 'crm', 'projects', 'service', 'iot', 'offsite_backup'];
 
     public function __construct(private readonly AuditLog $audit, private readonly VendorBilling $billing) {}
