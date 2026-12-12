@@ -13,7 +13,7 @@ class VendorPlan extends Model
 
     public const SYNC_ENTITY = 'plan';
 
-    public const SYNC_FIELDS = ['code', 'name', 'description', 'branches', 'devices', 'users', 'modules', 'features', 'months', 'price_minor', 'currency', 'is_active'];
+    public const SYNC_FIELDS = ['code', 'product', 'name', 'description', 'branches', 'devices', 'users', 'modules', 'features', 'months', 'price_minor', 'currency', 'is_active'];
 
     protected $table = 'vendor_plans';
 

@@ -3,6 +3,7 @@
 namespace App\Domain\Licensing\Vendor;
 
 use App\Domain\Licensing\Signer;
+use App\Models\Vendor\VendorRelease;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -35,8 +36,12 @@ final class CheckinServer
             'installation_id' => mb_substr((string) ($report['installation_id'] ?? ''), 0, 60), 'fingerprint' => mb_substr((string) ($report['fingerprint'] ?? ''), 0, 64),
             'build_id' => isset($report['build_id']) ? mb_substr((string) $report['build_id'], 0, 60) : null, 'tampered' => (bool) ($report['tampered'] ?? false),
             'report' => json_encode($report), 'ip' => $ip, 'answer' => $status, 'created_at' => now()]);
+        // The newest published version of the installation's product, for its "update available" notice (an older copy
+        // that does not send its product is ZionEX). Older copies ignore the field; it is inside the signature.
+        $release = VendorRelease::latest((string) ($report['product'] ?? 'zionex'));
         $answer = ['license_id' => (string) ($report['license_id'] ?? ''), 'status' => $status, 'message' => $message, 'license_key' => $renewed,
-            'nonce' => (string) ($report['nonce'] ?? ''), 'server_time' => now()->toIso8601String()];
+            'nonce' => (string) ($report['nonce'] ?? ''), 'server_time' => now()->toIso8601String(),
+            'latest' => $release ? ['version' => $release->number, 'released_on' => $release->released_on->toDateString(), 'notes' => $release->notes] : null];
 
         return ['answer' => $answer, 'kid' => $keys['kid'], 'sig' => Signer::sign($answer, $keys['secret'])];
     }
