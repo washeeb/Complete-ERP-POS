@@ -10,9 +10,10 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
-use Symfony\Component\Process\Process;
 use Throwable;
-use ZipArchive;
+use ZionEX\Platform\Backup\BackupArchive;
+use ZionEX\Platform\Backup\BackupException;
+use ZionEX\Platform\Backup\PgTools;
 
 /**
  * Automatic encrypted backups with tested restores (spec §11; owner decision 2026-10-29).
@@ -24,6 +25,10 @@ use ZipArchive;
  * "Verify" decrypts a backup and checks every part (and that PostgreSQL can read the dump). "Restore drill" goes
  * further: it restores the dump into a scratch database and compares the row counts recorded when the backup was made —
  * proof that the backup really restores, without touching the live data.
+ *
+ * The making, reading and restoring is the ZionEX Platform's backup engine (ZionEX\Platform\Backup, the same SYNBAK1
+ * format this class wrote before, so older backups still open); this class adds the Suite's parts: the run list, the
+ * destinations (USB, S3, Google Drive; off-site is a paid add-on), keeping the newest N and its own messages.
  */
 final class BackupService
 {
@@ -36,35 +41,20 @@ final class BackupService
         if (! $lock->get()) {
             throw new DomainException('A backup is already running.');
         }
-        $name = Str::slug((string) config('brand.slug')).'-'.Str::slug((string) config('erp.node.id', 'node')).'-'.now()->format('Ymd-His').'.synbak';
+        $base = Str::slug((string) config('brand.slug')).'-'.Str::slug((string) config('erp.node.id', 'node')).'-'.now()->format('Ymd-His');
+        // Two backups in the same second (one asked for while the nightly one ends) get -2, -3: the names stay unique.
+        $name = $base.'.synbak';
+        for ($n = 2; BackupRun::query()->where('file_name', $name)->exists(); $n++) {
+            $name = "{$base}-{$n}.synbak";
+        }
         $run = BackupRun::create(['file_name' => $name, 'status' => 'running', 'started_by' => mb_substr($by, 0, 120), 'started_at' => now()]);
-        $work = $this->workDir($run->id);
         try {
-            $dump = "{$work}/database.pgdump";
-            $this->pg(['pg_dump', '--format=custom', '--no-owner', '--no-privileges', '--file='.$dump]);
-            $manifest = ['format' => 1, 'app' => config('app.name'), 'node' => config('erp.node.id'), 'role' => config('erp.node.role'),
-                'database' => config('database.connections.pgsql.database'), 'created_at' => now()->toIso8601String(), 'dump_sha256' => hash_file('sha256', $dump),
-                'counts' => $this->counts()];
-            $zipPath = "{$work}/backup.zip";
-            $zip = new ZipArchive;
-            $zip->open($zipPath, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-            $zip->addFile($dump, 'database.pgdump');
-            if (is_file(base_path('.env'))) {
-                $zip->addFile(base_path('.env'), 'env/.env');
-            }
-            $files = storage_path('app/private');
-            foreach (File::allFiles($files) as $f) {
-                $rel = str_replace('\\', '/', $f->getRelativePathname());
-                if (! str_starts_with($rel, 'backups/')) {
-                    $zip->addFile($f->getPathname(), 'files/'.$rel);
-                }
-            }
-            $zip->addFromString('manifest.json', json_encode($manifest, JSON_PRETTY_PRINT));
-            $zip->close();
-
             $out = $this->localDir().DIRECTORY_SEPARATOR.$name;
-            BackupCrypto::encrypt($zipPath, $out, (string) config('backup.passphrase'));
-            $run->forceFill(['size_bytes' => filesize($out), 'sha256' => hash_file('sha256', $out)]);
+            $made = $this->engine(fn (BackupArchive $a) => $a->make($out, $this->passphrase(), $this->workDir($run->id), [
+                'files_dir' => storage_path('app/private'), 'skip' => ['backups'], 'env_file' => base_path('.env'), 'counted' => self::COUNTED,
+                'manifest' => ['app' => config('app.name'), 'node' => config('erp.node.id'), 'role' => config('erp.node.role')],
+            ]));
+            $run->forceFill(['size_bytes' => $made['size'], 'sha256' => $made['sha256']]);
 
             $results = [];
             foreach (BackupDestination::where('is_active', true)->get() as $d) {
@@ -92,7 +82,6 @@ final class BackupService
 
             throw $e instanceof DomainException ? $e : new DomainException('Backup failed: '.Str::limit($e->getMessage(), 200));
         } finally {
-            File::deleteDirectory($work);
             $lock->release();
         }
 
@@ -106,15 +95,7 @@ final class BackupService
      */
     public function verify(string $file): array
     {
-        $work = $this->workDir('verify-'.Str::random(6));
-        try {
-            [$manifest, $dump, $zip] = $this->open($file, $work);
-            $this->pg(['pg_restore', '--list', $dump], database: false);
-
-            return ['manifest' => $manifest, 'entries' => $zip];
-        } finally {
-            File::deleteDirectory($work);
-        }
+        return $this->engine(fn (BackupArchive $a) => $a->verify($this->existing($file), $this->passphrase(), $this->workDir('verify-'.Str::random(6))));
     }
 
     /**
@@ -124,42 +105,7 @@ final class BackupService
      */
     public function drill(string $file): array
     {
-        $work = $this->workDir('drill-'.Str::random(6));
-        $scratch = config('database.connections.pgsql.database').'_restore_drill';
-        try {
-            [$manifest, $dump] = $this->open($file, $work);
-            // In its own sessions (psql), never the app's connection: a refused CREATE DATABASE must not disturb anything.
-            try {
-                $this->pg(['psql', '--no-psqlrc', '--quiet', '--command=DROP DATABASE IF EXISTS "'.$scratch.'"']);
-                $this->pg(['psql', '--no-psqlrc', '--quiet', '--command=CREATE DATABASE "'.$scratch.'"']);
-            } catch (DomainException) {
-                throw new DomainException("The restore drill needs permission to create a scratch database ({$scratch}). Ask the database administrator to run: ALTER ROLE "
-                    .config('database.connections.pgsql.username').' CREATEDB;');
-            }
-            $this->pg(['pg_restore', '--no-owner', '--no-privileges', '--exit-on-error', '--dbname='.$scratch, $dump], database: false);
-            $tables = array_keys($manifest['counts'] ?? []);
-            $sql = implode(' UNION ALL ', array_map(fn ($t) => "SELECT '{$t}', count(*) FROM \"{$t}\"", array_filter($tables, fn ($t) => preg_match('/^[a-z_]+$/', $t))));
-            $restored = [];
-            foreach (preg_split('/\R/', trim($this->pg(['psql', '--no-psqlrc', '--tuples-only', '--no-align', '--field-separator=|', '--command='.$sql, '--dbname='.$scratch], database: false))) as $line) {
-                [$t, $n] = array_pad(explode('|', $line), 2, '0');
-                $restored[$t] = (int) $n;
-            }
-            $counts = [];
-            $ok = true;
-            foreach ($manifest['counts'] ?? [] as $table => $n) {
-                $counts[$table] = [(int) $n, $restored[$table] ?? -1];
-                $ok = $ok && $counts[$table][0] === $counts[$table][1];
-            }
-
-            return ['ok' => $ok, 'counts' => $counts];
-        } finally {
-            try {
-                $this->pg(['psql', '--no-psqlrc', '--quiet', '--command=DROP DATABASE IF EXISTS "'.$scratch.'"']);
-            } catch (Throwable) {
-                // nothing to drop
-            }
-            File::deleteDirectory($work);
-        }
+        return $this->engine(fn (BackupArchive $a) => $a->drill($this->existing($file), $this->passphrase(), $this->workDir('drill-'.Str::random(6))));
     }
 
     /** Verify (and drill when possible) the newest backup on the server; the result is kept on its run. */
@@ -196,26 +142,14 @@ final class BackupService
      */
     public function restore(string $file): array
     {
-        $work = $this->workDir('restore-'.Str::random(6));
+        $file = $this->existing($file);
+        $passphrase = $this->passphrase();
+        Artisan::call('down', ['--retry' => 60]);
         try {
-            [$manifest, $dump] = $this->open($file, $work);
-            Artisan::call('down', ['--retry' => 60]);
-            try {
-                $this->pg(['pg_restore', '--clean', '--if-exists', '--no-owner', '--no-privileges', '--single-transaction', '--exit-on-error',
-                    '--dbname='.config('database.connections.pgsql.database'), $dump], database: false);
-                if (is_dir("{$work}/files")) {
-                    File::copyDirectory("{$work}/files", storage_path('app/private'));
-                }
-                if (is_file("{$work}/env/.env")) {
-                    copy("{$work}/env/.env", base_path('.env.from-backup'));
-                }
-            } finally {
-                Artisan::call('up');
-            }
-
-            return $manifest;
+            return $this->engine(fn (BackupArchive $a) => $a->restore($file, $passphrase, $this->workDir('restore-'.Str::random(6)),
+                storage_path('app/private'), base_path('.env.from-backup')));
         } finally {
-            File::deleteDirectory($work);
+            Artisan::call('up');
         }
     }
 
@@ -227,59 +161,41 @@ final class BackupService
         return $dir;
     }
 
-    /** @return array{0: array, 1: string, 2: int} manifest, dump path, number of entries */
-    private function open(string $file, string $work): array
+    /**
+     * Run the platform's engine with this server's database connection and PostgreSQL tools; its errors become the
+     * Suite's DomainException (a plain message on the System screen and in the command line).
+     *
+     * @template T
+     *
+     * @param  callable(BackupArchive): T  $do
+     * @return T
+     */
+    private function engine(callable $do): mixed
+    {
+        try {
+            return $do(new BackupArchive(new PgTools((array) config('database.connections.pgsql'), (string) config('backup.pg_bin'))));
+        } catch (BackupException $e) {
+            throw new DomainException($e->getMessage());
+        }
+    }
+
+    private function passphrase(): string
+    {
+        $passphrase = (string) config('backup.passphrase');
+        if (mb_strlen($passphrase) < 12) {
+            throw new DomainException('Set a backup passphrase of at least 12 characters in .env (BACKUP_PASSPHRASE) — run php artisan erp:backup:key.');
+        }
+
+        return $passphrase;
+    }
+
+    private function existing(string $file): string
     {
         if (! is_file($file)) {
             throw new DomainException('Backup file not found.');
         }
-        $zipPath = "{$work}/backup.zip";
-        BackupCrypto::decrypt($file, $zipPath, (string) config('backup.passphrase'));
-        $zip = new ZipArchive;
-        if ($zip->open($zipPath) !== true) {
-            throw new DomainException('The backup decrypts but its contents are damaged.');
-        }
-        $zip->extractTo($work);
-        $entries = $zip->numFiles;
-        $zip->close();
-        $manifest = json_decode((string) @file_get_contents("{$work}/manifest.json"), true);
-        $dump = "{$work}/database.pgdump";
-        if (! is_array($manifest) || ! is_file($dump) || hash_file('sha256', $dump) !== ($manifest['dump_sha256'] ?? '')) {
-            throw new DomainException('The backup is incomplete or its database part does not match its checksum.');
-        }
 
-        return [$manifest, $dump, $entries];
-    }
-
-    /** Run a PostgreSQL tool with the app's connection (password through the environment, never the command line); returns its output. */
-    private function pg(array $args, bool $database = true): string
-    {
-        $c = config('database.connections.pgsql');
-        $bin = rtrim((string) config('backup.pg_bin'), '\\/');
-        $tool = ($bin !== '' ? $bin.DIRECTORY_SEPARATOR : '').array_shift($args).(PHP_OS_FAMILY === 'Windows' && $bin !== '' ? '.exe' : '');
-        $conn = ['--host='.$c['host'], '--port='.$c['port'], '--username='.$c['username']];
-        $process = new Process(array_merge([$tool], $conn, $args, $database ? ['--dbname='.$c['database']] : []), null,
-            ['PGPASSWORD' => (string) $c['password'], 'PGCONNECT_TIMEOUT' => '15'], null, 3600);
-        $process->run();
-        if (! $process->isSuccessful()) {
-            throw new DomainException(basename($tool).' failed: '.Str::limit(trim($process->getErrorOutput() ?: $process->getOutput()), 300)
-                .(str_contains($process->getErrorOutput(), 'not recognized') || $process->getExitCode() === 127 ? ' — set BACKUP_PG_BIN in .env to PostgreSQL\'s bin folder.' : ''));
-        }
-
-        return $process->getOutput();
-    }
-
-    /** Row counts of key tables, read the way pg_dump reads them (its own session), for the restore drill to compare. @return array<string, int> */
-    private function counts(): array
-    {
-        $out = [];
-        $sql = implode(' UNION ALL ', array_map(fn ($t) => "SELECT '{$t}', count(*) FROM \"{$t}\"", self::COUNTED));
-        foreach (preg_split('/\R/', trim($this->pg(['psql', '--no-psqlrc', '--tuples-only', '--no-align', '--field-separator=|', '--command='.$sql]))) as $line) {
-            [$t, $n] = array_pad(explode('|', $line), 2, '0');
-            $out[$t] = (int) $n;
-        }
-
-        return $out;
+        return $file;
     }
 
     private function prune(BackupDestination $d): void
@@ -292,17 +208,15 @@ final class BackupService
     private function pruneLocal(): void
     {
         $files = glob($this->localDir().DIRECTORY_SEPARATOR.'*.synbak') ?: [];
-        usort($files, fn ($a, $b) => Destinations::newestFirst(basename($a), basename($b)));
+        usort($files, fn ($a, $b) => BackupArchive::newestFirst(basename($a), basename($b)));
         foreach (array_slice($files, max(1, (int) config('backup.keep_local'))) as $old) {
             @unlink($old);
         }
     }
 
+    /** A work folder for one run, beside the backups (the engine removes it when done). */
     private function workDir(string $id): string
     {
-        $dir = $this->localDir().DIRECTORY_SEPARATOR.'tmp-'.$id;
-        File::ensureDirectoryExists($dir);
-
-        return $dir;
+        return $this->localDir().DIRECTORY_SEPARATOR.'tmp-'.$id;
     }
 }

@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 use phpseclib3\Crypt\PublicKeyLoader;
 use phpseclib3\Net\SFTP;
 use Throwable;
+use ZionEX\Platform\Backup\BackupArchive;
 
 /**
  * The places a backup is copied to (owner decision 2026-10-29): a folder (USB drive, second disk, network share),
@@ -260,8 +261,6 @@ final class Destinations
     /** Newest first by the YYYYMMDD-HHMMSS stamp in a backup's name (the product-name prefix may have changed). */
     public static function newestFirst(string $a, string $b): int
     {
-        $stamp = fn (string $n) => preg_match('/(\d{8}-\d{6})/', $n, $m) ? $m[1] : '00000000-000000';
-
-        return [$stamp($b), $b] <=> [$stamp($a), $a];
+        return BackupArchive::newestFirst($a, $b);
     }
 }

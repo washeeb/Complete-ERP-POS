@@ -1,6 +1,5 @@
 <?php
 
-use App\Domain\Backup\BackupCrypto;
 use App\Domain\Backup\BackupService;
 use App\Domain\Backup\Destinations;
 use App\Domain\Devices\DeviceService;
@@ -15,6 +14,7 @@ use App\Domain\Pricing\PromotionEngine;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\SystemHealth;
 use App\Models\BackupDestination;
+use App\Models\BackupRun;
 use App\Models\FiscalSubmission;
 use App\Models\PriceList;
 use App\Models\Sale;
@@ -26,6 +26,8 @@ use App\Support\Settings;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
+use ZionEX\Platform\Backup\BackupCrypto as PlatformBackupCrypto;
+use ZionEX\Platform\Backup\BackupException;
 
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
@@ -64,21 +66,17 @@ function hardSale($t, string $qty = '2', array $extra = []): Sale
         'payments' => [['method' => 'cash', 'amount_minor' => $calc['total'], 'tendered_minor' => $calc['total']]]] + $extra)['sale'];
 }
 
-it('encrypts backups so a wrong passphrase or a changed byte is caught', function () {
-    $plain = $this->tmp.'/plain.bin';
-    file_put_contents($plain, random_bytes(2_500_000)); // spans several chunks
-    BackupCrypto::encrypt($plain, $this->tmp.'/x.synbak', 'correct horse battery staple');
-    expect(file_get_contents($this->tmp.'/x.synbak'))->toStartWith("SYNBAK1\n");
-    BackupCrypto::decrypt($this->tmp.'/x.synbak', $this->tmp.'/back.bin', 'correct horse battery staple');
-    expect(hash_file('sha256', $this->tmp.'/back.bin'))->toBe(hash_file('sha256', $plain))
-        ->and(fn () => BackupCrypto::decrypt($this->tmp.'/x.synbak', $this->tmp.'/y.bin', 'wrong passphrase!!'))->toThrow(DomainException::class, 'wrong passphrase')
-        ->and(fn () => BackupCrypto::encrypt($plain, $this->tmp.'/z', 'short'))->toThrow(DomainException::class, 'erp:backup:key');
-    $bytes = file_get_contents($this->tmp.'/x.synbak');
-    $bytes[100] = chr(ord($bytes[100]) ^ 1);
-    file_put_contents($this->tmp.'/x.synbak', $bytes);
-    expect(fn () => BackupCrypto::decrypt($this->tmp.'/x.synbak', $this->tmp.'/y.bin', 'correct horse battery staple'))->toThrow(DomainException::class);
-    // Truncated (copy cut off): no final chunk.
-    file_put_contents($this->tmp.'/cut.synbak', substr($bytes, 0, 1_200_000));
+it('opens backups the Suite made before it used the platform engine, and says how to make a passphrase', function () {
+    // tests/fixtures/suite-1.0-backup.synbak was encrypted by the Suite's own BackupCrypto (removed 2026-12-12, when the
+    // Suite moved onto ZionEX\Platform\Backup): every backup already on a client's server or USB drive must still open.
+    PlatformBackupCrypto::decrypt(base_path('tests/fixtures/suite-1.0-backup.synbak'), $this->tmp.'/old.bin', 'correct horse battery staple');
+    expect(hash_file('sha256', $this->tmp.'/old.bin'))->toBe('7f7eab8b80c5a5ddc454af335d7a1c016a7cdf25b5deff34cf7ffabc29fe0885')
+        ->and(fn () => PlatformBackupCrypto::decrypt(base_path('tests/fixtures/suite-1.0-backup.synbak'), $this->tmp.'/y.bin', 'wrong passphrase!!'))
+        ->toThrow(BackupException::class, 'wrong passphrase');
+
+    config(['backup.passphrase' => 'short']);
+    expect(fn () => app(BackupService::class)->run('Test'))->toThrow(DomainException::class, 'erp:backup:key');
+    expect(BackupRun::query()->latest('started_at')->value('status'))->toBe('failed');
 });
 
 it('signs S3 requests exactly as AWS documents, and talks to Google Drive with a refresh token', function () {
