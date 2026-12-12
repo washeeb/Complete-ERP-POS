@@ -390,6 +390,10 @@ it('publishes releases per product from the app, and a check-in answer names the
         ->and(syncCall($this, 'pull', ['cursor' => 0])->json('meta.product_features.zoe'))->toHaveKey('member_app');
 
     // The check-in: newest published by version number (1.10.0 after 1.9.0; 2.0.0 is not published); ZionEX when no product is sent.
+    // The endpoint signs with the server's key file: a throwaway one made from the test keys (CI has none).
+    $keyFile = tempnam(sys_get_temp_dir(), 'lic');
+    file_put_contents($keyFile, json_encode(['kid' => TestCase::$licenseKeys['kid'], 'secret' => base64_encode(TestCase::$licenseKeys['secret'])]));
+    config(['license.server.private_key_path' => $keyFile, 'license.server.kid' => TestCase::$licenseKeys['kid']]);
     $issued = syncKey(['product' => 'zoe']);
     $report = ['license_id' => $issued['license_id'], 'installation_id' => 'inst-1', 'fingerprint' => 'fp', 'nonce' => 'n1', 'version' => '1.0.0'];
     $a = $this->postJson('/api/license/checkin', $report + ['product' => 'zoe'])->assertOk()->json();
@@ -399,4 +403,5 @@ it('publishes releases per product from the app, and a check-in answer names the
     $signed = json_decode(json_encode(CheckinServer::answer($report + ['product' => 'zoe'], null, TestCase::$licenseKeys)), true);
     expect(Signer::verifyWithTrusted($signed['answer'], $signed['sig'], $signed['kid']))->toBeTrue()->and($signed['answer']['latest']['version'])->toBe('1.10.0');
     expect($this->postJson('/api/license/checkin', $report)->json('answer.latest.version'))->toBe('3.0.0');
+    unlink($keyFile);
 });
