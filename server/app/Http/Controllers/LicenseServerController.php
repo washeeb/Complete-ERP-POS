@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Licensing\Vendor\CheckinServer;
+use App\Domain\Licensing\Vendor\MessageCredit;
 use App\Domain\Licensing\Vendor\VendorKeys;
+use App\Domain\Support\DomainException;
 use App\Models\Vendor\VendorLicense;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,6 +26,34 @@ class LicenseServerController extends Controller
 
         return response()->json(CheckinServer::answer($report, $request->ip(), VendorKeys::load()));
     }
+
+    /** SyncLytics SMS/WhatsApp credit: a client installation sends a batch through SyncLytics' provider accounts. */
+    public function sendMessages(Request $request, MessageCredit $credit): JsonResponse
+    {
+        abort_unless(MessageCredit::enabled(), 404);
+        $r = $request->validate(self::RELAY + ['channel' => ['required', 'in:sms,whatsapp'], 'sender' => ['nullable', 'string', 'max:11'],
+            'messages' => ['required', 'array', 'min:1', 'max:'.MessageCredit::MAX_BATCH], 'messages.*.to' => ['required', 'string', 'regex:/^\+?\d{8,15}$/'],
+            'messages.*.text' => ['required', 'string', 'max:1600']]);
+        try {
+            return response()->json($credit->send(MessageCredit::authorise($r), $r['channel'], $r['messages'], $r['sender'] ?? null));
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    /** What a client installation has left of SyncLytics message credit. */
+    public function messageBalance(Request $request): JsonResponse
+    {
+        abort_unless(MessageCredit::enabled(), 404);
+        $r = $request->validate(self::RELAY);
+        try {
+            return response()->json(MessageCredit::balance(MessageCredit::authorise($r)->id));
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
+    private const RELAY = ['license_id' => ['required', 'uuid'], 'installation_id' => ['required', 'string', 'max:60'], 'token' => ['required', 'string', 'max:100']];
 
     /** An installation's hourly health report, kept on its licence for the support console (the latest one only). */
     public function health(Request $request): JsonResponse

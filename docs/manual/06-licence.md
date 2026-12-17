@@ -67,6 +67,22 @@ To update the app itself, copy `latest.json` and the installer that `npm run rel
 
 **Telling clients a new version is out (ZionEX Zoe):** in the app, open **Releases**, click **+ Release**, choose the product, type the version (three numbers, such as 1.2.0), the date and a line on what is new, tick **Published** and save; it reaches the licence server at the next sync. **Why:** at its daily check-in each client's copy of that product asks the licence server, which names the newest published version, and the client's Licence page then says the update is out. Tick **Published** only once the release ZIP is ready to send, because clients start asking for it as soon as they see the notice.
 
+**SyncLytics SMS and WhatsApp credit (licence server only, off for now):** clients can send through their own SMS
+provider or WhatsApp Business account, or buy credit from SyncLytics. To sell credit, the licence server needs
+SyncLytics' own provider accounts in its `.env`: set `MESSAGE_CREDIT=true`, the SMS provider
+(`MESSAGE_CREDIT_SMS_PROVIDER` = hubtel, arkesel or mnotify, with its keys and `MESSAGE_CREDIT_SMS_SENDER`), and
+the WhatsApp number (`MESSAGE_CREDIT_WA_PHONE_ID`, `MESSAGE_CREDIT_WA_TOKEN`, and an approved template named in
+`MESSAGE_CREDIT_WA_TEMPLATE` whose text is `{{1}}: {{2}}`). Then restart the server's PHP.
+**Why:** the credit is spent on SyncLytics' accounts, so they must be set up before any client relies on them; the
+template puts the client's name before each message because they all come from SyncLytics' WhatsApp number.
+
+Credit is added in the SES Licensing app once the client's invoice for the bundle is **paid in full**; free credit or
+credit taken back needs a note. A client's own SMS sender name is used once SyncLytics' provider has approved it and
+it is typed on the client's licence; until then messages come from SyncLytics' sender name.
+**Why:** an unpaid invoice never turns into credit, and providers refuse sender names they have not approved.
+At its next daily check-in, the client's copy learns it has credit and can send; a batch that needs more credit than
+is left is refused whole, before anything is sent.
+
 ## 6.4 Licence states
 
 | State | When | What works |

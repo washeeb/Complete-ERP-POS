@@ -11,6 +11,7 @@ use App\Models\Vendor\VendorAddon;
 use App\Models\Vendor\VendorCustomer;
 use App\Models\Vendor\VendorInvoice;
 use App\Models\Vendor\VendorLicense;
+use App\Models\Vendor\VendorMessageCredit;
 use App\Models\Vendor\VendorPayment;
 use App\Models\Vendor\VendorPlan;
 use App\Models\Vendor\VendorRelease;
@@ -38,10 +39,10 @@ final class LicenseSync
 {
     /** In dependency order: a licence points at its customer and plan, an invoice at its customer, a payment at its invoice. */
     public const ENTITIES = ['customer' => VendorCustomer::class, 'plan' => VendorPlan::class, 'addon' => VendorAddon::class, 'license' => VendorLicense::class, 'invoice' => VendorInvoice::class, 'payment' => VendorPayment::class,
-        'release' => VendorRelease::class];
+        'release' => VendorRelease::class, 'credit' => VendorMessageCredit::class];
 
     /** What a push may change on a licence that exists. */
-    public const LICENSE_MUTABLE = ['customer_id', 'plan_id', 'addons', 'kind', 'site', 'price_minor', 'currency', 'notes', 'revoked_at', 'revoked_reason', 'revoked_by', 'superseded_by'];
+    public const LICENSE_MUTABLE = ['customer_id', 'plan_id', 'addons', 'kind', 'site', 'price_minor', 'currency', 'notes', 'revoked_at', 'revoked_reason', 'revoked_by', 'superseded_by', 'message_sender'];
 
     private const DATE_ONLY = ['starts_on', 'expires_on', 'issued_on', 'due_on', 'received_on', 'released_on'];
 
@@ -97,7 +98,9 @@ final class LicenseSync
             // The products and editions a key can name, each edition with its industry (config/editions.php).
             'products' => config('editions.products'), 'product_features' => VendorLicensing::PRODUCT_FEATURES, 'editions' => array_map(fn ($e) => ['name' => $e['name'], 'industry' => $e['industry']], config('editions.editions')),
             'public_keys' => array_keys((array) config('license.public_keys')), 'server_url' => config('license.server.url') ?: config('app.url'),
-            'support' => SupportConsole::summary()]; // the support console's summary for the app's Client systems
+            'support' => SupportConsole::summary(), // the support console's summary for the app's Client systems
+            // SyncLytics SMS/WhatsApp credit: whether this server sells it, and what each licence has left.
+            'message_credit' => ['enabled' => MessageCredit::enabled(), 'balances' => MessageCredit::balances()]];
     }
 
     /**
@@ -144,6 +147,16 @@ final class LicenseSync
         }
         if ($error = $this->invalid($entity, $id, $data)) {
             return $done('rejected', $error);
+        }
+        if ($entity === 'credit') { // added once, never changed: MessageCredit checks the licence and the invoice
+            if ($m) {
+                return $done('unchanged', null, $m);
+            }
+            try {
+                return $done('applied', null, app(MessageCredit::class)->add(SyncDevices::actor($device), $id, $data)->fresh());
+            } catch (DomainException $e) {
+                return $done('rejected', $e->getMessage());
+            }
         }
         if (in_array($entity, ['invoice', 'payment'], true)) {
             try {
@@ -278,10 +291,14 @@ final class LicenseSync
                 'notes' => ['nullable', 'string', 'max:500'], 'created_by' => ['required', 'string', 'max:255']],
             'payment' => ['invoice_id' => ['required', 'uuid'], 'received_on' => ['required', 'date'], 'amount_minor' => ['required', 'integer', 'min:1'], 'method' => ['required', Rule::in(array_keys(VendorPayment::METHODS))],
                 'reference' => ['nullable', 'string', 'max:120'], 'recorded_by' => ['required', 'string', 'max:255']],
+            'credit' => ['license_id' => ['required', 'uuid'], 'channel' => ['required', Rule::in(array_keys(VendorMessageCredit::CHANNELS))],
+                'units' => ['required', 'integer', 'not_in:0', 'between:-1000000,1000000'], 'invoice_id' => ['nullable', 'uuid'], 'note' => ['nullable', 'string', 'max:255'],
+                'recorded_by' => ['required', 'string', 'max:255']],
             default => ['customer_id' => ['nullable', 'uuid', Rule::exists('vendor_customers', 'id')], 'plan_id' => ['nullable', 'uuid', Rule::exists('vendor_plans', 'id')], 'addons' => ['nullable', 'array'],
                 'kind' => ['nullable', Rule::in(array_keys(VendorLicense::KINDS))], 'site' => ['nullable', 'string', 'max:120'], 'price_minor' => ['nullable', 'integer', 'min:0'], 'currency' => ['nullable', 'string', 'size:3'],
                 'notes' => ['nullable', 'string'], 'revoked_at' => ['nullable', 'date'], 'revoked_reason' => ['nullable', 'string', 'max:255'], 'revoked_by' => ['nullable', 'string', 'max:255'],
-                'superseded_by' => ['nullable', 'uuid'], 'replaces' => ['nullable', 'uuid'], 'request_code' => ['nullable', 'string', 'max:600'], 'starts_on' => ['nullable', 'date']],
+                'superseded_by' => ['nullable', 'uuid'], 'replaces' => ['nullable', 'uuid'], 'request_code' => ['nullable', 'string', 'max:600'], 'starts_on' => ['nullable', 'date'],
+                'message_sender' => ['nullable', 'string', 'regex:/^[A-Za-z0-9 ]{3,11}$/']],
         };
         $v = Validator::make($d, $rules);
 
