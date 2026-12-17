@@ -83,6 +83,20 @@ it is typed on the client's licence; until then messages come from SyncLytics' s
 At its next daily check-in, the client's copy learns it has credit and can send; a batch that needs more credit than
 is left is refused whole, before anything is sent.
 
+**Bundles** (decided 2026-12-17; prices in GHS before any VAT and levies). SMS goes through **Arkesel** (set
+`MESSAGE_CREDIT_SMS_PROVIDER=arkesel`; if Arkesel fails, `mnotify` works the same way). Credit never runs out.
+
+| SMS bundle | SMS | Price | | WhatsApp bundle | Messages | Price |
+|---|---|---|---|---|---|---|
+| Starter | 500 | 25 | | Starter | 100 | 60 |
+| Standard | 2,000 | 90 | | Standard | 500 | 275 |
+| Large | 5,000 | 200 | | Large | 2,000 | 1,000 |
+| Bulk | 20,000 | 700 | | | | |
+
+One SMS is one part of 160 letters (70 with non-Latin letters); a longer message uses more. One WhatsApp message
+is one unit. **Why check the prices each quarter:** Arkesel's prices, Meta's WhatsApp rates and the exchange rate
+change, and the bundles should keep at least a quarter of their price as margin.
+
 ## 6.4 Licence states
 
 | State | When | What works |
