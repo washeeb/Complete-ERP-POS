@@ -16,7 +16,7 @@ class VendorLicense extends Model
 
     public const SYNC_ENTITY = 'license';
 
-    public const SYNC_FIELDS = ['customer', 'installation_id', 'payload', 'license_key', 'issued_by', 'revoked_at', 'revoked_reason', 'revoked_by', 'superseded_by', 'customer_id', 'plan_id', 'addons', 'kind', 'site', 'starts_on', 'expires_on', 'price_minor', 'currency', 'replaces', 'request_code', 'notes'];
+    public const SYNC_FIELDS = ['customer', 'installation_id', 'payload', 'license_key', 'issued_by', 'revoked_at', 'revoked_reason', 'revoked_by', 'superseded_by', 'customer_id', 'plan_id', 'addons', 'kind', 'site', 'starts_on', 'expires_on', 'price_minor', 'currency', 'replaces', 'request_code', 'notes', 'message_sender'];
 
     protected $table = 'vendor_licenses';
 
@@ -85,6 +85,6 @@ class VendorLicense extends Model
 
     protected function casts(): array
     {
-        return ['payload' => 'array', 'addons' => 'array', 'starts_on' => 'date', 'expires_on' => 'date', 'revoked_at' => 'datetime', 'last_checkin_at' => 'datetime', 'price_minor' => 'integer', 'health' => 'array', 'health_at' => 'datetime'];
+        return ['payload' => 'array', 'addons' => 'array', 'starts_on' => 'date', 'expires_on' => 'date', 'revoked_at' => 'datetime', 'last_checkin_at' => 'datetime', 'price_minor' => 'integer', 'health' => 'array', 'health_at' => 'datetime', 'message_token' => 'encrypted'];
     }
 }

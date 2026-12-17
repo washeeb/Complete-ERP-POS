@@ -42,6 +42,10 @@ final class CheckinServer
         $answer = ['license_id' => (string) ($report['license_id'] ?? ''), 'status' => $status, 'message' => $message, 'license_key' => $renewed,
             'nonce' => (string) ($report['nonce'] ?? ''), 'server_time' => now()->toIso8601String(),
             'latest' => $release ? ['version' => $release->number, 'released_on' => $release->released_on->toDateString(), 'notes' => $release->notes] : null];
+        // SyncLytics message credit (owner 2026-12-13): the relay token and balances, only to the licence's own installation.
+        if ($lic && $status === 'active' && ($grant = MessageCredit::grant($lic->id))) {
+            $answer['messages'] = $grant;
+        }
 
         return ['answer' => $answer, 'kid' => $keys['kid'], 'sig' => Signer::sign($answer, $keys['secret'])];
     }

@@ -26,5 +26,18 @@ return [
         'payment_details' => env('LICENSE_PAYMENT_DETAILS', ''), // printed on licence invoices (bank and MoMo numbers; | starts a new line) // e-mails of SyncLytics staff who may print licences and invoices on the licence server besides owners
     ],
 
+    // Licence server only: SyncLytics SMS and WhatsApp credit for clients (owner 2026-12-13). Off until SyncLytics has
+    // its own provider accounts; the client's own provider account works without it.
+    'messages' => [
+        'enabled' => (bool) env('MESSAGE_CREDIT', false),
+        'sms_provider' => env('MESSAGE_CREDIT_SMS_PROVIDER'), // hubtel | arkesel | mnotify
+        'sms_keys' => array_filter(['client_id' => env('MESSAGE_CREDIT_SMS_CLIENT_ID'), 'client_secret' => env('MESSAGE_CREDIT_SMS_SECRET'),
+            'api_key' => env('MESSAGE_CREDIT_SMS_API_KEY')]),
+        'sms_sender' => env('MESSAGE_CREDIT_SMS_SENDER', 'SyncLytics'), // used unless the client's own name was approved
+        'whatsapp' => array_filter(['phone_number_id' => env('MESSAGE_CREDIT_WA_PHONE_ID'), 'access_token' => env('MESSAGE_CREDIT_WA_TOKEN')]),
+        'whatsapp_template' => env('MESSAGE_CREDIT_WA_TEMPLATE', 'client_message'), // body "{{1}}: {{2}}" (the client's name, the message)
+        'whatsapp_language' => env('MESSAGE_CREDIT_WA_LANGUAGE', 'en'),
+    ],
+
     'warn_days' => 30, // banner before expiry
 ];

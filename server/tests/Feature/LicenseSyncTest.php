@@ -5,6 +5,7 @@ use App\Domain\Licensing\LicenseService;
 use App\Domain\Licensing\Signer;
 use App\Domain\Licensing\Vendor\CheckinServer;
 use App\Domain\Licensing\Vendor\LicenseIssuer;
+use App\Domain\Licensing\Vendor\MessageCredit;
 use App\Domain\Licensing\Vendor\SyncDevices;
 use App\Domain\Licensing\Vendor\VendorBilling;
 use App\Domain\Licensing\Vendor\VendorLicensing;
@@ -18,6 +19,7 @@ use App\Models\Vendor\VendorPlan;
 use App\Models\Vendor\VendorSyncDevice;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -404,4 +406,81 @@ it('publishes releases per product from the app, and a check-in answer names the
     expect(Signer::verifyWithTrusted($signed['answer'], $signed['sig'], $signed['kid']))->toBeTrue()->and($signed['answer']['latest']['version'])->toBe('1.10.0');
     expect($this->postJson('/api/license/checkin', $report)->json('answer.latest.version'))->toBe('3.0.0');
     unlink($keyFile);
+});
+
+it('adds SyncLytics message credit only on a paid invoice of the client, once, and never takes it below nothing', function () {
+    $c = VendorCustomer::create(syncCustomer());
+    $k = syncKey();
+    syncPush($this, [['entity' => 'license', 'id' => $k['license_id'], 'base_version' => 0, 'data' => ['license_key' => $k['key'], 'customer_id' => $c->id]]])
+        ->assertJsonPath('results.0.status', 'applied');
+    $inv = (string) Str::uuid7();
+    syncPush($this, [['entity' => 'invoice', 'id' => $inv, 'base_version' => 0, 'data' => syncInvoice($c->id)]]);
+    $credit = fn (array $over = []) => ['entity' => 'credit', 'id' => (string) Str::uuid7(), 'base_version' => 0,
+        'data' => $over + ['license_id' => $k['license_id'], 'channel' => 'sms', 'units' => 5000, 'invoice_id' => $inv, 'note' => null, 'recorded_by' => 'Owner']];
+    expect(syncPush($this, [$credit()])->json('results.0.message'))->toContain('paid in full');
+    syncPush($this, [['entity' => 'payment', 'id' => (string) Str::uuid7(), 'base_version' => 0, 'data' => syncPayment($inv)]]);
+    $first = $credit();
+    expect(syncPush($this, [$first])->json('results.0.status'))->toBe('applied')
+        ->and(syncPush($this, [$first])->json('results.0.status'))->toBe('unchanged') // the same record again
+        ->and(syncPush($this, [$credit()])->json('results.0.message'))->toContain('already added')
+        ->and(syncPush($this, [$credit(['channel' => 'whatsapp', 'invoice_id' => null, 'units' => 200])])->json('results.0.message'))->toContain('needs a note')
+        ->and(syncPush($this, [$credit(['channel' => 'whatsapp', 'invoice_id' => null, 'units' => 200, 'note' => 'Free to start'])])->json('results.0.status'))->toBe('applied')
+        ->and(syncPush($this, [$credit(['channel' => 'whatsapp', 'invoice_id' => null, 'units' => -201, 'note' => 'Back'])])->json('results.0.message'))->toContain('200 is left')
+        ->and(syncPush($this, [$credit(['units' => 0, 'invoice_id' => null, 'note' => 'x'])])->json('results.0.status'))->toBe('rejected');
+    $other = VendorCustomer::create(syncCustomer(['code' => 'OTHER', 'name' => 'Other']));
+    $theirs = (string) Str::uuid7();
+    syncPush($this, [['entity' => 'invoice', 'id' => $theirs, 'base_version' => 0, 'data' => syncInvoice($other->id, ['number' => 'SES-2026-0002'])]]);
+    expect(syncPush($this, [$credit(['invoice_id' => $theirs])])->json('results.0.message'))->toContain('not this client');
+
+    $meta = syncCall($this, 'pull', ['cursor' => 0])->json('meta.message_credit');
+    expect($meta['enabled'])->toBeFalse()->and($meta['balances'][$k['license_id']])->toBe(['sms' => 5000, 'whatsapp' => 200])
+        ->and(DB::table('audit_events')->where('action', 'vendor.message_credit.added')->count())->toBe(2);
+});
+
+it('relays messages for an installation with credit, charges what went, and refuses others and a batch it cannot pay for', function () {
+    config(['license.messages' => ['enabled' => true, 'sms_provider' => 'arkesel', 'sms_keys' => ['api_key' => 'syn-key'], 'sms_sender' => 'SyncLytics',
+        'whatsapp' => ['phone_number_id' => '555', 'access_token' => 'syn-wa'], 'whatsapp_template' => 'client_message', 'whatsapp_language' => 'en']]);
+    $c = VendorCustomer::create(syncCustomer());
+    $k = syncKey();
+    syncPush($this, [['entity' => 'license', 'id' => $k['license_id'], 'base_version' => 0, 'data' => ['license_key' => $k['key'], 'customer_id' => $c->id]]]);
+    // No credit yet: the check-in carries nothing, and the relay refuses.
+    expect(syncCheckin($k['license_id']))->not->toHaveKey('messages');
+    syncPush($this, [['entity' => 'credit', 'id' => (string) Str::uuid7(), 'base_version' => 0,
+        'data' => ['license_id' => $k['license_id'], 'channel' => 'sms', 'units' => 3, 'invoice_id' => null, 'note' => 'Trial', 'recorded_by' => 'Owner']]]);
+    VendorLicense::whereKey($k['license_id'])->first()->forceFill(['message_sender' => 'AcmeStores'])->save();
+    $grant = syncCheckin($k['license_id'])['messages'];
+    expect($grant)->toMatchArray(['sms' => 3, 'whatsapp' => 0, 'sender' => 'AcmeStores'])->and($grant['token'])->toHaveLength(48)
+        ->and(syncCheckin($k['license_id'])['messages']['token'])->toBe($grant['token']); // the same token each day
+
+    $relay = ['license_id' => $k['license_id'], 'installation_id' => 'inst-1', 'token' => $grant['token']];
+    $this->postJson('/api/license/messages/balance', ['token' => 'wrong'] + $relay)->assertStatus(422);
+    $this->postJson('/api/license/messages/balance', ['installation_id' => 'inst-2'] + $relay)->assertStatus(422);
+    $this->postJson('/api/license/messages/balance', $relay)->assertOk()->assertJson(['sms' => 3, 'whatsapp' => 0]);
+
+    Http::fake(['sms.arkesel.com/*' => fn ($r) => $r['recipients'] === ['233249999999'] ? Http::response(['status' => 'error', 'message' => 'Invalid number'], 200)
+        : Http::response(['status' => 'success', 'data' => [['id' => 'ark-'.$r['recipients'][0]]]])]);
+    $long = str_repeat('a', 161); // two parts
+    expect($this->postJson('/api/license/messages/send', $relay + ['channel' => 'sms', 'messages' => [['to' => '233241111111', 'text' => $long], ['to' => '233242222222', 'text' => $long]]])
+        ->assertStatus(422)->json('message'))->toContain('4 needed, 3 left');
+    Http::assertNothingSent();
+    $r = $this->postJson('/api/license/messages/send', $relay + ['channel' => 'sms', 'sender' => 'acmestores',
+        'messages' => [['to' => '233241111111', 'text' => $long], ['to' => '233249999999', 'text' => 'Hi']]])->assertOk()->json();
+    expect($r['results'][0])->toMatchArray(['ok' => true, 'ref' => 'ark-233241111111'])->and($r['results'][1]['ok'])->toBeFalse()->and($r['sms'])->toBe(1);
+    Http::assertSent(fn ($req) => $req->hasHeader('api-key', 'syn-key') && $req['sender'] === 'AcmeStores');
+    $this->postJson('/api/license/messages/send', $relay + ['channel' => 'whatsapp', 'messages' => [['to' => '233241111111', 'text' => 'Hi']]])
+        ->assertStatus(422)->assertJsonPath('message', 'Not enough SyncLytics WhatsApp credit: 1 needed, 0 left.');
+
+    // A revoked licence, or a server that does not sell credit, relays nothing.
+    config(['license.messages.enabled' => false]);
+    $this->postJson('/api/license/messages/balance', $relay)->assertNotFound();
+    expect(syncCheckin($k['license_id']))->not->toHaveKey('messages');
+    config(['license.messages.enabled' => true]);
+    VendorLicense::whereKey($k['license_id'])->update(['revoked_at' => now()]);
+    $this->postJson('/api/license/messages/balance', $relay)->assertStatus(422);
+});
+
+it('counts SMS parts the way phones split them', function () {
+    expect(MessageCredit::parts(str_repeat('a', 160)))->toBe(1)->and(MessageCredit::parts(str_repeat('a', 161)))->toBe(2)
+        ->and(MessageCredit::parts(str_repeat('a', 159).'€'))->toBe(2) // the euro sign takes two places
+        ->and(MessageCredit::parts('Akwaaba ɛ'))->toBe(1)->and(MessageCredit::parts(str_repeat('ɛ', 71)))->toBe(2);
 });
