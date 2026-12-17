@@ -30,4 +30,15 @@ describe('brand text contrast', () => {
       }
     })
   }
+
+  it('puts every company colour on slate surfaces, never pure black (owner 2026-12-13)', () => {
+    for (const hex of BRANDS) {
+      const { light, dark } = themes(hex)
+      expect([light.colorNeutralBackground1, light.colorNeutralBackground2, dark.colorNeutralBackground1, dark.colorNeutralBackground2].map((c) => c.toUpperCase()))
+        .toEqual(['#FFFFFF', '#F8FAFC', '#1E293B', '#0F172A'])
+      // Black only where the company chose black as its own colour.
+      if (hex !== '#000000') expect(JSON.stringify([light, dark]).toUpperCase()).not.toContain('"#000000"')
+    }
+  })
 })
+

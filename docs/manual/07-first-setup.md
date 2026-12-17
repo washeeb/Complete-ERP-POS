@@ -60,6 +60,7 @@ The wizard opens by itself the first time.
 2. **Logo for dark backgrounds** (optional) — a light version for dark mode and dark headers. Without it, the normal logo is used.
 3. **Square icon** — the symbol alone, at least 256 × 256 pixels. It is the browser-tab icon and the small icon on the till. Until you add one, your **initials on your colour** are used.
 4. **Brand colour** — pick it, type it (`#0F766E`), or press **Use … from your logo**. If the colour is too light to read on white, the page says so: choose a darker shade.
+   Your colour goes on buttons, links and the menu; the pages themselves stay a calm slate (a soft blue-grey with white cards, or deep slate in dark mode). **Why:** words and buttons in your colour are checked to stay readable on both, whatever colour you choose.
    **Menu colour** (optional) — the colour of the menu band, the side menu and each page's banner. Leave it empty and it is a dark shade of your brand colour, so it always goes with your logo; or pick your own dark colour (white writing must read on it). **Automatic** goes back to the shade.
 5. **Print the logo on till receipts** — receipt printers print it in black and white (it is converted for them).
 6. Press **Save colour and receipts**, and look at the **Preview**: the till accent, a receipt and an invoice.

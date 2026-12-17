@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2bb048ea0e341b6a7419c354289c4a50",
+    "content-hash": "31575a368bcf4a20ae58782c3acab82a",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -9074,19 +9074,22 @@
         },
         {
             "name": "synclytics/zionex-platform",
-            "version": "0.7.1",
+            "version": "0.9.0",
             "dist": {
                 "type": "zip",
-                "url": "packages/zionex-platform-0.7.1.zip",
-                "shasum": "72c0626edaf18cca5080789b7b5481790e4b0a10"
+                "url": "packages/zionex-platform-0.9.0.zip",
+                "shasum": "709fdb3434e2c92a9774ecace73102343ad1c2f3"
             },
             "require": {
                 "bacon/bacon-qr-code": "^3.0",
                 "ext-json": "*",
                 "ext-sodium": "*",
+                "guzzlehttp/psr7": "^2.7 || ^3.0",
                 "illuminate/database": "^13.0",
+                "illuminate/http": "^13.0",
                 "illuminate/support": "^13.0",
                 "php": "^8.4",
+                "phpseclib/phpseclib": "~3.0.40",
                 "pragmarx/google2fa-qrcode": "^3.0",
                 "spatie/laravel-passkeys": "^1.8",
                 "symfony/process": "^7.4 || ^8.0"
