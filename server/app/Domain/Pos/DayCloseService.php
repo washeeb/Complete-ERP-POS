@@ -13,6 +13,7 @@ use App\Models\BankAccount;
 use App\Models\Branch;
 use App\Models\DayClose;
 use App\Models\Device;
+use App\Models\Shift;
 use App\Models\Tenant;
 use App\Modules\ModuleParts;
 use App\Security\Authorizer;
@@ -116,7 +117,44 @@ final class DayCloseService
         $add('backup', 'Backup', $backup && $backup->started_at->gt(now()->subHours(26)) ? 'ok' : 'fail',
             $backup ? 'Last good backup '.$backup->started_at->diffForHumans().'.' : 'No good backup yet (Setup → Backups).');
 
-        return ['date' => $date, 'currency' => $tenant->currency_code, 'cash_counted' => $counted, 'over_short' => $overShort, 'checks' => $checks];
+        return ['date' => $date, 'currency' => $tenant->currency_code, 'cash_counted' => $counted, 'over_short' => $overShort, 'checks' => $checks]
+            + $this->cashCounts($branch, $tenant->currency_code, $from, $to);
+    }
+
+    /**
+     * The money counted at the day's closes: each till's close (expected, counted, over / short) and the notes and coins
+     * of all of them added up, so the person banking knows what goes in the bag. A personal vault still waiting for its
+     * blind count by the manager adds no notes yet.
+     *
+     * @return array{closes: list<array{id: string, till: string, teller: string, closed_at: ?string, expected: ?int, counted: ?int, over_short: ?int, by_notes: bool, blind: bool}>,
+     *     notes: list<array{label: string, kind: string, pieces: int, amount: int}>, notes_total: int, not_by_notes: int}
+     */
+    public function cashCounts(Branch $branch, string $currency, Carbon $from, Carbon $to): array
+    {
+        $shifts = Shift::with('till', 'latestCorrection')->where('branch_id', $branch->id)->where('status', 'closed')->whereBetween('closed_at', [$from, $to])
+            ->orderBy('closed_at')->get();
+        $denoms = fn (Shift $s) => $s->vault_id && ! $s->checked_at ? null : ($s->checked_denoms ?? $s->counted_denoms);
+        $counts = $shifts->mapWithKeys(fn (Shift $s) => [$s->id => $denoms($s)])->filter()->all();
+        $sum = [];
+        foreach ($counts as $c) {
+            foreach ($c as $key => $n) {
+                $sum[$key] = ($sum[$key] ?? 0) + (int) $n;
+            }
+        }
+        $notes = array_map(fn ($d) => ['label' => $d['label'], 'kind' => $d['kind'], 'pieces' => $d['pieces']['day'], 'amount' => $d['amounts']['day']],
+            CashControl::breakdown($currency, ['day' => $sum]));
+
+        return [
+            'closes' => $shifts->map(fn (Shift $s) => ($blind = $s->vault_id && ! $s->checked_at) ? ['id' => $s->id, 'till' => $s->till?->code ?? '', 'teller' => (string) $s->opened_by_name,
+                'closed_at' => $s->closed_at?->toIso8601String(), 'expected' => null, 'counted' => null, 'over_short' => null, 'by_notes' => false, 'blind' => true]
+                : ['id' => $s->id, 'till' => $s->till?->code ?? '', 'teller' => (string) $s->opened_by_name,
+                    'closed_at' => $s->closed_at?->toIso8601String(), 'expected' => $s->expected_cash_minor,
+                    'counted' => $s->latestCorrection?->counted_after_minor ?? $s->checked_count_minor ?? $s->counted_cash_minor,
+                    'over_short' => $s->latestCorrection?->over_short_after_minor ?? $s->over_short_minor, 'by_notes' => isset($counts[$s->id]), 'blind' => false])->values()->all(),
+            'notes' => $notes,
+            'notes_total' => array_sum(array_column($notes, 'amount')),
+            'not_by_notes' => $shifts->count() - count($counts), // counted as one amount (or still blind): not in the notes table
+        ];
     }
 
     /**

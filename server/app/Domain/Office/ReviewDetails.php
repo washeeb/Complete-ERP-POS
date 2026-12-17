@@ -55,6 +55,8 @@ final class ReviewDetails
             $wh = $warehouseId !== '' ? DB::table('warehouses')->where('id', $warehouseId)->first(['code', 'name']) : null;
             $name = $productId !== '' ? DB::table('products')->where('id', $productId)->value('name') : null;
             $facts = array_values(array_filter([
+                // The summary keeps the name the product had when it was flagged; say so when it has been renamed since.
+                $name && ! str_starts_with((string) $r->summary, "{$name} (") ? ['label' => 'Product', 'value' => "{$name} (renamed since it was flagged)"] : null,
                 $wh ? ['label' => 'Warehouse', 'value' => "{$wh->code} · {$wh->name}"] : null,
                 isset($d['on_hand']) ? ['label' => 'When it was flagged', 'value' => Words::qty($d['on_hand'], $d['unit'] ?? null)] : null,
                 $now !== null ? ['label' => 'On hand now', 'value' => Words::qty((string) $now, $d['unit'] ?? null)] : null,

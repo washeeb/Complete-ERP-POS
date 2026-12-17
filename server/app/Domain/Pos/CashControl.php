@@ -71,6 +71,28 @@ final class CashControl
     }
 
     /**
+     * Counts note by note ({key: pieces}, as saved at a close or a recount) as rows in the currency's own order, largest
+     * first: one row for each note or coin any of the counts has, with its pieces and amount in each count.
+     *
+     * @param  array<string, ?array<string, int>>  $counts  name => {key: pieces}
+     * @return list<array{key: string, label: string, kind: string, value: int, pieces: array<string, int>, amounts: array<string, int>}>
+     */
+    public static function breakdown(string $currency, array $counts): array
+    {
+        $rows = [];
+        foreach (self::denominations($currency) as $key => [$label, $value]) {
+            $pieces = array_map(fn (?array $c) => (int) (($c ?? [])[$key] ?? 0), $counts);
+            if (array_sum($pieces) === 0) {
+                continue;
+            }
+            $rows[] = ['key' => $key, 'label' => $label, 'kind' => str_starts_with($key, 'n') ? 'note' : 'coin', 'value' => $value,
+                'pieces' => $pieces, 'amounts' => array_map(fn (int $n) => $n * $value, $pieces)];
+        }
+
+        return $rows;
+    }
+
+    /**
      * A count given note by note ({key: count}) or as one amount when the currency has no list. Returns [total, denoms].
      *
      * @return array{0: int, 1: ?array<string, int>}

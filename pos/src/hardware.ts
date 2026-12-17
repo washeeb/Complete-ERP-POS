@@ -1,6 +1,7 @@
 import { receiptRaster } from './brand'
 import { EscPos, receiptEscPos } from './escpos'
 import { dosageEscPos, dosageLabels } from './dosage'
+import { closeSlipEscPos, type CloseSlip } from './closeSlip'
 import { slipEscPos, type DrawerSlip } from './slip'
 import type { Bootstrap, PostedSale } from './types'
 
@@ -79,6 +80,15 @@ export async function printSlip(slip: DrawerSlip, boot: Bootstrap): Promise<bool
   const cfg = await hardware()
   if (!t || !cfg?.printer) return false
   await t.core.invoke('print_raw', { data: slipEscPos(slip, boot, width(cfg)).toBase64(), openDrawer: false, kind: 'slip' })
+  return true
+}
+
+/** Print the end-of-shift slip silently on the receipt printer; false when there is none (use the print window instead). */
+export async function printCloseSlip(slip: CloseSlip, boot: Bootstrap): Promise<boolean> {
+  const t = tauri()
+  const cfg = await hardware()
+  if (!t || !cfg?.printer) return false
+  await t.core.invoke('print_raw', { data: closeSlipEscPos(slip, boot, width(cfg)).toBase64(), openDrawer: false, kind: 'slip' })
   return true
 }
 

@@ -10,6 +10,8 @@ import { closeShift, openShift } from '../till'
 import { isStaffCard, personColor } from '../person'
 import { CLOSE_CHECKS, type Bootstrap, type OtherCheck, type Shift } from '../types'
 import { SignedIn } from './SignedIn'
+import { CloseSlipPrint } from './CloseSlip'
+import { noteLines, type CloseSlip } from '../closeSlip'
 
 /** First run on a new till: enter the one-time code an administrator got when registering this device. */
 export function Enroll({ onDone }: { onDone: () => void }) {
@@ -453,7 +455,7 @@ export function CloseShift({ boot, online, onClosed, onCancel }: { boot: Bootstr
   const [other, setOther] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const [result, setResult] = useState<null | { expected: number | null; counted: number; diff: number | null; provisional: boolean; other: OtherCheck[]; otherSent: boolean
-    takings: Shift['takings'] }>(null)
+    takings: Shift['takings']; slip: CloseSlip }>(null)
   const money = (m: number) => formatMoney(m, boot.company.currency, boot.company.exponent)
   const denominations = boot.cash?.denominations ?? []
   const byNotes = denominations.length > 0
@@ -472,8 +474,11 @@ export function CloseShift({ boot, online, onClosed, onCancel }: { boot: Bootstr
       const read = Object.fromEntries(CLOSE_CHECKS.filter((c) => (other[c.key] ?? '').trim() !== '')
         .map((c) => [c.key, c.pieces ? parseInt(other[c.key], 10) || 0 : parseMoney(other[c.key], boot.company.exponent)]))
       const { shift, provisional } = await closeShift(amount, note, online, denoms, Object.keys(read).length ? read : null)
-      setResult({ expected: shift.expected_cash_minor, counted: shift.counted_cash_minor ?? amount, diff: shift.over_short_minor, provisional,
-        other: shift.other ?? [], otherSent: Object.keys(read).length > 0, takings: shift.takings ?? null })
+      const done = { expected: shift.expected_cash_minor, counted: shift.counted_cash_minor ?? amount, diff: shift.over_short_minor, provisional,
+        other: shift.other ?? [], otherSent: Object.keys(read).length > 0, takings: shift.takings ?? null }
+      // The end-of-shift slip: the same figures the screen shows next (on a vault the count alone).
+      setResult({ ...done, slip: { at: new Date().toISOString(), cashier: boot.user.name, counted: done.counted, expected: done.expected,
+        diff: done.diff, notes: noteLines(denoms, denominations), other: done.other, takings: done.takings } })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not close the shift.')
     } finally {
@@ -538,6 +543,7 @@ export function CloseShift({ boot, online, onClosed, onCancel }: { boot: Bootstr
           </>
         )}
         {result.provisional && <p className="muted">The sales by payment method show on Till shifts when the till reconnects.</p>}
+        {boot.close_slip && <CloseSlipPrint slip={result.slip} boot={boot} />}
         <button className="primary big" onClick={onClosed}>Done</button>
       </div>
     )

@@ -240,6 +240,11 @@ final class Settings
             'label' => 'Desktop till prints each receipt by itself',
             'help' => 'On the desktop till with a receipt printer chosen: the receipt prints the moment the sale is done (and the drawer opens for cash), without a print window and without waiting for the server. Off: the cashier presses Print receipt. Browsers always show their print window.',
         ],
+        'pos.close_slip' => [
+            'type' => 'bool', 'default' => false, 'group' => 'Tills and cash',
+            'label' => 'Print a slip when a shift closes',
+            'help' => 'On: when a shift closes, the till prints an end-of-shift slip (on the receipt printer, or the print window in a browser): the sales by payment method, the notes and coins counted, the cash expected and over or short, the mobile money and card checks, and lines for the teller and the manager to sign. On a vault the count stays blind, so the slip shows the count alone. Off: no slip; the same figures are on the shift report (Sales → Till shifts).',
+        ],
         'pos.auto_shifts' => [
             'type' => 'bool', 'default' => false, 'group' => 'Tills and cash', 'branch' => true,
             'label' => 'Automatic shifts',

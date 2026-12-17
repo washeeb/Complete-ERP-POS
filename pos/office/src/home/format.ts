@@ -48,3 +48,11 @@ export function goodNews(key: string, pct: number | null): boolean | null {
   const up = goodWhenUp(key)
   return pct === null || pct === 0 || up === null ? null : (pct > 0) === up
 }
+
+/**
+ * Text from the server keeps an amount on one line: "GH₵ 15.00" never breaks after the sign (the space after a
+ * currency sign or code becomes a no-break space). Lists apply it to their text cells.
+ */
+export function keepMoneyTogether(text: string): string {
+  return text.replace(/(GH₵|₦|KSh|CFA|[$€£]|\b[A-Z]{3}) (?=-?\d)/g, '$1\u00a0')
+}

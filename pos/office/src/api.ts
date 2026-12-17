@@ -587,6 +587,9 @@ export type CloseDayData = {
   closed: { by: string; at: string | null; problems: number; note: string | null; deposit_recorded: boolean } | null
   form: { banked: string; bank_ref: string; safe: string; bank_account: string; note: string }
   bank_accounts: Option[]; deposits_here: boolean
+  /** Each till's close that day, and the notes and coins of all of them added up (a blind vault count adds none yet). */
+  closes: { id: string; till: string; teller: string; closed_at: string | null; expected: number | null; counted: number | null; over_short: number | null; by_notes: boolean; blind: boolean }[]
+  notes: { label: string; kind: 'note' | 'coin'; pieces: number; amount: number }[]; notes_total: number; not_by_notes: number
   recent: { date: string; by: string; cash_counted: number; over_short: number; banked: number | null; bank_ref: string | null; statement: string; safe: number | null; problems: number; note: string | null }[]
 }
 export type DeskRow = {

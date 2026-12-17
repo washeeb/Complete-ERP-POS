@@ -2,6 +2,7 @@ import { Button, makeStyles, MessageBar, MessageBarBody, SearchBox, Spinner, Swi
 import { ArrowSyncRegular, CheckmarkRegular, CopyRegular, PeopleRegular, ShieldCheckmarkRegular, SparkleRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type EntryCheckList } from '../api'
+import { keepMoneyTogether } from '../home/format'
 import { Ask } from '../form/Ask'
 import { TextField } from '../form/Fields'
 import { DataTable, Pager } from '../list/DataTable'
@@ -134,8 +135,8 @@ export function EntryChecksPage() {
           { key: 'when', label: 'When', render: (r) => r.when },
           { key: 'check', label: 'Check', render: (r) => <><Text>{r.check}</Text><Text size={200} block className={s.muted}>{r.area}</Text></> },
           { key: 'title', label: 'Finding', render: (r) => <>
-            <Text weight="semibold">{r.title}</Text>
-            {r.detail && <Text size={200} block className={s.muted}>{r.detail}</Text>}
+            <Text weight="semibold">{keepMoneyTogether(r.title)}</Text>
+            {r.detail && <Text size={200} block className={s.muted}>{keepMoneyTogether(r.detail)}</Text>}
             {r.who && <Text size={200} block>Who: {r.who}</Text>}
           </> },
           { key: 'status', label: 'Status', render: (r) => <>{r.status_label}{r.reviewed && <Text size={200} block className={s.muted}>{r.reviewed}</Text>}</> },

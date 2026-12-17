@@ -60,3 +60,20 @@ it('lets nobody count their own vault, and refuses a note that does not exist', 
     $this->postJson("/office-api/shifts/{$this->shift->id}/count-vault", ['denoms' => ['n200' => 1]])->assertForbidden(); // a teller counts no vault
     expect($this->shift->fresh()->checked_at)->toBeNull();
 });
+
+it('keeps the teller\'s notes and coins out of every report until the manager has counted blind, then shows both counts', function () {
+    $this->shift->forceFill(['counted_denoms' => ['n200' => 1]])->save(); // the teller's GH₵ 200, note by note
+    $this->actingAs($this->kojo, 'web');
+    $titles = fn () => collect($this->getJson("/office-api/shifts/{$this->shift->id}")->assertOk()->json('sheets'))->pluck('title')->filter(fn ($t) => str_starts_with($t, 'Notes and coins'))->values()->all();
+    expect($titles())->toBe([]);
+    $day = $this->getJson("/office-api/cash/close-day?branch={$this->branches['HQ']->id}")->assertOk()->json();
+    expect($day['closes'][0])->toMatchArray(['blind' => true, 'counted' => null, 'expected' => null])->and($day['notes'])->toBe([]);
+    $built = $this->postJson('/office-api/report-builder/run', ['dataset' => 'shift_closes', 'dimensions' => ['teller'], 'measures' => ['counted'], 'period' => 'today'])->assertOk()->json('table.rows');
+    expect(collect($built)->pluck('cells.0'))->not->toContain($this->esi->name);
+
+    $this->postJson("/office-api/shifts/{$this->shift->id}/count-vault", ['denoms' => ['n200' => 1]])->assertOk()->assertJsonPath('status', 'checked');
+    expect($titles())->toBe(['Notes and coins: counted at the close and recounted by the manager']);
+    $sheet = collect($this->getJson("/office-api/shifts/{$this->shift->id}")->json('sheets'))->firstWhere('title', $titles()[0]);
+    expect($sheet['headings'])->toBe(['Note or coin', 'Teller pieces', 'Teller amount', 'Manager pieces', 'Manager amount'])
+        ->and($sheet['rows'])->toBe([['GH₵200 note', '1', 'GH₵ 200.00', '1', 'GH₵ 200.00']]);
+});

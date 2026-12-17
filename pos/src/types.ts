@@ -117,6 +117,7 @@ export type Bootstrap = {
   show_stock?: boolean
   returns?: { approval: 'require' | 'allow' | 'off'; above_minor: number; reasons: Record<string, string> }
   auto_print_receipt?: boolean // the desktop till prints each receipt by itself
+  close_slip?: boolean // print an end-of-shift slip when a shift closes (company setting, off by default)
   shift_per_person?: boolean // someone else's shift open on this till: close it before selling (default on)
   idle_lock_minutes?: number // lock the till after this long untouched (0 = never)
   personal_vaults?: PersonalVaults | null // each teller sells from her own vault
