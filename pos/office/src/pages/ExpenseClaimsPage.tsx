@@ -2,7 +2,7 @@ import { Badge, Button, Dropdown, makeStyles, Option, SearchBox, Text, ToggleBut
 import { AddRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type EcRow, type Option as Choice } from '../api'
-import { money } from '../home/format'
+import { keepMoneyTogether, money } from '../home/format'
 import { DataTable, Pager, type Column } from '../list/DataTable'
 import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, usePageStyles } from '../list/ListParts'
@@ -46,7 +46,7 @@ export function ExpenseClaimsPage() {
     { key: 'date', label: 'Date', sort: 'spent_on', render: (r) => day(r.spent_on) },
     { key: 'by', label: 'By', render: (r) => <><Person name={r.by} now={renamedNow(r, 'by')} />{r.mine && <Text block size={200} className={s.muted}>you</Text>}</> },
     { key: 'branch', label: 'Branch', render: (r) => r.branch ?? '—' },
-    { key: 'description', label: 'Description', render: (r) => <>{r.description}{r.for && <Text block size={200} className={s.muted}>{r.for}</Text>}</> },
+    { key: 'description', label: 'Description', render: (r) => <>{keepMoneyTogether(r.description)}{r.for && <Text block size={200} className={s.muted}>{r.for}</Text>}</> },
     { key: 'amount', label: 'Amount', sort: 'amount_minor', end: true, render: (r) => m(r.amount) },
     { key: 'status', label: 'Status', render: (r) => <Badge appearance="tint" color={EC_TONE[r.status] ?? 'informative'}>{label(r.status)}</Badge> },
   ]

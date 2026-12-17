@@ -134,7 +134,8 @@ final class CashScreen
         $branch = Str::isUuid($id) ? Branch::find($id) : null;
         $today = Carbon::now($this->tz($branch))->toDateString();
         $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($p['date'] ?? '')) ? (string) $p['date'] : $today;
-        $state = $branch ? app(DayCloseService::class)->checks($branch, $date) : ['checks' => [], 'cash_counted' => 0, 'over_short' => 0, 'currency' => $this->currency()];
+        $state = $branch ? app(DayCloseService::class)->checks($branch, $date) : ['checks' => [], 'cash_counted' => 0, 'over_short' => 0, 'currency' => $this->currency(),
+            'closes' => [], 'notes' => [], 'notes_total' => 0, 'not_by_notes' => 0];
         $closed = $branch ? DayClose::where('branch_id', $branch->id)->whereDate('business_date', $date)->first() : null;
         $recent = $branch ? DayClose::where('branch_id', $branch->id)->orderByDesc('business_date')->limit(14)->get() : collect();
         $banks = BankAccount::where('is_active', true)->where('kind', 'bank')->orderBy('name')->get()
@@ -144,6 +145,8 @@ final class CashScreen
 
         return ['currency' => $state['currency'], 'exponent' => $e, 'branches' => self::pairs($branches), 'branch' => $branch?->id, 'date' => $date, 'today' => $today,
             'checks' => $state['checks'], 'cash_counted' => (int) $state['cash_counted'], 'over_short' => (int) $state['over_short'],
+            // The money counted at each till's close, and the day's notes and coins added up.
+            'closes' => $state['closes'], 'notes' => $state['notes'], 'notes_total' => $state['notes_total'], 'not_by_notes' => $state['not_by_notes'],
             'closed' => $closed ? ['by' => $closed->closed_by_name, 'at' => $closed->closed_at?->toIso8601String(), 'problems' => (int) $closed->problems, 'note' => $closed->note,
                 'deposit_recorded' => (bool) $closed->deposit_transfer_id] : null,
             // The form starts from what was entered when the day was closed (it can be closed again after a fix).

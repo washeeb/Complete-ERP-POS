@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "31575a368bcf4a20ae58782c3acab82a",
+    "content-hash": "649c750f8cd87adb3064f4e0ae9f344f",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -9074,11 +9074,11 @@
         },
         {
             "name": "synclytics/zionex-platform",
-            "version": "0.9.0",
+            "version": "0.9.1",
             "dist": {
                 "type": "zip",
-                "url": "packages/zionex-platform-0.9.0.zip",
-                "shasum": "709fdb3434e2c92a9774ecace73102343ad1c2f3"
+                "url": "packages/zionex-platform-0.9.1.zip",
+                "shasum": "d88c05220a5c37b34868833abfdf38e33eb594da"
             },
             "require": {
                 "bacon/bacon-qr-code": "^3.0",

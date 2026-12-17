@@ -5,6 +5,7 @@ import { CheckmarkCircleRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { money } from '../home/format'
+import { navigate } from '../nav'
 import { PageHead, usePageStyles, when } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
@@ -19,6 +20,9 @@ const useStyles = makeStyles({
   mark: { width: '26px', height: '26px', flex: 'none', borderRadius: '50%', display: 'grid', placeItems: 'center', fontWeight: tokens.fontWeightBold, color: '#fff' },
   grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '12px' },
   wide: { gridColumn: '1 / -1' },
+  // The tills' closes beside the day's notes and coins; one under the other on a narrow screen.
+  counts: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', gap: '16px', alignItems: 'start' },
+  link: { cursor: 'pointer' },
 })
 
 const MARK = { ok: ['✓', 'var(--zx-good)'], warn: ['!', 'var(--zx-warn)'], fail: ['✗', 'var(--zx-bad)'] } as const
@@ -86,6 +90,53 @@ export function CloseDayPage() {
           </div>
         ))}
       </div>
+
+      {data.branch && data.closes.length > 0 && (
+        <Panel title="Money counted at the tills" hint="What each till's close counted, and the notes and coins of the day added up: what goes in the bank bag.">
+          <div className={s.counts}>
+            <Table aria-label="Till closes" size="small">
+              <TableHeader><TableRow>
+                <TableHeaderCell>Till</TableHeaderCell><TableHeaderCell>Teller</TableHeaderCell><TableHeaderCell>Closed</TableHeaderCell>
+                <TableHeaderCell button={END}>Expected</TableHeaderCell><TableHeaderCell button={END}>Counted</TableHeaderCell><TableHeaderCell button={END}>Over / short</TableHeaderCell>
+              </TableRow></TableHeader>
+              <TableBody>
+                {data.closes.map((r) => (
+                  <TableRow key={r.id} className={s.link} tabIndex={0} onClick={() => navigate(`/office/shifts/${r.id}`)} onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/office/shifts/${r.id}`) }}>
+                    <TableCell>{r.till}</TableCell><TableCell>{r.teller}</TableCell><TableCell>{r.closed_at ? when(r.closed_at) : '—'}</TableCell>
+                    {r.blind ? <TableCell colSpan={3} className={c.muted}>Waiting for the manager's blind count</TableCell> : <>
+                      <TableCell className={c.end}>{r.expected !== null ? m(r.expected) : '—'}</TableCell>
+                      <TableCell className={c.end}>{r.counted !== null ? m(r.counted) : '—'}</TableCell>
+                      <TableCell className={`${c.end} ${(r.over_short ?? 0) < 0 ? c.bad : ''}`}>{r.over_short !== null ? m(r.over_short) : '—'}</TableCell>
+                    </>}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <div>
+              {data.notes.length > 0 ? (
+                <Table aria-label="Notes and coins of the day" size="small">
+                  <TableHeader><TableRow>
+                    <TableHeaderCell>Note or coin</TableHeaderCell><TableHeaderCell button={END}>Pieces</TableHeaderCell><TableHeaderCell button={END}>Amount</TableHeaderCell>
+                  </TableRow></TableHeader>
+                  <TableBody>
+                    {data.notes.map((n) => (
+                      <TableRow key={n.label}><TableCell>{n.label}</TableCell><TableCell className={c.end}>{n.pieces.toLocaleString('en-GB')}</TableCell><TableCell className={c.end}>{m(n.amount)}</TableCell></TableRow>
+                    ))}
+                    <TableRow><TableCell><Text weight="semibold">Total</Text></TableCell>
+                      <TableCell className={c.end}><Text weight="semibold">{data.notes.reduce((a, n) => a + n.pieces, 0).toLocaleString('en-GB')}</Text></TableCell>
+                      <TableCell className={c.end}><Text weight="semibold">{m(data.notes_total)}</Text></TableCell></TableRow>
+                  </TableBody>
+                </Table>
+              ) : <Text block className={c.muted}>No till counted note by note today.</Text>}
+              {data.not_by_notes > 0 && data.notes.length > 0 && (
+                <Text block size={200} className={c.muted} style={{ marginTop: 6 }}>
+                  {count(data.not_by_notes, 'close')} counted as one amount (or waiting for a blind count) {data.not_by_notes === 1 ? 'is' : 'are'} not in this table.
+                </Text>
+              )}
+            </div>
+          </div>
+        </Panel>
+      )}
 
       {data.branch && (
         <Panel title="Close the day" hint={`Cash counted at the till closes: ${m(data.cash_counted)}. Say where it went.`}>

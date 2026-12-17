@@ -48,3 +48,12 @@ body { font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-syst
 /* A panel being dragged, and where it will land. */
 .zx-dragging { opacity: .45; }
 .zx-drop { outline: 2px dashed var(--zx-s1); outline-offset: 4px; border-radius: 10px; }
+
+/* Lists, badges and dialogs (2026-12-17): a table's columns take the room their content needs rather than equal
+   shares (Fluent lays tables out fixed, so a long summary was squeezed beside half-empty columns); a badge or a button
+   keeps its words on one line inside its outline; dialog buttons that do not fit move to a second row instead of
+   breaking their words. */
+table.fui-Table { table-layout: auto; }
+.fui-Badge { white-space: nowrap; flex-shrink: 0; }
+.fui-Button, .fui-MenuButton, .fui-ToggleButton, .fui-SplitButton { white-space: nowrap; }
+.fui-DialogActions.fui-DialogActions { flex-wrap: wrap; row-gap: 8px; }

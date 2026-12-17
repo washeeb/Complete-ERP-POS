@@ -91,6 +91,7 @@ class PosController extends Controller
             'returns' => ['approval' => (string) $settings->get('returns.manager_approval', $device->tenant_id), 'above_minor' => (int) $settings->get('returns.approval_above_minor', $device->tenant_id),
                 'reasons' => ReturnService::REASONS],
             'auto_print_receipt' => (bool) $settings->get('pos.auto_print_receipt', $device->tenant_id),
+            'close_slip' => (bool) $settings->get('pos.close_slip', $device->tenant_id),
             'shift_per_person' => (bool) $settings->get('pos.shift_per_person', $device->tenant_id), // another person's open shift: close it first
             'idle_lock_minutes' => (int) $settings->get('pos.idle_lock_minutes', $device->tenant_id), // lock the till after this long untouched (0 = never)
             // Personal vaults: the vaults this person may open on here, and the branch's vaults a manager can lend (names only).

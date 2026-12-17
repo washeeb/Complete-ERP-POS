@@ -2,6 +2,7 @@
 
 namespace App\Office\Rules;
 
+use App\Domain\Pos\CashControl;
 use App\Domain\Pos\ShiftService;
 use App\Models\SalePayment;
 use App\Models\Shift;
@@ -151,6 +152,21 @@ class ShiftRules
         if ($r->latestCorrection) {
             $cash[] = ['Count corrected', 'from '.$m($r->latestCorrection->counted_before_minor)." by {$r->latestCorrection->corrected_by_name}: {$r->latestCorrection->reason}"];
         }
+        // The notes and coins counted at the close (and the manager's recount of a vault), largest first.
+        // A personal vault waiting for the manager's blind count shows no notes yet: the teller's count would give it away.
+        $blind = $r->vault_id && ! $r->checked_at;
+        $counts = $blind ? [] : array_filter(['teller' => $r->counted_denoms, 'manager' => $r->checked_denoms]);
+        $notes = CashControl::breakdown($cur, $counts);
+        $both = isset($counts['teller'], $counts['manager']);
+        $noteRows = array_map(fn ($d) => array_merge([$d['label']], ...array_map(fn ($who) => [(string) $d['pieces'][$who], $m($d['amounts'][$who])], array_keys($counts))), $notes);
+        $noteFoot = array_merge(['Total'], ...array_map(fn ($who) => [(string) array_sum(array_column(array_column($notes, 'pieces'), $who)),
+            $m(array_sum(array_column(array_column($notes, 'amounts'), $who)))], array_keys($counts)));
+        $noteHeads = array_merge(['Note or coin'], ...array_map(fn ($who) => $both ? [ucfirst($who).' pieces', ucfirst($who).' amount'] : ['Pieces', 'Amount'], array_keys($counts)));
+        $noteTitle = match (true) {
+            $both => 'Notes and coins: counted at the close and recounted by the manager',
+            isset($counts['manager']) => 'Notes and coins recounted by the manager',
+            default => 'Notes and coins counted at the close',
+        }.($r->latestCorrection ? ' (before the count was corrected)' : '');
         $v = fn (array $c, ?int $x) => $x === null ? '' : ($c['pieces'] ? (string) $x : $m($x));
         $checks = array_map(fn ($c) => [$c['label'], $v($c, $c['expected']), $c['counted'] === null ? 'not checked' : $v($c, $c['counted']),
             $v($c, $c['diff'])], $r->otherChecks());
@@ -195,6 +211,8 @@ class ShiftRules
                 'foot' => ['Grand total', (string) $byMethod->sum('n'), $m($sold), $refunded ? $m($refunded) : '—', $m($total)]],
             ['title' => 'Cash drawer', 'headings' => ['', 'Amount'], 'rows' => $cash, 'numeric' => [1],
                 'foot' => ['Over / short', $overShort === null ? '—' : $m($overShort)]],
+            ['title' => $noteTitle, 'headings' => $noteHeads, 'rows' => $noteRows, 'numeric' => range(1, count($noteHeads) - 1),
+                'foot' => $noteFoot, 'skip_empty' => true],
             ['title' => 'Mobile money, card, vouchers and coupons check', 'headings' => ['Check', 'Expected', 'Entered at close', 'Over / short'], 'rows' => $checks,
                 'numeric' => [1, 2, 3], 'skip_empty' => true],
             ['title' => 'Drawer: expenses paid out, pay-ins, cash drops, no-sale opens', 'headings' => ['Time', 'What', 'Amount', 'Details', 'By', 'Approved by'], 'rows' => $drawer,

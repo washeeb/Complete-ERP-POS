@@ -5,6 +5,7 @@ import {
 import { CheckmarkRegular, ClipboardTaskListLtrRegular, OpenRegular, ReceiptRegular } from '@fluentui/react-icons'
 import { useState } from 'react'
 import { api, type ReviewRow } from '../api'
+import { keepMoneyTogether } from '../home/format'
 import { Ask } from '../form/Ask'
 import { DataTable, Pager, type Column } from '../list/DataTable'
 import { PageHead, usePageStyles, when } from '../list/ListParts'
@@ -15,7 +16,8 @@ import { navigate } from '../nav'
 const useStyles = makeStyles({
   bar: { display: 'flex', alignItems: 'flex-end', gap: '8px 12px', flexWrap: 'wrap', marginBottom: '10px' },
   muted: { color: tokens.colorNeutralForeground3 },
-  acts: { display: 'flex', gap: '6px', justifyContent: 'flex-end', flexWrap: 'wrap' },
+  acts: { display: 'flex', gap: '6px', justifyContent: 'flex-end' },
+  nowrap: { whiteSpace: 'nowrap' },
   body: { display: 'flex', flexDirection: 'column', gap: '12px', '& > *': { flexShrink: 0 } },
   facts: { display: 'grid', gridTemplateColumns: 'max-content 1fr', gap: '4px 16px', margin: 0 },
   links: { display: 'flex', flexWrap: 'wrap', gap: '4px 16px' },
@@ -43,10 +45,10 @@ export function ReviewQueuePage() {
   const type = str(params, 'type')
   const resolve = (r: ReviewRow) => { setDone(''); setText(''); setOpen(null); setResolving(r) }
   const columns: Column<ReviewRow>[] = [
-    { key: 'at', label: 'When', render: (r) => <>{when(r.at)}{r.last_at && <Text block size={200} className={s.muted}>last {when(r.last_at)}</Text>}</> },
+    { key: 'at', label: 'When', render: (r) => <span className={s.nowrap}>{when(r.at)}{r.last_at && <Text block size={200} className={s.muted}>last {when(r.last_at)}</Text>}</span> },
     { key: 'type', label: 'Type', render: (r) => <Badge appearance="tint" color={r.mild ? 'warning' : 'danger'}>{r.type_label}</Badge> },
     { key: 'branch', label: 'Branch', render: (r) => r.branch ?? '—' },
-    { key: 'summary', label: 'Summary', render: (r) => <>{r.summary}{r.times > 1 && <Badge appearance="outline" size="small" style={{ marginLeft: 6 }}>{r.times} times</Badge>}</> },
+    { key: 'summary', label: 'Summary', width: '40%', render: (r) => <>{keepMoneyTogether(r.summary)}{r.times > 1 && <Badge appearance="outline" size="small" style={{ marginLeft: 6 }}>{r.times} times</Badge>}</> },
     { key: 'status', label: 'Status', render: (r) => <Badge appearance="tint" color={r.status === 'open' ? 'warning' : 'success'}>{r.status === 'open' ? 'Open' : 'Resolved'}</Badge> },
     { key: 'resolution', label: 'Resolution', render: (r) => (r.resolution ? <>{r.resolution}<Text block size={200} className={s.muted}>{r.resolved}</Text></> : '—') },
     { key: 'acts', label: '', render: (r) => (
@@ -112,7 +114,7 @@ function Details({ row, onClose, onResolve }: { row: ReviewRow; onClose: () => v
           <DialogTitle>{row.type_label}</DialogTitle>
           <DialogContent className={s.body}>
             {failed && <MessageBar intent="error"><MessageBarBody>{failed}</MessageBarBody></MessageBar>}
-            <Text weight="semibold">{row.summary}</Text>
+            <Text weight="semibold">{keepMoneyTogether(row.summary)}</Text>
             <Text size={200} className={s.muted}>
               {[row.branch, `first ${when(row.at)}`, row.last_at ? `last ${when(row.last_at)} (${row.times} times)` : null].filter(Boolean).join(' · ')}
             </Text>
@@ -142,10 +144,15 @@ function Details({ row, onClose, onResolve }: { row: ReviewRow; onClose: () => v
             )}
             {row.resolution && <Text>Resolved: {row.resolution} <Text size={200} className={s.muted}>({row.resolved})</Text></Text>}
           </DialogContent>
-          <DialogActions>
-            <Button onClick={onClose}>Close</Button>
+          {/* What to do about it on the left; closing and settling it on the right (Fluent's own placement). */}
+          <DialogActions position="start">
             {row.sale && <Button icon={<ReceiptRegular />} onClick={() => navigate(row.sale!)}>Open the sale</Button>}
-            {row.status === 'open' && row.count && <Button icon={<ClipboardTaskListLtrRegular />} disabled={busy} onClick={() => void count()}>{row.count.label}</Button>}
+            {row.status === 'open' && row.count && (
+              <Button icon={<ClipboardTaskListLtrRegular />} disabled={busy} title={row.count.label} aria-label={row.count.label} onClick={() => void count()}>Count the stock</Button>
+            )}
+          </DialogActions>
+          <DialogActions position="end">
+            <Button onClick={onClose}>Close</Button>
             {row.status === 'open' && <Button appearance="primary" icon={<CheckmarkRegular />} onClick={onResolve}>Resolve</Button>}
           </DialogActions>
         </DialogBody>

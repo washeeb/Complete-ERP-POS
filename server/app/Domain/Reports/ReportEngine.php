@@ -38,6 +38,7 @@ final class ReportEngine
             'sales_lines' => ['Till sales — items', 'sales.view', false, 's.occurred_at', '/office/sales/{id}'],
             'receipts' => ['Till sales — receipts', 'sales.view', false, 's.occurred_at', '/office/sales/{id}'],
             'payments' => ['Till payments', 'sales.view', false, 's.occurred_at', '/office/sales/{id}'],
+            'shift_closes' => ['Till shift closes', 'sales.view', false, 'sh.closed_at', '/office/shifts/{id}'],
             'stock_levels' => ['Stock on hand', 'stock.view', false, null, null],
             'stock_movements' => ['Stock movements', 'stock.view', false, 'm.occurred_at', null],
             'invoices' => ['Customer invoices', 'receivables.view', false, 'i.issued_on', '/office/invoices/{id}'],
@@ -66,6 +67,14 @@ final class ReportEngine
             'payments' => ['dims' => $date('LOCAL') + ['branch' => ['Branch', 'br.code'], 'method' => ['Method', 'p.method'], 'cashier' => ['Teller', 's.cashier_name']],
                 'measures' => ['amount' => ['Amount', 'SUM(p.amount_minor)', true], 'count' => ['Payments', 'COUNT(*)', false]],
                 'detail' => ['s.id', 'receipt' => ['Receipt', 's.receipt_no']]],
+            // The money counted at each close: the latest correction, else the manager's recount of a vault, else the teller's count.
+            'shift_closes' => ['dims' => $date('LOCAL') + ['branch' => ['Branch', 'br.code'], 'till' => ['Till', "br.code || ' · ' || t.code"], 'teller' => ['Teller', 'sh.opened_by_name'],
+                'shift' => ['Shift', "COALESCE(sh.shift_name, '—')"], 'closed_by' => ['Closed by', "COALESCE(sh.closed_by_name, '—')"],
+                'result' => ['Over, short or balanced', "CASE WHEN SHIFT_OS < 0 THEN 'short' WHEN SHIFT_OS > 0 THEN 'over' ELSE 'balanced' END"]],
+                'measures' => ['count' => ['Closes', 'COUNT(*)', false], 'float' => ['Opening float', 'SUM(sh.opening_float_minor)', true],
+                    'expected' => ['Cash expected', 'SUM(sh.expected_cash_minor)', true], 'counted' => ['Cash counted', 'SUM(SHIFT_COUNTED)', true],
+                    'over_short' => ['Over / short', 'SUM(SHIFT_OS)', true], 'short' => ['Shortages', 'SUM(LEAST(SHIFT_OS, 0))', true], 'over' => ['Overs', 'SUM(GREATEST(SHIFT_OS, 0))', true]],
+                'detail' => ['sh.id', 'opened' => ['Opened', "to_char((sh.opened_at AT TIME ZONE 'UTC') AT TIME ZONE TENANT_TZ, 'DD Mon HH24:MI')"]]],
             'stock_levels' => ['dims' => ['warehouse' => ['Warehouse', 'w.code'], 'branch' => ['Branch', 'br.code'], 'category' => ['Category', "COALESCE(c.name, '—')"],
                 'brand' => ['Brand', "COALESCE(bd.name, '—')"], 'product' => ['Product', "p.sku || ' ' || p.name"]],
                 'measures' => ['on_hand' => ['On hand', 'SUM(sl.on_hand)', false], 'value' => ['Value at cost', 'SUM(sl.on_hand * COALESCE(sl.avg_cost_minor, 0))', true],
@@ -107,9 +116,12 @@ final class ReportEngine
         $tenant = Tenant::findOrFail($user->tenant_id);
         $tz = $tenant->timezone ?: 'UTC';
         $quotedTz = DB::getPdo()->quote(preg_replace('/[^A-Za-z_\/+-]/', '', $tz));
-        $local = $dateCol && str_ends_with($dateCol, 'occurred_at') ? "(({$dateCol} AT TIME ZONE 'UTC') AT TIME ZONE {$quotedTz})" : $dateCol;
+        $local = $dateCol && (str_ends_with($dateCol, 'occurred_at') || str_ends_with($dateCol, 'closed_at')) ? "(({$dateCol} AT TIME ZONE 'UTC') AT TIME ZONE {$quotedTz})" : $dateCol;
         $fields = self::fields($dataset);
-        $sub = fn (string $sql) => str_replace(['LOCAL_TS', 'LOCAL'], [$local ?? 'NULL', $local ? "{$local}::date" : 'NULL'], $sql);
+        $corrected = fn (string $col) => "(SELECT c.{$col} FROM shift_count_corrections c WHERE c.shift_id = sh.id ORDER BY c.corrected_at DESC, c.id DESC LIMIT 1)";
+        $sub = fn (string $sql) => str_replace(['LOCAL_TS', 'LOCAL', 'SHIFT_COUNTED', 'SHIFT_OS', 'TENANT_TZ'],
+            [$local ?? 'NULL', $local ? "{$local}::date" : 'NULL', 'COALESCE('.$corrected('counted_after_minor').', sh.checked_count_minor, sh.counted_cash_minor)',
+                'COALESCE('.$corrected('over_short_after_minor').', sh.over_short_minor)', $quotedTz], $sql);
 
         $dims = array_values(array_intersect(array_keys($fields['dims']), (array) ($def['dimensions'] ?? [])));
         $measures = array_values(array_intersect(array_keys($fields['measures']), (array) ($def['measures'] ?? [])));
@@ -119,7 +131,7 @@ final class ReportEngine
         [$from, $to] = self::range((string) ($def['period'] ?? 'this_month'), $def['from'] ?? null, $def['to'] ?? null, $tz);
 
         $q = $this->base($dataset, $tenant->id);
-        $branchCol = ['stock_levels' => 'w.branch_id', 'stock_movements' => 'm.branch_id', 'invoices' => 'i.branch_id', 'supplier_bills' => 'b.branch_id', 'journal_lines' => 'jl.branch_id'][$dataset] ?? 's.branch_id';
+        $branchCol = ['shift_closes' => 'sh.branch_id', 'stock_levels' => 'w.branch_id', 'stock_movements' => 'm.branch_id', 'invoices' => 'i.branch_id', 'supplier_bills' => 'b.branch_id', 'journal_lines' => 'jl.branch_id'][$dataset] ?? 's.branch_id';
         if ($branches !== null) {
             $q->whereIn($branchCol, $branches);
         }
@@ -139,17 +151,17 @@ final class ReportEngine
         $grouped = $measures && ! $drill;
         $selects = array_map(fn ($d) => $sub($fields['dims'][$d][1])." AS \"d_{$d}\"", $dims);
         if ($grouped) {
-            $selects = array_merge($selects, array_map(fn ($m) => $fields['measures'][$m][1]." AS \"m_{$m}\"", $measures));
+            $selects = array_merge($selects, array_map(fn ($m) => $sub($fields['measures'][$m][1])." AS \"m_{$m}\"", $measures));
             if ($dims) {
                 $q->groupByRaw(implode(', ', range(1, count($dims))));
             }
         } else {
             $selects[] = $fields['detail'][0].' AS "_id"';
             foreach (array_slice($fields['detail'], 1, null, true) as $key => [$lbl, $sql]) {
-                $selects[] = "{$sql} AS \"x_{$key}\"";
+                $selects[] = $sub($sql)." AS \"x_{$key}\"";
             }
             foreach ($measures as $m) { // detail rows: the figure for each row (the aggregate of one row)
-                $agg = $fields['measures'][$m][1];
+                $agg = $sub($fields['measures'][$m][1]);
                 $selects[] = (str_starts_with($agg, 'COUNT') ? '1' : preg_replace('/^(SUM|AVG)\((.*)\)$/s', '$2', $agg))." AS \"m_{$m}\"";
             }
         }
@@ -228,6 +240,9 @@ final class ReportEngine
                 ->where('s.tenant_id', $tenantId)->where('s.status', 'posted'),
             'payments' => DB::table('sale_payments as p')->join('sales as s', 's.id', '=', 'p.sale_id')->join('branches as br', 'br.id', '=', 's.branch_id')
                 ->where('s.tenant_id', $tenantId)->where('s.status', 'posted'),
+            // Closed shifts; a personal vault still waiting for the manager's blind count is left out (its figures would give the count away).
+            'shift_closes' => DB::table('shifts as sh')->join('branches as br', 'br.id', '=', 'sh.branch_id')->join('tills as t', 't.id', '=', 'sh.till_id')
+                ->where('sh.tenant_id', $tenantId)->where('sh.status', 'closed')->whereRaw('NOT (sh.vault_id IS NOT NULL AND sh.checked_at IS NULL)'),
             'stock_levels' => DB::table('stock_levels as sl')->join('warehouses as w', 'w.id', '=', 'sl.warehouse_id')->join('branches as br', 'br.id', '=', 'w.branch_id')
                 ->join('products as p', 'p.id', '=', 'sl.product_id')->leftJoin('categories as c', 'c.id', '=', 'p.category_id')->leftJoin('brands as bd', 'bd.id', '=', 'p.brand_id')
                 ->where('sl.tenant_id', $tenantId),

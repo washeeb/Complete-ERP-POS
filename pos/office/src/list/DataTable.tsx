@@ -3,6 +3,7 @@ import {
 } from '@fluentui/react-components'
 import { ChevronLeftRegular, ChevronRightRegular } from '@fluentui/react-icons'
 import type { ReactNode } from 'react'
+import { keepMoneyTogether } from '../home/format'
 import { RenamedHint, renamedNow } from './Person'
 
 const useStyles = makeStyles({
@@ -21,7 +22,8 @@ const useStyles = makeStyles({
 
 /** A plain name gets the renamed hint after it; a cell built of several parts places `<Person>` itself. */
 function withHint(cell: ReactNode, now: string | undefined): ReactNode {
-  return now && typeof cell === 'string' ? <>{cell}<RenamedHint now={now} /></> : cell
+  const text = typeof cell === 'string' ? keepMoneyTogether(cell) : cell
+  return now && typeof cell === 'string' ? <>{text}<RenamedHint now={now} /></> : text
 }
 
 export type Column<T> ={ key: string; label: string; sort?: string; end?: boolean; width?: number | string; render: (row: T) => ReactNode }
