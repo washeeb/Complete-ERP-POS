@@ -1,0 +1,184 @@
+<?php
+
+namespace App\Domain\Demo;
+
+use App\Domain\Access\AccessService;
+use App\Domain\Licensing\LicenseManager;
+use App\Domain\Licensing\LicenseService;
+use App\Domain\Licensing\Vendor\LicenseIssuer;
+use App\Domain\Licensing\Vendor\VendorKeys;
+use App\Domain\Modules\ModuleService;
+use App\Domain\Org\IndustryService;
+use App\Domain\Org\OrgService;
+use App\Domain\Org\TenantInstaller;
+use App\Domain\Support\Actor;
+use App\Domain\Support\DomainException;
+use App\Models\Industry;
+use App\Models\LegalEntity;
+use App\Models\Role;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Modules\ModuleRegistry;
+use App\Security\ScopeType;
+use App\Security\SecurityLevel;
+use App\Support\Settings;
+use App\Support\TenantContext;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The sales demo (owner 2026-12-17), part 1: the group company, one business per industry with its branches and
+ * add-ons, a licence with every module and paid option, and the people who sign in. Everything goes through the same
+ * services the screens use, so the demo behaves exactly like a client's system. Layout and names: config/demo.php.
+ */
+final class DemoBuilder
+{
+    /** system_meta key marking a database as the demo's: only such a database is ever wiped and built again. */
+    public const MARK = 'demo_built_at';
+
+    /** @var callable(string): void */
+    private $say;
+
+    public function __construct(
+        private readonly TenantInstaller $installer,
+        private readonly OrgService $org,
+        private readonly IndustryService $industries,
+        private readonly ModuleService $modules,
+        private readonly AccessService $access,
+        private readonly Settings $settings,
+        private readonly ModuleRegistry $registry,
+    ) {
+        $this->say = fn (string $line) => null;
+    }
+
+    public function onProgress(callable $say): self
+    {
+        $this->say = $say;
+
+        return $this;
+    }
+
+    /** Refuses unless this copy is set aside for the demo (ERP_DEMO=true) and holds no company but the demo's. */
+    public static function assertDemoDatabase(): void
+    {
+        if (! config('demo.enabled')) {
+            throw new DomainException('This copy is not a demo (ERP_DEMO is not true): the demo is never built over a real company.');
+        }
+        if (Tenant::exists() && ! DB::table('system_meta')->where('key', self::MARK)->exists()) {
+            throw new DomainException('This database holds a company that is not the demo: build the demo in a database of its own.');
+        }
+    }
+
+    /**
+     * @param  string|null  $licenceKey  a licence key issued for this copy (hosted demo)
+     * @param  string|null  $signingKey  path to a signing key file, to issue one here (the owner's PC: the development key)
+     * @return array{tenant: Tenant, owner: User, logins: list<array{who: string, username: string, pin: ?string, where: string}>}
+     */
+    public function build(?string $licenceKey, ?string $signingKey): array
+    {
+        self::assertDemoDatabase();
+        if (Tenant::exists()) {
+            throw new DomainException('The demo is already built. Build it again with --fresh.');
+        }
+        $cfg = config('demo');
+        $password = (string) $cfg['password'];
+        $logins = [];
+
+        ($this->say)('Company and owner');
+        [$tenant, $owner] = $this->installer->install($cfg['company'], ['name' => $cfg['people']['owner']['name'],
+            'username' => $cfg['people']['owner']['username'], 'email' => self::email($cfg['people']['owner']['username']), 'password' => $password]);
+        app(TenantContext::class)->set($tenant->id);
+        DB::table('system_meta')->updateOrInsert(['key' => self::MARK], ['value' => now()->toIso8601String(), 'updated_at' => now()]);
+        $logins[] = ['who' => $owner->name.' (owner, every business)', 'username' => $owner->username, 'pin' => null, 'where' => 'Back office'];
+
+        ($this->say)('Licence: every industry and paid option');
+        $this->license($tenant, $licenceKey, $signingKey);
+        $actor = Actor::user($owner->fresh(), 'cli');
+
+        // A demo is shown, not run: an authenticator app for every manager would only slow the presenter down.
+        $this->settings->set($actor, 'security.mfa_from_level', SecurityLevel::Platform->value, 'Sales demo: sign in with the password only');
+
+        ($this->say)('Head office');
+        $hq = $cfg['head_office'];
+        $this->org->completeSetup($actor, [
+            'deployment_mode' => 'cloud',
+            'company' => ['name' => $cfg['company'], 'country_code' => 'GH', 'currency_code' => 'GHS', 'timezone' => 'Africa/Accra'],
+            'legal_entity' => ['name' => $cfg['company'], 'registration_no' => 'CS000100001', 'tin' => 'C0000100001'],
+            'branches' => [['code' => $hq['code'], 'name' => $hq['name'], 'is_hq' => true, 'tills' => 1, 'address' => $hq['address'], 'phone' => $hq['phone']]],
+        ]);
+
+        $n = 0;
+        foreach ($cfg['industries'] as $module => $ind) {
+            $n++;
+            ($this->say)($ind['name']);
+            $industry = $this->industries->save($actor, new Industry, ['name' => $ind['name'], 'module_key' => $module, 'sort' => $n]);
+            $entity = LegalEntity::findOrFail($industry->fresh()->legal_entity_id);
+            $this->org->saveLegalEntity($actor, $entity, ['name' => $ind['name'], 'registration_no' => sprintf('CS%09d', 100001 + $n),
+                'tin' => sprintf('C%010d', 100001 + $n)]);
+
+            $managerRole = Role::where('key', 'branch_manager')->firstOrFail();
+            $tillRole = Role::where('key', $ind['till_role'])->firstOrFail();
+            foreach ($ind['branches'] as $i => $b) {
+                $branch = $this->org->createBranch($actor, ['code' => $b['code'], 'name' => $b['name'], 'address' => $b['address'].', '.$b['town'],
+                    'phone' => sprintf('030%d %03d %03d', 2 + $n % 3, 100 + $n * 10 + $i, 200 + $i)], (int) $b['tills']);
+                $this->industries->assign($actor, $branch, $industry);
+                foreach ([$module, ...$ind['addons']] as $key) {
+                    $status = $this->registry->get($key)->isAvailable() ? ModuleService::ENABLED : ModuleService::RESERVED;
+                    $this->modules->setStatus($actor, $branch->fresh(), $key, $status, 'Sales demo');
+                }
+
+                $pin = (string) (2400 + $n * 10 + $i + 1); // 2411, 2412, 2421…: easy to read off the sign-in sheet
+                $person = $this->person($actor, $b['staff'], self::slug($b['code']), SecurityLevel::Staff, $tillRole, ScopeType::Branch, $branch->id, $password);
+                $this->access->setPin($actor, $person, $pin);
+                $logins[] = ['who' => "{$person->name} ({$tillRole->name}, {$branch->name})", 'username' => $person->username, 'pin' => $pin, 'where' => 'Till'];
+            }
+            $manager = $this->person($actor, $ind['manager'], 'mgr.'.str_replace('_', '', $module), SecurityLevel::Manager, $managerRole,
+                ScopeType::Industry, $industry->id, $password);
+            $logins[] = ['who' => "{$manager->name} (manager, every {$ind['name']} branch)", 'username' => $manager->username, 'pin' => null, 'where' => 'Back office'];
+        }
+
+        foreach (['accountant', 'hr'] as $key) {
+            $p = $cfg['people'][$key];
+            $role = Role::where('key', $p['role'])->firstOrFail();
+            $user = $this->person($actor, $p['name'], $p['username'], SecurityLevel::Manager, $role, ScopeType::Tenant, $tenant->id, $password);
+            $logins[] = ['who' => "{$user->name} ({$role->name}, the whole group)", 'username' => $user->username, 'pin' => null, 'where' => 'Back office'];
+        }
+
+        return ['tenant' => $tenant->fresh(), 'owner' => $owner->fresh(), 'logins' => $logins];
+    }
+
+    private function license(Tenant $tenant, ?string $licenceKey, ?string $signingKey): void
+    {
+        $system = Actor::system($tenant->id, 'Sales demo (erp:demo-build)', 'system');
+        if (! $licenceKey) {
+            if (! $signingKey) {
+                throw new DomainException('Give the demo\'s licence key (--licence) or a signing key file to issue one (--key).');
+            }
+            $keys = VendorKeys::load($signingKey, ''); // the key's own id (dev on a PC)
+            $licenceKey = LicenseIssuer::issue(['customer' => config('demo.company'), 'request_code' => LicenseService::installationCode(),
+                'expires_at' => now()->addYear()->toDateString(), 'features' => config('demo.features'), 'modules' => null, 'checkin_days' => 0,
+                'dev' => $keys['kid'] === 'dev'], $keys, record: false)['key'];
+        }
+        app(LicenseService::class)->activate($system, $licenceKey);
+        LicenseManager::forget();
+    }
+
+    private function person(Actor $actor, string $name, string $username, SecurityLevel $level, Role $role, ScopeType $scope, string $scopeId, string $password): User
+    {
+        $user = $this->access->createUser($actor, ['name' => $name, 'username' => $username, 'email' => self::email($username),
+            'password' => $password, 'security_level' => max($level->value, (int) $role->security_level)]); // cleared for the role it is given
+        $this->access->grant($actor, $user, $role, $scope, $scopeId, $role->default_limits ?? [], reason: 'Sales demo');
+
+        return $user->fresh();
+    }
+
+    private static function slug(string $code): string
+    {
+        return 'till.'.strtolower($code);
+    }
+
+    /** Addresses under .test, a name the internet keeps for testing: nothing is ever delivered to them. */
+    private static function email(string $username): string
+    {
+        return str_replace('_', '', $username).'@demo.zionex.test';
+    }
+}
