@@ -6,6 +6,7 @@ use App\Domain\Modules\ModuleService;
 use App\Models\Concerns\Archivable;
 use App\Models\Concerns\BelongsToTenant;
 use App\Models\Concerns\HasOriginNode;
+use App\Modules\ModuleParts;
 use App\Support\ClientInfo;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -20,7 +21,7 @@ class Device extends Model
 
     /**
      * The kinds that can be registered at a branch: a kitchen display only where the Restaurant module runs; the
-     * self-checkout kiosk not at all until it is built.
+     * self-checkout kiosk not at all until it is built; a module's own kinds where that module runs.
      *
      * @return array<string, string>
      */
@@ -30,8 +31,18 @@ class Device extends Model
         if ($branchId && app(ModuleService::class)->isEnabled($branchId, 'restaurant')) {
             $kinds['kds'] = self::KINDS['kds'];
         }
+        foreach (ModuleParts::get()->deviceKinds() as $kind => $part) {
+            if ($branchId && $part->allowedAt($branchId)) {
+                $kinds[$kind] = $part->label();
+            }
+        }
 
         return $kinds;
+    }
+
+    public static function kindLabel(string $kind): string
+    {
+        return self::KINDS[$kind] ?? (ModuleParts::get()->deviceKinds()[$kind] ?? null)?->label() ?? $kind;
     }
 
     protected $fillable = ['branch_id', 'till_id', 'name', 'kind'];

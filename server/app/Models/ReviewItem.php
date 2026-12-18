@@ -26,6 +26,8 @@ class ReviewItem extends Model
         'channel_failed' => 'Could not update an online store',
         'webhook_failed' => 'Store notification could not be processed',
         'transfer_short' => 'Transfer arrived with a different quantity',
+        'delivery_code' => 'Wrong delivery code given without a signal (kept with its photo or signature)',
+        'rider_cash' => 'Rider handed in a different amount than was collected',
         'grn_held' => 'Delivery above the over-delivery tolerance',
         'credit_hold' => 'Customer order on credit hold',
         'credit_over_limit' => 'Credit sale over the customer’s limit',

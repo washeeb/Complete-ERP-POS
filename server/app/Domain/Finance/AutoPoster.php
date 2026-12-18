@@ -59,7 +59,8 @@ final class AutoPoster
 
     /** Money received or paid elsewhere (back office, online). */
     public const METHOD = ['cash' => 'cash_office', 'momo' => 'momo', 'card' => 'card_clearing', 'bank' => 'bank', 'cheque' => 'bank',
-        'online' => 'online_clearing', 'free' => 'marketing'];
+        'online' => 'online_clearing', 'free' => 'marketing',
+        'rider' => 'cash_riders']; // cash a delivery rider took at the door, until they hand it in
 
     private string $tz = 'UTC';
 

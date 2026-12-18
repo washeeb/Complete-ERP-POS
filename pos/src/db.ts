@@ -23,6 +23,7 @@ export type CacheRecord =
   | { id: 'customers'; version: string; customers: TillCustomer[]; savedAt: string }
   | { id: `brand:${string}`; url: string; dataUrl: string; savedAt: string }
   | { id: `wms:${string}`; data: unknown; savedAt: string } // warehouse handheld: its lists and scan catalogue, for working offline
+  | { id: `rider:${string}`; data: unknown; savedAt: string } // a rider's phone: that rider's runs
 
 export type OfflineGrant = {
   v: number; id: string; device_id: string; user_id: string; user_name: string; username: string; issued_at: string; expires_at: string
@@ -33,10 +34,13 @@ export type OfflineGrant = {
 /** Warehouse handheld actions, queued like a till's sales (offline handhelds). */
 export type WmsOp = 'wms_receive' | 'wms_putaway' | 'wms_transfer' | 'wms_count_start' | 'wms_count_line' | 'wms_count_submit'
 
+/** What a rider does on the road, queued the same way (Logistics). */
+export type RiderOp = 'rider_start' | 'rider_deliver' | 'rider_fail'
+
 export type QueueItem = {
   seq?: number
   id: string
-  type: 'shift_open' | 'sale' | 'shift_close' | 'clock' | 'visit' | 'order' | 'drawer' | WmsOp
+  type: 'shift_open' | 'sale' | 'shift_close' | 'clock' | 'visit' | 'order' | 'drawer' | WmsOp | RiderOp
   payload: Record<string, unknown>
   grant: OfflineGrant
   status: 'pending' | 'review'

@@ -11,6 +11,7 @@ use App\Models\Branch;
 use App\Models\Device;
 use App\Models\Till;
 use App\Models\User;
+use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Settings;
 use Illuminate\Support\Facades\Hash;
@@ -111,8 +112,13 @@ final class PosAuthService
 
     private function signIn(Device $device, User $user, ?string $pin): array
     {
-        $handheld = $device->kind === 'handheld';
-        if ($handheld) {
+        $own = ModuleParts::get()->deviceKinds()[$device->kind] ?? null; // a module's own kind of device, e.g. a rider's phone
+        $ability = $own || $device->kind === 'handheld' ? $device->kind : 'pos';
+        if ($own) {
+            if ($no = $own->refusal($user, $device)) {
+                throw new AccessDenied($no);
+            }
+        } elseif ($ability === 'handheld') {
             // Warehouse handheld: for people who receive, move, transfer or count stock at this branch.
             if (! collect(self::HANDHELD_PERMISSIONS)->contains(fn ($p) => $this->authz->allows($user, $p, $device->branch))) {
                 throw new AccessDenied('You are not set up for warehouse work at this branch.');
@@ -124,12 +130,12 @@ final class PosAuthService
             }
         }
 
-        return $this->recorder->transaction(function () use ($user, $device, $pin, $handheld) {
+        return $this->recorder->transaction(function () use ($user, $device, $pin, $ability) {
             $user->pin_failed_attempts = 0;
             $user->last_login_at = now();
             $this->recorder->save(Actor::user($user, 'pos', $device->id), $user, 'pos.login', $pin === null ? 'Staff card only' : null, branchId: $device->branch_id);
             $device->seen();
-            $token = $user->createToken(($handheld ? 'handheld' : 'pos').":{$device->id}", [$handheld ? 'handheld' : 'pos', "device:{$device->id}"], now()->addHours(self::TOKEN_HOURS));
+            $token = $user->createToken("{$ability}:{$device->id}", [$ability, "device:{$device->id}"], now()->addHours(self::TOKEN_HOURS));
 
             return [
                 'token' => $token->plainTextToken,

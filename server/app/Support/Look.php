@@ -30,7 +30,7 @@ final class Look
     /** The top tabs and the menu sections each one holds, in order. A section not listed goes under "More". */
     public const TABS = [
         'Insights' => ['Insights', 'Reports'],
-        'Sales' => ['Sales', 'CRM', 'Projects', 'Service desk', 'Cash', 'Online'],
+        'Sales' => ['Sales', 'CRM', 'Projects', 'Service desk', 'Cash', 'Online', 'Logistics'],
         'Purchasing' => ['Purchasing'],
         'Stock' => ['Stock', 'Catalog', 'Pricing & tax', 'Maintenance', 'Sensors'],
         'Finance' => ['Finance'],
@@ -262,7 +262,7 @@ final class Look
     }
 
     /** The order of the menu sections (as the classic panel registered them; sections not listed follow). */
-    private const SECTION_ORDER = ['Insights', 'Reports', 'Sales', 'Cash', 'Online', 'Purchasing', 'Finance', 'HR & payroll', 'Stock', 'Grocery',
+    private const SECTION_ORDER = ['Insights', 'Reports', 'Sales', 'Cash', 'Online', 'Logistics', 'Purchasing', 'Finance', 'HR & payroll', 'Stock', 'Grocery',
         'Restaurant', 'Pharmacy', 'Electronics', 'Fashion', 'Catalog', 'Pricing & tax', 'Company', 'People & access', 'Messages', 'System'];
 
     private static function buildTabs(): array

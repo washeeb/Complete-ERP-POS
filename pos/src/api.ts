@@ -1,7 +1,7 @@
 import { clientHeader } from './clientInfo'
 import { db, getDevice, getSession } from './db'
 import type { OfflineGrant } from './db'
-import type { Bootstrap, Category, PostedSale, Product, PromotionRow, Returnable, Shift, TillCustomer, WmsBin, WmsBootstrap, WmsCatalog, WmsCount, WmsOrder, WmsTransfer, WmsUnit, Grocery, Pharmacy, Restaurant, DiningOrder, Floor, KitchenTicket, Reservation, RepairJob, SerialInfo, Fashion, Alteration, Services, Appointment, ServicePass, StaffMember, VanDay } from './types'
+import type { Bootstrap, Category, PostedSale, Product, PromotionRow, Returnable, Shift, TillCustomer, WmsBin, WmsBootstrap, WmsCatalog, WmsCount, WmsOrder, WmsTransfer, WmsUnit, Grocery, Pharmacy, Restaurant, DiningOrder, Floor, KitchenTicket, Reservation, RepairJob, SerialInfo, Fashion, Alteration, Services, Appointment, ServicePass, StaffMember, VanDay, RiderDay } from './types'
 
 export type ApprovalKind = 'return' | 'discount' | 'void' | 'no_sale' | 'drawer' | 'restaurant_void'
 export type ApprovalAsk = { kind: ApprovalKind; summary: string; amount_minor?: number; limit_amount?: number; reason?: string | null
@@ -281,4 +281,13 @@ export const wms = {
   countLine: (id: string, productUomId: string, qty: string, binId: string | null) =>
     call<{ ok: boolean; counted_qty: string }>(`wms/counts/${id}/lines`, { method: 'POST', body: JSON.stringify({ product_uom_id: productUomId, qty, bin_id: binId }) }),
   submitCount: (id: string) => call<{ number: string; status: string }>(`wms/counts/${id}/submit`, { method: 'POST' }),
+}
+
+/** A delivery rider's phone (Logistics): their own runs. Photos on a phone network take longer than a till's calls. */
+export const rider = {
+  day: () => call<RiderDay>('rider/day'),
+  logout: () => call<{ ok: boolean }>('rider/logout', { method: 'POST' }),
+  start: (runId: string) => call<{ ok: boolean }>(`rider/runs/${runId}/start`, { method: 'POST' }),
+  deliver: (jobId: string, body: object) => call<{ ok: boolean }>(`rider/jobs/${jobId}/deliver`, { method: 'POST', body: JSON.stringify(body), timeoutMs: 60_000 }),
+  fail: (jobId: string, body: object) => call<{ ok: boolean }>(`rider/jobs/${jobId}/fail`, { method: 'POST', body: JSON.stringify(body) }),
 }

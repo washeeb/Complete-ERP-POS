@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * mode "device": caller is an enrolled device (its own token).
- * mode "pos" / "handheld": caller is a person signed in on a till / warehouse handheld; the token must be bound to a device
+ * mode "pos" / "handheld" / a module's kind: caller is a person signed in on a till / warehouse handheld / that kind of device; the token must be bound to a device
  *                that is still active — revoking a device ends every session on it.
  */
 class EnsureDeviceToken
@@ -25,7 +25,7 @@ class EnsureDeviceToken
 
         $device = match (true) {
             $mode === 'device' && $principal instanceof Device && $token?->can('device') => $principal,
-            in_array($mode, ['pos', 'handheld'], true) && $principal instanceof User && $token?->can($mode) => $this->boundDevice($token->abilities ?? []),
+            $mode !== 'device' && $principal instanceof User && $token?->can($mode) => $this->boundDevice($token->abilities ?? []),
             default => null,
         };
 

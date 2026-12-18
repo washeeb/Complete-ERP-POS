@@ -20,7 +20,7 @@ describe('industry modules in the back office', () => {
         owner.set(key, folder(file))
       }
     }
-    expect(owner.size).toBe(45)
+    expect(owner.size).toBe(50)
   })
 
   it('opens a module page from its address and from its classic address', () => {

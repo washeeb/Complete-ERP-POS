@@ -178,6 +178,18 @@ export type WmsCatalogUnit = { product_uom_id: string; product_id: string; sku: 
 export type WmsCatalog = { warehouse_id: string; generated_at: string; units: WmsCatalogUnit[]; bins: WmsBin[] }
 export type WmsCount = { id: string; number: string; bin: string | null; bin_id: string | null; blind: boolean; counted: number; lines: number }
 
+// A delivery rider's phone (Logistics)
+export type RiderJob = {
+  id: string; number: string; status: 'planned' | 'out' | 'delivered' | 'failed'; name: string; phone: string | null; address: string; landmark: string | null; zone: string | null
+  items: { name: string; qty: string; unit: string }[]; packages: number; note: string | null; promised_at: string | null; collect_minor: number; collected_minor: number
+  paid_method: string | null; received_by: string | null; reason: string | null; has_code: boolean
+}
+export type RiderRun = { id: string; number: string; status: 'planned' | 'out' | 'back' | 'closed'; vehicle_no: string | null; note: string | null; cash_minor: number; jobs: RiderJob[] }
+export type RiderDay = {
+  user: { id: string; name: string }; branch: { id: string; code: string; name: string; country: string | null }; company: { name: string; currency: string; demo: string | null }
+  methods: { value: string; label: string }[]; reasons: string[]; runs: RiderRun[]
+}
+
 // Customer lookup at the till (credit figures are a snapshot; the server re-checks online credit sales)
 export type TillCustomer = { id: string; code: string; name: string; phone: string | null; price_list_id: string | null; credit_limit_minor: number | null; credit_hold: boolean; balance_minor: number; available_minor: number | null; overdue_minor: number; points?: number
   allergies?: string[]; nhis_no?: string | null; nhis_expires_on?: string | null } // patient details: pharmacy staff only
