@@ -103,7 +103,7 @@ final class OnlinePrescriptions implements OnlineOrderCheck
                 ! $waiting => null,
                 ! $can => 'Waiting for a pharmacist to check the prescription. The stock is held meanwhile.',
                 ($rx->files ?? []) === [] => 'No prescription came with this order. Ask the customer for it before you accept.',
-                default => 'Check the prescription, then accept the order. If it will not do, cancel the order and say why: the customer sees the reason.',
+                default => 'Copy the details from the prescription and accept the order; they go in the register when the medicine is handed over. If it will not do, cancel the order and say why: the customer sees the reason.',
             },
             'files' => $can ? collect($rx->files ?? [])->map(fn ($f, $i) => ['url' => route('online-order.file', ['order' => $order->id, 'index' => $i]), 'name' => $f['name'],
                 'image' => str_starts_with($f['mime'], 'image/')])->values()->all() : [],
