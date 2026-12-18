@@ -177,7 +177,7 @@ final class OrgService
         $warehouse->fill(array_intersect_key($data, array_flip(['branch_id', 'code', 'name', 'is_active'])));
         // The system's code: the branch's next store (PHAOSU-W2); a code already given never changes.
         $warehouse->code = $warehouse->exists ? $warehouse->getOriginal('code') : (strtoupper(trim((string) $warehouse->code))
-            ?: Codes::numbered($branch->code.'-W', Warehouse::withoutGlobalScopes()->where('tenant_id', $actor->tenantId)->pluck('code'), 1));
+            ?: Codes::numbered(mb_substr($branch->code, 0, 7).'-W', Warehouse::withoutGlobalScopes()->where('tenant_id', $actor->tenantId)->pluck('code'), 1));
         $warehouse->tenant_id = $actor->tenantId;
 
         $saved = $this->recorder->save($actor, $warehouse, $warehouse->exists ? 'warehouse.updated' : 'warehouse.created', branchId: $branch->id);
