@@ -5,7 +5,7 @@
   "kind": "department",
   "stage": "available",
   "phase": 12,
-  "description": "Deliveries for online orders, delivery notes and errands: zones, a dispatch board, riders’ runs, proof of delivery (code, photo, signature) and cash taken at the door handed in and counted.",
+  "description": "Deliveries for online orders, delivery notes and errands: zones, a dispatch board, riders’ runs, proof of delivery (code, photo, signature) and cash taken at the door handed in and counted. Vehicles with their papers, fuel and cost per kilometre, and outside couriers.",
   "requires": [
     "core"
   ],
@@ -32,7 +32,7 @@
     },
     {
       "key": "logistics.setup",
-      "label": "Set up delivery zones",
+      "label": "Set up delivery zones, vehicles and couriers",
       "min_level": 4
     }
   ]

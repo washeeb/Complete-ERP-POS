@@ -5,7 +5,7 @@ import { db } from '../db'
 import { shrinkPhoto } from '../drawer'
 import { formatMoney, parseMoney } from '../money'
 import { retryRefused, sendQueue } from '../offline'
-import { cashHeld, deliver, directions, fail, loadDay, startRun, type Day, type DoneState } from '../riderWork'
+import { addFuel, cashHeld, deliver, directions, fail, loadDay, startRun, type Day, type DoneState } from '../riderWork'
 import type { RiderDay, RiderJob, RiderRun } from '../types'
 import { confirmLeave, useLeaveWarning } from '../unsaved'
 import { count } from '../words'
@@ -26,6 +26,7 @@ export function Rider({ onLogout }: { onLogout: () => void }) {
   const [error, setError] = useState('')
   const [flash, setFlash] = useState<{ text: string; waits: boolean } | null>(null)
   const [busy, setBusy] = useState(false)
+  const [fuelling, setFuelling] = useState(false)
 
   const refresh = useCallback(async () => {
     try {
@@ -75,11 +76,14 @@ export function Rider({ onLogout }: { onLogout: () => void }) {
   const { day } = state
   const done = async (r: DoneState, what: string) => {
     setStopId(null)
+    setFuelling(false)
     setFlash({ text: what, waits: r !== 'done' })
     await refresh()
   }
   const stop = stopId ? day.runs.flatMap((r) => r.jobs).find((j) => j.id === stopId) : null
   if (stop?.status === 'out') return <Stop key={stop.id} job={stop} day={day} onBack={() => setStopId(null)} onDone={done} />
+
+  if (fuelling) return <Fuel day={day} onBack={() => setFuelling(false)} onDone={done} />
 
   const start = async (r: RiderRun) => {
     setBusy(true)
@@ -154,6 +158,7 @@ export function Rider({ onLogout }: { onLogout: () => void }) {
           </ol>
         </section>
       ))}
+      {(day.vehicles ?? []).length > 0 && <button onClick={() => { setFlash(null); setFuelling(true) }}>I bought fuel</button>}
     </div>
   )
 }
@@ -161,6 +166,65 @@ export function Rider({ onLogout }: { onLogout: () => void }) {
 function underStop(j: RiderJob, currency: string): string {
   if (!open(j)) return [j.status === 'delivered' ? 'Delivered' : 'Not delivered', j.received_by ?? j.reason].filter(Boolean).join(': ')
   return [j.promised_at ? `by ${time(j.promised_at)}` : null, j.collect_minor > 0 ? `collect ${formatMoney(j.collect_minor, currency)}` : null, count(j.packages, 'package')].filter(Boolean).join(' · ')
+}
+
+/** Fuel bought on the way: how much, what it cost and the clock. The rider's own money becomes an expense claim. */
+function Fuel({ day, onBack, onDone }: { day: RiderDay; onBack: () => void; onDone: (r: DoneState, what: string) => Promise<void> }) {
+  const vehicles = day.vehicles ?? []
+  const riding = day.runs.find((r) => r.status === 'out')?.vehicle_no
+  const [vehicle, setVehicle] = useState(vehicles.find((v) => riding && v.label.startsWith(riding))?.id ?? (vehicles.length === 1 ? vehicles[0].id : ''))
+  const [litres, setLitres] = useState('')
+  const [amount, setAmount] = useState('')
+  const [km, setKm] = useState('')
+  const [own, setOwn] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const typed = !!(litres || amount || km)
+  useLeaveWarning(typed)
+  const chosen = vehicles.find((v) => v.id === vehicle)
+  let minor = 0
+  try { minor = amount ? parseMoney(amount) : 0 } catch { minor = 0 }
+  const save = async () => {
+    if (!chosen || own === null) return
+    setBusy(true)
+    setError('')
+    try {
+      await onDone(await addFuel(chosen.label, { vehicle_id: chosen.id, litres: Number(litres), amount_minor: minor, odometer_km: Number(km), own_money: own }), own ? 'Fuel saved. The office pays you back once it is approved.' : 'Fuel saved.')
+    } catch (e) {
+      setError(msg(e))
+      setBusy(false)
+    }
+  }
+  const number = (v: string) => v.replace(/[^0-9.]/g, '')
+  return (
+    <div className="rider">
+      <header className="rider-head"><button onClick={() => { if (confirmLeave(typed, 'this fuel')) onBack() }} disabled={busy}>‹ Back</button></header>
+      <section className="card">
+        <h1>Fuel</h1>
+        <form className="rider-form" onSubmit={(e) => { e.preventDefault(); void save() }}>
+          <label>Vehicle
+            <select value={vehicle} onChange={(e) => setVehicle(e.target.value)} required>
+              <option value="">Choose</option>
+              {vehicles.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
+            </select>
+          </label>
+          <label>Litres<input className="big mono" inputMode="decimal" autoComplete="off" value={litres} onChange={(e) => setLitres(number(e.target.value))} /></label>
+          <label>Amount paid ({day.company.currency})<input className="big mono" inputMode="decimal" autoComplete="off" value={amount} onChange={(e) => setAmount(number(e.target.value))} /></label>
+          <label>Kilometres on the clock<input className="big mono" inputMode="numeric" autoComplete="off" value={km} onChange={(e) => setKm(e.target.value.replace(/\D/g, '').slice(0, 7))} /></label>
+          {chosen?.km ? <p className="muted small">Last time: {chosen.km.toLocaleString('en-GB')} km</p> : null}
+          <fieldset>
+            <legend>Whose money?</legend>
+            <div className="rider-two">
+              <button type="button" aria-pressed={own === true} className={own === true ? 'primary' : ''} onClick={() => setOwn(true)}>My own</button>
+              <button type="button" aria-pressed={own === false} className={own === false ? 'primary' : ''} onClick={() => setOwn(false)}>The company’s</button>
+            </div>
+          </fieldset>
+          {error && <p className="error" role="alert">{error}</p>}
+          <button className="primary big" disabled={busy || !chosen || own === null || !(Number(litres) > 0) || minor <= 0 || !(Number(km) > 0)}>{busy ? 'Saving…' : 'Save'}</button>
+        </form>
+      </section>
+    </div>
+  )
 }
 
 /** One stop: where and what, then delivered (proof and money) or not delivered (why). */

@@ -13,6 +13,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Modules\Logistics\Models\DeliveryJob;
 use Modules\Logistics\Models\DeliveryRun;
+use Modules\Logistics\Models\DeliveryVehicle;
+use Modules\Logistics\Models\FuelLog;
 use Throwable;
 
 /**
@@ -27,6 +29,7 @@ final class RiderWork
         private readonly DeliveryService $deliveries,
         private readonly RunService $runs,
         private readonly ReviewQueue $reviews,
+        private readonly FleetService $fleet,
     ) {}
 
     public function day(Device $device, User $user): array
@@ -40,6 +43,7 @@ final class RiderWork
         return ['user' => ['id' => $user->id, 'name' => $user->name], 'branch' => ['id' => $branch->id, 'code' => $branch->code, 'name' => $branch->name, 'country' => self::country($tenant)],
             'company' => ['name' => $tenant->name, 'currency' => $tenant->currency_code, 'demo' => DemoMode::on() ? DemoMode::NOTICE : null],
             'methods' => array_map(fn ($k, $v) => ['value' => $k, 'label' => $v], array_keys(DeliveryService::PAID), DeliveryService::PAID), 'reasons' => self::REASONS,
+            'vehicles' => DeliveryVehicle::where('branch_id', $branch->id)->whereNull('archived_at')->whereNotIn('fuel', ['none', 'electric'])->orderBy('reg_no')->get()->map(fn ($v) => ['id' => $v->id, 'label' => $v->name ? "{$v->reg_no} ({$v->name})" : $v->reg_no, 'km' => $v->odometer_km])->all(),
             'runs' => $runs->map(fn (DeliveryRun $r) => ['id' => $r->id, 'number' => $r->number, 'status' => $r->status, 'vehicle_no' => $r->vehicle_no, 'note' => $r->status === 'closed' ? null : $r->note,
                 'cash_minor' => (int) $r->cash_expected_minor, 'jobs' => $r->jobs->map(fn (DeliveryJob $j) => ['id' => $j->id, 'number' => $j->number, 'status' => $j->status,
                     'name' => $j->contact_name, 'phone' => $j->contact_phone, 'address' => $j->address, 'landmark' => $j->landmark, 'zone' => $j->zone?->name, 'items' => $j->items ?? [],
@@ -95,6 +99,20 @@ final class RiderWork
             return 'duplicate';
         }
         $this->deliveries->fail(self::actor($device, $user), $job, is_scalar($p['reason'] ?? null) ? (string) $p['reason'] : '', ['at' => self::when($p['at'] ?? null)?->toIso8601String()] + self::place($p));
+
+        return 'accepted';
+    }
+
+    /** Fuel put in on the way. The phone chose its id, so the same fuel arriving twice is one entry. */
+    public function fuel(Device $device, User $user, array $p): string
+    {
+        if (FuelLog::whereKey($p['id'])->exists()) {
+            return 'duplicate';
+        }
+        $v = DeliveryVehicle::with('branch')->where('branch_id', $device->branch_id)->whereNull('archived_at')->find($p['vehicle_id']) ?? throw new DomainException('This vehicle is not at your branch. Ask the office.', 'not_found');
+        $n = fn (string $k) => is_numeric($p[$k] ?? null) ? $p[$k] : 0;
+        $this->fleet->fuel(self::actor($device, $user), $v, ['id' => $p['id'], 'litres' => $n('litres'), 'amount_minor' => (int) $n('amount_minor'), 'odometer_km' => (int) $n('odometer_km'),
+            'own_money' => (bool) ($p['own_money'] ?? false), 'filled_on' => (self::when($p['at'] ?? null) ?? now())->toDateString()]);
 
         return 'accepted';
     }

@@ -7,6 +7,7 @@ use App\Domain\Devices\DeviceService;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Support\DomainException;
 use App\Models\Device;
+use App\Models\ExpenseClaim;
 use App\Models\PriceList;
 use App\Models\ReviewItem;
 use App\Models\SalesChannel;
@@ -18,9 +19,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Logistics\Domain\DeliveryService;
+use Modules\Logistics\Domain\FleetService;
 use Modules\Logistics\Domain\RunService;
 use Modules\Logistics\Models\DeliveryJob;
 use Modules\Logistics\Models\DeliveryRun;
+use Modules\Logistics\Models\DeliveryVehicle;
+use Modules\Logistics\Models\FuelLog;
 
 // Logistics part 2 (2026-12-18): the rider's phone, with a signal and without one.
 
@@ -157,4 +161,15 @@ it('refuses queued work that is not the rider’s, has no proof, or is malformed
     ])->assertOk()->json('results');
     expect(collect($r)->map(fn ($x) => $x['code'] ?? $x['status'])->all())->toBe(['not_found', 'malformed', 'accepted', 'wrong_code', 'rule_violation'])
         ->and(DeliveryRun::find($theirs->id)->status)->toBe('planned')->and($job->fresh()->status)->toBe('out')->and(ReviewItem::where('type', 'sync_failed')->count())->toBe(4);
+});
+
+it('takes fuel bought on the way once, with or without a signal, as an expense claim when it was the rider’s own money', function () {
+    $v = app(FleetService::class)->saveVehicle($this->me, new DeliveryVehicle, $this->hq, ['reg_no' => 'M-24 GR 1001', 'odometer_km' => 1000]);
+    expect(($this->as)($this->session, 'GET', 'rider/day')->json('vehicles.0'))->toBe(['id' => $v->id, 'label' => 'M-24 GR 1001', 'km' => 1000]);
+    $body = ['id' => (string) Str::uuid7(), 'vehicle_id' => $v->id, 'litres' => 5, 'amount_minor' => 7500, 'odometer_km' => 1200, 'own_money' => true];
+    ($this->as)($this->session, 'POST', 'rider/fuel', $body)->assertOk()->assertJson(['status' => 'accepted']);
+    ($this->as)($this->session, 'POST', 'rider/fuel', $body)->assertOk()->assertJson(['status' => 'duplicate']);
+    $queued = [($this->event)('rider_fuel', $body), ($this->event)('rider_fuel', ['id' => (string) Str::uuid7(), 'odometer_km' => 1300, 'own_money' => false] + $body), ($this->event)('rider_fuel', ['vehicle_id' => $v->id])];
+    expect(collect($this->phone->sync($queued)->assertOk()->json('results'))->map(fn ($x) => $x['code'] ?? $x['status'])->all())->toBe(['duplicate', 'accepted', 'malformed'])
+        ->and(FuelLog::count())->toBe(2)->and(ExpenseClaim::sole()->claimant_id)->toBe($this->rider->id)->and($v->fresh()->odometer_km)->toBe(1300);
 });

@@ -35,7 +35,7 @@ export type OfflineGrant = {
 export type WmsOp = 'wms_receive' | 'wms_putaway' | 'wms_transfer' | 'wms_count_start' | 'wms_count_line' | 'wms_count_submit'
 
 /** What a rider does on the road, queued the same way (Logistics). */
-export type RiderOp = 'rider_start' | 'rider_deliver' | 'rider_fail'
+export type RiderOp = 'rider_start' | 'rider_deliver' | 'rider_fail' | 'rider_fuel'
 
 export type QueueItem = {
   seq?: number

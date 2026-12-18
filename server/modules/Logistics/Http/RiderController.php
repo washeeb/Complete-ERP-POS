@@ -65,6 +65,14 @@ class RiderController extends Controller
         return $this->done($this->work->fail($this->device($request), $request->user(), $id, $p));
     }
 
+    public function fuel(Request $request): JsonResponse
+    {
+        $p = $request->validate(['id' => ['required', 'uuid'], 'vehicle_id' => ['required', 'uuid'], 'litres' => ['required', 'numeric', 'gt:0', 'max:9999'], 'amount_minor' => ['required', 'integer', 'min:1'], 'odometer_km' => ['required', 'integer', 'min:1', 'max:9999999'], 'own_money' => ['boolean']],
+            ['vehicle_id.*' => 'Choose the vehicle.', 'litres.*' => 'Enter the litres.', 'amount_minor.*' => 'Enter the amount.', 'odometer_km.*' => 'Enter the kilometres on the clock.']);
+
+        return $this->done($this->work->fuel($this->device($request), $request->user(), $p));
+    }
+
     public function position(Request $request): JsonResponse
     {
         $p = $request->validate(['lat' => ['required', 'numeric', 'between:-90,90'], 'lng' => ['required', 'numeric', 'between:-180,180']]);

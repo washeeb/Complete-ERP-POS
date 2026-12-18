@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Modules\Logistics\Domain\DeliveryService;
 use Modules\Logistics\Domain\HomeDelivery;
 use Modules\Logistics\Domain\Tracking;
+use Modules\Logistics\Models\DeliveryCourier;
 use Modules\Logistics\Models\DeliveryJob;
 use Modules\Logistics\Models\DeliveryRun;
 use Modules\Logistics\Models\DeliverySlot;
@@ -83,7 +84,7 @@ final class LogisticsScreen
         $id = isset($branches[$p['branch'] ?? '']) ? $p['branch'] : (string) array_key_first($branches);
         $branch = Branch::find($id);
         if (! $branch) {
-            return $this->m() + ['branch' => '', 'branches' => [], 'riders' => [], 'can' => ['dispatch' => false, 'cash' => false], 'late' => 0, 'out' => 0, 'cash' => 0, 'orders' => [], 'waiting' => [], 'runs' => []];
+            return $this->m() + ['branch' => '', 'branches' => [], 'riders' => [], 'couriers' => [], 'vehicles' => [], 'can' => ['dispatch' => false, 'cash' => false], 'late' => 0, 'out' => 0, 'cash' => 0, 'orders' => [], 'waiting' => [], 'runs' => []];
         }
         $waiting = DeliveryJob::with('zone')->where('branch_id', $id)->where('status', 'waiting')->orderByRaw('promised_at NULLS LAST')->orderBy('created_at')->limit(200)->get();
         $runs = DeliveryRun::with('jobs.zone')->where('branch_id', $id)->whereIn('status', ['planned', 'out', 'back'])->orderBy('created_at')->get();
@@ -92,6 +93,7 @@ final class LogisticsScreen
             ->orderBy('placed_at')->limit(200)->get();
 
         return $this->m() + ['branch' => $id, 'branches' => self::choices($branches), 'riders' => self::choices($this->riders($branch)),
+            'couriers' => self::choices(DeliveryCourier::where('branch_id', $id)->whereNull('archived_at')->orderBy('name')->pluck('name', 'id')->all()), 'vehicles' => FleetScreen::forBoard($id),
             'can' => ['dispatch' => $this->may('logistics.dispatch', $branch), 'cash' => $this->may('logistics.cash', $branch)],
             'late' => DeliveryJob::where('branch_id', $id)->whereIn('status', ['waiting', 'planned', 'out'])->where('promised_at', '<', now())->count(),
             'out' => DeliveryJob::where('branch_id', $id)->where('status', 'out')->count(), 'cash' => $runs->where('status', 'back')->count(),
@@ -112,7 +114,7 @@ final class LogisticsScreen
             $q->where('status', $p['status']);
         }
         if (isset($this->seenRiders()[$p['rider'] ?? ''])) {
-            $q->whereIn('run_id', DeliveryRun::where('rider_id', $p['rider'])->select('id'));
+            $q->whereIn('run_id', DeliveryRun::whereRaw('coalesce(rider_id, courier_id) = ?', [$p['rider']])->select('id'));
         }
 
         return $this->listOf($q->with('zone', 'run'), $p, DeliveryJob::STATUSES, fn ($j) => $this->job($j));
@@ -126,7 +128,7 @@ final class LogisticsScreen
             $q->where('status', $p['status']);
         }
         if (isset($this->seenRiders()[$p['rider'] ?? ''])) {
-            $q->where('rider_id', $p['rider']);
+            $q->whereRaw('coalesce(rider_id, courier_id) = ?', [$p['rider']]);
         }
 
         return $this->listOf($q->with('jobs.zone'), $p, DeliveryRun::STATUSES, fn ($r) => $this->run($r));
@@ -182,7 +184,7 @@ final class LogisticsScreen
     }
 
     /** @return array<string, string> branches with Logistics on where the person holds this permission */
-    private function branches(string $permission): array
+    public function branches(string $permission): array
     {
         $ids = Erp::branchIds($permission);
         $modules = app(ModuleService::class);
@@ -200,10 +202,10 @@ final class LogisticsScreen
         return User::where('is_active', true)->whereIn('id', $holders)->orderBy('name')->get()->filter(fn ($u) => $authz->allows($u, 'logistics.ride', $branch))->pluck('name', 'id')->all();
     }
 
-    /** @return array<string, string> everyone who has had a run the person may see */
+    /** @return array<string, string> everyone who has had a run the person may see, outside couriers too */
     private function seenRiders(): array
     {
-        return $this->seen ??= $this->runs()->distinct()->orderBy('rider_name')->pluck('rider_name', 'rider_id')->all();
+        return $this->seen ??= $this->runs()->selectRaw('distinct coalesce(rider_id, courier_id) as who, rider_name')->orderBy('rider_name')->pluck('rider_name', 'who')->all();
     }
 
     private ?array $seen = null;
@@ -222,7 +224,7 @@ final class LogisticsScreen
     {
         $r->jobs->each->setRelation('run', $r);
 
-        return ['id' => $r->id, 'number' => $r->number, 'rider_id' => $r->rider_id, 'rider' => $r->rider_name, 'vehicle' => $r->vehicle_no, 'note' => $r->note, 'status' => $r->status,
+        return ['id' => $r->id, 'number' => $r->number, 'rider_id' => $r->rider_id, 'rider' => $r->rider_name, 'courier_id' => $r->courier_id, 'charge' => $r->courier_charge_minor, 'vehicle_id' => $r->vehicle_id, 'vehicle' => $r->vehicle_no, 'note' => $r->note, 'status' => $r->status,
             'status_label' => DeliveryRun::STATUSES[$r->status], 'tone' => self::RUN_TONE[$r->status], 'started' => $r->started_at?->toIso8601String(), 'finished' => $r->finished_at?->toIso8601String(),
             'stops' => $r->jobs->count(), 'delivered' => $r->jobs->where('status', 'delivered')->count(), 'cash_expected' => $r->status === 'closed' ? $r->cash_expected_minor : null,
             'cash_counted' => $r->cash_counted_minor, 'settled_by' => $r->settled_by_name,
@@ -238,7 +240,7 @@ final class LogisticsScreen
             'rows' => $q->orderByDesc('created_at')->orderByDesc('id')->forPage($page, $per)->get()->map($row)->all()];
     }
 
-    private function mine(Builder $q, string $permission): Builder
+    public function mine(Builder $q, string $permission): Builder
     {
         $ids = Erp::branchIds($permission);
 
@@ -250,14 +252,14 @@ final class LogisticsScreen
         return app(Authorizer::class)->allows($this->user, $permission, $branch);
     }
 
-    private function m(): array
+    public function m(): array
     {
         $c = $this->user->tenant?->currency_code ?? 'GHS';
 
         return ['currency' => $c, 'exponent' => Money::exponent($c)];
     }
 
-    private static function choices(array $map): array
+    public static function choices(array $map): array
     {
         return collect($map)->map(fn ($l, $k) => ['id' => (string) $k, 'label' => (string) $l])->values()->all();
     }
