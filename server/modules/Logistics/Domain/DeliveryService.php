@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Modules\Logistics\Models\DeliveryJob;
 use Modules\Logistics\Models\DeliveryRun;
+use Modules\Logistics\Models\DeliverySlot;
 use Modules\Logistics\Models\DeliveryZone;
 use Throwable;
 
@@ -43,6 +44,24 @@ final class DeliveryService
     ) {}
 
     /** @param  array{name?: string, areas?: list<string>, minutes?: ?int}  $data */
+    /** A time customers can choose in the online shop. Orders already placed keep the time they chose. */
+    public function saveSlot(Actor $actor, DeliverySlot $slot, Branch $branch, array $data): DeliverySlot
+    {
+        $this->require($actor, 'logistics.setup', $branch);
+        $days = array_values(array_unique(array_intersect(array_map('intval', (array) ($data['days'] ?? [])), array_keys(DeliverySlot::DAYS))));
+        sort($days);
+        if (! $days) {
+            throw new DomainException('Choose at least one day.');
+        }
+        if ($data['ends_at'] <= $data['starts_at']) {
+            throw new DomainException('The end must be after the start.');
+        }
+        $slot->forceFill(['tenant_id' => $actor->tenantId, 'branch_id' => $branch->id, 'days' => $days, 'starts_at' => $data['starts_at'], 'ends_at' => $data['ends_at'],
+            'cutoff_minutes' => max(0, (int) ($data['cutoff_minutes'] ?? 60)), 'capacity' => ($data['capacity'] ?? null) ? (int) $data['capacity'] : null, 'is_active' => (bool) ($data['is_active'] ?? true)]);
+
+        return $this->recorder->save($actor, $slot, $slot->exists ? 'delivery_slot.updated' : 'delivery_slot.created', branchId: $branch->id);
+    }
+
     public function saveZone(Actor $actor, DeliveryZone $zone, Branch $branch, array $data): DeliveryZone
     {
         $this->require($actor, 'logistics.setup', $branch);
@@ -55,7 +74,8 @@ final class DeliveryService
         }
         $areas = array_values(array_unique(array_filter(array_map(fn ($a) => mb_substr(trim((string) $a), 0, 80), (array) ($data['areas'] ?? $zone->areas ?? [])))));
         $zone->forceFill(['tenant_id' => $actor->tenantId, 'branch_id' => $branch->id, 'name' => $name, 'areas' => $areas,
-            'minutes' => ($data['minutes'] ?? null) ? max(1, (int) $data['minutes']) : null]);
+            'minutes' => ($data['minutes'] ?? null) ? max(1, (int) $data['minutes']) : null,
+            'fee_minor' => max(0, (int) ($data['fee_minor'] ?? $zone->fee_minor ?? 0)), 'free_over_minor' => ($data['free_over_minor'] ?? 0) > 0 ? (int) $data['free_over_minor'] : null]);
 
         return $this->recorder->save($actor, $zone, $zone->exists ? 'delivery_zone.updated' : 'delivery_zone.created', branchId: $branch->id);
     }
@@ -78,9 +98,11 @@ final class DeliveryService
             throw new DomainException($name ? 'Give the address to deliver to.' : 'Give the name of the person to deliver to.');
         }
         $phone = $s('contact_phone', 30);
-        $zone = ($data['zone_id'] ?? null) ? DeliveryZone::where('branch_id', $branch->id)->findOrFail($data['zone_id']) : self::zoneFor($branch, $address.' '.$s('landmark', 255));
+        $zone = ($data['zone_id'] ?? null) ? DeliveryZone::where('branch_id', $branch->id)->findOrFail($data['zone_id'])
+            : (($from['zone_id'] ?? null) ? DeliveryZone::where('branch_id', $branch->id)->find($from['zone_id']) : null) ?? self::zoneFor($branch, $address.' '.$s('landmark', 255));
+        $slot = isset($from['slot_start'], $from['slot_end']) ? [Carbon::parse($from['slot_start']), Carbon::parse($from['slot_end'])] : [null, null];
 
-        return $this->recorder->transaction(function () use ($actor, $sourceType, $sourceId, $branch, $from, $s, $name, $address, $phone, $zone, $data) {
+        return $this->recorder->transaction(function () use ($actor, $sourceType, $sourceId, $branch, $from, $s, $name, $address, $phone, $zone, $slot, $data) {
             if ($sourceId && DeliveryJob::where('source_type', $sourceType)->where('source_id', $sourceId)->where('status', '<>', 'cancelled')->lockForUpdate()->exists()) {
                 throw new DomainException('This already has a delivery.', 'already_sent');
             }
@@ -88,7 +110,8 @@ final class DeliveryService
                 'source_type' => $sourceType, 'source_id' => $sourceId, 'source_number' => $from['number'] ?? null, 'contact_name' => $name,
                 'contact_phone' => $phone ? (CustomerService::normalisePhone($phone) ?? $phone) : null, 'address' => $address, 'landmark' => $s('landmark', 255),
                 'zone_id' => $zone?->id, 'items' => $from['items'] ?? [], 'packages' => max(1, (int) ($data['packages'] ?? 1)), 'collect_minor' => $from['collect'] ?? 0,
-                'promised_at' => ($data['promised_at'] ?? null) ? Carbon::parse($data['promised_at']) : ($zone?->minutes ? now()->addMinutes($zone->minutes) : null),
+                'promised_at' => ($data['promised_at'] ?? null) ? Carbon::parse($data['promised_at']) : ($slot[1] ?? ($zone?->minutes ? now()->addMinutes($zone->minutes) : null)),
+                'slot_start' => $slot[0], 'slot_end' => $slot[1], 'track_token' => Str::random(20),
                 'note' => $s('note', 500), 'status' => 'waiting', 'code' => str_pad((string) random_int(0, 9999), 4, '0', STR_PAD_LEFT), 'created_by_name' => $actor->name]);
 
             return $this->recorder->save($actor, $job, 'delivery_job.created', branchId: $branch->id);
@@ -239,7 +262,7 @@ final class DeliveryService
     /** An online order's address on one line; shops send it in different shapes. */
     public static function addressOf(SalesOrder $order): string
     {
-        $parts = array_filter(array_map(fn ($v) => trim((string) $v), array_filter((array) $order->delivery_address, 'is_scalar')));
+        $parts = array_filter(array_map(fn ($v) => trim((string) $v), array_filter(array_diff_key((array) $order->delivery_address, array_flip(['zone_id', 'zone', 'landmark', 'slot_start', 'slot_end'])), 'is_scalar')));
 
         return mb_substr(implode(', ', $parts), 0, 255);
     }
@@ -272,8 +295,10 @@ final class DeliveryService
                 throw new DomainException($o->status === 'pending' ? 'This order has not been accepted yet.' : 'This order is not open.');
             }
 
+            $chosen = (array) $o->delivery_address; // in our own shop the customer chose the area and the time
+
             return [$o->branch, ['number' => $o->number, 'contact_name' => $o->customer_name, 'contact_phone' => $o->customer_phone, 'note' => $o->note,
-                'address' => self::addressOf($o), 'collect' => $o->payment_status === 'paid' ? 0 : (int) $o->total_minor, 'items' => $items($o->lines)]];
+                'address' => self::addressOf($o), 'landmark' => $chosen['landmark'] ?? null, 'zone_id' => $chosen['zone_id'] ?? null, 'slot_start' => $chosen['slot_start'] ?? null, 'slot_end' => $chosen['slot_end'] ?? null, 'collect' => $o->payment_status === 'paid' ? 0 : (int) $o->total_minor, 'items' => $items($o->lines)]];
         }
         if ($type === 'delivery') {
             $d = Delivery::with('lines', 'branch', 'customer')->findOrFail($id);

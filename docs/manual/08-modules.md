@@ -309,6 +309,17 @@ For any branch that sends goods to customers. It is an add-on: your licence must
 
 **Why a phone of its own kind:** it can be blocked under Devices when it is lost, and it can never sell or open a till.
 
+**Delivery in your online shop:**
+
+1. Create a product called **Delivery** with stock tracking **off** and the right tax group. Copy its SKU into **Settings → Logistics → Delivery-fee product**.
+2. On each zone enter the **Delivery fee**, and if you like an amount of goods from which it is free.
+3. Optional: under **Delivery times** press **New time**: the days, the hours, how long before customers must order, and the most deliveries you can make in it. A full time is no longer offered.
+4. The shop's checkout now asks **Collect** or **Deliver to me**. The order then shows on **Dispatch** with the customer's area, address and time.
+
+**What the customer gets:** when the rider leaves, a WhatsApp or SMS with their code and a private link. The link shows how far the delivery is, how many stops are before theirs and what to pay. Once they are next it also shows where the rider is. Change the wording, or switch on the messages for *delivered* and *not delivered*, under the message templates. Messages need a WhatsApp or SMS provider, and the link only opens for customers if your server has a public https address.
+
+**Why the fee is a product:** it then gets its own line on the receipt, the right tax, and its own figure in your reports.
+
 **Why:** the code proves the right person got the goods, and cash at the door stays in the rider's name in the books until another person has counted it. Not showing the expected amount is what makes it a real count.
 
 **Check:** send one small order, deliver it and count the cash: the order shows **Fulfilled**, and the run shows **Closed** with the same amount collected and handed in.

@@ -99,6 +99,16 @@ final class RiderWork
         return 'accepted';
     }
 
+    /**
+     * The rider's last place, for the customer who is next (Tracking). Only the newest is kept, only while a run is out,
+     * and outside the audit log on purpose: a trail of where a person went is not something to collect.
+     */
+    public function seen(Device $device, User $user, float $lat, float $lng): void
+    {
+        DeliveryRun::where('branch_id', $device->branch_id)->where('rider_id', $user->id)->where('status', 'out')
+            ->toBase()->update(['lat' => $lat, 'lng' => $lng, 'seen_at' => now()]);
+    }
+
     private function job(Device $device, User $user, string $id): DeliveryJob
     {
         return DeliveryJob::with('run', 'branch')->where('branch_id', $device->branch_id)->whereHas('run', fn ($q) => $q->where('rider_id', $user->id))->find($id)

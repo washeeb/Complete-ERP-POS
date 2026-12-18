@@ -586,6 +586,11 @@ final class Settings
             'label' => 'Show a booked table as reserved from (minutes before)',
             'help' => 'On the till’s floor view; a booking more than 15 minutes late is shown as late so the table can be released.',
         ],
+        'logistics.fee_sku' => [
+            'type' => 'string', 'default' => 'DELIVERY', 'max' => 40, 'group' => 'Logistics',
+            'label' => 'Delivery-fee product (SKU)',
+            'help' => 'Delivery fees in the online shop are sold as this product at the zone’s fee. Create a "Delivery" product with stock tracking off, then copy the SKU the system gave it here; its tax group taxes the fee.',
+        ],
         'fashion.alteration_sku' => [
             'type' => 'string', 'default' => 'ALTERATION', 'max' => 40, 'group' => 'Fashion',
             'label' => 'Alteration product (SKU)',

@@ -11,10 +11,12 @@ use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\SalesChannel;
 use App\Models\SalesOrder;
+use App\Modules\ModuleParts;
 use App\Support\Qty;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -72,7 +74,7 @@ class StorefrontController extends Controller
         $lines = $this->priced($shop, $this->cart($request, $shop));
 
         return view('storefront.cart', ['shop' => $shop, 'lines' => $lines, 'total' => array_sum(array_column($lines, 'total_minor')), 'asks' => $this->asks($shop, self::items($lines)),
-            'text' => $this->text($shop), 'token' => (string) Str::uuid7()]);
+            'text' => $this->text($shop), 'token' => (string) Str::uuid7(), 'delivery' => ModuleParts::get()->shopDelivery()?->offer($shop->branch)]);
     }
 
     public function update(Request $request, string $slug): RedirectResponse
@@ -93,9 +95,14 @@ class StorefrontController extends Controller
             'phone' => ['required', 'string', 'regex:/^\+?[0-9 ]{9,16}$/'],
             'email' => ['nullable', 'email', 'max:160'],
             'note' => ['nullable', 'string', 'max:500'],
+            'how' => ['nullable', 'in:pickup,delivery'],
+            'address' => ['required_if:how,delivery', 'nullable', 'string', 'max:200'],
+            'landmark' => ['nullable', 'string', 'max:200'],
+            'zone' => ['required_if:how,delivery', 'nullable', 'uuid'],
+            'slot' => ['nullable', 'string', 'max:60'],
             'token' => ['required', 'uuid'], // one per cart page: a double-click or refresh cannot place two orders
             'website' => ['prohibited'],     // honeypot — people never fill it in
-        ]);
+        ], ['address.required_if' => 'Give the address to deliver to.', 'zone.required_if' => 'Choose the area to deliver to.']);
         $lines = $this->priced($shop, $this->cart($request, $shop));
         $asks = $this->asks($shop, self::items($lines));
         $files = [];
@@ -108,12 +115,24 @@ class StorefrontController extends Controller
             return redirect()->route('shop.index', $slug)->with('error', 'Your order is empty.');
         }
         try {
-            $r = $orders->ingest($shop, [
-                'external_id' => $data['token'], 'number' => 'WEB-'.strtoupper(substr(str_replace('-', '', $data['token']), -6)),
-                'customer' => ['name' => $data['name'], 'phone' => $data['phone'], 'email' => $data['email'] ?? null],
-                'fulfilment' => 'pickup', 'payment_status' => 'pay_at_pickup', 'note' => $data['note'] ?? null, 'files' => $files,
-                'lines' => array_map(fn ($l) => ['product_uom_id' => $l['unit_id'], 'qty' => (string) $l['qty'], 'unit_price_minor' => $l['price_minor']], $lines),
-            ]);
+            $items = array_map(fn ($l) => ['product_uom_id' => $l['unit_id'], 'qty' => (string) $l['qty'], 'unit_price_minor' => $l['price_minor']], $lines);
+            $delivered = ($data['how'] ?? 'pickup') === 'delivery';
+            $goods = array_sum(array_column($lines, 'total_minor'));
+            $r = DB::transaction(function () use ($orders, $shop, $data, $files, $items, $delivered, $goods) {
+                $address = null;
+                if ($delivered) {
+                    $choice = (ModuleParts::get()->shopDelivery() ?? throw new DomainException('This shop does not deliver. Please collect your order.'))->choose($shop->branch, $data['zone'], $data['slot'] ?? null, $goods);
+                    $address = array_filter(['address' => $data['address'], 'landmark' => $data['landmark'] ?? null]) + $choice['details'];
+                    $items = $choice['line'] ? [...$items, $choice['line'] + ['qty' => '1']] : $items;
+                }
+
+                return $orders->ingest($shop, [
+                    'external_id' => $data['token'], 'number' => 'WEB-'.strtoupper(substr(str_replace('-', '', $data['token']), -6)),
+                    'customer' => ['name' => $data['name'], 'phone' => $data['phone'], 'email' => $data['email'] ?? null],
+                    'fulfilment' => $delivered ? 'delivery' : 'pickup', 'address' => $address, 'payment_status' => $delivered ? 'unpaid' : 'pay_at_pickup', 'note' => $data['note'] ?? null, 'files' => $files,
+                    'lines' => $items,
+                ]);
+            });
         } catch (DomainException $e) {
             return back()->withInput()->with('error', $e->getMessage());
         }
