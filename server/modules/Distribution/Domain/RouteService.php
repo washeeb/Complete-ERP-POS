@@ -174,7 +174,15 @@ final class RouteService
             $order = $this->orders->saveQuotation($actor, $order, ['warehouse_id' => $warehouseId, 'customer_id' => $p['customer_id'], 'lines' => $p['lines'],
                 'customer_ref' => $p['customer_ref'] ?? null, 'note' => $p['note'] ?? null]);
 
-            return $this->orders->confirm($actor, $order);
+            try {
+                return $this->orders->confirm($actor, $order);
+            } catch (DomainException $e) {
+                if ($e->errorCode !== 'below_terms') {
+                    throw $e;
+                }
+
+                return $order; // below the customer's minimum: it waits as a quotation for someone in the office to decide
+            }
         });
 
         return ['status' => 'accepted', 'order' => $order];

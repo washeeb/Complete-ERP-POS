@@ -350,6 +350,30 @@ For any branch that sends goods to customers. It is an add-on: your licence must
 
 **Check:** make a small order of a product, then look at *Stock on hand*: the materials went down, the product went up, and the work order's *Actual cost* section shows the cost per unit.
 
+<!-- industry: retail_wholesale -->
+### Retail & Wholesale (trade customers, tiers and mixed deals)
+
+Ordinary selling, price lists, credit and deliveries already work without this module. It adds agreed terms for the shops and traders who buy from you regularly.
+
+1. **Switch it on** for the branch that supplies them (Setup → Modules → Retail & Wholesale). If it was *reserved* there, change it to on. *Why:* terms apply only to orders supplied from a branch where it is on.
+2. **Tiers:** Wholesale → **Tiers & deals** → **New tier**. A tier is a kind of trade customer, for example *Retailer*, *Wholesaler* or *Distributor*. Choose the price list they buy from, a discount if they get one, and the smallest order you accept. *Why:* you set the terms once, and every customer on the tier gets them.
+3. **Mixed deals:** on the same page → **New deal**. For example *from 10 cartons, 5%; from 20 cartons, 8%*. Choose the products or categories it covers, the tiers it is for, and its days; leave these empty for everything, everyone and always. *Why:* a shop that takes 6 cartons of milk and 4 of rice has bought 10 cartons, and gets the discount on all of them.
+   - Choose whether **cartons** or **pieces** are counted. With cartons, loose pieces do not count and do not get the deal.
+4. **Trade accounts:** Wholesale → **Trade accounts** → **New trade account**. Choose the customer, their tier and the person who looks after them (*Rep*). Give a minimum order only if theirs differs from the tier's; 0 means none. A *note for their orders*, such as *back gate, before 10*, is filled in on each new quotation.
+5. **Credit** stays on the customer's own page: credit limit, payment days and, if they have one, a price list of their own, which comes before the tier's.
+
+**Daily use:** write a quotation as usual (Sales → Quotes & orders). The prices already include the terms. Each line shows the normal price and the reason, such as *Distributor: 2% off*, also on the printed quotation.
+
+- A line gets the tier's discount **or** the best deal it reaches, whichever is more. They are never added together.
+- A quotation keeps its prices when you change a tier or deal later. Save it again to use the new terms.
+- **An order below the minimum** stays a quotation. A supervisor or manager can accept it by giving a reason, which is kept in the audit trail. This also applies to orders sent in from a van or another system.
+
+**Who may do what:** sales reps and customer service can see the accounts and terms; managers can change them; supervisors can also accept a small order.
+
+**Check:** give a test customer a trade account, then write a quotation for 10 cartons covered by a deal. The lines must show the discount. Write one below the minimum and press **Turn into order**: it must ask for a reason.
+
+<!-- /industry -->
+
 <!-- industry: services -->
 ### Services & Packages (salons, spas, gyms, clinics, consultancies)
 
@@ -716,4 +740,4 @@ the *Reviewed by* line. Every reading is kept.
 
 ## 8.4 Planned modules
 
-These appear as **Planned** and can be reserved: **Retail & Wholesale** (its own extras; ordinary retail and wholesale selling already works without it). This guide gets a checklist as it is released.
+Every module in the list is released. A future one will appear as **Planned** and can be reserved for a branch until it is ready.

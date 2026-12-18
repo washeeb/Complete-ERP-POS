@@ -13,8 +13,8 @@ use App\Security\ScopeType;
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
     $this->branches = setUpBranches($this->owner, [
-        ['code' => 'HQ', 'name' => 'Head Office', 'is_hq' => true, 'tills' => 1, 'modules' => ['retail_wholesale']],
-        ['code' => 'BA', 'name' => 'Branch A', 'is_hq' => false, 'tills' => 1, 'modules' => ['retail_wholesale']],
+        ['code' => 'HQ', 'name' => 'Head Office', 'is_hq' => true, 'tills' => 1, 'modules' => []],
+        ['code' => 'BA', 'name' => 'Branch A', 'is_hq' => false, 'tills' => 1, 'modules' => []],
     ]);
     $this->hq = Warehouse::find(Till::where('branch_id', $this->branches['HQ']->id)->value('warehouse_id'));
     $this->ba = Warehouse::find(Till::where('branch_id', $this->branches['BA']->id)->value('warehouse_id'));

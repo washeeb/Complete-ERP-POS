@@ -21,6 +21,8 @@ beforeEach(function () {
 });
 
 it('wizard creates branches with a warehouse, tills and per-branch modules', function () {
+    planModule('retail_wholesale');
+    $this->modules = app(ModuleService::class);
     $b = setUpBranches($this->owner, [
         ['code' => 'HQ', 'name' => 'Head Office', 'is_hq' => true, 'tills' => 1, 'modules' => ['retail_wholesale']],
         ['code' => 'A', 'name' => 'Osu Grocery', 'is_hq' => false, 'tills' => 2, 'modules' => ['grocery']],
@@ -51,6 +53,8 @@ it('wizard is refused to people without setup rights', function () {
 })->throws(AccessDenied::class);
 
 it('never enables an unreleased module, but reserves it', function () {
+    planModule('retail_wholesale');
+    $this->modules = app(ModuleService::class);
     $b = setUpBranches($this->owner);
     expect(fn () => $this->modules->setStatus(actorFor($this->owner), $b['HQ'], 'retail_wholesale', 'enabled'))
         ->toThrow(DomainException::class, 'not released');
@@ -77,7 +81,7 @@ it('reads manifests and only seeds permissions of released modules', function ()
 
     expect($reg->has('grocery'))->toBeTrue()
         ->and($reg->get('core')->isAvailable())->toBeTrue()
-        ->and(collect($reg->permissions())->pluck('module')->unique()->sort()->values()->all())->toBe(['core', 'distribution', 'electronics', 'fashion', 'grocery', 'logistics', 'manufacturing', 'pharmacy', 'restaurant', 'services']) // planned modules add none yet
+        ->and(collect($reg->permissions())->pluck('module')->unique()->sort()->values()->all())->toBe(['core', 'distribution', 'electronics', 'fashion', 'grocery', 'logistics', 'manufacturing', 'pharmacy', 'restaurant', 'retail_wholesale', 'services'])
         ->and(Permission::count())->toBe(count($reg->permissions()));
 });
 

@@ -289,6 +289,7 @@ it('does not count the practice company\'s logins against the licensed users', f
 });
 
 it('says what the licence covers in words, not codes, and when a limit is reached', function () {
+    planModule('retail_wholesale');
     relicense(['branches' => 2, 'features' => ['finance', 'hr', 'crm', 'iot'], 'modules' => ['pharmacy', 'grocery', 'retail_wholesale']]);
     $r = $this->actingAs(withMfa($this->owner), 'web')->getJson('/office-api/system/licence')->assertOk();
     expect($r->json('usage.0'))->toMatchArray(['label' => 'Branches, including head office', 'used' => 2, 'max' => 2, 'full' => true]); // shown as Limit reached

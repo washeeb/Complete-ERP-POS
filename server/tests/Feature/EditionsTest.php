@@ -133,7 +133,7 @@ it('suggests only the edition\'s industry in the setup wizard', function () {
     $this->actingAs($this->owner, 'web');
     $layout = fn () => collect($this->getJson('/office-api/setup-wizard')->assertOk()->json('values.branches'))
         ->map(fn ($b) => [$b['name'], $b['modules']])->all();
-    expect($layout())->toBe([['Head Office & Warehouse', ['retail_wholesale']], ['Branch A — Grocery', ['grocery']],
+    expect($layout())->toBe([['Head Office & Warehouse', []], ['Branch A — Grocery', ['grocery']],
         ['Branch B — Restaurant', ['restaurant']], ['Branch C — Pharmacy', ['pharmacy']]]); // the Suite: one of each
 
     $path = base_path(ReleaseManifest::PATH);

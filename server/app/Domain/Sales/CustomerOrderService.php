@@ -19,6 +19,7 @@ use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\ProductUom;
 use App\Models\Warehouse;
+use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Money;
 use App\Support\Qty;
@@ -56,8 +57,9 @@ final class CustomerOrderService
         if (! $customer->is_active) {
             throw new DomainException("{$customer->name} is inactive.");
         }
-        $list = $customer->price_list_id ? PriceList::findOrFail($customer->price_list_id) : PriceList::where('is_default', true)->firstOrFail();
-        $lines = array_key_exists('lines', $data) ? $this->priceLines($list, $data['lines'] ?? []) : null;
+        $listId = $customer->price_list_id ?? ModuleParts::get()->orderTerms()?->priceListId($customer, $warehouse);
+        $list = $listId ? PriceList::findOrFail($listId) : PriceList::where('is_default', true)->firstOrFail();
+        $lines = array_key_exists('lines', $data) ? $this->priceLines($list, $data['lines'] ?? [], $customer, $warehouse) : null;
 
         return $this->recorder->transaction(function () use ($actor, $order, $data, $warehouse, $customer, $list, $lines) {
             $isNew = ! $order->exists;
@@ -65,6 +67,7 @@ final class CustomerOrderService
             $order->forceFill(['customer_id' => $customer->id, 'warehouse_id' => $warehouse->id, 'branch_id' => $warehouse->branch_id, 'price_list_id' => $list->id,
                 'currency_code' => $list->currency_code, 'prices_include_tax' => $list->prices_include_tax]);
             if ($isNew) {
+                $order->note = filled($order->note) ? $order->note : ModuleParts::get()->orderTerms()?->note($customer, $warehouse);
                 $order->forceFill(['tenant_id' => $actor->tenantId, 'quote_number' => $this->numbers->next($actor->tenantId, 'quotation'), 'status' => 'quotation',
                     'created_by' => $actor->id, 'created_by_name' => $actor->name, 'valid_until' => $data['valid_until'] ?? now()->addDays(14)->toDateString()]);
             }
@@ -86,8 +89,12 @@ final class CustomerOrderService
         });
     }
 
-    /** Quotation → order. Credit customers are checked; cash customers (no credit account) are confirmed as pay-on-delivery. */
-    public function confirm(Actor $actor, CustomerOrder $order): CustomerOrder
+    /**
+     * Quotation → order. Credit customers are checked; cash customers (no credit account) are confirmed as pay-on-delivery.
+     * An order below the customer's agreed minimum is refused (error code below_terms) unless someone with that right
+     * accepts it and says why ($waive).
+     */
+    public function confirm(Actor $actor, CustomerOrder $order, ?string $waive = null): CustomerOrder
     {
         $this->require($actor, 'sales.orders.manage', $order->warehouseModel());
         if ($order->status !== 'quotation') {
@@ -97,12 +104,20 @@ final class CustomerOrderService
             throw new DomainException('Add at least one line.');
         }
         $customer = Customer::findOrFail($order->customer_id);
+        $waived = null;
+        if (($terms = ModuleParts::get()->orderTerms()) && ($why = $terms->problem($customer, $order))) {
+            if (trim((string) $waive) === '') {
+                throw new DomainException($why, 'below_terms');
+            }
+            $this->require($actor, $terms->waivePermission(), $order->warehouseModel());
+            $waived = mb_substr("{$why} Accepted: ".trim((string) $waive), 0, 255);
+        }
         $problems = $customer->credit_limit_minor === null && ! $customer->credit_hold ? [] : $this->customers->creditProblems($customer, $order->total_minor, $order->id);
 
-        return $this->recorder->transaction(function () use ($actor, $order, $customer, $problems) {
+        return $this->recorder->transaction(function () use ($actor, $order, $customer, $problems, $waived) {
             $order->forceFill(['number' => $this->numbers->next($actor->tenantId, 'customer_order'), 'confirmed_at' => now(),
                 'status' => $problems ? 'on_hold' : 'confirmed', 'hold_reason' => $problems ? mb_substr(ucfirst(implode('; ', $problems)), 0, 255) : null]);
-            $this->recorder->save($actor, $order, $problems ? 'customer_order.held' : 'customer_order.confirmed', branchId: $order->branch_id);
+            $this->recorder->save($actor, $order, $problems ? 'customer_order.held' : 'customer_order.confirmed', $waived, $order->branch_id);
             if ($problems) {
                 $this->reviews->add($actor, 'credit_hold', 'customer_order', $order->id,
                     "Order {$order->number} for {$customer->name} (".Money::display($order->total_minor, $order->currency_code).') is on credit hold: '.implode('; ', $problems),
@@ -160,9 +175,9 @@ final class CustomerOrderService
     }
 
     /** @return list<array<string, mixed>> */
-    private function priceLines(PriceList $list, array $rows): array
+    private function priceLines(PriceList $list, array $rows, Customer $customer, Warehouse $warehouse): array
     {
-        $out = [];
+        $items = [];
         foreach (array_values($rows) as $i => $r) {
             $unit = ProductUom::with('uom')->find($r['product_uom_id'] ?? null) ?? throw new DomainException('Choose a product and unit on every line.');
             $product = Product::with('taxGroup.rates')->where('is_active', true)->findOrFail($unit->product_id);
@@ -172,11 +187,19 @@ final class CustomerOrderService
             }
             $price = $this->prices->resolve($list, $product->id, $unit->id, $qty, now())?->amount_minor
                 ?? throw new DomainException("{$product->name} ({$unit->uom->code}) has no {$list->name} price.");
+            $items[$i] = ['product' => $product, 'unit' => $unit, 'qty_milli' => $qty, 'price_minor' => $price];
+        }
+        $discounts = $items ? (ModuleParts::get()->orderTerms()?->discounts($customer, $warehouse, $items) ?? []) : [];
+        $out = [];
+        foreach ($items as $i => ['product' => $product, 'unit' => $unit, 'qty_milli' => $qty, 'price_minor' => $listPrice]) {
+            $off = $discounts[$i] ?? null;
+            $price = $off ? $listPrice - Qty::divRound($listPrice * $off['bp'], 10000) : $listPrice;
             $lineTotal = Qty::divRound($qty * $price, 1000);
             $rates = $product->taxGroup?->rates->where('is_active', true)->map(fn ($x) => ['code' => $x->code, 'name' => $x->name, 'rate_bp' => $x->rate_bp])->values()->all() ?? [];
             $t = TaxCalculator::line($lineTotal, $rates, $list->prices_include_tax);
             $out[] = ['line_no' => $i + 1, 'product_id' => $product->id, 'product_uom_id' => $unit->id, 'sku' => $product->sku, 'name' => $product->name,
                 'uom_code' => $unit->uom->code, 'factor' => $unit->factor, 'qty' => Qty::format($qty), 'delivered_qty' => '0.000', 'unit_price_minor' => $price,
+                'list_price_minor' => $off ? $listPrice : null, 'terms_note' => $off ? mb_substr($off['note'], 0, 120) : null,
                 'net_minor' => $t['net'], 'tax_minor' => $t['tax'], 'total_minor' => $t['gross'], 'tax_breakdown' => $t['breakdown']];
         }
         if ($out === []) {

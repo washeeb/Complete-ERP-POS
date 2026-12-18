@@ -166,10 +166,17 @@ class PublicApiController extends Controller
             $order = $svc->saveQuotation($this->actor($r), new CustomerOrder, ['customer_id' => $in['customer_id'] ?? null, 'warehouse_id' => $warehouse->id, 'lines' => $lines,
                 'customer_ref' => $in['reference'] ?? null, 'note' => trim('Via API ('.$this->client($r)->name.'). '.($in['note'] ?? ''))]);
             if (($in['confirm'] ?? true) !== false) {
-                $order = $svc->confirm($this->actor($r), $order);
+                try {
+                    $order = $svc->confirm($this->actor($r), $order);
+                } catch (DomainException $e) {
+                    if ($e->errorCode !== 'below_terms') {
+                        throw $e;
+                    }
+                    $waiting = $e->getMessage(); // below the customer's minimum: it stays a quotation for someone to decide
+                }
             }
 
-            return response()->json(['data' => ['id' => $order->id, 'number' => $order->number ?? $order->quote_number, 'status' => $order->status, 'total_minor' => (int) $order->total_minor]], 201);
+            return response()->json(['data' => ['id' => $order->id, 'number' => $order->number ?? $order->quote_number, 'status' => $order->status, 'total_minor' => (int) $order->total_minor] + (isset($waiting) ? ['message' => $waiting] : [])], 201);
         });
     }
 

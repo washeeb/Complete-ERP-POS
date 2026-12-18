@@ -8,6 +8,7 @@ use App\Models\Delivery;
 use App\Models\ProductUom;
 use App\Models\User;
 use App\Models\Waybill;
+use App\Modules\ModuleParts;
 use App\Office\Rules\CustomerOrderRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
@@ -143,11 +144,12 @@ final class CustomerOrdersScreen
             'created_at' => $o->created_at?->toIso8601String(), 'released_by' => $o->released_by_name,
             'hold_reason' => $o->status === 'on_hold' ? $o->hold_reason : null, 'close_reason' => $o->close_reason, 'note' => $o->note,
             'lines' => $o->lines->map(fn ($l) => ['sku' => $l->sku, 'name' => $l->name, 'ordered' => Fields::qty($l->qty, $l->uom_code),
-                'delivered' => Fields::qty($l->delivered_qty, $l->uom_code), 'price' => (int) $l->unit_price_minor, 'total' => (int) $l->total_minor])->values()->all(),
+                'delivered' => Fields::qty($l->delivered_qty, $l->uom_code), 'price' => (int) $l->unit_price_minor, 'list_price' => $l->list_price_minor, 'terms' => $l->terms_note, 'total' => (int) $l->total_minor])->values()->all(),
             'actions' => [
                 'print' => route('print.order', $o->id, false),
                 'edit' => CustomerOrderRules::canEdit($o),
                 'confirm' => $o->status === 'quotation' && $manage,
+                'below_terms' => $o->status === 'quotation' && $manage ? $this->belowTerms($o) : null,
                 'release' => $o->status === 'on_hold' && Erp::can('customers.credit.override', $wh) && $o->created_by !== $this->user->id, // never one's own order (the service refuses it)
                 'deliver' => $o->isDeliverable() && Erp::can('sales.deliver', $wh)
                     ? ['lines' => $o->lines->map(fn ($l) => ['id' => $l->id, 'item' => "{$l->sku} · {$l->name} ({$l->uom_code})", 'ordered' => Fields::qty($l->qty),
@@ -159,6 +161,15 @@ final class CustomerOrdersScreen
                     ? ($o->status === 'quotation' ? 'Mark lost' : 'Cancel order') : null,
             ],
         ];
+    }
+
+    /** Why it cannot be an order yet under the customer's agreed terms, and whether this person may accept it anyway. */
+    private function belowTerms(CustomerOrder $o): ?array
+    {
+        $terms = ModuleParts::get()->orderTerms();
+        $why = $terms && $o->customer ? $terms->problem($o->customer, $o) : null;
+
+        return $why ? ['why' => $why, 'can_accept' => Erp::can($terms->waivePermission(), $o->warehouseModel())] : null;
     }
 
     /** The quotation form: the current form's fields. */

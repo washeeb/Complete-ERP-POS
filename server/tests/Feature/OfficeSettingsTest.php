@@ -44,6 +44,7 @@ it('shows a branch\'s modules and switches one on and off', function () {
     expect(app(ModuleService::class)->statuses(Branch::find($branch))[$mod['key']] ?? 'disabled')->toBe('disabled');
 
     // A planned module can be reserved for a branch (it is not ready to switch on yet).
+    planModule('retail_wholesale');
     $this->postJson('/office-api/modules', ['branch_id' => $branch, 'modules' => ['retail_wholesale' => 'reserved']])->assertOk();
     expect(app(ModuleService::class)->statuses(Branch::find($branch)))->toHaveKey('retail_wholesale', 'reserved');
 
