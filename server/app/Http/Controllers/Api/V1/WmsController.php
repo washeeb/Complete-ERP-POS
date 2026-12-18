@@ -59,7 +59,7 @@ class WmsController extends Controller
     {
         $device = $this->device($request);
         $user = $request->user();
-        $warehouses = Warehouse::where('branch_id', $device->branch_id)->where('is_active', true)->orderBy('code')->get()
+        $warehouses = Warehouse::where('branch_id', $device->branch_id)->where('is_active', true)->mainFirst()->get()
             ->filter(fn ($w) => collect(PosAuthService::HANDHELD_PERMISSIONS)->contains(fn ($p) => $this->authz->allows($user, $p, $w)));
 
         return response()->json([

@@ -124,7 +124,7 @@ final class GoLiveScreen
     {
         $ids = Erp::branchIds('stock.adjust') ?? Erp::branchIds('stock.count');
 
-        return Warehouse::when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
+        return Warehouse::when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->mainFirst()->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
     }
 
     /** The industries an industry import can go to (a customer belongs to one industry, so no "shared" for them). */

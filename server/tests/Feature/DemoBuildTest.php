@@ -135,7 +135,8 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
 
     // Payment requests are played out at the till; the bell holds the last days' notices only.
     expect(app(MomoCollections::class)->mode($result['tenant']->id))->toBe('prompt')
-        ->and(DB::table('notifications')->count())->toBeGreaterThan(0);
+        ->and(DB::table('notifications')->count())->toBeGreaterThan(0)
+        ->and((int) DB::table('sales')->sum('tip_minor'))->toBeGreaterThan(0); // Restaurant → Tips & voids has something to show
 
     expect(is_readable(storage_path('app/demo-owner-authenticator.html')))->toBeTrue()
         ->and(User::where('username', 'owner')->first()->app_authentication_secret)->not->toBeEmpty();

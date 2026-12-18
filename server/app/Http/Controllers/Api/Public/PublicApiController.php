@@ -151,7 +151,7 @@ class PublicApiController extends Controller
     {
         return $this->run(function () use ($r) {
             $in = $r->json()->all();
-            $warehouse = isset($in['warehouse']) ? Warehouse::where('code', $in['warehouse'])->first() : Warehouse::where('branch_id', $this->client($r)->branch_id ?? DB::table('branches')->where('is_hq', true)->value('id'))->orderBy('code')->first();
+            $warehouse = isset($in['warehouse']) ? Warehouse::where('code', $in['warehouse'])->first() : Warehouse::where('branch_id', $this->client($r)->branch_id ?? DB::table('branches')->where('is_hq', true)->value('id'))->sellable()->first();
             if (! $warehouse || ($this->client($r)->branch_id && $warehouse->branch_id !== $this->client($r)->branch_id)) {
                 throw new DomainException('Unknown or not allowed warehouse.');
             }

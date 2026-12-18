@@ -8,3 +8,6 @@ extension (and the first demo, until the first swap). `DemoPairings` carries til
 `routes/console.php`: a demo copy runs only its own short schedule, with `erp:demo-build --swap` at 01:00.
 PC: `demo/start-demo.ps1`. Guides: `docs/demo/hosting.md`, `docs/demo/presenter-script.md`.
 Next: the hosted copy (needs a SyncLytics server); then the Logistics and Retail & Wholesale modules.
+Found while walking through the demo and fixed for every client: the quarantine store (`Warehouse::sellable()`, `mainFirst()`;
+see `docs/decisions/2026-12-18-quarantine-store.md`) and the till's height under a notice (`.app:has(> .sell)` in `pos/src/App.css`).
+Tips and voided dishes (`RestaurantDemoLife`) show in a demo built after this change.

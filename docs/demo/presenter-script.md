@@ -16,16 +16,17 @@ another. The sign-in page lists the people and their till PINs.
 2. **Sell something at the till.** Pay by mobile money with any number: it is approved in a few seconds. Then use a number
    ending in 00: it is refused, so a false payment message cannot pass.
 3. Back in the office the sale is under **Sales → Till sales**, the stock has moved, and the books follow by themselves.
-4. **Insights → Check entries** and **Alerts**: one teller in the restaurant is often a little short. Ask the visitor how
+4. Still as the owner, **Insights → Check entries** and **Alerts**: one teller in the restaurant is often a little short. Ask the visitor how
    they would find that today.
 
 ## Pharmacy
 
 1. **Sales → Online orders:** an order waits with a photo of a prescription. Sign in as the pharmacist
    (`till.phosu`), look at it, fill in the prescriber and accept.
-2. **Pharmacy → Prescriptions** and **Controlled-drug register:** the sale is in the register by itself.
-3. **Pharmacy → NHIS claims:** the latest claim is ready to check.
-4. **Stock → Expiry & returns:** what runs out of date, and what to do with it.
+2. Still as the pharmacist, **Pharmacy → Prescriptions** and **Controlled-drug register:** the sale is in the register by itself.
+3. As the manager, **Stock → Expiry & returns:** what runs out of date, and what to do with it.
+4. **Stock → Stock counts:** a count waits for someone else to approve it.
+5. As the accountant, **Pharmacy → NHIS claims:** what was claimed, paid and refused.
 
 ## Restaurant
 
@@ -37,7 +38,8 @@ another. The sign-in page lists the people and their till PINs.
 
 1. **Purchasing → What to order:** suggested from what sells.
 2. **Stock → Alarms** (sensors): a freezer alarm is open; show when it began and who was told.
-3. **Grocery → Markdowns**, and **Stock → Stock counts:** a count is waiting to be posted.
+3. **Grocery → Markdowns**: near their date, sold cheaper instead of thrown away.
+4. **Stock → Transfers:** goods on the road to another branch.
 
 ## Fashion
 
@@ -54,7 +56,6 @@ another. The sign-in page lists the people and their till PINs.
 
 1. **Sales → Quotes & orders:** open quotations for trade customers, then **Aged receivables:** who owes, and since when.
 2. **Distribution → Van settlements:** one van's day is waiting to be settled. Then **Rep performance**.
-3. **Stock → Transfers:** goods on the road between branches.
 
 ## Manufacturing
 

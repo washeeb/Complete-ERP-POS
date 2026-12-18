@@ -249,7 +249,7 @@ final class StockFloorScreen
         $holds = DB::table('stock_bin_levels')->join('products', 'products.id', '=', 'stock_bin_levels.product_id')->whereIn('bin_id', $bins->modelKeys())
             ->where('on_hand', '<>', 0)->orderBy('products.name')->get(['bin_id', 'products.id', 'products.name', 'on_hand'])->groupBy('bin_id');
         $archive = app(ArchiveService::class);
-        $bwh = Warehouse::where('use_bins', true)->orderBy('code')->get();
+        $bwh = Warehouse::where('use_bins', true)->mainFirst()->get();
 
         return ['total' => $total, 'page' => $page, 'per' => $per,
             'warehouses' => self::choices($bwh->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all()),
@@ -288,7 +288,7 @@ final class StockFloorScreen
     {
         $ids = Erp::branchIds('stock.view');
 
-        return Warehouse::when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
+        return Warehouse::when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->mainFirst()->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
     }
 
     public function myDay(array $p): array

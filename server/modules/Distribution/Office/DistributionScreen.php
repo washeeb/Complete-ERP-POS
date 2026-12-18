@@ -139,7 +139,7 @@ final class DistributionScreen
     private function vanForm(): array
     {
         return ['branches' => self::choices(Branch::choices(null)), 'reps' => $this->reps(),
-            'warehouses' => Warehouse::where('is_van', false)->whereNull('archived_at')->orderBy('code')->get(['id', 'name', 'branch_id'])
+            'warehouses' => Warehouse::where('is_van', false)->whereNull('archived_at')->mainFirst()->get(['id', 'name', 'branch_id'])
                 ->map(fn ($w) => ['id' => $w->id, 'label' => $w->name, 'branch_id' => $w->branch_id])->all()];
     }
 
@@ -211,7 +211,7 @@ final class DistributionScreen
         $manage = SalesRouteRules::canCreate();
 
         return ['can_create' => $manage, 'days' => self::choices(SalesRoute::DAYS), 'branches' => self::choices(Branch::choices(null)), 'reps' => $this->reps(),
-            'vans' => Warehouse::where('is_van', true)->whereNull('archived_at')->orderBy('code')->get(['id', 'name', 'branch_id'])
+            'vans' => Warehouse::where('is_van', true)->whereNull('archived_at')->mainFirst()->get(['id', 'name', 'branch_id'])
                 ->map(fn ($w) => ['id' => $w->id, 'label' => $w->name, 'branch_id' => $w->branch_id])->all(),
             'rows' => $routes->map(fn (SalesRoute $r) => ['id' => $r->id, 'code' => $r->code, 'name' => $r->name,
                 'days' => collect($r->days ?? [])->map(fn ($d) => SalesRoute::DAYS[$d] ?? $d)->implode(' '), 'van' => $vans[$r->van_warehouse_id] ?? null,

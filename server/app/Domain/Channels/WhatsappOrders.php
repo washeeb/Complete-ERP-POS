@@ -337,7 +337,7 @@ final class WhatsappOrders
 
             return $channel;
         }
-        $warehouse = Warehouse::where('branch_id', $branch->id)->where('is_van', false)->where('is_active', true)->orderBy('code')->first()
+        $warehouse = Warehouse::where('branch_id', $branch->id)->sellable()->first()
             ?? throw new DomainException("{$branch->name} has no store to sell from.");
         $list = PriceList::where('is_default', true)->first() ?? throw new DomainException('Set a default price list first.');
         $channel = new SalesChannel;

@@ -23,7 +23,7 @@ class ReorderLevelsCommand extends Command
     {
         foreach (Tenant::all() as $tenant) {
             app(TenantContext::class)->set($tenant->id);
-            foreach (Warehouse::where('tenant_id', $tenant->id)->where('is_active', true)->orderBy('code')->get() as $w) {
+            foreach (Warehouse::where('tenant_id', $tenant->id)->where('is_active', true)->where('is_quarantine', false)->orderBy('code')->get() as $w) {
                 if ($this->option('smart')) {
                     $r = $smart->recalculate($w);
                     $this->info("{$w->code}: ".Words::count($r['suggested'], 'level')." suggested, {$r['applied']} applied.");
