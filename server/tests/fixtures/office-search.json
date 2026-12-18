@@ -34,6 +34,7 @@
             "accounts | Cash on hand – tills | /office/accounts?q=Cash+on+hand+%E2%80%93+tills | Code: 1110",
             "accounts | Cash over and short | /office/accounts?q=Cash+over+and+short | Code: 6810",
             "accounts | Cash with cashiers (received from tills) | /office/accounts?q=Cash+with+cashiers+%28received+from+tills%29 | Code: 1115",
+            "accounts | Cash with delivery riders (to hand in) | /office/accounts?q=Cash+with+delivery+riders+%28to+hand+in%29 | Code: 1117",
             "accounts | Petty cash | /office/accounts?q=Petty+cash | Code: 1170"
         ],
         "00": [
@@ -87,6 +88,7 @@
             "accounts | Cash on hand – tills | /office/accounts?q=Cash+on+hand+%E2%80%93+tills | Code: 1110",
             "accounts | Cash over and short | /office/accounts?q=Cash+over+and+short | Code: 6810",
             "accounts | Cash with cashiers (received from tills) | /office/accounts?q=Cash+with+cashiers+%28received+from+tills%29 | Code: 1115",
+            "accounts | Cash with delivery riders (to hand in) | /office/accounts?q=Cash+with+delivery+riders+%28to+hand+in%29 | Code: 1117",
             "accounts | Petty cash | /office/accounts?q=Petty+cash | Code: 1170"
         ],
         "00": [
@@ -223,6 +225,7 @@
             "accounts | Cash on hand – tills | /office/accounts?q=Cash+on+hand+%E2%80%93+tills | Code: 1110",
             "accounts | Cash over and short | /office/accounts?q=Cash+over+and+short | Code: 6810",
             "accounts | Cash with cashiers (received from tills) | /office/accounts?q=Cash+with+cashiers+%28received+from+tills%29 | Code: 1115",
+            "accounts | Cash with delivery riders (to hand in) | /office/accounts?q=Cash+with+delivery+riders+%28to+hand+in%29 | Code: 1117",
             "accounts | Petty cash | /office/accounts?q=Petty+cash | Code: 1170",
             "roles | Cashier | /office/roles/<id> | "
         ],
