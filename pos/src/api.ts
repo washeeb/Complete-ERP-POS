@@ -288,6 +288,7 @@ export const rider = {
   day: () => call<RiderDay>('rider/day'),
   logout: () => call<{ ok: boolean }>('rider/logout', { method: 'POST' }),
   position: (lat: number, lng: number) => call<{ ok: boolean }>('rider/position', { method: 'POST', body: JSON.stringify({ lat, lng }) }),
+  fuel: (body: object) => call<{ ok: boolean }>('rider/fuel', { method: 'POST', body: JSON.stringify(body) }),
   start: (runId: string) => call<{ ok: boolean }>(`rider/runs/${runId}/start`, { method: 'POST' }),
   deliver: (jobId: string, body: object) => call<{ ok: boolean }>(`rider/jobs/${jobId}/deliver`, { method: 'POST', body: JSON.stringify(body), timeoutMs: 60_000 }),
   fail: (jobId: string, body: object) => call<{ ok: boolean }>(`rider/jobs/${jobId}/fail`, { method: 'POST', body: JSON.stringify(body) }),

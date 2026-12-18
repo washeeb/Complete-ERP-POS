@@ -17,8 +17,10 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Modules\Logistics\Domain\DeliveryService;
 use Modules\Logistics\Domain\RunService;
+use Modules\Logistics\Models\DeliveryCourier;
 use Modules\Logistics\Models\DeliveryJob;
 use Modules\Logistics\Models\DeliverySlot;
+use Modules\Logistics\Models\DeliveryVehicle;
 use Modules\Logistics\Models\DeliveryZone;
 use Modules\Logistics\Office\LogisticsScreen;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -128,11 +130,11 @@ class LogisticsController extends Controller
     public function runSave(Request $request, RunService $svc, ?string $id = null): JsonResponse
     {
         $screen = $this->screen($request);
-        $d = $request->validate(['branch_id' => [$id ? 'nullable' : 'required', 'uuid'], 'rider_id' => ['required', 'uuid'], 'vehicle_no' => ['nullable', 'string', 'max:30'], 'note' => ['nullable', 'string', 'max:500'],
+        $d = $request->validate(['branch_id' => [$id ? 'nullable' : 'required', 'uuid'], 'rider_id' => ['required_without:courier_id', 'nullable', 'uuid'], 'courier_id' => ['nullable', 'uuid'], 'vehicle_id' => ['nullable', 'uuid'], 'vehicle_no' => ['nullable', 'string', 'max:30'], 'note' => ['nullable', 'string', 'max:500'],
             'job_ids' => ['required', 'array', 'min:1', 'max:100'], 'job_ids.*' => ['uuid']],
             ['branch_id.*' => 'Choose the branch.', 'rider_id.*' => 'Choose the rider.', 'job_ids.*' => 'Put at least one delivery on the run.']);
-        $rider = User::findOrFail($d['rider_id']);
-        $more = [$rider, $d['job_ids'], $d['vehicle_no'] ?? null, $d['note'] ?? null];
+        $rider = ($d['courier_id'] ?? null) ? DeliveryCourier::findOrFail($d['courier_id']) : User::findOrFail($d['rider_id']);
+        $more = [$rider, $d['job_ids'], ($d['vehicle_id'] ?? null) ? DeliveryVehicle::findOrFail($d['vehicle_id']) : ($d['vehicle_no'] ?? null), $d['note'] ?? null];
         if ($id) {
             $run = $screen->runs()->findOrFail($id);
 

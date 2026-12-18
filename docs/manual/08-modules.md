@@ -320,6 +320,17 @@ For any branch that sends goods to customers. It is an add-on: your licence must
 
 **Why the fee is a product:** it then gets its own line on the receipt, the right tax, and its own figure in your reports.
 
+**Your vehicles** (Logistics → Vehicles):
+
+1. Press **New vehicle** and enter its registration number, what it is and the kilometres on the clock.
+2. Open it and press **Add a paper** for its insurance, roadworthy certificate and permits, with the day each one ends. The bell tells you 30 days before, and again when it has ended. When you renew, add the new paper; the old one stays on file.
+3. Each time it gets fuel, press **Add fuel** (or the rider presses **I bought fuel** on their phone): litres, amount and the kilometres on the clock. If the person paid with their own money, say so: it becomes an expense claim to approve and pay back.
+4. After two fuel entries the page shows the **cost per kilometre**. If you have the service desk, choose the vehicle's equipment record so that servicing counts too.
+
+**Outside couriers** (Logistics → Couriers): add their name, what they charge for each delivery and the supplier who sends their bill. They then appear under **Who takes it** when you plan a run. They have no phone app, so the office marks the delivery with the customer's code. When their bill comes, choose its dates on the page and compare it with **Should bill**.
+
+**The order of the stops:** when you plan a run, press **Suggest the order**. It uses where your riders delivered before, so it gets better with use. You can still move any stop.
+
 **Why:** the code proves the right person got the goods, and cash at the door stays in the rider's name in the books until another person has counted it. Not showing the expected amount is what makes it a real count.
 
 **Check:** send one small order, deliver it and count the cash: the order shows **Fulfilled**, and the run shows **Closed** with the same amount collected and handed in.

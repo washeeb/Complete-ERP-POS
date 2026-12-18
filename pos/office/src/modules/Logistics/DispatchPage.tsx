@@ -24,7 +24,7 @@ const useStyles = makeStyles({
   empty: { color: tokens.colorNeutralForeground3, padding: '12px 2px' },
 })
 
-type Plan = { run: LogRun | null; rider: string; vehicle: string; note: string; jobs: LogJob[] }
+type Plan = { run: LogRun | null; rider: string; vehicleId: string; vehicle: string; note: string; jobs: LogJob[] }
 type Errand = { contact_name: string; contact_phone: string; address: string; landmark: string; note: string; packages: string }
 const ERRAND: Errand = { contact_name: '', contact_phone: '', address: '', landmark: '', note: '', packages: '1' }
 
@@ -49,6 +49,7 @@ export function DispatchPage() {
   const [cancel, setCancel] = useState<LogRun | null>(null)
   const [settle, setSettle] = useState<LogRun | null>(null)
   const [why, setWhy] = useState('')
+  const [route, setRoute] = useState('')
   const [done, setDone] = useState('')
   const finish = (message: string) => {
     setPlan(null); setErrand(null); setSend(null); setNote(null); setStart(null); setCancel(null); setSettle(null); setTicked([]); setDone(message); setRefresh((n) => n + 1)
@@ -57,6 +58,15 @@ export function DispatchPage() {
   const m = (x: number) => money(x, data.currency, data.exponent)
   const chosen = data.waiting.filter((j) => ticked.includes(j.id))
   const shift = (i: number, by: number) => plan && setPlan({ ...plan, jobs: plan.jobs.map((j, k, all) => (k === i ? all[i + by] : k === i + by ? all[i] : j)) })
+  const carriers = [...data.riders, ...data.couriers.map((x) => ({ id: x.id, label: `${x.label} (courier)` }))]
+  const openPlan = (p: Plan) => { setRoute(''); setPlan(p) }
+  /** The shortest way round from what earlier deliveries taught; the person can still move a stop. */
+  const suggest = (p: Plan) => api.logRoute(p.jobs.map((j) => j.id)).then((x) => {
+    setPlan((now) => now && { ...now, jobs: [...now.jobs].sort((a, b) => x.ids.indexOf(a.id) - x.ids.indexOf(b.id)) })
+    setRoute(x.known === p.jobs.length ? 'Nearest stops follow each other. The first stop stays first.' : x.known === 0 ? 'None of these addresses has been delivered to before, so only the zones could be used.'
+      : `${x.known} of ${p.jobs.length} addresses are known from earlier deliveries. The others are next to stops of their zone.`)
+  }).catch((e: unknown) => setRoute(e instanceof Error ? e.message : String(e)))
+  const lapsed = data.vehicles.find((v) => v.id === plan?.vehicleId)?.expired ?? []
   const about = (j: LogJob) => (
     <div className={c.text}>
       <Text weight="semibold">{j.contact}</Text> <Text size={200} className={s.muted}>{j.source ?? j.number}</Text>
@@ -71,12 +81,12 @@ export function DispatchPage() {
         <span className={s.grow} />
         {data.can.dispatch && <Button icon={<AddRegular />} onClick={() => setNote({ found: null, address: '' })}>From a delivery note</Button>}
         {data.can.dispatch && <Button icon={<AddRegular />} onClick={() => setErrand({ ...ERRAND })}>New errand</Button>}
-        {data.can.dispatch && <Button appearance="primary" icon={<SendRegular />} disabled={chosen.length === 0} onClick={() => setPlan({ run: null, rider: '', vehicle: '', note: '', jobs: chosen })}>
+        {data.can.dispatch && <Button appearance="primary" icon={<SendRegular />} disabled={chosen.length === 0} onClick={() => openPlan({ run: null, rider: '', vehicleId: '', vehicle: '', note: '', jobs: chosen })}>
           {chosen.length ? `Plan a run (${chosen.length})` : 'Plan a run'}</Button>}
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
-      {data.riders.length === 0 && data.can.dispatch && <MessageBar intent="info" style={{ marginBottom: 12 }}><MessageBarBody>No riders at this branch yet: give someone the Delivery Rider role (Setup → Users).</MessageBarBody></MessageBar>}
+      {carriers.length === 0 && data.can.dispatch && <MessageBar intent="info" style={{ marginBottom: 12 }}><MessageBarBody>No riders at this branch yet: give someone the Delivery Rider role (Setup → Users), or add an outside courier (Logistics → Couriers).</MessageBarBody></MessageBar>}
       <Cards items={[{ label: 'To send', value: data.orders.length + data.waiting.length }, { label: 'Late', value: data.late, tone: data.late ? 'var(--zx-bad)' : undefined },
         { label: 'On the road', value: data.out }, { label: 'Runs with cash to count', value: data.cash, tone: data.cash ? 'var(--zx-warn)' : undefined }]} />
       <div style={{ height: 3, marginBottom: 8 }}>{loading && <ProgressBar aria-label="Refreshing" />}</div>
@@ -108,13 +118,13 @@ export function DispatchPage() {
           <h2 className={s.h2}>Runs</h2>
           {data.runs.map((r) => (
             <Card key={r.id} className={c.card}>
-              <div className={c.row}><div className={c.text}><Text weight="semibold">{r.rider}</Text> <Text size={200} className={s.muted}>{r.number}{r.vehicle ? ` · ${r.vehicle}` : ''}</Text></div><ToneBadge tone={r.tone} label={r.status_label} /></div>
+              <div className={c.row}><div className={c.text}><Text weight="semibold">{r.rider}</Text> <Text size={200} className={s.muted}>{r.number}{r.vehicle ? ` · ${r.vehicle}` : ''}{r.courier_id ? ` · courier${r.charge ? `, ${m(r.charge)}` : ''}` : ''}</Text></div><ToneBadge tone={r.tone} label={r.status_label} /></div>
               <ol className={c.stops}>
                 {r.jobs.map((j) => <li key={j.id}><div className={c.row}>{about(j)}{j.status !== 'planned' && <ToneBadge tone={j.tone} label={j.status_label} />}</div></li>)}
               </ol>
               <div className={s.actions}>
                 {r.status === 'planned' && data.can.dispatch && <Button size="small" appearance="primary" onClick={() => setStart(r)}>Send out</Button>}
-                {r.status === 'planned' && data.can.dispatch && <Button size="small" onClick={() => setPlan({ run: r, rider: r.rider_id, vehicle: r.vehicle ?? '', note: r.note ?? '', jobs: [...r.jobs, ...chosen] })}>
+                {r.status === 'planned' && data.can.dispatch && <Button size="small" onClick={() => openPlan({ run: r, rider: r.courier_id ?? r.rider_id ?? '', vehicleId: r.vehicle_id ?? '', vehicle: r.vehicle_id ? '' : r.vehicle ?? '', note: r.note ?? '', jobs: [...r.jobs, ...chosen] })}>
                   {chosen.length ? `Change (add ${chosen.length})` : 'Change'}</Button>}
                 {r.status === 'planned' && data.can.dispatch && <Button size="small" onClick={() => { setWhy(''); setCancel(r) }}>Cancel run</Button>}
                 {r.can_settle && <Button size="small" appearance="primary" onClick={() => setSettle(r)}>Count the cash</Button>}
@@ -161,12 +171,17 @@ export function DispatchPage() {
       )}
       {plan && (
         <Ask title={plan.run ? `Change run ${plan.run.number}` : 'Plan a run'} go="Save" width={680} ready={!!plan.rider && plan.jobs.length > 0} onClose={() => setPlan(null)}
-          run={() => api.saveLogRun(plan.run?.id ?? null, { branch_id: data.branch, rider_id: plan.rider, vehicle_no: plan.vehicle, note: plan.note, job_ids: plan.jobs.map((j) => j.id) }).then((x) => finish(x.message))}>
+          run={() => api.saveLogRun(plan.run?.id ?? null, { branch_id: data.branch, rider_id: data.couriers.some((x) => x.id === plan.rider) ? null : plan.rider, courier_id: data.couriers.some((x) => x.id === plan.rider) ? plan.rider : null,
+            vehicle_id: plan.vehicleId || null, vehicle_no: plan.vehicle, note: plan.note, job_ids: plan.jobs.map((j) => j.id) }).then((x) => finish(x.message))}>
           <div className={f.grid}>
-            <Choose label="Rider" required options={data.riders} value={plan.rider} onChange={(v) => setPlan({ ...plan, rider: v })} />
-            <TextField label="Vehicle" maxLength={30} placeholder="M-24-GR 1234" value={plan.vehicle} onChange={(v) => setPlan({ ...plan, vehicle: v })} />
+            <Choose label="Who takes it" required options={carriers} value={plan.rider} onChange={(v) => setPlan({ ...plan, rider: v })} />
+            {data.vehicles.length > 0 && <Choose label="Vehicle" placeholder="Not one of ours" options={data.vehicles} value={plan.vehicleId} onChange={(v) => setPlan({ ...plan, vehicleId: v })} />}
+            {lapsed.length > 0 && <MessageBar intent="warning" className={f.spanAll}><MessageBarBody>Not valid any more for this vehicle: {lapsed.join(', ')}. Choose another, or renew first.</MessageBarBody></MessageBar>}
+            {!plan.vehicleId && <TextField label={data.vehicles.length > 0 ? 'Other vehicle' : 'Vehicle'} maxLength={30} placeholder="M-24-GR 1234" value={plan.vehicle} onChange={(v) => setPlan({ ...plan, vehicle: v })} />}
             <div className={f.spanAll}>
-              <Text weight="semibold" block>Stops, in order</Text>
+              <div className={c.row}><Text weight="semibold">Stops, in order</Text><span className={s.grow} />
+                <Button size="small" disabled={plan.jobs.length < 3} onClick={() => suggest(plan)}>Suggest the order</Button></div>
+              {route && <Text size={200} block className={s.muted}>{route}</Text>}
               {plan.jobs.map((j, i) => (
                 <div key={j.id} className={c.row}>
                   <Text>{i + 1}.</Text>{about(j)}

@@ -21,7 +21,7 @@ export type DeliverBody = {
 }
 export type DoneState = 'done' | 'queued'
 
-const OPS: RiderOp[] = ['rider_start', 'rider_deliver', 'rider_fail']
+const OPS: RiderOp[] = ['rider_start', 'rider_deliver', 'rider_fail', 'rider_fuel']
 const isRiderOp = (q: Pick<QueueItem, 'type'>) => (OPS as string[]).includes(q.type)
 const unreachable = (e: unknown) => e instanceof ApiError && (e.code === 'network' || e.code === 'signed_out')
 
@@ -117,3 +117,11 @@ export const deliver = (j: RiderJob, body: DeliverBody) =>
 
 export const fail = (j: RiderJob, reason: string, at: { lat?: number; lng?: number }) =>
   doOrKeep('rider_fail', { job_id: j.id, reason, ...at }, `Not delivered to ${j.name}`, () => rider.fail(j.id, { reason, ...at }))
+
+export type FuelBody = { vehicle_id: string; litres: number; amount_minor: number; odometer_km: number; own_money: boolean }
+
+/** Fuel put in. The phone chooses its id, so sending it twice still makes one entry. */
+export const addFuel = (label: string, body: FuelBody) => {
+  const entry = { id: uuidv7(), ...body }
+  return doOrKeep('rider_fuel', entry, `Fuel for ${label}`, () => rider.fuel(entry))
+}

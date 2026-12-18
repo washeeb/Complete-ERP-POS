@@ -14,8 +14,10 @@ use App\Models\SalesOrder;
 use App\Models\User;
 use App\Security\Authorizer;
 use Illuminate\Support\Carbon;
+use Modules\Logistics\Models\DeliveryCourier;
 use Modules\Logistics\Models\DeliveryJob;
 use Modules\Logistics\Models\DeliveryRun;
+use Modules\Logistics\Models\DeliveryVehicle;
 
 /**
  * Runs: a rider's deliveries in order, the start, and the cash handed in at the end. Cash taken at the door is in "Cash
@@ -32,14 +34,15 @@ final class RunService
     ) {}
 
     /** @param  list<string>  $jobIds  in the order to visit them */
-    public function plan(Actor $actor, Branch $branch, User $rider, array $jobIds, ?string $vehicle = null, ?string $note = null): DeliveryRun
+    public function plan(Actor $actor, Branch $branch, User|DeliveryCourier $rider, array $jobIds, string|DeliveryVehicle|null $vehicle = null, ?string $note = null): DeliveryRun
     {
         $this->require($actor, 'logistics.dispatch', $branch);
         $this->checkRider($rider, $branch);
+        self::checkVehicle($vehicle, $branch);
 
         return $this->recorder->transaction(function () use ($actor, $branch, $rider, $jobIds, $vehicle, $note) {
             $run = (new DeliveryRun)->forceFill(['tenant_id' => $actor->tenantId, 'branch_id' => $branch->id, 'number' => $this->numbers->next($actor->tenantId, 'delivery_run'),
-                'status' => 'planned', 'created_by_name' => $actor->name] + self::details($rider, $vehicle, $note));
+                'status' => 'planned', 'created_by_name' => $actor->name] + self::details($rider, $vehicle, $note, count(array_unique($jobIds))));
             $this->recorder->save($actor, $run, 'delivery_run.planned', branchId: $branch->id);
             $this->put($actor, $run, $jobIds);
 
@@ -52,14 +55,15 @@ final class RunService
      *
      * @param  list<string>  $jobIds
      */
-    public function change(Actor $actor, DeliveryRun $run, User $rider, array $jobIds, ?string $vehicle = null, ?string $note = null): DeliveryRun
+    public function change(Actor $actor, DeliveryRun $run, User|DeliveryCourier $rider, array $jobIds, string|DeliveryVehicle|null $vehicle = null, ?string $note = null): DeliveryRun
     {
         $this->require($actor, 'logistics.dispatch', $run->branch);
         $this->checkRider($rider, $run->branch);
+        self::checkVehicle($vehicle, $run->branch);
 
         return $this->recorder->transaction(function () use ($actor, $run, $rider, $jobIds, $vehicle, $note) {
             $run = $this->planned($run);
-            $run->forceFill(self::details($rider, $vehicle, $note));
+            $run->forceFill(self::details($rider, $vehicle, $note, count(array_unique($jobIds))));
             $this->recorder->save($actor, $run, 'delivery_run.changed', branchId: $run->branch_id);
             $this->put($actor, $run, $jobIds);
 
@@ -153,9 +157,13 @@ final class RunService
         });
     }
 
-    private static function details(User $rider, ?string $vehicle, ?string $note): array
+    private static function details(User|DeliveryCourier $rider, string|DeliveryVehicle|null $vehicle, ?string $note, int $stops): array
     {
-        return ['rider_id' => $rider->id, 'rider_name' => $rider->name, 'vehicle_no' => mb_strtoupper(mb_substr(trim((string) $vehicle), 0, 30)) ?: null,
+        $courier = $rider instanceof DeliveryCourier ? $rider : null;
+        $no = $vehicle instanceof DeliveryVehicle ? $vehicle->reg_no : $vehicle;
+
+        return ['rider_id' => $courier ? null : $rider->id, 'courier_id' => $courier?->id, 'courier_charge_minor' => $courier ? $courier->charge_minor * $stops : 0, 'rider_name' => $rider->name,
+            'vehicle_id' => $vehicle instanceof DeliveryVehicle ? $vehicle->id : null, 'vehicle_no' => mb_strtoupper(mb_substr(trim((string) $no), 0, 30)) ?: null,
             'note' => mb_substr(trim((string) $note), 0, 500) ?: null];
     }
 
@@ -188,10 +196,24 @@ final class RunService
         return $run;
     }
 
-    private function checkRider(User $rider, Branch $branch): void
+    private function checkRider(User|DeliveryCourier $rider, Branch $branch): void
     {
+        if ($rider instanceof DeliveryCourier) {
+            if ($rider->branch_id !== $branch->id || $rider->archived_at) {
+                throw new DomainException("{$rider->name} is not a courier of {$branch->name}.");
+            }
+
+            return;
+        }
         if (! $rider->is_active || ! $this->authz->allows($rider, 'logistics.ride', $branch)) {
             throw new DomainException("{$rider->name} is not a rider at {$branch->name}.");
+        }
+    }
+
+    private static function checkVehicle(string|DeliveryVehicle|null $vehicle, Branch $branch): void
+    {
+        if ($vehicle instanceof DeliveryVehicle && ($vehicle->branch_id !== $branch->id || $vehicle->archived_at)) {
+            throw new DomainException("{$vehicle->reg_no} is not a vehicle of {$branch->name}.");
         }
     }
 

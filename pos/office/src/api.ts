@@ -920,15 +920,30 @@ export type CrmCampaignForm = { currency: string; exponent: number; id: string |
 export type CrmStageList = { kinds: Option[]; rows: (Archivable & { id: string; sort: number; name: string; kind: string; kind_label: string; probability: number; deals: number })[] }
 export type LogJob = { id: string; number: string; source: string | null; contact: string; address: string; zone: string | null; rider: string | null; collect: number; collected: number
   promised: string | null; done: string | null; late: boolean; attempts: number; status: string; status_label: string; tone: string }
-export type LogRun = { id: string; number: string; rider_id: string; rider: string; vehicle: string | null; note: string | null; status: string; status_label: string; tone: string; started: string | null
+export type LogRun = { id: string; number: string; rider_id: string | null; rider: string; courier_id: string | null; charge: number; vehicle_id: string | null; vehicle: string | null; note: string | null; status: string; status_label: string; tone: string; started: string | null
   finished: string | null; stops: number; delivered: number; cash_expected: number | null; cash_counted: number | null; settled_by: string | null; can_settle: boolean; jobs: LogJob[] }
-export type LogBoard = { currency: string; exponent: number; branch: string; branches: Option[]; riders: Option[]; can: { dispatch: boolean; cash: boolean }; late: number; out: number; cash: number
+export type LogBoard = { currency: string; exponent: number; branch: string; branches: Option[]; riders: Option[]; couriers: Option[]; vehicles: (Option & { expired: string[] })[]; can: { dispatch: boolean; cash: boolean }; late: number; out: number; cash: number
   orders: { id: string; number: string; customer: string; phone: string | null; address: string; total: number; paid: boolean; placed: string | null }[]; waiting: LogJob[]; runs: LogRun[] }
 export type LogJobList = { currency: string; exponent: number; total: number; page: number; per: number; statuses: Option[]; riders: Option[]; rows: LogJob[] }
 export type LogRunList = { currency: string; exponent: number; total: number; page: number; per: number; statuses: Option[]; riders: Option[]; rows: LogRun[] }
 export type LogJobDetail = LogJob & { currency: string; exponent: number; phone: string | null; landmark: string | null; note: string | null; packages: number; run: string | null; source_label: string
   source_link: string | null; items: { name: string; qty: string; unit: string }[]; received_by: string | null; code_ok: boolean; paid_label: string | null; paid_reference: string | null; reason: string | null
   map: string | null; photo: string | null; signature: string | null; track: string | null; methods: Option[]; actions: { deliver: boolean; fail: boolean; retry: boolean; cancel: boolean; code: boolean } }
+/** Logistics → Vehicles and Couriers. Amounts in rows are minor units; in `values` they are what a form shows. */
+export type LogArchive = { archived: boolean; archived_note: string | null; can_archive: boolean; can_restore: boolean }
+type LogPeriod = { currency: string; exponent: number; can_change: boolean; branches: Option[]; from: string; to: string }
+export type LogCost = { km: number; litres: number; fuel: number; papers: number; service: number; total: number; per_km: number | null; per_100: number | null; deliveries: number }
+export type LogVehicleValues = { branch_id: string; reg_no: string; name: string; kind: string; fuel: string; asset_id: string; odometer_km: string }
+export type LogVehicle = LogArchive & { id: string; reg_no: string; name: string | null; branch: string; kind_label: string; fuel_label: string; km: number | null; cost: LogCost; values: LogVehicleValues
+  next_paper: { label: string; on: string; state: string } | null }
+type LogVehicleChoices = { kinds: Option[]; fuels: Option[]; assets: Option[] }
+export type LogVehicleList = LogPeriod & LogVehicleChoices & { rows: LogVehicle[] }
+export type LogPaper = { id: string; kind: string; kind_label: string; number: string | null; starts: string; expires: string; cost: number; cost_text: string; state: string }
+export type LogVehicleDetail = LogPeriod & LogVehicleChoices & LogVehicle & { paper_kinds: Option[]; asset: { name: string; number: string } | null; papers: LogPaper[]
+  logs: { id: string; day: string; litres: number; amount: number; km: number; by: string; own: boolean; note: string | null }[] }
+export type LogCourierValues = { branch_id: string; name: string; phone: string; charge: string; supplier_id: string }
+export type LogCourier = LogArchive & { id: string; name: string; branch: string; supplier: string | null; runs: number; sent: number; delivered: number; charges: number; values: LogCourierValues }
+export type LogCourierList = LogPeriod & { rows: LogCourier[] }
 export type LogSlotValues = { branch_id: string; days: string[]; starts_at: string; ends_at: string; cutoff_minutes: string; capacity: string; is_active: boolean }
 export type LogZoneList = { can_create: boolean; branches: Option[]; currency: string; exponent: number; days: Option[]; fee_ready: boolean
   slots: { id: string; branch: string; days: string; values: LogSlotValues }[]
@@ -2070,6 +2085,17 @@ export const api = {
   saveLogRun: (id: string | null, body: Record<string, unknown>) => call<{ id: string; message: string }>(`/office-api/logistics/runs${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
   logRunAction: (id: string, action: 'start' | 'cancel' | 'settle', body: Record<string, unknown> = {}) =>
     call<{ message: string }>(`/office-api/logistics/runs/${id}/action`, { method: 'POST', body: JSON.stringify({ action, ...body }) }),
+  logRoute: (ids: string[]) => call<{ ids: string[]; known: number }>('/office-api/logistics/route', { method: 'POST', body: JSON.stringify({ job_ids: ids }) }),
+  logVehicles: (query: string, signal?: AbortSignal) => call<LogVehicleList>(`/office-api/logistics/vehicles?${query}`, { signal }),
+  logVehicle: (id: string, query: string) => call<LogVehicleDetail>(`/office-api/logistics/vehicles/${id}?${query}`),
+  saveLogVehicle: (id: string | null, body: LogVehicleValues) => call<{ id: string; message: string }>(`/office-api/logistics/vehicles${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
+  saveLogPaper: (vehicle: string, id: string | null, body: Record<string, string>) => call<{ message: string }>(`/office-api/logistics/vehicles/${vehicle}/papers${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
+  saveLogFuel: (vehicle: string, body: Record<string, unknown>) => call<{ message: string }>(`/office-api/logistics/vehicles/${vehicle}/fuel`, { method: 'POST', body: JSON.stringify(body) }),
+  logCouriers: (query: string, signal?: AbortSignal) => call<LogCourierList>(`/office-api/logistics/couriers?${query}`, { signal }),
+  logSuppliers: (q: string, signal?: AbortSignal) => call<{ results: { id: string; label: string }[] }>(`/office-api/logistics/couriers/suppliers?q=${encodeURIComponent(q)}`, { signal }),
+  saveLogCourier: (id: string | null, body: LogCourierValues) => call<{ id: string; message: string }>(`/office-api/logistics/couriers${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
+  logArchive: (what: 'vehicles' | 'couriers', id: string, restore: boolean, reason: string) =>
+    call<{ message: string }>(`/office-api/logistics/${what}/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
   logZones: (query: string, signal?: AbortSignal) => call<LogZoneList>(`/office-api/logistics/zones?${query}`, { signal }),
   saveLogZone: (id: string | null, body: LogZoneList['rows'][number]['values']) => call<{ id: string; message: string }>(`/office-api/logistics/zones${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
   saveLogSlot: (id: string | null, body: LogSlotValues) => call<{ id: string; message: string }>(`/office-api/logistics/slots${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),

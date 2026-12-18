@@ -188,6 +188,7 @@ export type RiderRun = { id: string; number: string; status: 'planned' | 'out' |
 export type RiderDay = {
   user: { id: string; name: string }; branch: { id: string; code: string; name: string; country: string | null }; company: { name: string; currency: string; demo: string | null }
   methods: { value: string; label: string }[]; reasons: string[]; runs: RiderRun[]
+  vehicles?: { id: string; label: string; km: number | null }[] // missing in a copy kept from before 2026-12-18
 }
 
 // Customer lookup at the till (credit figures are a snapshot; the server re-checks online credit sales)
