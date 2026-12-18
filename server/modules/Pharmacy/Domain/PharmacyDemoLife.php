@@ -5,11 +5,13 @@ namespace Modules\Pharmacy\Domain;
 use App\Domain\Channels\OnlineOrderService;
 use App\Domain\Demo\DemoCounter;
 use App\Domain\Demo\DemoScene;
+use App\Domain\Support\Actor;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\SalesChannel;
 use App\Models\SalesOrder;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Modules\Hooks\DemoLife;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
@@ -80,6 +82,7 @@ final class PharmacyDemoLife implements DemoLife
     {
         $branch = $scene->branches('pharmacy')[0];
         $manager = $scene->manager('pharmacy');
+        $pharmacist = Actor::user(User::where('username', 'till.'.strtolower($branch->code))->firstOrFail(), 'cli'); // the manager runs the shop, but is no pharmacist
         $order = function (int $n) use ($scene, $branch, $patients): ?SalesOrder {
             [$customer, $name] = $patients[$n % count($patients)];
             $shop = SalesChannel::where('branch_id', $branch->id)->where('type', 'storefront')->first();
@@ -97,7 +100,7 @@ final class PharmacyDemoLife implements DemoLife
         };
         $scene->every(12, 11, fn (CarbonImmutable $when, int $n) => $scene->story($when, [
             [0, 11, fn (stdClass $s) => $s->order = $order($n)],
-            [1, 9, fn (stdClass $s) => $s->order && $this->orders->accept($manager, $s->order, ['prescriber_name' => self::DOCTORS[$n % count(self::DOCTORS)][0], 'prescriber_reg_no' => sprintf('MDC/DEMO/%03d', $n + 1),
+            [1, 9, fn (stdClass $s) => $s->order && $this->orders->accept($pharmacist, $s->order, ['prescriber_name' => self::DOCTORS[$n % count(self::DOCTORS)][0], 'prescriber_reg_no' => sprintf('MDC/DEMO/%03d', $n + 1),
                 'facility' => self::DOCTORS[$n % count(self::DOCTORS)][1], 'issued_on' => CarbonImmutable::now()->subDays(2)->toDateString()])],
             [1, 16, fn (stdClass $s) => $s->order && $this->orders->fulfil($manager, $s->order->fresh('lines'), 'momo', strtoupper(Str::random(10)))],
         ]), 3);

@@ -9,6 +9,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Modules\Services\Console\AppointmentRemindersCommand;
 use Modules\Services\Console\BillMembershipsCommand;
 use Modules\Services\Domain\ServiceSales;
+use Modules\Services\Domain\ServicesDemoLife;
 use Modules\Services\Domain\ServicesDemoRange;
 use Modules\Services\Domain\TillParts\LicenceKeysOnReceipt;
 use Modules\Services\Domain\TillParts\PackField;
@@ -89,6 +90,11 @@ final class Module extends BaseModule
     {
         $schedule->command('erp:appointment-reminders')->everyFiveMinutes()->withoutOverlapping(10);
         $schedule->command('erp:bill-memberships')->dailyAt('01:30')->withoutOverlapping(60); // head office only
+    }
+
+    public function demoLives(): array
+    {
+        return [ServicesDemoLife::class];
     }
 
     public function demoRanges(): array

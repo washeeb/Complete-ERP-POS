@@ -147,8 +147,9 @@ final class Messenger
 
     private function deliver(Message $m, ?string $fallbackWebhook): void
     {
-        if (Tenant::isPractice($m->tenant_id)) { // training: logged, never sent to a real phone or mailbox
-            $m->forceFill(['status' => 'practice', 'next_attempt_at' => null, 'error' => 'Practice company: messages are never sent.'])->save();
+        $demo = (bool) config('demo.enabled');
+        if ($demo || Tenant::isPractice($m->tenant_id)) { // training and the sales demo: logged, never sent to a real phone or mailbox
+            $m->forceFill(['status' => 'practice', 'next_attempt_at' => null, 'error' => ($demo ? 'Sales demo' : 'Practice company').': messages are never sent.'])->save();
 
             return;
         }

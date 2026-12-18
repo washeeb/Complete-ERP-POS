@@ -3,6 +3,7 @@
 namespace Modules\Manufacturing;
 
 use App\Modules\Module as BaseModule;
+use Modules\Manufacturing\Domain\ManufacturingDemoLife;
 use Modules\Manufacturing\Domain\ManufacturingDemoRange;
 use Modules\Manufacturing\Models\Bom;
 use Modules\Manufacturing\Models\WorkCentre;
@@ -47,6 +48,11 @@ final class Module extends BaseModule
     public function archiveTypes(): array
     {
         return [WorkCentre::class => ['work centre', 'work_centre', 'manufacturing.setup', 'replaced', false]];
+    }
+
+    public function demoLives(): array
+    {
+        return [ManufacturingDemoLife::class];
     }
 
     public function demoRanges(): array

@@ -4,6 +4,7 @@ namespace Modules\Electronics;
 
 use App\Models\SerialNumber;
 use App\Modules\Module as BaseModule;
+use Modules\Electronics\Domain\ElectronicsDemoLife;
 use Modules\Electronics\Domain\ElectronicsDemoRange;
 use Modules\Electronics\Domain\ElectronicsSales;
 use Modules\Electronics\Domain\TillParts\ElectronicsCatalog;
@@ -46,6 +47,11 @@ final class Module extends BaseModule
     public function tillCatalog(): array
     {
         return ['electronics' => ElectronicsCatalog::class];
+    }
+
+    public function demoLives(): array
+    {
+        return [ElectronicsDemoLife::class];
     }
 
     public function demoRanges(): array

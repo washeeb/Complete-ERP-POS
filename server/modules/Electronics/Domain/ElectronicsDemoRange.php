@@ -45,6 +45,10 @@ final class ElectronicsDemoRange implements DemoRange
             ['32GB Memory Card', 'Accessories', '90.00', '55.00', 40],
             ['HDMI Cable 2m', 'Accessories', '70.00', '30.00', 30],
             ['Surge Protector 4-way', 'Accessories', '150.00', '95.00', 25],
+            ['Phone Screen (replacement part)', 'Repairs', '280.00', '160.00', 30],
+            ['Phone Battery (replacement part)', 'Repairs', '140.00', '75.00', 30],
+            ['Repair Labour', 'Repairs', '80.00', '0.00', 0],
+            ['Installation and Setup (per hour)', 'Services', '150.00', '0.00', 0],
             ['Extended Warranty (1 year)', 'Services', '350.00', '0.00', 0],
         ];
 

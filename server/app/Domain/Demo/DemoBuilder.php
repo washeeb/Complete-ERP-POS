@@ -76,7 +76,7 @@ final class DemoBuilder
     /**
      * @param  string|null  $licenceKey  a licence key issued for this copy (hosted demo)
      * @param  string|null  $signingKey  path to a signing key file, to issue one here (the owner's PC: the development key)
-     * @return array{tenant: Tenant, owner: User, logins: list<array{who: string, username: string, pin: ?string, where: string}>}
+     * @return array{tenant: Tenant, owner: User, logins: list<array{who: string, username: string, pin: ?string, where: string}>, trading: string}
      */
     public function build(?string $licenceKey, ?string $signingKey, int $days = 180, float $density = 1.0): array
     {
@@ -160,10 +160,18 @@ final class DemoBuilder
                     $this->access->setPin($actor, $person, $pin);
                     $logins[] = ['who' => "{$person->name} ({$tillRole->name}, {$branch->name}, {$turn})", 'username' => $person->username, 'pin' => $pin, 'where' => 'Till'];
                 }
+                if (isset($b['van'])) {
+                    $pin = (string) (2800 + $n * 10 + $i + 1);
+                    $role = Role::where('key', 'van_sales_rep')->firstOrFail();
+                    $rep = $this->person($actor, $b['van']['rep'], 'rep.'.strtolower($b['code']), SecurityLevel::Staff, $role, ScopeType::Branch, $branch->id, $password);
+                    $this->access->setPin($actor, $rep, $pin);
+                    $logins[] = ['who' => "{$rep->name} ({$role->name}, {$branch->name}, van {$b['van']['route']})", 'username' => $rep->username, 'pin' => $pin, 'where' => 'Van till'];
+                }
             }
             $manager = $this->person($actor, $ind['manager'], 'mgr.'.str_replace('_', '', $module), SecurityLevel::Manager, $managerRole,
                 ScopeType::Industry, $industry->id, $password);
-            $logins[] = ['who' => "{$manager->name} (manager, every {$ind['name']} branch)", 'username' => $manager->username, 'pin' => null, 'where' => 'Back office'];
+            $this->access->setPin($actor, $manager, self::managerPin($module)); // approves returns, voids and discounts at the till
+            $logins[] = ['who' => "{$manager->name} (manager, every {$ind['name']} branch)", 'username' => $manager->username, 'pin' => self::managerPin($module), 'where' => 'Back office; approvals at the till'];
         }
 
         foreach (['accountant', 'hr'] as $key) {
@@ -181,12 +189,14 @@ final class DemoBuilder
             }
         }
 
-        // Parts 3 and 4: the months of trading, with the books and the people, day by day up to now.
+        // Parts 3 to 5: the months of trading, with the books, the people and what else goes on, day by day up to now.
+        $trading = '';
         if ($days > 0) {
-            ($this->say)('Trading: '.$this->trading->run($actor, $made, $this->ranges->stock($actor), $until, $days, $density));
+            $trading = $this->trading->run($actor, $made, $this->ranges->stock($actor), $until, $days, $density);
+            ($this->say)('Trading: '.$trading);
         }
 
-        return ['tenant' => $tenant->fresh(), 'owner' => $owner->fresh(), 'logins' => $logins];
+        return ['tenant' => $tenant->fresh(), 'owner' => $owner->fresh(), 'logins' => $logins, 'trading' => $trading];
     }
 
     /**
@@ -223,6 +233,12 @@ final class DemoBuilder
         }
         app(LicenseService::class)->activate($system, $licenceKey);
         LicenseManager::forget();
+    }
+
+    /** 2701, 2702… in the order of config/demo.php. */
+    public static function managerPin(string $module): string
+    {
+        return (string) (2701 + (int) array_search($module, array_keys(config('demo.industries')), true));
     }
 
     private function person(Actor $actor, string $name, string $username, SecurityLevel $level, Role $role, ScopeType $scope, string $scopeId, string $password): User

@@ -7,6 +7,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Modules\Restaurant\Console\ReservationRemindersCommand;
 use Modules\Restaurant\Domain\DeliveryOrders;
 use Modules\Restaurant\Domain\DiningSales;
+use Modules\Restaurant\Domain\RestaurantDemoLife;
 use Modules\Restaurant\Domain\RestaurantDemoRange;
 use Modules\Restaurant\Domain\TillParts\DiningChannel;
 use Modules\Restaurant\Domain\TillParts\KitchenStationChoices;
@@ -128,6 +129,11 @@ final class Module extends BaseModule
     public function schedule(Schedule $schedule): void
     {
         $schedule->command('erp:reservation-reminders')->everyFiveMinutes()->withoutOverlapping(10);
+    }
+
+    public function demoLives(): array
+    {
+        return [RestaurantDemoLife::class];
     }
 
     public function demoRanges(): array

@@ -17,6 +17,7 @@ return [
     // One business per industry (its code starts its SKUs: PHARM-000001). Add-ons run inside an industry's branches. A module not released yet (Logistics) is left
     // out; an industry whose module is not released (Retail & Wholesale: its features are in Core) is reserved for it.
     // Two people share each branch's first till: 'staff' in the morning, 'relief' from two o'clock.
+    // Where 'van' is set a rep (PIN 28xx) sells from that branch's van along a route on Tuesdays and Fridays.
     // Where 'straight' is set they work straight days instead, one day on and one off: 'agreed' = a 10-hour day their salary
     // covers, 'overtime' = paid for the time beyond the company's 8 hours.
     'industries' => [
@@ -47,13 +48,15 @@ return [
             ]],
         'retail_wholesale' => ['name' => 'Demo Retail & Wholesale', 'code' => 'TRADE', 'addons' => ['distribution'], 'manager' => 'Kofi Agyeman', 'till_role' => 'teller',
             'branches' => [
-                ['code' => 'RWMAK', 'name' => 'Demo Wholesale Makola', 'town' => 'Accra', 'address' => 'Makola Market', 'tills' => 2, 'staff' => 'Mercy Tetteh', 'relief' => 'Emmanuel Larbi'],
+                ['code' => 'RWMAK', 'name' => 'Demo Wholesale Makola', 'town' => 'Accra', 'address' => 'Makola Market', 'tills' => 2, 'staff' => 'Mercy Tetteh', 'relief' => 'Emmanuel Larbi',
+                    'van' => ['rep' => 'Prince Ablorh', 'route' => 'Accra Central', 'reg' => 'GN 1024-25']],
                 ['code' => 'RWKEJ', 'name' => 'Demo Wholesale Kejetia', 'town' => 'Kumasi', 'address' => 'Kejetia Market', 'tills' => 1, 'staff' => 'Kwaku Bonsu', 'relief' => 'Hannah Opoku'],
                 ['code' => 'RWTEM', 'name' => 'Demo Retail Tema', 'town' => 'Tema', 'address' => 'Community 1, Tema', 'tills' => 1, 'staff' => 'Gifty Ankrah', 'relief' => 'Richard Mahama'],
             ]],
         'manufacturing' => ['name' => 'Demo Manufacturing', 'code' => 'MFG', 'addons' => ['distribution'], 'manager' => 'Ekow Mensah', 'till_role' => 'teller',
             'branches' => [
-                ['code' => 'MFTEM', 'name' => 'Demo Foods Factory Tema', 'town' => 'Tema', 'address' => 'Heavy Industrial Area, Tema', 'tills' => 1, 'staff' => 'Comfort Nyarko', 'relief' => 'Doris Armah'],
+                ['code' => 'MFTEM', 'name' => 'Demo Foods Factory Tema', 'town' => 'Tema', 'address' => 'Heavy Industrial Area, Tema', 'tills' => 1, 'staff' => 'Comfort Nyarko', 'relief' => 'Doris Armah',
+                    'van' => ['rep' => 'Ebenezer Teiko', 'route' => 'Tema and Spintex', 'reg' => 'GT 2048-24']],
                 ['code' => 'MFKAN', 'name' => 'Demo Bakery Kaneshie', 'town' => 'Accra', 'address' => 'Kaneshie Market Road', 'tills' => 1, 'staff' => 'Joseph Quartey', 'relief' => 'Stephen Ayitey'],
             ]],
         'services' => ['name' => 'Demo Services', 'code' => 'SPA', 'addons' => [], 'manager' => 'Dzifa Kpodo', 'till_role' => 'service_staff',

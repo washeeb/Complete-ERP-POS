@@ -4,6 +4,7 @@ use App\Domain\Banking\BankingService;
 use App\Domain\Demo\DemoBuilder;
 use App\Domain\Finance\GlCheck;
 use App\Domain\Licensing\LicenseManager;
+use App\Domain\Support\DocumentNumbers;
 use App\Domain\Support\DomainException;
 use App\Models\BankAccount;
 use App\Models\Branch;
@@ -20,6 +21,8 @@ use App\Models\Warehouse;
 use App\Security\Authorizer;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\DatabaseTransactionsManager;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -32,7 +35,24 @@ function demoSigningKey(): string
     return $file;
 }
 
+/**
+ * The demo is built for real, every document in a transaction of its own, as on a live system, and the database is made
+ * again for the next test. In a test's usual single transaction each change walks past all earlier versions of the rows it
+ * changes (ten minutes instead of one or two), and work done outside a transaction goes unseen.
+ */
+function buildForReal(): void
+{
+    while (DB::transactionLevel() > 0) {
+        DB::rollBack();
+    }
+    RefreshDatabaseState::$migrated = false;
+    DocumentNumbers::$outerTransactions = 0;
+    app()->instance('db.transactions', $manager = new DatabaseTransactionsManager); // the tests' own counts the outer transaction
+    DB::connection()->setTransactionManager($manager);
+}
+
 it('builds the sales demo: every industry in two or more branches, every add-on and paid option, the sign-ins and each business\'s range', function () {
+    buildForReal();
     config(['demo.enabled' => true]);
     $result = app(DemoBuilder::class)->build(null, demoSigningKey(), days: 3, density: 0.2);
 
@@ -59,7 +79,8 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
 
     // Owner, a manager per industry, a till person per branch, accountant and HR; all with the demo password.
     $branches = Branch::where('is_hq', false)->count();
-    expect(count($result['logins']))->toBe(1 + count(config('demo.industries')) + $branches * 2 + 2) // two people share each branch's till
+    $vans = collect(config('demo.industries'))->flatMap(fn ($i) => $i['branches'])->whereNotNull('van')->count();
+    expect(count($result['logins']))->toBe(1 + count(config('demo.industries')) + $branches * 2 + $vans + 2) // two people share each branch's till
         ->and(User::count())->toBe(count($result['logins']));
     $till = User::where('username', 'till.phosu')->firstOrFail();
     expect(Hash::check('2411', $till->pin_hash))->toBeTrue()
@@ -100,16 +121,24 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
         ->and(DB::table('sales')->where('occurred_at', '>', now())->exists())->toBeFalse()
         ->and(DB::table('shifts')->where('status', 'closed')->whereNotNull('counted_denoms')->count())->toBeGreaterThan(20) // counted note by note
         ->and(DB::table('shifts')->where('status', 'open')->whereDate('opened_at', '<', today())->exists())->toBeFalse() // only today's are still open
-        ->and(DB::table('sale_payments')->distinct()->pluck('method')->sort()->values()->all())->toBe(['card', 'cash', 'momo'])
+        ->and(DB::table('sale_payments')->distinct()->pluck('method')->sort()->values()->all())->toBe(['card', 'cash', 'momo', 'nhis'])
         ->and(DB::table('sales')->min('occurred_at'))->toBeGreaterThan(DB::table('role_assignments')->max('starts_at')); // nobody sells before being hired
+
+    // Part 5: what else goes on, from every business's add-ons; nothing was refused by the rules.
+    expect($result['trading'])->not->toContain('Left out');
+    foreach (['customer_orders', 'sales_orders', 'online_prescriptions', 'tickets', 'maintenance_assets', 'iot_readings', 'work_orders', 'repair_jobs', 'alterations', 'appointments', 'reservations',
+        'patient_profiles', 'routes', 'crm_campaigns'] as $table) {
+        expect(DB::table($table)->count())->toBeGreaterThan(0, $table);
+    }
+    expect(DB::table('messages')->whereIn('status', ['sent', 'delivered', 'queued'])->count())->toBe(0); // no one's phone rings
 
     expect(is_readable(storage_path('app/demo-owner-authenticator.html')))->toBeTrue()
         ->and(User::where('username', 'owner')->first()->app_authentication_secret)->not->toBeEmpty();
 });
 
 it('keeps the demo\'s books and people for seven weeks: payroll, bills, the bank and month-end agree to the pesewa', function () {
-    // One branch of two businesses (one sells by serial number, one from recipes) is enough for the office's work. A test is
-    // one transaction, where every audit row walks past all earlier versions of the chain's head: more days or branches get slow fast.
+    // One branch of two businesses (one sells by serial number, one from recipes) is enough for the office's work.
+    buildForReal();
     $one = fn (string $module, string $code) => ['branches' => collect(config("demo.industries.{$module}.branches"))->where('code', $code)->values()->all()] + config("demo.industries.{$module}");
     config(['demo.enabled' => true, 'demo.industries' => ['restaurant' => $one('restaurant', 'RSAHO'), 'electronics' => $one('electronics', 'ELTML')]]);
     // Always seen from the same day, seven weeks in: a whole November, so payroll, the bank statement and month-end all happen.
@@ -138,6 +167,16 @@ it('keeps the demo\'s books and people for seven weeks: payroll, bills, the bank
         ->and(DB::table('fiscal_periods')->where('starts_on', '2026-11-01')->value('status'))->toBe('open') // for the presenter to close
         ->and(DB::table('budget_amounts')->distinct()->count('branch_id'))->toBe($branches + 1)
         ->and(DB::table('stock_levels')->where('on_hand', '<', 0)->count())->toBe(0);
+
+    // Part 5: the repair bench, table bookings, trade accounts and a project ran beside it, and agree with the books above.
+    expect($result['trading'])->not->toContain('Left out')
+        ->and(DB::table('repair_jobs')->where('status', 'collected')->count())->toBeGreaterThan(5)
+        ->and(DB::table('reservations')->where('starts_at', '>', $today)->count())->toBeGreaterThan(5)
+        ->and(DB::table('projects')->count())->toBe(1)
+        ->and(DB::table('sales')->where('kind', 'return')->count())->toBeGreaterThan(3)
+        ->and(DB::table('crm_deals')->where('status', 'won')->count())->toBeGreaterThan(0)
+        ->and(DB::table('messages')->where('status', 'practice')->count())->toBeGreaterThan(0)
+        ->and(DB::table('messages')->where('status', '<>', 'practice')->count())->toBe(0);
 
     // The people: everyone with a sign-in but the owner is employed, November was paid and its PAYE and pensions paid over.
     $overtime = fn (string $username) => (float) PayrollRun::where('month', 11)->firstOrFail()->payslips()
