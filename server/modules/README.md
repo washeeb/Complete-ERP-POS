@@ -42,6 +42,7 @@ modules/Manufacturing/
 | `tenderUses()` | `SaleService` paying by that method (`Hooks\TenderUse`) | a Restaurant booking deposit spent on the bill |
 | `tillChannels()` | the till's live-update channels (`Hooks\TillChannel`) | the Restaurant's bills |
 | `channelIntakes()` | `WebhookIntake` (`Hooks\ChannelIntake`) | delivery-app orders become kitchen bills |
+| `onlineOrderChecks()` | `OnlineOrderService`, the online shop's checkout (`Hooks\OnlineOrderCheck`) | a prescription a pharmacist checks before the order is accepted |
 | `productChoices()` | the product form's pick lists (`Hooks\ProductChoices`) | kitchen stations, modifier groups |
 | `saleRules()` | `SaleService::post()` after payments and credit (`Hooks\SaleRule`) | Pharmacy's prescription-only medicines |
 | `tenderChecks()` | `SaleService` checking a payment method (`Hooks\TenderCheck`) | NHIS paying part of a pharmacy sale |
@@ -52,6 +53,7 @@ modules/Manufacturing/
 | `markdownPages()` | Batches → markdowns (`BatchesScreen::kinds()`) | Pharmacy's near-expiry medicines |
 | `demoParts()` | `erp:demo-records` (`Hooks\DemoPart`) | sample prescriptions and an NHIS claim |
 | `demoRanges()` | `erp:demo-build` (`Hooks\DemoRange`) | the industry's product range in the sales demo (medicines with batches, a menu with recipes) |
+| `demoLives()` | `erp:demo-build` (`Hooks\DemoLife`) | what goes on in its businesses in the sales demo, day by day (production runs, van routes, repairs, bookings) |
 | `routes/<group>.php` | `ModuleParts::routes('office' / 'api' / 'kds' / 'print')` | the module's API routes; `kds` = kitchen screens; `print` = printouts |
 
 A sale step's findings may carry `sale` (columns saved on the sale, such as the bill it pays) and `tip_to` (who gets a

@@ -199,7 +199,9 @@ When an industry is first switched on, the system creates its company under **Se
 
 6. **Setup → Settings → Pharmacy → Selling prescription-only / controlled medicines:** by default a pharmacist approves every such sale with the prescription. If tellers sell them in your pharmacy, choose *Prescription details only*, *Patient only* or *Sell freely* (a branch can differ: Setup → Branches → the branch → *Pharmacy rules for this branch*), and how they are checked afterwards (a pharmacist signs them off on Pharmacy → Sales to sign off, or a daily summary). A quantity limit, major warnings and *Controlled drugs always need a pharmacist* keep the riskiest sales with a pharmacist.
 
-7. **Refill reminders** (medicines taken every day — blood pressure, diabetes, asthma…):
+7. **Prescription-only medicines in the online shop:** nothing to switch on. The shop marks them *Prescription needed*, and the customer sends a photo or PDF of the prescription with the order. The order waits under **Sales → Online orders** as *Pending*, with its stock held, and pharmacists get a notice on the bell. Open it, look at the prescription, press **Accept order** and copy the prescriber and the date; only then can it be packed. If the prescription will not do, **Cancel** with the reason: the customer sees it on the order's page, and the photo is deleted. The prescription goes in the register when the medicine is handed over. Orders from WhatsApp or a connected web shop wait in the same way. Where you let tellers sell these medicines freely (the point above), the shop does not ask either. **Why:** the pharmacist must see the prescription before the medicine is promised, as at the counter, and only pharmacists can open it.
+
+8. **Refill reminders** (medicines taken every day — blood pressure, diabetes, asthma…):
    - On each such medicine, **Used a day (refill reminders)**: how much one patient takes a day in the base unit — *1* for one tablet a day, *2* for twice a day (or the `daily_use` column of the products file).
    - Sell it to a **named customer** (choose the customer on the till) who agreed to **WhatsApp or SMS** messages (the customer's consent ticks). The quantity sold tells how long it lasts: 30 tablets at 1 a day last 30 days.
    - **Setup → Settings → Refill reminders:** switch on; *Days before it runs out* (3) and *Send at* (09:00). A few days before the medicine runs out the customer gets one message listing every medicine due, with the branch's phone number. Buying again replaces the old reminder.
@@ -208,7 +210,7 @@ When an industry is first switched on, the system creates its company under **Se
 
    **Why:** patients on long-term medicine who run out often stop taking it, or buy elsewhere. A reminder before it runs out helps them stay on treatment and brings them back to your pharmacy. Only customers who agreed are texted, as the Data Protection Act requires.
 
-8. **NHIS at the till** (NHIS-accredited pharmacies):
+9. **NHIS at the till** (NHIS-accredited pharmacies):
    - On each medicine on the NHIS Medicines List, **NHIS price (per base unit)**: what the NHIS pays for one tablet, capsule or bottle (or the `nhis_price` column of the products file, Chapter 14). Empty means the NHIS does not cover it.
    - The patient's **NHIS membership no.** and **NHIS card expires** on their customer record (Patient details).
    - **Setup → Settings → Pharmacy → Take NHIS at the till:** switch on (a branch can differ).
@@ -219,7 +221,7 @@ When an industry is first switched on, the system creates its company under **Se
 
    **Why:** the NHIS part of a sale is money the NHIA owes you, not cash in the drawer. The books show it as *Due from NHIS* until the NHIA pays, so you can see how much you are owed and how much was cut at vetting.
 
-9. **Near-expiry markdowns:** **Industries → Pharmacy → Near-expiry markdowns** (daily or weekly) lists batches close to expiry with a suggested discount (rules under Setup → Settings → Stock). **Apply**, print the stickers, stick them on the packs; the till sells the sticker at its price from that batch. Expired stock is written off from the same page. Pharmacists can do this; for staff whose role was set up before this release, the owner adds *Mark down near-expiry batches* to their role (People → Roles). **Why:** a medicine sold at a discount before it expires is better than a medicine thrown away after.
+10. **Near-expiry markdowns:** **Industries → Pharmacy → Near-expiry markdowns** (daily or weekly) lists batches close to expiry with a suggested discount (rules under Setup → Settings → Stock). **Apply**, print the stickers, stick them on the packs; the till sells the sticker at its price from that batch. Expired stock is written off from the same page. Pharmacists can do this; for staff whose role was set up before this release, the owner adds *Mark down near-expiry batches* to their role (People → Roles). **Why:** a medicine sold at a discount before it expires is better than a medicine thrown away after.
 
 **Why:** the Pharmacy Council expects a pharmacist to approve prescription-only and controlled medicines, and the prescription is recorded; controlled drugs go into the Controlled Drug Register. Where a pharmacy works otherwise, the system still records who sold what so a pharmacist can check it.
 

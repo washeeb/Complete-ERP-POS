@@ -29,11 +29,12 @@ final class PharmacyReports
             $rows = DB::table('stock_movements as m')
                 ->leftJoin('stock_batches as b', 'b.id', '=', 'm.batch_id')
                 ->leftJoin('sales as s', fn ($j) => $j->on('s.id', '=', 'm.source_id')->where('m.source_type', '=', 'sale'))
-                ->leftJoin('prescriptions as rx', 'rx.sale_id', '=', 's.id')
+                ->leftJoin('sales_orders as so', fn ($j) => $j->on('so.id', '=', 'm.source_id')->where('m.source_type', '=', 'sales_order')) // ordered online
+                ->leftJoin('prescriptions as rx', fn ($j) => $j->on('rx.sale_id', '=', 's.id')->orOn('rx.sales_order_id', '=', 'so.id'))
                 ->leftJoin('customers as c', 'c.id', '=', 'rx.customer_id')
                 ->where('m.warehouse_id', $warehouseId)->where('m.product_id', $p->id)->whereBetween('m.occurred_at', [$start, $end])
                 ->orderBy('m.occurred_at')->orderBy('m.id')
-                ->get(['m.occurred_at', 'm.type', 'm.reason', 'm.qty_base', 'm.actor_name', 'b.batch_no', 's.receipt_no', 'rx.number as rx_number',
+                ->get(['m.occurred_at', 'm.type', 'm.reason', 'm.qty_base', 'm.actor_name', 'b.batch_no', DB::raw('coalesce(s.receipt_no, so.number) as receipt_no'), 'rx.number as rx_number',
                     'rx.prescriber_name', 'rx.prescriber_reg_no', 'rx.pharmacist_name', 'c.name as patient']);
             $balance = $opening;
             foreach ($rows as $r) {

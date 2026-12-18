@@ -24,13 +24,19 @@
         </form>
 
         <h3>Your details</h3>
-        <form method="post" action="{{ route('shop.checkout', $shop->settings['slug']) }}">
+        <form method="post" action="{{ route('shop.checkout', $shop->settings['slug']) }}" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="token" value="{{ $token }}">
             <label for="name">Name</label><input id="name" name="name" value="{{ old('name') }}" required maxlength="120" autocomplete="name">
             <label for="phone">Phone</label><input id="phone" name="phone" value="{{ old('phone') }}" required autocomplete="tel" inputmode="tel">
             <label for="email">Email (optional)</label><input id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email">
             <label for="note">Note (optional)</label><textarea id="note" name="note" maxlength="500">{{ old('note') }}</textarea>
+            @foreach ($asks as $ask)
+                <label for="files">{{ $ask['label'] }}</label>
+                <input id="files" name="files[]" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple required aria-describedby="files-hint">
+                <p class="muted" id="files-hint">{{ $ask['hint'] }} Up to two files, 10 MB each.</p>
+                @break
+            @endforeach
             <div class="hp" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
             <p class="muted">Pickup at {{ $shop->branch->name }}. {{ $text['pickup_note'] }}</p>
             <button type="submit">Place order</button>

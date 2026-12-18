@@ -162,6 +162,12 @@ abstract class Module
         return [];
     }
 
+    /** @return list<class-string<Hooks\DemoLife>> what goes on in its businesses during the sales demo's months of trading (erp:demo-build) */
+    public function demoLives(): array
+    {
+        return [];
+    }
+
     /** @return array<string, array{0: class-string, 1: class-string}> its near-expiry markdown page: kind => [report, rules] (BatchesScreen) */
     public function markdownPages(): array
     {
@@ -182,6 +188,12 @@ abstract class Module
 
     /** @return list<class-string<Hooks\TillChannel>> live-update channels the till listens on (PosController::bootstrap) */
     public function tillChannels(): array
+    {
+        return [];
+    }
+
+    /** @return list<class-string<Hooks\OnlineOrderCheck>> what it must see before an online order is accepted (OnlineOrderService, the online shop) */
+    public function onlineOrderChecks(): array
     {
         return [];
     }

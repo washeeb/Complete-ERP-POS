@@ -86,6 +86,7 @@ use App\Http\Controllers\Office\TillFavouritesController as OfficeTillFavourites
 use App\Http\Controllers\Office\TodayController as OfficeTodayController;
 use App\Http\Controllers\Office\TransfersController as OfficeTransfersController;
 use App\Http\Controllers\Office\UsersController as OfficeUsersController;
+use App\Http\Controllers\OnlineOrderFileController;
 use App\Http\Controllers\PrintController;
 use App\Http\Controllers\RemoteConnectController;
 use App\Http\Controllers\RfqQuoteController;
@@ -887,6 +888,7 @@ Route::prefix('print')->middleware(['auth', 'license:output'])->name('print.')->
 
 // Receipt photos attached to expense claims (private storage).
 Route::get('remote/connect/{device}/{mode}', RemoteConnectController::class)->middleware(['auth', 'throttle:30,1,remote-connect'])->name('remote.connect')->whereUuid('device')->where('mode', 'view|control');
+Route::get('online-order-file/{order}/{index}', OnlineOrderFileController::class)->middleware(['auth'])->name('online-order.file')->whereUuid('order')->whereNumber('index');
 Route::get('whatsapp-file/{order}/{index}', WhatsappMediaController::class)->middleware(['auth'])->name('whatsapp.file')->whereUuid('order')->whereNumber('index');
 Route::get('support-screenshot/{report}', SupportScreenshotController::class)->middleware(['auth'])->name('support.screenshot')->whereUuid('report');
 Route::get('expense-receipt/{claim}', ExpenseReceiptController::class)->middleware(['auth', 'license:output'])->name('expense.receipt')->whereUuid('claim');

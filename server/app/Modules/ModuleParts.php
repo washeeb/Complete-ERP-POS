@@ -170,6 +170,12 @@ final class ModuleParts
         return array_merge([], ...array_map(fn (Module $m) => $m->tillChannels(), array_values($this->all())));
     }
 
+    /** @return list<class-string<Hooks\OnlineOrderCheck>> */
+    public function onlineOrderChecks(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->onlineOrderChecks(), array_values($this->all())));
+    }
+
     /** @return array<string, class-string<Hooks\ChannelIntake>> */
     public function channelIntakes(): array
     {
@@ -235,6 +241,12 @@ final class ModuleParts
     public function demoRanges(): array
     {
         return array_merge([], ...array_map(fn (Module $m) => $m->demoRanges(), array_values($this->all())));
+    }
+
+    /** @return list<class-string<Hooks\DemoLife>> */
+    public function demoLives(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->demoLives(), array_values($this->all())));
     }
 
     /** @return array<string, array{0: class-string, 1: class-string}> */

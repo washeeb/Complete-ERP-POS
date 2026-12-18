@@ -11,6 +11,7 @@ use App\Support\People;
 use App\Support\Ui\Fields;
 use Illuminate\Support\Carbon;
 use Modules\Pharmacy\Domain\InteractionStarter;
+use Modules\Pharmacy\Domain\OnlinePrescriptions;
 use Modules\Pharmacy\Domain\PharmacyReports;
 use Modules\Pharmacy\Domain\PharmacyService;
 use Modules\Pharmacy\Models\DrugInteraction;
@@ -74,7 +75,8 @@ final class PharmacyScreen
             'patient' => $r->customer?->name, 'receipt' => $r->sale?->receipt_no, 'sale_id' => $r->sale_id && SaleRules::canViewAny() ? $r->sale_id : null,
             'prescriber' => $r->prescriber_name, 'prescriber_reg_no' => $r->prescriber_reg_no, 'facility' => $r->facility, 'reference' => $r->reference,
             'issued_on' => $r->issued_on?->toDateString(), 'pharmacist' => $r->pharmacist_name, 'renamed' => People::renamed(['pharmacist' => [$r->pharmacist_id, $r->pharmacist_name]]), 'offline' => (bool) $r->approved_offline,
-            'medicines' => $lines->map(fn ($l) => Fields::qty((string) $l->qty).' '.$l->uom_code.' × '.$l->name)->values()->all(),
+            'medicines' => $r->sales_order_id ? OnlinePrescriptions::medicines($r->sales_order_id)
+                : $lines->map(fn ($l) => Fields::qty((string) $l->qty).' '.$l->uom_code.' × '.$l->name)->values()->all(),
             'warnings' => collect($r->warnings ?? [])->map(fn ($w) => ['severity' => ucfirst((string) ($w['severity'] ?? '')), 'message' => (string) ($w['message'] ?? '')])->all()];
     }
 

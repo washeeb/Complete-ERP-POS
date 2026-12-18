@@ -2,9 +2,11 @@
 
 use App\Domain\Catalog\CatalogService;
 use App\Domain\Channels\ChannelAdmin;
+use App\Domain\Channels\ChannelSync;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Modules\ModuleService;
 use App\Domain\Support\DomainException;
+use App\Models\Industry;
 use App\Models\PriceList;
 use App\Models\SalesChannel;
 use App\Models\SalesOrder;
@@ -79,4 +81,19 @@ it('closes the shop when the branch turns the Storefront module off, and will no
     $this->get('/shop/osu-shop')->assertNotFound();
     expect(fn () => app(ChannelAdmin::class)->save(actorFor($this->owner), $this->shop->fresh(), ['name' => 'Osu Shop 2']))
         ->toThrow(DomainException::class, 'Turn on the Online Storefront module');
+});
+
+it('sells only its own business\'s products and the shared ones in a group of several', function () {
+    $grocery = Industry::where('module_key', 'grocery')->firstOrFail();
+    $other = Industry::create(['code' => 'FASH', 'name' => 'Fashion', 'module_key' => 'fashion', 'is_active' => true]);
+    $this->branches['BA']->forceFill(['industry_id' => $grocery->id])->save();
+    $dress = makeProduct($this->owner, 'DRESS', 'Print Dress', retail: '190.00');
+    $dress->forceFill(['industry_id' => $other->id])->save();
+    $bread = makeProduct($this->owner, 'BREAD', 'Sugar Bread', retail: '18.00');
+    $bread->forceFill(['industry_id' => $grocery->id])->save();
+    app(ChannelAdmin::class)->activate(actorFor($this->owner), $this->shop);
+
+    $this->get('/shop/osu-shop')->assertOk()->assertSee('SUGAR BREAD')->assertSee('MILO 400G')->assertDontSee('PRINT DRESS'); // Milo is shared
+    $this->post('/shop/osu-shop/cart', ['product_id' => $dress->id, 'qty' => 1])->assertNotFound();
+    expect(app(ChannelSync::class)->queueAll($this->shop))->toBe(2); // an outside shop is not sent the dress either
 });

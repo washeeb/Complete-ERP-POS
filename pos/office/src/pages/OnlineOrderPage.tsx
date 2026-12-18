@@ -13,7 +13,7 @@ import { BackLink } from '../list/BackLink'
 
 /**
  * One online order (part 33), as the current page: channel, placed, customer, pickup or delivery and branch, payment,
- * total and whether the stock is reserved, and its items. Mark ready, Hand over (issues the stock and closes the order;
+ * total and whether the stock is reserved, what must be checked first (a prescription: Accept order), and its items. Mark ready, Hand over (issues the stock and closes the order;
  * asks how it was paid when not paid online) and Cancel order (releases the reserved stock).
  */
 export function OnlineOrderPage({ id, onTitle }: { id: string; onTitle: (t: string) => void }) {
@@ -22,8 +22,9 @@ export function OnlineOrderPage({ id, onTitle }: { id: string; onTitle: (t: stri
   const [d, setD] = useState<OnlineOrderDetail | null>(null)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
-  const [ask, setAsk] = useState<'ready' | 'fulfil' | 'cancel' | null>(null)
+  const [ask, setAsk] = useState<'accept' | 'ready' | 'fulfil' | 'cancel' | null>(null)
   const [f, setF] = useState({ method: '', reference: '', reason: '' })
+  const [seen, setSeen] = useState<Record<string, string>>({})
   const load = useCallback(() => {
     api.onlineOrder(id).then((x) => { setD(x); onTitle(`Online order ${x.number}`) }).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }, [id, onTitle])
@@ -32,8 +33,9 @@ export function OnlineOrderPage({ id, onTitle }: { id: string; onTitle: (t: stri
   if (error && !d) return <div className={page.page}><MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar></div>
   if (!d) return <div className={page.page}><Spinner label="Opening the order…" /></div>
   const a = d.actions
-  const open = (x: 'ready' | 'fulfil' | 'cancel') => { setDone(''); setF({ method: '', reference: '', reason: '' }); setAsk(x) }
-  const run = (action: 'ready' | 'fulfil' | 'cancel', body: Record<string, unknown> = {}) =>
+  const fields = d.checks.filter((c) => c.can).flatMap((c) => c.fields)
+  const open = (x: 'accept' | 'ready' | 'fulfil' | 'cancel') => { setDone(''); setF({ method: '', reference: '', reason: '' }); setSeen(Object.fromEntries(fields.map((x) => [x.id, x.value]))); setAsk(x) }
+  const run = (action: 'accept' | 'ready' | 'fulfil' | 'cancel', body: Record<string, unknown> = {}) =>
     api.onlineOrderAction(d.id, action, body).then((x) => { setAsk(null); setError(''); setDone(x.message); load() })
   const back = () => (history.length > 1 ? history.back() : navigate('/office/online/orders'))
   return (
@@ -42,6 +44,7 @@ export function OnlineOrderPage({ id, onTitle }: { id: string; onTitle: (t: stri
       <div className={s.head}>
         <h1 className={s.title}><span style={{ fontFamily: tokens.fontFamilyMonospace }}>{d.number}</span><ToneBadge tone={d.tone} label={d.status_label} /></h1>
         <div className={s.actions}>
+          {d.checks.some((c) => c.can) && <Button appearance="primary" icon={<CheckmarkCircleRegular />} onClick={() => open('accept')}>Accept order</Button>}
           {a.ready && <Button icon={<ArchiveRegular />} onClick={() => open('ready')}>Mark ready</Button>}
           {a.fulfil && <Button appearance="primary" icon={<CheckmarkCircleRegular />} onClick={() => open('fulfil')}>Hand over</Button>}
           {a.cancel && <Button icon={<DismissCircleRegular />} onClick={() => open('cancel')}>Cancel order</Button>}
@@ -65,6 +68,24 @@ export function OnlineOrderPage({ id, onTitle }: { id: string; onTitle: (t: stri
         {d.note && <Text block style={{ marginTop: 10 }}><b>Note:</b> {d.note}</Text>}
         {d.cancel_reason && <Text block style={{ marginTop: 6 }}><b>Cancelled because:</b> {d.cancel_reason}</Text>}
       </Panel>
+      {d.checks.map((c) => (
+        <Panel key={c.title} title={c.title}>
+          <div className={s.one}>
+            {c.note && <MessageBar intent={c.waiting ? 'warning' : 'info'} layout="multiline"><MessageBarBody>{c.note}</MessageBarBody></MessageBar>}
+            {c.warnings.map((w) => <MessageBar key={w} intent="error" layout="multiline"><MessageBarBody>{w}</MessageBarBody></MessageBar>)}
+            {c.files.length > 0 && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+                {c.files.map((x) => (
+                  <a key={x.url} href={x.url} target="_blank" rel="noreferrer" style={{ color: tokens.colorBrandForegroundLink }}>
+                    {x.image ? <img src={x.url} alt={x.name} style={{ maxWidth: '100%', maxHeight: 360, borderRadius: 6, border: `1px solid ${tokens.colorNeutralStroke1}` }} /> : x.name}
+                  </a>
+                ))}
+              </div>
+            )}
+            {c.facts.length > 0 && <div className={s.facts}>{c.facts.map((x) => <Fact key={x.label} label={x.label}>{x.value}</Fact>)}</div>}
+          </div>
+        </Panel>
+      ))}
       <Panel title="Items">
         <Table size="small" aria-label="Items" style={{ minWidth: 520 }}>
           <TableHeader><TableRow><TableHeaderCell>Item</TableHeaderCell><TableHeaderCell button={END}>Quantity</TableHeaderCell><TableHeaderCell button={END}>Unit price</TableHeaderCell>
@@ -75,6 +96,14 @@ export function OnlineOrderPage({ id, onTitle }: { id: string; onTitle: (t: stri
         </Table>
       </Panel>
 
+      {ask === 'accept' && (
+        <Ask title="Accept this order" go="Accept order" ready={fields.every((x) => !x.required || (seen[x.id] ?? '').trim() !== '')} onClose={() => setAsk(null)} run={() => run('accept', { data: seen })}>
+          <div className={s.one}>
+            <Text>Copy these from the prescription. They go in the register when the medicine is handed over.</Text>
+            {fields.map((x) => <TextField key={x.id} label={x.label} type={x.type} required={x.required} maxLength={x.type === 'date' ? undefined : 255} value={seen[x.id] ?? ''} onChange={(v) => setSeen({ ...seen, [x.id]: v })} />)}
+          </div>
+        </Ask>
+      )}
       {ask === 'ready' && (
         <Ask title="Mark ready for pickup?" go="Mark ready" ready onClose={() => setAsk(null)} run={() => run('ready')}>
           <Text>The order is packed and waiting for the customer.</Text>
