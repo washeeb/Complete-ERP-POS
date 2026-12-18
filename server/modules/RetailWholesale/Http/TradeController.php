@@ -51,12 +51,12 @@ class TradeController extends Controller
     public function accountSave(Request $request): JsonResponse
     {
         $screen = $this->screen($request, true);
-        $d = $request->validate(['customer_id' => ['required', 'uuid'], 'tier_id' => ['nullable', 'uuid'], 'rep_id' => ['nullable', 'uuid'], 'minimum' => ['nullable', self::AMOUNT], 'order_note' => ['nullable', 'string', 'max:255']],
+        $d = $request->validate(['customer_id' => ['required', 'uuid'], 'tier_id' => ['nullable', 'uuid'], 'rep_id' => ['nullable', 'uuid'], 'minimum' => ['nullable', self::AMOUNT], 'order_note' => ['nullable', 'string', 'max:255'], 'backorders' => ['sometimes', 'boolean']],
             ['customer_id.*' => 'Choose the customer.', 'minimum.*' => 'Enter the minimum as an amount, such as 500.', 'order_note.*' => 'Keep the note to 255 letters.']);
         $customer = Customer::findOrFail($d['customer_id']); // within the industries the person works in
 
         return $this->act(fn (Actor $actor) => ['id' => $this->trade->saveAccount($actor, $customer, ['tier_id' => $d['tier_id'] ?? null, 'rep_id' => $d['rep_id'] ?? null,
-            'min_order_minor' => $screen->minor($d['minimum'] ?? null), 'order_note' => ($d['order_note'] ?? '') ?: null])->id, 'message' => 'Saved. New quotations use these terms.']);
+            'min_order_minor' => $screen->minor($d['minimum'] ?? null), 'order_note' => ($d['order_note'] ?? '') ?: null, 'backorders' => (bool) ($d['backorders'] ?? true)])->id, 'message' => 'Saved. New quotations use these terms.']);
     }
 
     public function terms(Request $request): JsonResponse

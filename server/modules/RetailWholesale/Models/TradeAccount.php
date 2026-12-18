@@ -20,7 +20,7 @@ class TradeAccount extends Model
 
     protected function casts(): array
     {
-        return ['min_order_minor' => 'integer'];
+        return ['min_order_minor' => 'integer', 'backorders' => 'boolean'];
     }
 
     public function customer(): BelongsTo

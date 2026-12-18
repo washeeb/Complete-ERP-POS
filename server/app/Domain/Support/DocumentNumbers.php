@@ -20,7 +20,7 @@ final class DocumentNumbers
         'appointment' => 'APT', 'service_pass' => 'PASS', 'membership' => 'MEM',
         'stock_adjustment' => 'ADJ', 'stock_cost_run' => 'CST', 'direct_purchase' => 'DP', 'office_return' => 'RTN', 'office_return_receipt' => 'RTR', 'supplier_return' => 'RTS', 'waybill' => 'WB', 'van_settlement' => 'VS',
         'work_order' => 'WO', 'qc_inspection' => 'QC', 'support_report' => 'SUP', 'cash_handover' => 'CH', 'stock_request' => 'SRQ', 'purchase_request' => 'PRQ', 'crm_lead' => 'LD', 'project' => 'PRJ', 'project_issue' => 'PIS', 'ticket' => 'TCK', 'maintenance_asset' => 'AST', 'maintenance_order' => 'MWO', 'iot_sensor' => 'SNS', 'iot_alarm' => 'ALM', 'crm_deal' => 'DL', 'crm_campaign' => 'CMP',
-        'whatsapp_order' => 'WA', 'delivery_job' => 'DLV', 'delivery_run' => 'RUN'];
+        'whatsapp_order' => 'WA', 'delivery_job' => 'DLV', 'delivery_run' => 'RUN', 'pick_list' => 'PK'];
 
     /** Transactions around the work that are not the document's: tests run inside one, which would hide a number taken outside. */
     public static int $outerTransactions = 0;

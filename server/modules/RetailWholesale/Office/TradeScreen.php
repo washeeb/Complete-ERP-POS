@@ -81,7 +81,7 @@ final class TradeScreen
                     'price_list' => $c->priceList?->name ?? $tier?->priceList?->name, 'discount' => $tier && $tier->discount_bp ? TradeTerms::percent($tier->discount_bp) : null,
                     'minimum' => $a->minimum(), 'ordered' => (int) $a->ordered, 'last' => $a->last_order ? substr((string) $a->last_order, 0, 10) : null, 'balance' => (int) $a->balance,
                     'overdue' => (int) $a->balance > 0 ? $ledger->overdueMinor($c->id) : 0, 'limit' => $c->credit_limit_minor, 'hold' => (bool) $c->credit_hold,
-                    'values' => ['customer_id' => $c->id, 'tier_id' => $a->tier_id ?? '', 'rep_id' => $a->rep_id ?? '', 'minimum' => $this->amount($a->min_order_minor), 'order_note' => $a->order_note ?? '']]
+                    'values' => ['customer_id' => $c->id, 'tier_id' => $a->tier_id ?? '', 'rep_id' => $a->rep_id ?? '', 'minimum' => $this->amount($a->min_order_minor), 'order_note' => $a->order_note ?? '', 'backorders' => $a->backorders]]
                     + $archive->archiveOf($a);
             })->all()];
     }

@@ -35,7 +35,7 @@ final class MrpPlanner
         $onHand = DB::table('stock_levels')->where('warehouse_id', $warehouseId)->pluck('on_hand', 'product_id')->map(fn ($v) => (float) $v);
         $demand = DB::table('customer_order_lines as l')->join('customer_orders as o', 'o.id', '=', 'l.customer_order_id')
             ->where('o.warehouse_id', $warehouseId)->whereIn('o.status', ['confirmed', 'on_hold', 'partially_delivered'])
-            ->groupBy('l.product_id')->selectRaw('l.product_id, SUM(GREATEST(l.qty - l.delivered_qty, 0) * l.factor) AS q')->pluck('q', 'product_id')->map(fn ($v) => (float) $v)->all();
+            ->groupBy('l.product_id')->selectRaw('l.product_id, SUM(GREATEST(l.qty - l.delivered_qty - l.closed_qty, 0) * l.factor) AS q')->pluck('q', 'product_id')->map(fn ($v) => (float) $v)->all();
         $onOrder = DB::table('purchase_order_lines as l')->join('purchase_orders as o', 'o.id', '=', 'l.purchase_order_id')
             ->where('o.warehouse_id', $warehouseId)->whereIn('o.status', ['approved', 'partially_received'])
             ->groupBy('l.product_id')->selectRaw('l.product_id, SUM(GREATEST(l.qty - l.received_qty, 0) * l.factor) AS q')->pluck('q', 'product_id')->map(fn ($v) => (float) $v)->all();

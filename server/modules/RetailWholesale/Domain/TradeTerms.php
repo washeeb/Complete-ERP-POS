@@ -30,6 +30,11 @@ final class TradeTerms implements OrderTerms
             ? TradeAccount::with('tier')->where('customer_id', $customer->id)->whereNull('archived_at')->first() : null;
     }
 
+    public function backorders(Customer $customer, Warehouse $warehouse): bool
+    {
+        return $this->account($customer, $warehouse)?->backorders ?? true;
+    }
+
     public function priceListId(Customer $customer, Warehouse $warehouse): ?string
     {
         $id = $this->account($customer, $warehouse)?->activeTier()?->price_list_id;

@@ -1,4 +1,7 @@
 import type { ModulePages } from '../../moduleKit'
+import { BackordersPage } from './BackordersPage'
+import { PickingPage } from './PickingPage'
+import { PickListPage } from './PickListPage'
 import { TermsPage } from './TermsPage'
 import { TradeAccountsPage } from './TradeAccountsPage'
 
@@ -6,4 +9,7 @@ import { TradeAccountsPage } from './TradeAccountsPage'
 export const pages: ModulePages = {
   'ws-accounts': () => <TradeAccountsPage />,
   'ws-terms': () => <TermsPage />,
+  'ws-picking': () => <PickingPage />,
+  'ws-pick-list': ({ id, onTitle }) => <PickListPage key={id} id={id ?? ''} onTitle={onTitle} />,
+  'ws-backorders': () => <BackordersPage />,
 }

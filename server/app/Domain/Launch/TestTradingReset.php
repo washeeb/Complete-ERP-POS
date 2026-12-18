@@ -46,7 +46,7 @@ final class TestTradingReset
         // Loyalty, gift cards, passes
         'loyalty_ledger', 'loyalty_balances', 'stored_values', 'stored_value_ledger', 'stored_value_balances', 'service_passes', 'service_pass_uses', 'memberships',
         // Industry work
-        'dining_orders', 'dining_order_items', 'reservations', 'deposit_movements', 'repair_jobs', 'repair_job_lines', 'appointments', 'alterations', 'visits', 'delivery_jobs', 'delivery_runs',
+        'dining_orders', 'dining_order_items', 'reservations', 'deposit_movements', 'repair_jobs', 'repair_job_lines', 'appointments', 'alterations', 'visits', 'delivery_jobs', 'delivery_runs', 'pick_lists', 'pick_list_lines',
         'van_settlements', 'van_settlement_lines', 'work_orders', 'work_order_materials', 'work_order_costs', 'qc_inspections',
         // Accounting and banking
         'journal_entries', 'journal_lines', 'gl_postings', 'bank_statement_imports', 'bank_statement_lines', 'bank_matches', 'bank_matched_lines', 'asset_depreciation',
@@ -57,7 +57,7 @@ final class TestTradingReset
 
     /** Document numbers that start again (customers, staff, assets and the like keep counting: those records stay). */
     public const RESTART_NUMBERS = ['PO', 'GRN', 'TRF', 'CNT', 'QT', 'SO', 'DN', 'INV', 'CRN', 'RCT', 'JE', 'BILL', 'SPAY', 'MT', 'RX', 'ORD', 'RES', 'JOB', 'ALT',
-        'APT', 'PASS', 'ADJ', 'RTS', 'WB', 'VS', 'WO', 'QC', 'CH', 'SRQ', 'EXP', 'PRQ', 'DLV', 'RUN'];
+        'APT', 'PASS', 'ADJ', 'RTS', 'WB', 'VS', 'WO', 'QC', 'CH', 'SRQ', 'EXP', 'PRQ', 'DLV', 'RUN', 'PK'];
 
     /** The database's foreign keys, read once per run (not static: a later run or test sees the schema it has). */
     private ?array $links = null;

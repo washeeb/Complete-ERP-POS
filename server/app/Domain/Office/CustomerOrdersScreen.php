@@ -131,7 +131,7 @@ final class CustomerOrdersScreen
         $manage = Erp::can('sales.orders.manage', $wh);
         $delivery = Delivery::where('customer_order_id', $o->id)->latest()->first();
         $waybill = $delivery ? Waybill::where('source_id', $delivery->id)->where('status', '<>', 'cancelled')->first() : null;
-        $left = fn ($l) => Qty::format(max(0, Qty::toMilli((string) $l->qty) - Qty::toMilli((string) $l->delivered_qty)));
+        $left = fn ($l) => Qty::format($l->openMilli());
 
         return [
             'currency' => $o->currency_code, 'exponent' => Money::exponent($o->currency_code),
@@ -144,7 +144,7 @@ final class CustomerOrdersScreen
             'created_at' => $o->created_at?->toIso8601String(), 'released_by' => $o->released_by_name,
             'hold_reason' => $o->status === 'on_hold' ? $o->hold_reason : null, 'close_reason' => $o->close_reason, 'note' => $o->note,
             'lines' => $o->lines->map(fn ($l) => ['sku' => $l->sku, 'name' => $l->name, 'ordered' => Fields::qty($l->qty, $l->uom_code),
-                'delivered' => Fields::qty($l->delivered_qty, $l->uom_code), 'price' => (int) $l->unit_price_minor, 'list_price' => $l->list_price_minor, 'terms' => $l->terms_note, 'total' => (int) $l->total_minor])->values()->all(),
+                'delivered' => Fields::qty($l->delivered_qty, $l->uom_code), 'closed' => Qty::toMilli((string) $l->closed_qty) > 0 ? Fields::qty($l->closed_qty, $l->uom_code) : null, 'price' => (int) $l->unit_price_minor, 'list_price' => $l->list_price_minor, 'terms' => $l->terms_note, 'total' => (int) $l->total_minor])->values()->all(),
             'actions' => [
                 'print' => route('print.order', $o->id, false),
                 'edit' => CustomerOrderRules::canEdit($o),
@@ -157,6 +157,7 @@ final class CustomerOrdersScreen
                 'waybill' => $delivery ? ($waybill ? '/office/waybills/'.($waybill instanceof Model ? $waybill->getKey() : $waybill)
                     : '/office/waybills/new?'.http_build_query(['kind' => 'delivery', 'source' => $delivery->id])) : null,
                 'invoices' => in_array($o->status, ['partially_delivered', 'delivered'], true) ? '/office/invoices?'.http_build_query(['q' => $o->number]) : null,
+                'close_rest' => $o->status === 'partially_delivered' && $manage,
                 'cancel' => in_array($o->status, ['quotation', 'on_hold', 'confirmed', 'partially_delivered'], true) && $manage
                     ? ($o->status === 'quotation' ? 'Mark lost' : 'Cancel order') : null,
             ],

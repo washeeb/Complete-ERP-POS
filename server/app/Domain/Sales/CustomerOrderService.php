@@ -158,6 +158,42 @@ final class CustomerOrderService
         });
     }
 
+    /**
+     * Let go what is still undelivered on a partly delivered order (a back-order nobody will wait for): the order is then
+     * complete with what was delivered, and nothing more is owed either way. Lines keep what was ordered; closed_qty
+     * records what was let go.
+     */
+    public function closeRest(Actor $actor, CustomerOrder $order, string $reason): CustomerOrder
+    {
+        $this->require($actor, 'sales.orders.manage', $order->warehouseModel());
+
+        return $this->recorder->transaction(fn () => $this->letGo($actor, $order, $reason));
+    }
+
+    /** closeRest's work, inside the caller's transaction (also used by deliveries to a customer who takes no back-orders). */
+    public function letGo(Actor $actor, CustomerOrder $order, string $reason): CustomerOrder
+    {
+        $order = CustomerOrder::lockForUpdate()->findOrFail($order->id);
+        if ($order->status !== 'partially_delivered') {
+            throw new DomainException("Only the rest of a partly delivered order can be let go; {$this->label($order)} is ".mb_strtolower(CustomerOrder::STATUSES[$order->status] ?? $order->status).'.');
+        }
+        if (trim($reason) === '') {
+            throw new DomainException('Give a reason.');
+        }
+        $let = 0;
+        foreach ($order->lines()->get() as $l) {
+            if (($open = $l->openMilli()) > 0) {
+                $l->closed_qty = Qty::format(Qty::toMilli((string) $l->closed_qty) + $open);
+                $l->save();
+                $let++;
+            }
+        }
+        $order->forceFill(['status' => 'delivered', 'close_reason' => mb_substr(trim($reason), 0, 255)]);
+        $this->reviews->closeBySystem('customer_order', $order->id, 'Rest of the order let go');
+
+        return $this->recorder->save($actor, $order->load('lines'), 'customer_order.rest_closed', $reason." ({$let} line".($let === 1 ? '' : 's').')', $order->branch_id);
+    }
+
     public function cancel(Actor $actor, CustomerOrder $order, string $reason): CustomerOrder
     {
         $this->require($actor, 'sales.orders.manage', $order->warehouseModel());
