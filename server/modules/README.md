@@ -51,6 +51,7 @@ modules/Manufacturing/
 | `customerParts()` | the back office customer page (`Hooks\CustomerPart`) | the Patient section |
 | `markdownPages()` | Batches → markdowns (`BatchesScreen::kinds()`) | Pharmacy's near-expiry medicines |
 | `demoParts()` | `erp:demo-records` (`Hooks\DemoPart`) | sample prescriptions and an NHIS claim |
+| `demoRanges()` | `erp:demo-build` (`Hooks\DemoRange`) | the industry's product range in the sales demo (medicines with batches, a menu with recipes) |
 | `routes/<group>.php` | `ModuleParts::routes('office' / 'api' / 'kds' / 'print')` | the module's API routes; `kds` = kitchen screens; `print` = printouts |
 
 A sale step's findings may carry `sale` (columns saved on the sale, such as the bill it pays) and `tip_to` (who gets a

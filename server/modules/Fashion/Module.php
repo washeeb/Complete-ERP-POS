@@ -4,6 +4,7 @@ namespace Modules\Fashion;
 
 use App\Modules\Module as BaseModule;
 use Modules\Fashion\Domain\AlterationSales;
+use Modules\Fashion\Domain\FashionDemoRange;
 use Modules\Fashion\Domain\TillParts\FashionCatalog;
 use Modules\Fashion\Models\Style;
 use Modules\Fashion\Office\Rules\AlterationRules;
@@ -57,5 +58,10 @@ final class Module extends BaseModule
             'category' => [[Style::class, 'category_id', 'style']],
             'brand' => [[Style::class, 'brand_id', 'style']],
         ];
+    }
+
+    public function demoRanges(): array
+    {
+        return [FashionDemoRange::class];
     }
 }

@@ -8,6 +8,7 @@ use Modules\Pharmacy\Console\PharmacySignoffsCommand;
 use Modules\Pharmacy\Console\RefillRemindersCommand;
 use Modules\Pharmacy\Domain\NhisTender;
 use Modules\Pharmacy\Domain\PharmacyDemo;
+use Modules\Pharmacy\Domain\PharmacyDemoRange;
 use Modules\Pharmacy\Domain\PharmacySales;
 use Modules\Pharmacy\Domain\TillParts\HealthCheckChoices;
 use Modules\Pharmacy\Domain\TillParts\IngredientsField;
@@ -122,6 +123,11 @@ final class Module extends BaseModule
     public function demoParts(): array
     {
         return [PharmacyDemo::class];
+    }
+
+    public function demoRanges(): array
+    {
+        return [PharmacyDemoRange::class];
     }
 
     public function commands(): array

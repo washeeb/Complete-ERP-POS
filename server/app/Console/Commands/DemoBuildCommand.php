@@ -17,7 +17,9 @@ class DemoBuildCommand extends Command
     protected $signature = 'erp:demo-build
         {--fresh : wipe the demo database and build it again}
         {--licence= : file holding the licence key issued for this demo copy}
-        {--key= : signing key file to issue the licence here instead (on SyncLytics\' PC: the development key)}';
+        {--key= : signing key file to issue the licence here instead (on SyncLytics\' PC: the development key)}
+        {--days=180 : days of trading history, up to today}
+        {--density=1 : how busy the tills are (1 = a normal shop; lower builds faster)}';
 
     protected $description = 'Build the sales demo: every industry in two or more branches, every paid feature (demo database only)';
 
@@ -31,7 +33,7 @@ class DemoBuildCommand extends Command
             $licence = $this->option('licence');
             $key = $this->option('key') ?: (is_readable($dev = base_path('../.local-secrets/license-dev.json')) ? $dev : null);
             $result = $builder->onProgress(fn (string $step) => $this->line("  {$step}"))
-                ->build($licence ? trim((string) @file_get_contents($licence)) ?: null : null, $licence ? null : $key);
+                ->build($licence ? trim((string) @file_get_contents($licence)) ?: null : null, $licence ? null : $key, max(0, (int) $this->option('days')), max(0.05, (float) $this->option('density')));
         } catch (DomainException $e) {
             $this->error($e->getMessage());
 

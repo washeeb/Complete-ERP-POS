@@ -19,10 +19,13 @@ use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Modules\ModuleRegistry;
+use App\Security\AuthenticatorApp;
 use App\Security\ScopeType;
 use App\Security\SecurityLevel;
 use App\Support\Settings;
 use App\Support\TenantContext;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -46,6 +49,9 @@ final class DemoBuilder
         private readonly AccessService $access,
         private readonly Settings $settings,
         private readonly ModuleRegistry $registry,
+        private readonly DemoRanges $ranges,
+        private readonly DemoTrading $trading,
+        private readonly AuthenticatorApp $authenticator,
     ) {
         $this->say = fn (string $line) => null;
     }
@@ -73,9 +79,24 @@ final class DemoBuilder
      * @param  string|null  $signingKey  path to a signing key file, to issue one here (the owner's PC: the development key)
      * @return array{tenant: Tenant, owner: User, logins: list<array{who: string, username: string, pin: ?string, where: string}>}
      */
-    public function build(?string $licenceKey, ?string $signingKey): array
+    public function build(?string $licenceKey, ?string $signingKey, int $days = 180, float $density = 1.0): array
     {
         self::assertDemoDatabase();
+        // The group opens on the first day of its history: everything is dated from then, the trading walks to today.
+        $until = CarbonImmutable::now();
+        $opened = $until->startOfDay()->subDays($days + 1)->setTime(8, 0);
+        Carbon::setTestNow($opened->toMutable());
+        CarbonImmutable::setTestNow($opened);
+        try {
+            return $this->buildAll($licenceKey, $signingKey, $until, $days, $density);
+        } finally {
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    private function buildAll(?string $licenceKey, ?string $signingKey, CarbonImmutable $until, int $days, float $density): array
+    {
         if (Tenant::exists()) {
             throw new DomainException('The demo is already built. Build it again with --fresh.');
         }
@@ -88,6 +109,7 @@ final class DemoBuilder
             'username' => $cfg['people']['owner']['username'], 'email' => self::email($cfg['people']['owner']['username']), 'password' => $password]);
         app(TenantContext::class)->set($tenant->id);
         DB::table('system_meta')->updateOrInsert(['key' => self::MARK], ['value' => now()->toIso8601String(), 'updated_at' => now()]);
+        $this->ownerAuthenticator($owner);
         $logins[] = ['who' => $owner->name.' (owner, every business)', 'username' => $owner->username, 'pin' => null, 'where' => 'Back office'];
 
         ($this->say)('Licence: every industry and paid option');
@@ -107,20 +129,23 @@ final class DemoBuilder
         ]);
 
         $n = 0;
+        $made = [];
         foreach ($cfg['industries'] as $module => $ind) {
             $n++;
             ($this->say)($ind['name']);
-            $industry = $this->industries->save($actor, new Industry, ['name' => $ind['name'], 'module_key' => $module, 'sort' => $n]);
+            $industry = $this->industries->save($actor, new Industry, ['name' => $ind['name'], 'code' => $ind['code'] ?? '', 'module_key' => $module, 'sort' => $n]);
             $entity = LegalEntity::findOrFail($industry->fresh()->legal_entity_id);
             $this->org->saveLegalEntity($actor, $entity, ['name' => $ind['name'], 'registration_no' => sprintf('CS%09d', 100001 + $n),
                 'tin' => sprintf('C%010d', 100001 + $n)]);
 
             $managerRole = Role::where('key', 'branch_manager')->firstOrFail();
             $tillRole = Role::where('key', $ind['till_role'])->firstOrFail();
+            $made[$module] = ['industry' => $industry, 'branches' => []];
             foreach ($ind['branches'] as $i => $b) {
                 $branch = $this->org->createBranch($actor, ['code' => $b['code'], 'name' => $b['name'], 'address' => $b['address'].', '.$b['town'],
                     'phone' => sprintf('030%d %03d %03d', 2 + $n % 3, 100 + $n * 10 + $i, 200 + $i)], (int) $b['tills']);
                 $this->industries->assign($actor, $branch, $industry);
+                $made[$module]['branches'][] = $branch;
                 foreach ([$module, ...$ind['addons']] as $key) {
                     $status = $this->registry->get($key)->isAvailable() ? ModuleService::ENABLED : ModuleService::RESERVED;
                     $this->modules->setStatus($actor, $branch->fresh(), $key, $status, 'Sales demo');
@@ -143,7 +168,40 @@ final class DemoBuilder
             $logins[] = ['who' => "{$user->name} ({$role->name}, the whole group)", 'username' => $user->username, 'pin' => null, 'where' => 'Back office'];
         }
 
+        // Part 2: each business's product range, priced, with barcodes and opening stock in every branch.
+        $ranges = DemoRanges::all();
+        foreach ($made as $module => $m) {
+            if (isset($ranges[$module])) {
+                ($this->say)("{$m['industry']->name}: ".$this->ranges->build($actor, $m['industry']->fresh(), $m['branches'], $ranges[$module]));
+            }
+        }
+
+        // Part 3: the months of trading, day by day up to now.
+        if ($days > 0) {
+            ($this->say)('Trading: '.$this->trading->run($actor, $made, $this->ranges->stock($actor), $until, $days, $density));
+        }
+
         return ['tenant' => $tenant->fresh(), 'owner' => $owner->fresh(), 'logins' => $logins];
+    }
+
+    /**
+     * The owner always signs in with an authenticator app (owner rule 2026-11-13). The demo owner keeps the same one on
+     * every rebuild (owner 2026-12-18): its secret lives beside the demo, outside the database, and a page with its QR
+     * code is written for the presenter to scan once. The secret is never printed.
+     */
+    private function ownerAuthenticator(User $owner): void
+    {
+        $file = storage_path('app/demo-owner-authenticator.txt');
+        $secret = is_readable($file) ? trim((string) file_get_contents($file)) : '';
+        if ($secret === '') {
+            $secret = $this->authenticator->generateSecret();
+            file_put_contents($file, $secret);
+        }
+        $owner->forceFill(['app_authentication_secret' => $secret])->saveQuietly();
+        file_put_contents(storage_path('app/demo-owner-authenticator.html'), '<!doctype html><meta charset="utf-8"><title>Demo owner authenticator</title>'
+            .'<body style="font-family:sans-serif;text-align:center;padding:40px"><h1>Demo owner: scan once</h1>'
+            .'<p>Scan with Google or Microsoft Authenticator. It keeps working after every rebuild of the demo.</p>'
+            .'<img alt="QR code" style="width:260px" src="'.$this->authenticator->qrCodeDataUri($owner, $secret).'"></body>');
     }
 
     private function license(Tenant $tenant, ?string $licenceKey, ?string $signingKey): void
