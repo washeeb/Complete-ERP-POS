@@ -11,6 +11,7 @@ use App\Domain\Modules\ModuleService;
 use App\Domain\Org\IndustryService;
 use App\Domain\Org\OrgService;
 use App\Domain\Org\TenantInstaller;
+use App\Domain\Payments\MomoCollections;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Models\Industry;
@@ -67,6 +68,9 @@ final class DemoBuilder
     {
         if (! config('demo.enabled')) {
             throw new DomainException('This copy is not a demo (ERP_DEMO is not true): the demo is never built over a real company.');
+        }
+        if (! DemoMode::isLocal((string) parse_url((string) config('app.url'), PHP_URL_HOST)) && ! config('demo.own_password')) {
+            throw new DomainException('This demo is on the internet: give it a password of its own (ERP_DEMO_PASSWORD in .env) first.');
         }
         if (Tenant::exists() && ! DB::table('system_meta')->where('key', self::MARK)->exists()) {
             throw new DomainException('This database holds a company that is not the demo: build the demo in a database of its own.');
@@ -173,6 +177,10 @@ final class DemoBuilder
             $this->access->setPin($actor, $manager, self::managerPin($module)); // approves returns, voids and discounts at the till
             $logins[] = ['who' => "{$manager->name} (manager, every {$ind['name']} branch)", 'username' => $manager->username, 'pin' => self::managerPin($module), 'where' => 'Back office; approvals at the till'];
         }
+
+        // Payment requests at the till: played out here, never sent (MomoProviders). The key is made up.
+        app(MomoCollections::class)->saveGateway($actor, ['provider' => 'paystack', 'is_active' => true, 'credentials' => ['secret_key' => 'sk_test_demo']]);
+        $this->settings->set($actor, 'momo.confirm', 'prompt', 'Sales demo: payment requests are played out');
 
         foreach (['accountant', 'hr'] as $key) {
             $p = $cfg['people'][$key];

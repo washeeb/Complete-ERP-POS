@@ -2,6 +2,7 @@
 
 namespace App\Domain\Payments;
 
+use App\Domain\Demo\DemoMode;
 use App\Domain\Messaging\Phone;
 use App\Models\MomoCharge;
 use App\Models\MomoGateway;
@@ -35,6 +36,9 @@ final class MomoProviders
     /** @return array{0: string, 1: ?string, 2: ?string} */
     public function start(MomoGateway $g, MomoCharge $c, string $callbackUrl, string $email, string $description): array
     {
+        if (DemoMode::on()) {
+            return ['pending', null, null]; // the sales demo: the customer "approves" a few seconds later (check)
+        }
         $cred = $g->credentials ?? [];
         try {
             if ($g->provider === 'custom') {
@@ -75,6 +79,13 @@ final class MomoProviders
     /** Ask the provider how the payment stands. A provider that cannot be reached leaves it pending. @return array{0: string, 1: ?string, 2: ?string} */
     public function check(MomoGateway $g, MomoCharge $c): array
     {
+        if (DemoMode::on()) { // a number ending in 00 is the customer who says no
+            return match (true) {
+                $c->created_at->gt(now()->subSeconds(6)) => ['pending', null, null],
+                str_ends_with($c->phone, '00') => ['failed', null, 'The customer did not approve the payment.'],
+                default => ['success', 'DEMO'.substr($c->reference, -8), null],
+            };
+        }
         $cred = $g->credentials ?? [];
         try {
             if ($g->provider === 'custom') {

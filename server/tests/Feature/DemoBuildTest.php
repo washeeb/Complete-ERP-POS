@@ -4,6 +4,7 @@ use App\Domain\Banking\BankingService;
 use App\Domain\Demo\DemoBuilder;
 use App\Domain\Finance\GlCheck;
 use App\Domain\Licensing\LicenseManager;
+use App\Domain\Payments\MomoCollections;
 use App\Domain\Support\DocumentNumbers;
 use App\Domain\Support\DomainException;
 use App\Models\BankAccount;
@@ -131,6 +132,10 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
         expect(DB::table($table)->count())->toBeGreaterThan(0, $table);
     }
     expect(DB::table('messages')->whereIn('status', ['sent', 'delivered', 'queued'])->count())->toBe(0); // no one's phone rings
+
+    // Payment requests are played out at the till; the bell holds the last days' notices only.
+    expect(app(MomoCollections::class)->mode($result['tenant']->id))->toBe('prompt')
+        ->and(DB::table('notifications')->count())->toBeGreaterThan(0);
 
     expect(is_readable(storage_path('app/demo-owner-authenticator.html')))->toBeTrue()
         ->and(User::where('username', 'owner')->first()->app_authentication_secret)->not->toBeEmpty();

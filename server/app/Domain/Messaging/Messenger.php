@@ -2,6 +2,7 @@
 
 namespace App\Domain\Messaging;
 
+use App\Domain\Demo\DemoMode;
 use App\Domain\Support\DomainException;
 use App\Mail\PlainMessage;
 use App\Models\Message;
@@ -147,9 +148,8 @@ final class Messenger
 
     private function deliver(Message $m, ?string $fallbackWebhook): void
     {
-        $demo = (bool) config('demo.enabled');
-        if ($demo || Tenant::isPractice($m->tenant_id)) { // training and the sales demo: logged, never sent to a real phone or mailbox
-            $m->forceFill(['status' => 'practice', 'next_attempt_at' => null, 'error' => ($demo ? 'Sales demo' : 'Practice company').': messages are never sent.'])->save();
+        if (Tenant::isPractice($m->tenant_id)) { // training and the sales demo: logged, never sent to a real phone or mailbox
+            $m->forceFill(['status' => 'practice', 'next_attempt_at' => null, 'error' => (DemoMode::on() ? 'Sales demo' : 'Practice company').': messages are never sent.'])->save();
 
             return;
         }

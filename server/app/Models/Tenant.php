@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Domain\Demo\DemoMode;
 use App\Models\Concerns\HasOriginNode;
 use App\Support\RequestMemo;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -27,14 +28,14 @@ class Tenant extends Model
     /** @var array<string, bool> */
     private static array $practice = [];
 
-    /** A practice (training) company: nothing it does is sent to GRA, customers, online stores or other systems. */
+    /** A practice (training) company: nothing it does is sent to GRA, customers, online stores or other systems. The sales demo counts as one. */
     public static function isPractice(?string $tenantId): bool
     {
         if ($tenantId === null) {
             return false;
         }
 
-        return self::$practice[$tenantId] ??= (bool) static::whereKey($tenantId)->value('is_practice');
+        return DemoMode::on() || self::$practice[$tenantId] ??= (bool) static::whereKey($tenantId)->value('is_practice');
     }
 
     public static function forgetPractice(): void

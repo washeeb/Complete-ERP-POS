@@ -1003,7 +1003,8 @@ export type WorkCentreList = { currency: string; exponent: number; can_create: b
 export type NotificationItem = { id: string; title: string; body: string | null; status: string; at: string | null; read: boolean; url: string | null }
 export type AuthChallenge = { provider: string; providers: { id: string; label: string }[]; recoverable: boolean; name: string }
 export type AuthState = { company: string; color: string; logo: string | null; logo_dark: string | null; tagline: string | null; signed_in: boolean
-  challenge: AuthChallenge | null; passkey_message: string | null; powered_by: Frame['powered_by'] }
+  challenge: AuthChallenge | null; passkey_message: string | null; powered_by: Frame['powered_by']
+  demo: { password: string; people: { who: string; username: string; pin: string | null; where: string }[] } | null }
 export type ReconfirmState = { confirmed: boolean; minutes: number; app: boolean; passkey: boolean; password: boolean; sent_to: string | null }
 export type ProfilePrefs = { home: string; rows: number; theme: string; date: string; density: string; office_look: string }
 export type ProfileData = { name: string; email: string; photo: string | null; has_photo: boolean; look: string; looks: (Option & { detail: string })[]

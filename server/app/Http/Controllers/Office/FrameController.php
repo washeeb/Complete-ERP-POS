@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Office;
 
 use App\Domain\Access\OwnerSeparation;
 use App\Domain\Branding\Branding;
+use App\Domain\Demo\DemoMode;
 use App\Domain\Launch\SupportReports;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Remote\RemoteAccess;
@@ -58,7 +59,9 @@ class FrameController extends Controller
             $out[] = ['kind' => 'licence', 'tone' => $s['read_only'] ? 'error' : 'warning', 'text' => ($s['read_only'] ? 'Read-only: ' : '').$s['message'],
                 'link' => '/office/licence', 'link_label' => 'Licence'];
         }
-        if (Tenant::isPractice($user->tenant_id)) {
+        if (DemoMode::on()) {
+            $out[] = ['kind' => 'demo', 'tone' => 'practice', 'link' => null, 'link_label' => null, 'text' => DemoMode::NOTICE];
+        } elseif (Tenant::isPractice($user->tenant_id)) {
             $out[] = ['kind' => 'practice', 'tone' => 'practice', 'link' => null, 'link_label' => null,
                 'text' => 'PRACTICE COMPANY — nothing here is real. Sales, stock and money are made up; nothing is sent to GRA, customers or online stores.'];
         }

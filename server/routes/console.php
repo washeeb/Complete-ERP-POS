@@ -1,5 +1,6 @@
 <?php
 
+use App\Domain\Demo\DemoMode;
 use App\Modules\ModuleParts;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -9,6 +10,20 @@ use Illuminate\Support\Facades\Schedule;
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
+
+// The sales demo: a new one every night, and only what makes it look alive meanwhile (no backups, sync or reports).
+if (DemoMode::on()) {
+    Schedule::command('erp:demo-build --swap')->dailyAt('01:00')->withoutOverlapping(300)->runInBackground();
+    Schedule::command('erp:demo-live')->everyMinute()->withoutOverlapping(5);
+    Schedule::command('erp:gl-post')->everyMinute()->withoutOverlapping(30);
+    Schedule::command('erp:iot')->everyMinute()->withoutOverlapping(5);
+    Schedule::command('erp:service')->everyFiveMinutes()->withoutOverlapping(10);
+    Schedule::command('erp:crm')->everyFiveMinutes()->withoutOverlapping(10);
+    Schedule::command('erp:health --beat')->everyMinute();
+    Schedule::command('license:checkin')->dailyAt('03:15')->withoutOverlapping(30);
+
+    return;
+}
 
 // Node sync with head office / branch servers (does nothing until peers are configured).
 Schedule::command('erp:sync')->everyMinute()->withoutOverlapping(10)->runInBackground();

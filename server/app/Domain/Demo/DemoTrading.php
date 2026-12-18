@@ -98,6 +98,7 @@ final class DemoTrading
         }
         try {
             for ($day = $start; $day->lte($today); $day = $day->addDay()) {
+                config(['queue.default' => $day->gte($today->subDay()) ? 'sync' : 'null']); // the bell: yesterday's and today's notices, not six months of unread ones
                 if ($day->lt($today) || $until->hour >= 17) { // today's office work only once the day is over
                     $this->people->day($day, $start, $until, $this->books->bank());
                     $this->books->day($day);
@@ -113,6 +114,7 @@ final class DemoTrading
             }
             $this->books->finish();
         } finally {
+            config(['queue.default' => 'sync']);
             DemoClock::release();
         }
 
