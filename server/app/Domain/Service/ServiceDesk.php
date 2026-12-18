@@ -335,8 +335,10 @@ final class ServiceDesk
         if ($rating < 1 || $rating > 5) {
             throw new DomainException('Choose from 1 to 5.');
         }
-        $t->forceFill(['rating' => $rating])->save();
-        $this->recorder->audit->record(Actor::system($t->tenant_id, 'The customer', 'web'), 'ticket.rated', $t, ['rating' => [null, $rating]]);
+        $this->recorder->transaction(function () use ($t, $rating) {
+            $t->forceFill(['rating' => $rating])->save();
+            $this->recorder->audit->record(Actor::system($t->tenant_id, 'The customer', 'web'), 'ticket.rated', $t, ['rating' => [null, $rating]]);
+        });
     }
 
     // --- deadlines -------------------------------------------------------------------------------------------------------

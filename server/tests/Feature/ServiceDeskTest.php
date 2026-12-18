@@ -11,6 +11,7 @@ use App\Domain\Service\ServiceDesk;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
 use App\Models\Account;
+use App\Models\AuditEvent;
 use App\Models\Customer;
 use App\Models\MaintenanceAsset;
 use App\Models\MaintenanceOrder;
@@ -89,7 +90,13 @@ it('answers the customer, stops the clock while waiting, resolves and asks how i
 
     $link = URL::signedRoute('ticket.rate', ['ticket' => $t->id]);
     $this->get($link)->assertOk()->assertSee('How did we do?');
+    $outside = DB::transactionLevel(); // a test is itself inside one: the rating must open its own, as no one else does on a live system
+    $inside = null;
+    AuditEvent::creating(function () use (&$inside) {
+        $inside = DB::transactionLevel();
+    });
     $this->post($link, ['rating' => 5])->assertOk()->assertSee('Thank you');
+    expect($inside)->toBeGreaterThan($outside);
     expect($t->fresh()->rating)->toBe(5);
 
     // A week later it closes by itself.
