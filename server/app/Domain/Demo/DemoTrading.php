@@ -252,6 +252,10 @@ final class DemoTrading
                 $line['qty'] = '1';
                 $qty = 1;
             }
+            $left = DB::table('stock_levels')->where('warehouse_id', $till['warehouse']->id)->where('product_id', $m['product']->id)->value('on_hand');
+            if ($left !== null && (float) $left < $qty) {
+                continue; // not on the shelf (no level at all: a dish or a service, which is made when sold)
+            }
             $i = (string) count($lines);
             $engine[] = ['key' => $i, 'product_id' => $m['product']->id, 'category_id' => null, 'qty_milli' => $qty * 1000, 'unit_price_minor' => $m['price'], 'tax' => $m['tax'], 'manual' => null];
             $lines[$i] = $line;

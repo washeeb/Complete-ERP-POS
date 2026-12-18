@@ -125,6 +125,7 @@ it('keeps the demo\'s books and people for seven weeks: payroll, bills, the bank
     $check = app(GlCheck::class)->run($tenantId);
     $bank = BankAccount::where('kind', 'bank')->firstOrFail();
     $november = app(BankingService::class)->reconciliation($bank, '2026-11-30');
+    expect(app(BankingService::class)->reconciliation($bank, '2026-10-31')['difference'])->toBe(0); // also once its late items are matched
     $owed = fn (string ...$codes) => (int) DB::table('journal_lines as l')->join('accounts as a', 'a.id', '=', 'l.account_id')->whereIn('a.code', $codes)->sum('l.amount_minor');
     expect($check['problems'])->toBe([])
         ->and($check['opening_left'])->toBe(0) // what the owner put in is capital
