@@ -27,28 +27,28 @@ return [
                 ['code' => 'RSLEG', 'name' => 'Demo Restaurant East Legon', 'town' => 'Accra', 'address' => 'Lagos Avenue, East Legon', 'tills' => 2, 'staff' => 'Abena Frimpong'],
                 ['code' => 'RSAHO', 'name' => 'Demo Restaurant Ahodwo', 'town' => 'Kumasi', 'address' => 'Ahodwo Roundabout', 'tills' => 2, 'staff' => 'Yaw Mensah'],
             ]],
-        'grocery' => ['name' => 'Demo Grocery', 'code' => 'GROCER', 'addons' => ['storefront'], 'manager' => 'Adwoa Sarpong', 'till_role' => 'cashier',
+        'grocery' => ['name' => 'Demo Grocery', 'code' => 'GROCER', 'addons' => ['storefront'], 'manager' => 'Adwoa Sarpong', 'till_role' => 'teller',
             'branches' => [
                 ['code' => 'GRSPX', 'name' => 'Demo Grocery Spintex', 'town' => 'Accra', 'address' => 'Spintex Road', 'tills' => 3, 'staff' => 'Efua Quaye'],
                 ['code' => 'GRTKD', 'name' => 'Demo Grocery Takoradi', 'town' => 'Takoradi', 'address' => 'Market Circle', 'tills' => 2, 'staff' => 'Kofi Annan-Baidoo'],
             ]],
-        'fashion' => ['name' => 'Demo Fashion', 'code' => 'FASHN', 'addons' => ['storefront'], 'manager' => 'Nana Ama Ofori', 'till_role' => 'cashier',
+        'fashion' => ['name' => 'Demo Fashion', 'code' => 'FASHN', 'addons' => ['storefront'], 'manager' => 'Nana Ama Ofori', 'till_role' => 'teller',
             'branches' => [
                 ['code' => 'FAMALL', 'name' => 'Demo Fashion Accra Mall', 'town' => 'Accra', 'address' => 'Accra Mall, Spintex Road', 'tills' => 1, 'staff' => 'Selasi Agbeko'],
                 ['code' => 'FAKCM', 'name' => 'Demo Fashion Kumasi City Mall', 'town' => 'Kumasi', 'address' => 'Kumasi City Mall, Asokwa', 'tills' => 1, 'staff' => 'Afia Badu'],
             ]],
-        'electronics' => ['name' => 'Demo Electronics', 'code' => 'ELECTR', 'addons' => ['storefront'], 'manager' => 'Yaw Owusu-Ansah', 'till_role' => 'cashier',
+        'electronics' => ['name' => 'Demo Electronics', 'code' => 'ELECTR', 'addons' => ['storefront'], 'manager' => 'Yaw Owusu-Ansah', 'till_role' => 'teller',
             'branches' => [
                 ['code' => 'ELCIR', 'name' => 'Demo Electronics Circle', 'town' => 'Accra', 'address' => 'Kwame Nkrumah Circle', 'tills' => 1, 'staff' => 'Kwame Addo'],
                 ['code' => 'ELTML', 'name' => 'Demo Electronics Tamale', 'town' => 'Tamale', 'address' => 'Bolgatanga Road', 'tills' => 1, 'staff' => 'Fuseini Abdulai'],
             ]],
-        'retail_wholesale' => ['name' => 'Demo Retail & Wholesale', 'code' => 'TRADE', 'addons' => ['distribution'], 'manager' => 'Kofi Agyeman', 'till_role' => 'cashier',
+        'retail_wholesale' => ['name' => 'Demo Retail & Wholesale', 'code' => 'TRADE', 'addons' => ['distribution'], 'manager' => 'Kofi Agyeman', 'till_role' => 'teller',
             'branches' => [
                 ['code' => 'RWMAK', 'name' => 'Demo Wholesale Makola', 'town' => 'Accra', 'address' => 'Makola Market', 'tills' => 2, 'staff' => 'Mercy Tetteh'],
                 ['code' => 'RWKEJ', 'name' => 'Demo Wholesale Kejetia', 'town' => 'Kumasi', 'address' => 'Kejetia Market', 'tills' => 1, 'staff' => 'Kwaku Bonsu'],
                 ['code' => 'RWTEM', 'name' => 'Demo Retail Tema', 'town' => 'Tema', 'address' => 'Community 1, Tema', 'tills' => 1, 'staff' => 'Gifty Ankrah'],
             ]],
-        'manufacturing' => ['name' => 'Demo Manufacturing', 'code' => 'MFG', 'addons' => ['distribution'], 'manager' => 'Ekow Mensah', 'till_role' => 'cashier',
+        'manufacturing' => ['name' => 'Demo Manufacturing', 'code' => 'MFG', 'addons' => ['distribution'], 'manager' => 'Ekow Mensah', 'till_role' => 'teller',
             'branches' => [
                 ['code' => 'MFTEM', 'name' => 'Demo Foods Factory Tema', 'town' => 'Tema', 'address' => 'Heavy Industrial Area, Tema', 'tills' => 1, 'staff' => 'Comfort Nyarko'],
                 ['code' => 'MFKAN', 'name' => 'Demo Bakery Kaneshie', 'town' => 'Accra', 'address' => 'Kaneshie Market Road', 'tills' => 1, 'staff' => 'Joseph Quartey'],

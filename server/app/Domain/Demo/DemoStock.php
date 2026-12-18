@@ -51,7 +51,7 @@ final class DemoStock
     }
 
     /** 15 digits, like a phone's IMEI. */
-    private function nextSerial(): string
+    public function nextSerial(): string
     {
         $this->serial++;
 

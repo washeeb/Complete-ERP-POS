@@ -34,6 +34,12 @@ final class DemoRanges
 
     public function __construct(private readonly CatalogService $catalog, private readonly InventoryService $inventory) {}
 
+    /** The opening-stock helper the ranges used (its serial numbers carry on in later deliveries). */
+    public function stock(Actor $actor): DemoStock
+    {
+        return $this->stock ??= new DemoStock($actor, $this->inventory);
+    }
+
     /** @return array<string, DemoRange> module key => range */
     public static function all(): array
     {

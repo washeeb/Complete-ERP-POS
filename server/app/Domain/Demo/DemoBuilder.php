@@ -24,6 +24,8 @@ use App\Security\ScopeType;
 use App\Security\SecurityLevel;
 use App\Support\Settings;
 use App\Support\TenantContext;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -48,6 +50,7 @@ final class DemoBuilder
         private readonly Settings $settings,
         private readonly ModuleRegistry $registry,
         private readonly DemoRanges $ranges,
+        private readonly DemoTrading $trading,
         private readonly AuthenticatorApp $authenticator,
     ) {
         $this->say = fn (string $line) => null;
@@ -76,9 +79,24 @@ final class DemoBuilder
      * @param  string|null  $signingKey  path to a signing key file, to issue one here (the owner's PC: the development key)
      * @return array{tenant: Tenant, owner: User, logins: list<array{who: string, username: string, pin: ?string, where: string}>}
      */
-    public function build(?string $licenceKey, ?string $signingKey): array
+    public function build(?string $licenceKey, ?string $signingKey, int $days = 180, float $density = 1.0): array
     {
         self::assertDemoDatabase();
+        // The group opens on the first day of its history: everything is dated from then, the trading walks to today.
+        $until = CarbonImmutable::now();
+        $opened = $until->startOfDay()->subDays($days + 1)->setTime(8, 0);
+        Carbon::setTestNow($opened->toMutable());
+        CarbonImmutable::setTestNow($opened);
+        try {
+            return $this->buildAll($licenceKey, $signingKey, $until, $days, $density);
+        } finally {
+            Carbon::setTestNow();
+            CarbonImmutable::setTestNow();
+        }
+    }
+
+    private function buildAll(?string $licenceKey, ?string $signingKey, CarbonImmutable $until, int $days, float $density): array
+    {
         if (Tenant::exists()) {
             throw new DomainException('The demo is already built. Build it again with --fresh.');
         }
@@ -156,6 +174,11 @@ final class DemoBuilder
             if (isset($ranges[$module])) {
                 ($this->say)("{$m['industry']->name}: ".$this->ranges->build($actor, $m['industry']->fresh(), $m['branches'], $ranges[$module]));
             }
+        }
+
+        // Part 3: the months of trading, day by day up to now.
+        if ($days > 0) {
+            ($this->say)('Trading: '.$this->trading->run($actor, $made, $this->ranges->stock($actor), $until, $days, $density));
         }
 
         return ['tenant' => $tenant->fresh(), 'owner' => $owner->fresh(), 'logins' => $logins];

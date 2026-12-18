@@ -9,8 +9,10 @@ use App\Models\Industry;
 use App\Models\LegalEntity;
 use App\Models\Product;
 use App\Models\StockLevel;
+use App\Models\Till;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Security\Authorizer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -25,7 +27,7 @@ function demoSigningKey(): string
 
 it('builds the sales demo: every industry in two or more branches, every add-on and paid option, the sign-ins and each business\'s range', function () {
     config(['demo.enabled' => true]);
-    $result = app(DemoBuilder::class)->build(null, demoSigningKey());
+    $result = app(DemoBuilder::class)->build(null, demoSigningKey(), days: 3, density: 0.2);
 
     $industries = Industry::orderBy('sort')->get();
     expect($industries->pluck('module_key')->all())->toBe(array_keys(config('demo.industries')))
@@ -55,6 +57,11 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
     $till = User::where('username', 'till.phosu')->firstOrFail();
     expect(Hash::check('2411', $till->pin_hash))->toBeTrue()
         ->and(Hash::check(config('demo.password'), User::where('username', 'mgr.pharmacy')->value('password')))->toBeTrue();
+    // Every till person can ring sales at their branch's tills (the cash-office "Cashier" role cannot).
+    foreach (Branch::where('is_hq', false)->get() as $branch) {
+        $person = User::where('username', 'till.'.strtolower($branch->code))->firstOrFail();
+        expect(app(Authorizer::class)->allows($person, 'pos.access', Till::where('branch_id', $branch->id)->firstOrFail()))->toBeTrue("till.{$branch->code}");
+    }
 
     // Part 2: each business's range, priced, with cartons, barcodes and opening stock in every branch.
 
@@ -76,6 +83,16 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
         ->and(DB::table('boms')->where('status', 'active')->count())->toBe(5)
         ->and(DB::table('membership_plans')->count())->toBe(2)
         ->and(Product::whereNotNull('plu')->count())->toBeGreaterThan(10); // sold by weight from the scale
+
+    // Part 3: trading, posted through the till's own services on the days it happened (here 3 days at a fifth of the pace).
+    $days = DB::table('sales')->selectRaw('count(distinct date(occurred_at)) d')->value('d');
+    expect(DB::table('sales')->count())->toBeGreaterThan(50)
+        ->and($days)->toBeGreaterThanOrEqual(3)
+        ->and(DB::table('sales')->where('occurred_at', '>', now())->exists())->toBeFalse()
+        ->and(DB::table('shifts')->where('status', 'closed')->whereNotNull('counted_denoms')->count())->toBeGreaterThan(20) // counted note by note
+        ->and(DB::table('shifts')->where('status', 'open')->whereDate('opened_at', '<', today())->exists())->toBeFalse() // only today's are still open
+        ->and(DB::table('sale_payments')->distinct()->pluck('method')->sort()->values()->all())->toBe(['card', 'cash', 'momo'])
+        ->and(DB::table('sales')->min('occurred_at'))->toBeGreaterThan(DB::table('role_assignments')->max('starts_at')); // nobody sells before being hired
 
     expect(is_readable(storage_path('app/demo-owner-authenticator.html')))->toBeTrue()
         ->and(User::where('username', 'owner')->first()->app_authentication_secret)->not->toBeEmpty();
