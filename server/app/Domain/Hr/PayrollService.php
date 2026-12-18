@@ -65,12 +65,12 @@ final class PayrollService
                 $outside = $e->hire_date->gt($start) ? HrService::workingDays($start->toDateString(), $e->hire_date->copy()->subDay()->toDateString()) : 0;
                 $outside += $e->termination_date && $e->termination_date->lt($end) ? HrService::workingDays($e->termination_date->copy()->addDay()->toDateString(), $end->toDateString()) : 0;
                 $unpaid = $outside + $this->unpaidLeaveDays($e, $start, $end);
-                $sheet = $e->user_id ? AttendanceService::timesheet($e->user_id, $start->toDateString(), $end->toDateString(), (int) ($profile->rules['standard_day_hours'] ?? 8), $tz)
+                $sheet = $e->user_id ? AttendanceService::timesheet($e->user_id, $start->toDateString(), $end->toDateString(), $e->dayHours($profile->rules), $tz)
                     : ['overtime_centi' => 0, 'days' => []];
                 $loans = EmployeeLoan::where('employee_id', $e->id)->where('first_month', '<=', $start)->orderBy('issued_on')->get()
                     ->map(fn ($l) => ['id' => $l->id, 'monthly_minor' => $l->monthly_minor, 'balance_minor' => $l->principal_minor - $l->repaidMinor()])
                     ->filter(fn ($l) => $l['balance_minor'] > 0)->values()->all();
-                $c = PayrollCalculator::compute($e->only(['basic_salary_minor', 'transport_allowance_minor', 'meal_allowance_minor', 'overtime_rate_bp', 'overtime_junior',
+                $c = PayrollCalculator::compute($e->only(['basic_salary_minor', 'transport_allowance_minor', 'meal_allowance_minor', 'overtime_rate_bp', 'standard_day_hours', 'overtime_paid', 'overtime_junior',
                     'tier3_bp', 'welfare_minor', 'ssnit_exempt']), $profile->rules, ['working_days' => $working, 'unpaid_days' => $unpaid,
                         'overtime_centi_hours' => $sheet['overtime_centi'], 'loans' => $loans, 'tips_minor' => $this->tips($e->user_id, $start, $end, $tz),
                         'commission_minor' => CommissionService::total($e->id, $start, $end, $tz)]);

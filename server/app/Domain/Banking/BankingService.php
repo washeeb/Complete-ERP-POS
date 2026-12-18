@@ -291,6 +291,16 @@ final class BankingService
         $ledger = (int) DB::table('journal_lines')->where('account_id', $bank->account_id)->where('entry_date', '<=', $asAt)->sum('amount_minor');
         $outstanding = array_sum(array_map(fn ($l) => (int) $l->amount_minor, $this->unmatchedLedger($bank, $asAt)));
         $unrecorded = (int) BankStatementLine::where('bank_account_id', $bank->id)->where('status', 'open')->where('line_date', '<=', $asAt)->sum('amount_minor');
+        // Matched since, but not yet as at this date: a payment in June's books that the bank showed in July is outstanding
+        // at the end of June for good, whenever it was matched (and the other way round).
+        $later = DB::table('bank_matches as m')->where('m.bank_account_id', $bank->id)
+            ->whereExists(fn ($q) => $q->from('bank_statement_lines as s')->whereColumn('s.match_id', 'm.id')) // not those cleared as earlier
+            ->where(fn ($q) => $q->whereExists(fn ($s) => $s->from('bank_statement_lines as s')->whereColumn('s.match_id', 'm.id')->where('s.line_date', '>', $asAt))
+                ->orWhereExists(fn ($l) => $l->from('bank_matched_lines as x')->join('journal_lines as l', 'l.id', '=', 'x.journal_line_id')
+                    ->whereColumn('x.match_id', 'm.id')->where('l.entry_date', '>', $asAt)))->select('m.id');
+        $outstanding += (int) DB::table('bank_matched_lines as x')->join('journal_lines as l', 'l.id', '=', 'x.journal_line_id')
+            ->whereIn('x.match_id', clone $later)->where('l.entry_date', '<=', $asAt)->sum('l.amount_minor');
+        $unrecorded += (int) DB::table('bank_statement_lines')->whereIn('match_id', $later)->where('line_date', '<=', $asAt)->sum('amount_minor');
         $last = BankStatementLine::where('bank_account_id', $bank->id)->where('line_date', '<=', $asAt)->whereNotNull('balance_minor')
             ->orderByDesc('line_date')->orderByDesc('id')->first(); // uuid7: file order
         $expected = $ledger - $outstanding + $unrecorded;

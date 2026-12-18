@@ -26,8 +26,8 @@ final class ManufacturingDemoRange implements DemoRange
     {
         $raw = fn (string $name, string $unit, string $cost, int $stock) => [$name, 'Raw materials and packaging', '', $cost,
             ['unit' => $unit, 'stock' => $stock, 'track_batches' => in_array($unit, ['KG', 'L'], true), 'barcode' => false, 'tax' => 'EXEMPT']];
-        $made = fn (string $name, string $cat, string $price, string $wholesale, int $stock) => [$name, $cat, $price, '0.00',
-            ['wholesale' => $wholesale, 'stock' => $stock, 'track_batches' => true, 'tax' => 'EXEMPT']];
+        $made = fn (string $name, string $cat, string $price, string $wholesale, string $cost, int $stock) => [$name, $cat, $price, $cost, // materials, labour and overhead
+            ['wholesale' => $wholesale, 'stock' => $stock * 3, 'track_batches' => true, 'tax' => 'EXEMPT']];
 
         return [
             $raw('Wheat Flour', 'KG', '9.50', 2000), $raw('Sugar', 'KG', '15.00', 800), $raw('Baking Yeast', 'KG', '60.00', 50),
@@ -35,9 +35,9 @@ final class ManufacturingDemoRange implements DemoRange
             $raw('Pineapple (whole)', 'KG', '4.50', 1500), $raw('Treated Water', 'L', '0.02', 50000),
             $raw('Bread Bag (printed)', 'PC', '0.25', 20000), $raw('PET Bottle 500ml with Cap', 'PC', '0.90', 20000),
             $raw('Sachet Film (roll for 1,000)', 'PC', '45.00', 300), $raw('Juice Label', 'PC', '0.08', 30000),
-            $made('Sliced Bread 800g', 'Bakery', '22.00', '18.00', 200), $made('Sugar Bread (large)', 'Bakery', '18.00', '15.00', 200),
-            $made('Meat Pie', 'Bakery', '12.00', '9.50', 150), $made('Pineapple Juice 500ml', 'Drinks', '15.00', '11.00', 600),
-            $made('Sachet Water (bag of 30)', 'Drinks', '9.00', '7.00', 800),
+            $made('Sliced Bread 800g', 'Bakery', '22.00', '18.00', '9.60', 200), $made('Sugar Bread (large)', 'Bakery', '18.00', '15.00', '9.80', 200),
+            $made('Meat Pie', 'Bakery', '12.00', '9.50', '5.20', 150), $made('Pineapple Juice 500ml', 'Drinks', '15.00', '11.00', '6.40', 600),
+            $made('Sachet Water (bag of 30)', 'Drinks', '9.00', '7.00', '3.80', 800),
         ];
     }
 

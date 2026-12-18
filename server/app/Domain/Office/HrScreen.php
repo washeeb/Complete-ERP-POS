@@ -136,7 +136,9 @@ final class HrScreen
                 'transport_allowance' => $this->amount($e?->transport_allowance_minor), 'meal_allowance' => $this->amount($e?->meal_allowance_minor),
                 'welfare' => $this->amount($e?->welfare_minor), 'overtime_rate' => $e ? (string) ($e->overtime_rate_bp / 10000) : '1.5',
                 'tier3_pct' => $e ? (string) ($e->tier3_bp / 100) : '0', 'commission_pct' => $e ? (string) ($e->commission_bp / 100) : '0',
+                'standard_day_hours' => (string) ($e?->standard_day_hours ?? ''), 'overtime_paid' => (bool) ($e?->overtime_paid ?? true),
                 'overtime_junior' => (bool) $e?->overtime_junior, 'ssnit_exempt' => (bool) $e?->ssnit_exempt, 'takes_appointments' => (bool) $e?->takes_appointments],
+            'company_day_hours' => (int) (PayrollProfile::orderByDesc('effective_from')->first()?->rules['standard_day_hours'] ?? 8),
             'genders' => self::choices(['female' => 'Female', 'male' => 'Male']), 'users' => self::choices($users), 'branches' => self::choices(FinanceUi::branches()),
             'departments' => self::choices(Department::where(fn ($q) => $q->whereNull('archived_at')->orWhere('id', $e?->department_id))->orderBy('name')->pluck('name', 'id')->all()),
             'types' => self::choices(Employee::TYPES), 'pay_methods' => self::choices(Employee::PAY_METHODS)]
@@ -160,13 +162,13 @@ final class HrScreen
         $start = Carbon::parse($month.'-01');
         [$from, $to] = [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()];
         $tz = $this->tz();
-        $hours = (int) (PayrollProfile::orderByDesc('effective_from')->first()?->rules['standard_day_hours'] ?? 8);
+        $rules = PayrollProfile::orderByDesc('effective_from')->first()?->rules;
         $rows = [];
         $people = Employee::where('branch_id', $branch)->whereNotNull('user_id')->where('status', 'active')->orderBy('name')->get();
         foreach ($people as $e) {
-            $s = AttendanceService::timesheet($e->user_id, $from, $to, $hours, $tz);
+            $s = AttendanceService::timesheet($e->user_id, $from, $to, $e->dayHours($rules), $tz);
             $rows[] = ['id' => $e->user_id, 'name' => $e->name, 'days' => count($s['days']), 'hours' => number_format($s['total_centi'] / 100, 2),
-                'overtime' => number_format($s['overtime_centi'] / 100, 2), 'open' => array_values($s['open'])];
+                'overtime' => number_format($s['overtime_centi'] / 100, 2), 'overtime_paid' => $e->overtime_paid, 'day_hours' => $e->dayHours($rules), 'open' => array_values($s['open'])];
         }
         $person = $people->firstWhere('user_id', (string) ($p['person'] ?? ''));
         $events = [];

@@ -3,6 +3,7 @@
 namespace App\Domain\Demo;
 
 use App\Domain\Devices\DeviceService;
+use App\Domain\Payables\BillService;
 use App\Domain\Pos\CashControl;
 use App\Domain\Pos\SaleService;
 use App\Domain\Pos\ShiftService;
@@ -24,16 +25,17 @@ use App\Models\Till;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Security\Authorizer;
-use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Sales demo, part 3: months of trading, posted day by day through the till's own services with the clock set to that
+ * Sales demo, parts 3 and 4: months of trading, posted day by day through the till's own services with the clock set to that
  * day, so shifts, receipts, stock, the books and the audit trail all carry the dates they would have. Each branch's
- * first till opens a shift in the morning, sells through the day (busier on Fridays, Saturdays and after payday, and
- * growing month by month), and is counted note by note at night. Low stock is bought in each Monday on credit.
+ * first till is shared by two people a day, sells through it (busier on Fridays, Saturdays and after payday, and growing
+ * month by month), and is counted note by note at the end of each shift. What will run out is ordered each Monday on
+ * credit. The office's day (DemoPeople, DemoBooks) runs beside it.
  */
 final class DemoTrading
 {
@@ -44,9 +46,11 @@ final class DemoTrading
     /** When customers come, by hour (08:00 to 20:00). */
     private const HOURS = [8 => 3, 9 => 5, 10 => 7, 11 => 8, 12 => 10, 13 => 10, 14 => 7, 15 => 6, 16 => 7, 17 => 9, 18 => 9, 19 => 6, 20 => 3];
 
-    private int $seed = 7;
-
     private DemoStock $stock;
+
+    private DemoClock $dice;
+
+    private Actor $accountant;
 
     private CarbonImmutable $until;
 
@@ -65,7 +69,12 @@ final class DemoTrading
         private readonly SupplierService $suppliers,
         private readonly DirectPurchases $purchases,
         private readonly GoodsReceiptService $receipts,
-    ) {}
+        private readonly BillService $bills,
+        private readonly DemoBooks $books,
+        private readonly DemoPeople $people,
+    ) {
+        $this->dice = new DemoClock;
+    }
 
     /**
      * @param  array<string, array{industry: Industry, branches: list<Branch>}>  $businesses  by module key
@@ -79,23 +88,39 @@ final class DemoTrading
         $this->prepare($actor, $businesses);
         $today = $until->startOfDay();
         $start = $today->subDays($days);
+        DemoClock::at($start->setTime(7, 0));
+        $this->people->open($actor, $businesses, $start);
+        $this->books->open($actor, $businesses, $start, $until);
         try {
             for ($day = $start; $day->lte($today); $day = $day->addDay()) {
-                if ($day->isMonday() && ! $day->equalTo($start)) {
-                    $this->restock($actor, $day);
+                if ($day->lt($today) || $until->hour >= 17) { // today's office work only once the day is over
+                    $this->people->day($day, $start, $until, $this->books->bank());
+                    $this->books->day($day);
+                    if ($day->isMonday() && ! $day->equalTo($start)) {
+                        $this->restock($actor, $day, $start);
+                    }
                 }
                 foreach (array_keys($this->tills) as $branchId) {
                     $this->tradeDay($branchId, $this->tills[$branchId], $day, $start, $today, $density); // by reference: the receipt count carries on
                 }
+                $this->books->night($day);
             }
+            $this->books->finish();
         } finally {
-            Carbon::setTestNow();
-            CarbonImmutable::setTestNow();
+            DemoClock::release();
         }
 
-        return sprintf('%s receipts over %d days, %s shifts counted, %s restock purchases%s', number_format($this->notes['sales']), $days,
-            number_format($this->notes['shifts']), number_format($this->notes['purchases']),
+        $this->notes['problems'] += $this->books->problems();
+
+        return sprintf('%s receipts over %d days, %s shifts counted, %s restock purchases; %s; %s%s', number_format($this->notes['sales']), $days,
+            number_format($this->notes['shifts']), number_format($this->notes['purchases']), $this->people->summary(), $this->books->summary(),
             $this->notes['problems'] ? '. Left out: '.collect($this->notes['problems'])->sortDesc()->map(fn ($n, $why) => "{$n} × {$why}")->implode('; ') : '');
+    }
+
+    /** How a branch's two tellers share the week: null = mornings and afternoons, else straight days (config/demo.php). */
+    public static function straight(string $branchCode): ?string
+    {
+        return collect(config('demo.industries'))->flatMap(fn ($b) => $b['branches'])->firstWhere('code', $branchCode)['straight'] ?? null;
     }
 
     private function prepare(Actor $actor, array $businesses): void
@@ -103,6 +128,7 @@ final class DemoTrading
         // The build is one long request: what the access checks remembered before the branches and tills existed is stale.
         app(Authorizer::class)->forget();
         app(Authorizer::class)->forgetBranches();
+        $this->accountant = Actor::user(User::where('username', config('demo.people.accountant.username'))->firstOrFail(), 'cli');
         $retail = PriceList::where('code', 'RETAIL')->firstOrFail();
         foreach ($businesses as $module => $b) {
             $supplier = $this->suppliers->save($actor, new Supplier, ['name' => $b['industry']->name.' Supplies', 'code' => 'SUP'.strtoupper(substr(md5($module), 0, 4))]);
@@ -114,8 +140,9 @@ final class DemoTrading
                 $warehouse = Warehouse::findOrFail($till->warehouse_id);
                 // One branch's teller is often a little short: the shortage report, the entry checks and the alerts find her.
                 $manager = User::where('username', 'mgr.'.str_replace('_', '', $module))->firstOrFail();
-                $this->tills[$branch->id] = ['device' => $device->fresh(), 'user' => $user, 'manager' => $manager, 'warehouse' => $warehouse, 'module' => $module,
-                    'short' => $module === 'restaurant' && $i === 0, 'seq' => 0, 'supplier' => $supplier];
+                $relief = User::where('username', 'relief.'.strtolower($branch->code))->firstOrFail();
+                $this->tills[$branch->id] = ['device' => $device->fresh(), 'branch' => $branch, 'user' => $user, 'relief' => $relief, 'manager' => $manager, 'warehouse' => $warehouse, 'module' => $module,
+                    'straight' => self::straight($branch->code), 'short' => $module === 'restaurant' && $i === 0, 'seq' => 0, 'supplier' => $supplier];
                 $this->menus[$branch->id] = $this->menu($b['industry'], $retail);
             }
         }
@@ -144,47 +171,77 @@ final class DemoTrading
         };
         $payday = $day->day >= 25 || $day->day <= 2 ? 1.2 : 1.0;
         $festive = $day->month === 12 && $day->day >= 10 ? 1.3 : 1.0;
-        $count = (int) round(self::DAILY[$till['module']] * $growth * $week * $payday * $festive * $density * (0.85 + $this->rand() * 0.3));
+        $count = max(1, (int) round(self::DAILY[$till['module']] * $growth * $week * $payday * $festive * $density * (0.85 + $this->dice->rand() * 0.3))); // an open shop sells something
         $lastHour = $day->equalTo($today) ? min(20, (int) $this->until->format('G') - 1) : 20; // today: only the hours gone by
-        if ($count < 1 || $lastHour < 8) {
+        if ($lastHour < 8) {
             return;
         }
 
-        $this->at($day->setTime(7, 45));
-        $shift = $this->shifts->open($till['device'], $till['user'], 50000); // GH₵ 500 float
-        $hours = array_filter(self::HOURS, fn ($h) => $h <= $lastHour, ARRAY_FILTER_USE_KEY);
+        $straight = $till['straight'];
+        $hours = array_filter(self::HOURS, fn ($h) => $h <= $lastHour && ! ($straight && ($h === 14 || $h > 18)), ARRAY_FILTER_USE_KEY);
         $weight = array_sum($hours);
-        foreach ($hours as $hour => $w) {
-            $n = (int) round($count * $w / $weight);
-            for ($k = 0; $k < $n; $k++) {
-                $this->at($day->setTime($hour, (int) ($k * 60 / max(1, $n)) + (int) ($this->rand() * 5)));
-                $this->sale($till, $shift->id, $menu);
+        $passed = $served = 0;
+        // Two people share the till: one until two o'clock, the other until closing; or a straight day each in turn, with an
+        // hour's lunch at two and the shop shut by seven.
+        $turns = $straight
+            ? [[$start->diffInDays($day) % 2 ? $till['relief'] : $till['user'], 0, 18, $day->setTime(7, 45), $day->setTime(19, 5)]]
+            : [[$till['user'], 0, 13, $day->setTime(7, 45), $day->setTime(14, 5)], [$till['relief'], 14, 20, $day->setTime(14, 10), $day->setTime(20, 59)]];
+        foreach ($turns as [$user, $from, $to, $opens, $closes]) {
+            $mine = array_filter($hours, fn ($h) => $h >= $from && $h <= $to, ARRAY_FILTER_USE_KEY);
+            if ($opens->gt($this->until) || $mine === []) {
+                continue;
             }
-        }
-        if ($day->equalTo($today)) {
-            return; // today's shifts are still open
-        }
+            $this->people->clock($till['device'], $user, 'in', $opens->subMinutes(5 + (int) ($this->dice->rand() * 10)), $this->until);
+            DemoClock::at($opens);
+            $shift = $this->shifts->open($till['device'], $user, 50000); // GH₵ 500 float
+            foreach ($mine as $hour => $w) {
+                if ($straight && $hour === 15) {
+                    $this->people->clock($till['device'], $user, 'out', $day->setTime(14, 1), $this->until);
+                    $this->people->clock($till['device'], $user, 'in', $day->setTime(14, 59), $this->until);
+                }
+                $passed += $w;
+                $n = (int) round($count * $passed / $weight) - $served; // whole receipts, none lost to rounding on a quiet day
+                $served += $n;
+                $first = $hour === 14 ? 12 : 0;
+                for ($k = 0; $k < $n; $k++) {
+                    DemoClock::at($day->setTime($hour, $first + (int) ($k * (56 - $first) / $n) + (int) ($this->dice->rand() * 3)));
+                    $this->sale($till, $user, $shift->id, $menu);
+                }
+            }
+            if ($closes->gt($this->until)) {
+                return; // the shift on now is still open
+            }
 
-        $this->at($day->setTime(20, 30));
-        $expected = $this->shifts->expectedCash($shift->fresh());
-        $off = $till['short'] && $this->rand() < 0.45 ? -100 * (5 + (int) ($this->rand() * 35)) : ($this->rand() < 0.08 ? (int) round(($this->rand() - 0.5) * 400) : 0);
-        $counted = max(0, $expected + $off);
-        $this->shifts->close($till['device'], $till['user'], $counted, $off < -1000 ? 'Customer may have been given too much change' : null, $shift->id,
-            denoms: $this->notes($counted));
-        $this->notes['shifts']++;
+            DemoClock::at($closes);
+            $expected = $this->shifts->expectedCash($shift->fresh());
+            $off = match (true) {
+                $till['short'] && $from === 0 && $this->dice->rand() < 0.45 => -100 * (5 + (int) ($this->dice->rand() * 35)),
+                $this->dice->rand() < 0.08 => (int) round(($this->dice->rand() - 0.5) * 400),
+                default => 0,
+            };
+            $counted = max(0, $expected + $off);
+            $this->shifts->close($till['device'], $user, $counted, $off < -1000 ? 'Customer may have been given too much change' : null, $shift->id,
+                denoms: $this->notes($counted));
+            $this->notes['shifts']++;
+            $this->people->clock($till['device'], $user, 'out', $closes->addMinutes(3 + (int) ($this->dice->rand() * 8)), $this->until);
+        }
     }
 
-    private function sale(array &$till, string $shiftId, array $menu): void
+    private function sale(array &$till, User $user, string $shiftId, array $menu): void
     {
         $lines = $engine = [];
-        $items = 1 + (int) ($this->rand() * ($till['module'] === 'grocery' ? 6 : 3));
+        $items = 1 + (int) ($this->dice->rand() * ($till['module'] === 'grocery' ? 6 : 3));
         $picks = [];
         while (count($picks) < min($items, count($menu))) {
-            $picks[(int) ($this->rand() * count($menu))] = true; // different products, chosen the same way every build
+            $picks[(int) ($this->dice->rand() * count($menu))] = true; // different products, chosen the same way every build
         }
         foreach (array_keys($picks) as $pick) {
             $m = $menu[$pick];
-            $qty = in_array($till['module'], ['grocery', 'retail_wholesale'], true) && $this->rand() < 0.3 ? 2 + (int) ($this->rand() * 3) : 1;
+            $qty = match (true) {
+                $till['module'] === 'manufacturing' => $this->dice->between(3, 15), // market sellers buy from the factory by the dozen
+                in_array($till['module'], ['grocery', 'retail_wholesale'], true) && $this->dice->rand() < 0.3 => $this->dice->between(2, 4),
+                default => 1,
+            };
             $line = ['product_id' => $m['product']->id, 'product_uom_id' => $m['uom'], 'qty' => (string) $qty, 'unit_price_minor' => $m['price']];
             if ($m['product']->track_serials) {
                 $serial = DB::table('serial_numbers')->where('product_id', $m['product']->id)->where('warehouse_id', $till['warehouse']->id)->where('status', 'in_stock')->value('serial');
@@ -194,6 +251,10 @@ final class DemoTrading
                 $line['serials'] = [$serial];
                 $line['qty'] = '1';
                 $qty = 1;
+            }
+            $left = DB::table('stock_levels')->where('warehouse_id', $till['warehouse']->id)->where('product_id', $m['product']->id)->value('on_hand');
+            if ($left !== null && (float) $left < $qty) {
+                continue; // not on the shelf (no level at all: a dish or a service, which is made when sold)
             }
             $i = (string) count($lines);
             $engine[] = ['key' => $i, 'product_id' => $m['product']->id, 'category_id' => null, 'qty_milli' => $qty * 1000, 'unit_price_minor' => $m['price'], 'tax' => $m['tax'], 'manual' => null];
@@ -206,11 +267,11 @@ final class DemoTrading
         foreach ($calc['lines'] as $r) {
             $lines[$r['key']]['line_total_minor'] = $r['total'];
         }
-        $r = $this->rand();
+        $r = $this->dice->rand();
         $method = $r < 0.45 ? 'cash' : ($r < 0.85 ? 'momo' : 'card');
         $ref = $method === 'cash' ? null : strtoupper(Str::random(10));
         try {
-            $this->sales->post($till['device'], $till['user'], ['id' => (string) Str::uuid7(), 'device_seq' => ++$till['seq'], 'occurred_at' => now()->toIso8601String(),
+            $this->sales->post($till['device'], $user, ['id' => (string) Str::uuid7(), 'device_seq' => ++$till['seq'], 'occurred_at' => now()->toIso8601String(),
                 'price_list_id' => PriceList::where('code', 'RETAIL')->value('id'), 'shift_id' => $shiftId, 'lines' => array_values($lines),
                 'totals' => ['net_minor' => $calc['net'], 'tax_minor' => $calc['tax'], 'total_minor' => $calc['total']],
                 'payments' => [['method' => $method, 'provider' => $method === 'momo' ? ($r < 0.7 ? 'mtn' : 'telecel') : null, 'amount_minor' => $calc['total'],
@@ -222,51 +283,67 @@ final class DemoTrading
         }
     }
 
-    /** Each Monday every branch buys back what has run low, on credit from its business's supplier. */
-    private function restock(Actor $actor, CarbonImmutable $day): void
+    /** Each Monday every branch orders what will not last, up to three weeks of what it sells, on credit from its business's supplier. */
+    private function restock(Actor $actor, CarbonImmutable $day, CarbonImmutable $start): void
     {
-        $this->at($day->setTime(9, 0));
+        $weeks = min(2, max(1, $start->diffInDays($day) / 7));
         foreach ($this->tills as $till) {
-            $low = DB::table('stock_levels as s')->join('products as p', 'p.id', '=', 's.product_id')->where('s.warehouse_id', $till['warehouse']->id)
-                ->where('p.track_serials', false)->where('s.on_hand', '<', 15)->limit(40)->pluck('p.id');
-            $serialLow = DB::table('stock_levels as s')->join('products as p', 'p.id', '=', 's.product_id')->where('s.warehouse_id', $till['warehouse']->id)
-                ->where('p.track_serials', true)->where('s.on_hand', '<', 2)->pluck('p.id');
-            if ($serialLow->isNotEmpty()) { // serial-numbered goods come in on a goods receipt, each unit's number scanned
-                try {
-                    $this->receipts->receive($actor, null, ['supplier_id' => $till['supplier']->id, 'warehouse_id' => $till['warehouse']->id,
-                        'supplier_ref' => 'DN-'.$day->format('ymd'), 'lines' => Product::with('units')->whereIn('id', $serialLow)->get()->map(fn (Product $p) => [
-                            'product_uom_id' => $p->units->firstWhere('is_base', true)->id, 'qty' => '5', 'unit_cost' => number_format($this->cost($p, $till['warehouse']) / 100, 2, '.', ''),
-                            'serials' => array_map(fn () => $this->stock->nextSerial(), range(1, 5))])->all()], authorised: true);
-                    $this->notes['purchases']++;
-                } catch (DomainException $e) {
-                    $this->notes['problems']['Restock: '.$e->getMessage()] = ($this->notes['problems']['Restock: '.$e->getMessage()] ?? 0) + 1;
+            DemoClock::at($day->setTime(9, 0));
+            $used = DB::table('stock_movements')->where('warehouse_id', $till['warehouse']->id)->where('qty_base', '<', 0)
+                ->where('occurred_at', '>=', $day->subWeeks(2))->groupBy('product_id')->selectRaw('product_id, -sum(qty_base) as q')->pluck('q', 'product_id');
+            $order = []; // product id => quantity
+            foreach (DB::table('stock_levels')->where('warehouse_id', $till['warehouse']->id)->whereIn('product_id', $used->keys())->pluck('on_hand', 'product_id') as $id => $left) {
+                $weekly = (float) $used[$id] / $weeks;
+                if ((float) $left < $weekly * 1.8) {
+                    $order[$id] = max(1, (int) ceil($weekly * 3 - (float) $left));
                 }
             }
-            if ($low->isEmpty()) {
-                continue;
-            }
-            $lines = Product::with('units')->whereIn('id', $low)->get()->map(fn (Product $p) => [
-                'product_uom_id' => $p->units->firstWhere('is_base', true)->id, 'qty' => '40', 'unit_price' => number_format(max(0.5, ($this->cost($p, $till['warehouse']) ?: 100) / 100), 2, '.', ''),
-            ] + ($p->track_batches ? ['batch_no' => 'R'.$day->format('ymd').substr($p->id, -4), 'expires_on' => $day->addMonths(14)->toDateString()] : []))->all();
+            [$serials, $plain] = Product::with('units')->whereIn('id', array_keys($order))->orderBy('sku')->get()->partition(fn (Product $p) => (bool) $p->track_serials);
             try {
-                // The business's manager prepares it; above the buying limit it waits for the owner, who approves it the same morning.
-                $manager = Actor::user($till['manager'], 'web');
-                $doc = $this->purchases->save($manager, new DirectPurchase, ['supplier_id' => $till['supplier']->id, 'warehouse_id' => $till['warehouse']->id,
-                    'invoice_no' => 'INV-'.$day->format('ymd').'-'.substr($till['warehouse']->code, 0, 6), 'invoice_date' => $day->toDateString(),
-                    'due_on' => $day->addDays(30)->toDateString(), 'settlement' => 'credit', 'prices_include_tax' => true, 'lines' => $lines]);
-                if ($this->purchases->whyNotPost($manager, $doc) === null) {
-                    $this->purchases->post($manager, $doc);
-                } else {
-                    $this->purchases->submit($manager, $doc);
-                    $this->at($day->setTime(10, 30));
-                    $this->purchases->post($actor, $doc->fresh());
-                    $this->at($day->setTime(9, 0));
+                if ($serials->isNotEmpty()) {
+                    $this->receiveSerials($actor, $till, $day, $serials, $order);
                 }
-                $this->notes['purchases']++;
+                if ($plain->isNotEmpty()) {
+                    $this->buy($actor, $till, $day, $plain, $order);
+                }
             } catch (DomainException $e) {
                 $this->notes['problems']['Restock: '.$e->getMessage()] = ($this->notes['problems']['Restock: '.$e->getMessage()] ?? 0) + 1;
             }
         }
+    }
+
+    /** Serial-numbered goods come in on a goods receipt, each unit's number scanned; the accountant enters the bill the same day. */
+    private function receiveSerials(Actor $actor, array $till, CarbonImmutable $day, Collection $products, array $order): void
+    {
+        $grn = $this->receipts->receive($actor, null, ['supplier_id' => $till['supplier']->id, 'warehouse_id' => $till['warehouse']->id,
+            'supplier_ref' => 'DN-'.$day->format('ymd'), 'lines' => $products->map(fn (Product $p) => [
+                'product_uom_id' => $p->units->firstWhere('is_base', true)->id, 'qty' => (string) $order[$p->id],
+                'unit_cost' => number_format($this->cost($p, $till['warehouse']) / 100, 2, '.', ''),
+                'serials' => array_map(fn () => $this->stock->nextSerial(), range(1, $order[$p->id]))])->values()->all()], authorised: true);
+        $this->bills->create($this->accountant, $till['supplier'], $till['branch'], ['supplier_invoice_no' => 'SN-'.$day->format('ymd').'-'.$till['branch']->code,
+            'bill_date' => $day->toDateString(), 'due_on' => $day->addDays(30)->toDateString(), 'lines' => array_map(fn ($l) => [
+                'goods_receipt_line_id' => $l['goods_receipt_line_id'], 'qty' => $l['open_qty'], 'unit_cost_minor' => $l['grn_cost_minor']], $this->bills->billable($grn))]);
+        $this->notes['purchases']++;
+    }
+
+    /** The business's manager prepares it; above the buying limit it waits for the owner, who approves it the same morning. */
+    private function buy(Actor $actor, array $till, CarbonImmutable $day, Collection $products, array $order): void
+    {
+        $manager = Actor::user($till['manager'], 'web');
+        $doc = $this->purchases->save($manager, new DirectPurchase, ['supplier_id' => $till['supplier']->id, 'warehouse_id' => $till['warehouse']->id,
+            'invoice_no' => 'INV-'.$day->format('ymd').'-'.$till['branch']->code, 'invoice_date' => $day->toDateString(),
+            'due_on' => $day->addDays(30)->toDateString(), 'settlement' => 'credit', 'prices_include_tax' => false, 'lines' => $products->map(fn (Product $p) => [
+                'product_uom_id' => $p->units->firstWhere('is_base', true)->id, 'qty' => (string) $order[$p->id],
+                'unit_price' => number_format(max(1, $this->cost($p, $till['warehouse'])) / 100, 2, '.', ''),
+            ] + ($p->track_batches ? ['batch_no' => 'R'.$day->format('ymd').substr($p->id, -4), 'expires_on' => $day->addMonths(14)->toDateString()] : []))->values()->all()]);
+        if ($this->purchases->whyNotPost($manager, $doc) === null) {
+            $this->purchases->post($manager, $doc);
+        } else {
+            $this->purchases->submit($manager, $doc);
+            DemoClock::at($day->setTime(10, 30));
+            $this->purchases->post($actor, $doc->fresh());
+        }
+        $this->notes['purchases']++;
     }
 
     private function cost(Product $p, Warehouse $w): int
@@ -289,19 +366,5 @@ final class DemoTrading
         }
 
         return $out;
-    }
-
-    private function at(CarbonImmutable $when): void
-    {
-        Carbon::setTestNow($when->toMutable());
-        CarbonImmutable::setTestNow($when);
-    }
-
-    /** Repeatable from one build to the next (the same demo every night, only the dates move). */
-    private function rand(): float
-    {
-        $this->seed = ($this->seed * 1103515245 + 12345) % 2147483648;
-
-        return $this->seed / 2147483648;
     }
 }

@@ -24,7 +24,6 @@ use App\Security\ScopeType;
 use App\Security\SecurityLevel;
 use App\Support\Settings;
 use App\Support\TenantContext;
-use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -85,13 +84,13 @@ final class DemoBuilder
         // The group opens on the first day of its history: everything is dated from then, the trading walks to today.
         $until = CarbonImmutable::now();
         $opened = $until->startOfDay()->subDays($days + 1)->setTime(8, 0);
-        Carbon::setTestNow($opened->toMutable());
-        CarbonImmutable::setTestNow($opened);
+        DemoClock::at($opened);
+        DB::statement('SET synchronous_commit TO OFF'); // this session only: a power cut would cost the demo its last second, and it builds faster
         try {
             return $this->buildAll($licenceKey, $signingKey, $until, $days, $density);
         } finally {
-            Carbon::setTestNow();
-            CarbonImmutable::setTestNow();
+            DemoClock::release();
+            DB::statement('RESET synchronous_commit');
         }
     }
 
@@ -118,6 +117,8 @@ final class DemoBuilder
 
         // A demo is shown, not run: an authenticator app for every manager would only slow the presenter down.
         $this->settings->set($actor, 'security.mfa_from_level', SecurityLevel::Platform->value, 'Sales demo: sign in with the password only');
+
+        $this->settings->set($actor, 'pos.auto_shifts', true, 'Sales demo: shifts are named, and a long one is a straight day');
 
         ($this->say)('Head office');
         $hq = $cfg['head_office'];
@@ -151,10 +152,14 @@ final class DemoBuilder
                     $this->modules->setStatus($actor, $branch->fresh(), $key, $status, 'Sales demo');
                 }
 
-                $pin = (string) (2400 + $n * 10 + $i + 1); // 2411, 2412, 2421…: easy to read off the sign-in sheet
-                $person = $this->person($actor, $b['staff'], self::slug($b['code']), SecurityLevel::Staff, $tillRole, ScopeType::Branch, $branch->id, $password);
-                $this->access->setPin($actor, $person, $pin);
-                $logins[] = ['who' => "{$person->name} ({$tillRole->name}, {$branch->name})", 'username' => $person->username, 'pin' => $pin, 'where' => 'Till'];
+                // Easy to read off the sign-in sheet: 2411, 2412, 2421… in the morning, 2611, 2612, 2621… in the afternoon.
+                foreach (['till' => ['staff', 2400, 'mornings'], 'relief' => ['relief', 2600, 'afternoons']] as $prefix => [$who, $series, $turn]) {
+                    $turn = isset($b['straight']) ? 'straight days, '.($prefix === 'till' ? 'one day' : 'the next') : $turn;
+                    $pin = (string) ($series + $n * 10 + $i + 1);
+                    $person = $this->person($actor, $b[$who], $prefix.'.'.strtolower($b['code']), SecurityLevel::Staff, $tillRole, ScopeType::Branch, $branch->id, $password);
+                    $this->access->setPin($actor, $person, $pin);
+                    $logins[] = ['who' => "{$person->name} ({$tillRole->name}, {$branch->name}, {$turn})", 'username' => $person->username, 'pin' => $pin, 'where' => 'Till'];
+                }
             }
             $manager = $this->person($actor, $ind['manager'], 'mgr.'.str_replace('_', '', $module), SecurityLevel::Manager, $managerRole,
                 ScopeType::Industry, $industry->id, $password);
@@ -176,7 +181,7 @@ final class DemoBuilder
             }
         }
 
-        // Part 3: the months of trading, day by day up to now.
+        // Parts 3 and 4: the months of trading, with the books and the people, day by day up to now.
         if ($days > 0) {
             ($this->say)('Trading: '.$this->trading->run($actor, $made, $this->ranges->stock($actor), $until, $days, $density));
         }
@@ -227,11 +232,6 @@ final class DemoBuilder
         $this->access->grant($actor, $user, $role, $scope, $scopeId, $role->default_limits ?? [], reason: 'Sales demo');
 
         return $user->fresh();
-    }
-
-    private static function slug(string $code): string
-    {
-        return 'till.'.strtolower($code);
     }
 
     /** Addresses under .test, a name the internet keeps for testing: nothing is ever delivered to them. */

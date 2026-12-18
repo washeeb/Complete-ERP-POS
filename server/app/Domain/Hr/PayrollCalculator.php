@@ -9,7 +9,7 @@ use App\Support\Words;
  * One employee's month, in integer pesewas (no floats), on a statutory profile:
  *
  *   basic earned  = basic − unpaid leave (basic ÷ working days × unpaid days)
- *   overtime      = basic ÷ (working days × standard hours) × overtime hours × overtime rate
+ *   overtime      = basic ÷ (working days × standard hours) × overtime hours × overtime rate (none when not paid to them)
  *   gross         = basic earned + transport + meal + overtime
  *   SSNIT (5.5 %) on basic earned; Tier 3 relieved up to the profile's % of basic
  *   taxable       = gross − SSNIT − relieved Tier 3 (− overtime of qualifying junior staff, taxed separately at 5 % / 10 %)
@@ -20,7 +20,7 @@ use App\Support\Words;
 final class PayrollCalculator
 {
     /**
-     * @param  array{basic_salary_minor: int, transport_allowance_minor: int, meal_allowance_minor: int, overtime_rate_bp: int, overtime_junior: bool, tier3_bp: int, welfare_minor: int, ssnit_exempt: bool}  $e
+     * @param  array{basic_salary_minor: int, transport_allowance_minor: int, meal_allowance_minor: int, overtime_rate_bp: int, standard_day_hours?: ?int, overtime_paid?: ?bool, overtime_junior: bool, tier3_bp: int, welfare_minor: int, ssnit_exempt: bool}  $e
      * @param  array{working_days: int, unpaid_days?: int, overtime_centi_hours?: int, tips_minor?: int, commission_minor?: int, loans?: list<array{id: string, monthly_minor: int, balance_minor: int}>}  $month
      */
     public static function compute(array $e, array $rules, array $month): array
@@ -30,8 +30,8 @@ final class PayrollCalculator
         $unpaidDays = min($working, (int) ($month['unpaid_days'] ?? 0));
         $unpaid = Qty::divRound($basic * $unpaidDays, $working);
         $basicEarned = $basic - $unpaid;
-        $hours = (int) ($rules['standard_day_hours'] ?? 8);
-        $otCenti = max(0, (int) ($month['overtime_centi_hours'] ?? 0));
+        $hours = (int) (($e['standard_day_hours'] ?? null) ?: $rules['standard_day_hours'] ?? 8); // straight-day staff have their own
+        $otCenti = ($e['overtime_paid'] ?? true) ? max(0, (int) ($month['overtime_centi_hours'] ?? 0)) : 0; // not paid: the salary covers the long day
         $overtime = Qty::divRound($basic * $otCenti * (int) $e['overtime_rate_bp'], $working * $hours * 100 * 10000);
         $transport = (int) $e['transport_allowance_minor'];
         $meal = (int) $e['meal_allowance_minor'];

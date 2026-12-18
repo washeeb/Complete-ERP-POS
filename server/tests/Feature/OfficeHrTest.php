@@ -31,7 +31,7 @@ beforeEach(function () {
 it('adds an employee, changes them, ends their employment and keeps pay details to HR', function () {
     $this->actingAs($this->hrm, 'web');
     $form = $this->getJson('/office-api/employees/form')->assertOk()->json();
-    expect($form['values'])->toMatchArray(['employment_type' => 'permanent', 'pay_method' => 'bank', 'overtime_rate' => '1.5'])->and($form['users'])->not->toBeEmpty();
+    expect($form['values'])->toMatchArray(['employment_type' => 'permanent', 'pay_method' => 'bank', 'overtime_rate' => '1.5', 'standard_day_hours' => '', 'overtime_paid' => true])->and($form['company_day_hours'])->toBe(8)->and($form['users'])->not->toBeEmpty();
     $base = ['name' => 'Esi Cashier', 'branch_id' => $this->hq->id, 'employment_type' => 'permanent', 'hire_date' => '2026-01-05', 'basic_salary' => '2000', 'pay_method' => 'bank'];
     $this->postJson('/office-api/employees', $base)->assertStatus(422); // a bank account is needed
     $id = $this->postJson('/office-api/employees', $base + ['bank_name' => 'GCB', 'bank_account_no' => '1020304050', 'transport_allowance' => '200', 'user_id' => $this->cashier->id,
@@ -42,6 +42,16 @@ it('adds an employee, changes them, ends their employment and keeps pay details 
     expect($one['values'])->toMatchArray(['basic_salary' => '2000.00', 'bank_account_no' => '1020304050', 'tier3_pct' => '5']);
     $this->postJson("/office-api/employees/{$id}", array_merge($one['values'], ['pay_method' => 'momo', 'momo_number' => '0244000000', 'basic_salary' => '2100']))->assertOk();
     expect(Employee::find($id))->basic_salary_minor->toBe(210000)->pay_method->toBe('momo')->bank_account_no->toBe('1020304050'); // kept, as the current form
+    expect(Employee::find($id))->standard_day_hours->toBeNull()->overtime_paid->toBeTrue(); // the company's, unless someone says otherwise
+
+    // Agreed to work straight days of 12 hours, covered by the salary.
+    $now = $this->getJson("/office-api/employees/{$id}/form")->json('values');
+    $this->postJson("/office-api/employees/{$id}", ['standard_day_hours' => '25'] + $now)->assertStatus(422);
+    $this->postJson("/office-api/employees/{$id}", ['standard_day_hours' => '12', 'overtime_paid' => false] + $now)->assertOk();
+    expect($this->getJson("/office-api/employees/{$id}/form")->json('values'))->toMatchArray(['standard_day_hours' => '12', 'overtime_paid' => false]);
+    $this->postJson("/office-api/employees/{$id}", ['standard_day_hours' => '', 'overtime_paid' => true] + $now)->assertOk();
+    expect(Employee::find($id)->standard_day_hours)->toBeNull();
+
     expect($this->getJson('/office-api/employees?q=esi')->json('rows.0'))->toMatchArray(['name' => 'Esi Cashier', 'status' => 'active']);
 
     $this->postJson("/office-api/employees/{$id}/action", ['action' => 'terminate', 'date' => '2026-11-30'])->assertStatus(422);

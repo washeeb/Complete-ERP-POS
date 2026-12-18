@@ -14,7 +14,14 @@ At any till, on the sign-in screen: type your **username and PIN** and press **C
 
 **HR & payroll → Timesheets** (managers): each person's days, hours and overtime for the month. Red times are clock-ins without a clock-out — click the person, then *Add* the missing clock-out, or *Cancel* a wrong one. A reason is required; nothing is deleted.
 
-Overtime is time beyond the standard 8-hour day.
+Overtime is time beyond the standard 8-hour day (*Payroll → Tax and SSNIT rules*).
+
+**Someone who works a straight day** (one person from opening to closing): on their **Employees** form, under *Pay (per month)*:
+
+- **Standard hours a day**: the hours they agreed to, e.g. 12. Their overtime starts after those hours, and their hourly rate is worked out from them. Empty = the company's standard day.
+- **Overtime is paid**: switch it off if their salary already covers the long day. Payroll then adds no overtime for them; the timesheet still shows the extra hours, marked *(not paid)*.
+
+**Why:** without this, payroll adds overtime every day to someone whose salary already pays for the long day. A lunch break counts as a break only if they clock out and in again. Labour rules limit working hours and require rest: agree straight days in writing and check them with your HR adviser.
 
 ## Leave
 

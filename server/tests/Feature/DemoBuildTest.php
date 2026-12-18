@@ -1,18 +1,25 @@
 <?php
 
+use App\Domain\Banking\BankingService;
 use App\Domain\Demo\DemoBuilder;
+use App\Domain\Finance\GlCheck;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Support\DomainException;
+use App\Models\BankAccount;
 use App\Models\Branch;
 use App\Models\BranchModule;
+use App\Models\Employee;
 use App\Models\Industry;
 use App\Models\LegalEntity;
+use App\Models\PayrollRun;
 use App\Models\Product;
 use App\Models\StockLevel;
 use App\Models\Till;
 use App\Models\User;
 use App\Models\Warehouse;
 use App\Security\Authorizer;
+use Carbon\Carbon;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
@@ -52,15 +59,17 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
 
     // Owner, a manager per industry, a till person per branch, accountant and HR; all with the demo password.
     $branches = Branch::where('is_hq', false)->count();
-    expect(count($result['logins']))->toBe(1 + count(config('demo.industries')) + $branches + 2)
+    expect(count($result['logins']))->toBe(1 + count(config('demo.industries')) + $branches * 2 + 2) // two people share each branch's till
         ->and(User::count())->toBe(count($result['logins']));
     $till = User::where('username', 'till.phosu')->firstOrFail();
     expect(Hash::check('2411', $till->pin_hash))->toBeTrue()
         ->and(Hash::check(config('demo.password'), User::where('username', 'mgr.pharmacy')->value('password')))->toBeTrue();
     // Every till person can ring sales at their branch's tills (the cash-office "Cashier" role cannot).
     foreach (Branch::where('is_hq', false)->get() as $branch) {
-        $person = User::where('username', 'till.'.strtolower($branch->code))->firstOrFail();
-        expect(app(Authorizer::class)->allows($person, 'pos.access', Till::where('branch_id', $branch->id)->firstOrFail()))->toBeTrue("till.{$branch->code}");
+        foreach (['till', 'relief'] as $turn) {
+            $person = User::where('username', $turn.'.'.strtolower($branch->code))->firstOrFail();
+            expect(app(Authorizer::class)->allows($person, 'pos.access', Till::where('branch_id', $branch->id)->firstOrFail()))->toBeTrue("{$turn}.{$branch->code}");
+        }
     }
 
     // Part 2: each business's range, priced, with cartons, barcodes and opening stock in every branch.
@@ -84,7 +93,7 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
         ->and(DB::table('membership_plans')->count())->toBe(2)
         ->and(Product::whereNotNull('plu')->count())->toBeGreaterThan(10); // sold by weight from the scale
 
-    // Part 3: trading, posted through the till's own services on the days it happened (here 3 days at a fifth of the pace).
+    // Part 3: trading, posted through the till's own services on the days it happened (here at a small part of the pace).
     $days = DB::table('sales')->selectRaw('count(distinct date(occurred_at)) d')->value('d');
     expect(DB::table('sales')->count())->toBeGreaterThan(50)
         ->and($days)->toBeGreaterThanOrEqual(3)
@@ -96,6 +105,56 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
 
     expect(is_readable(storage_path('app/demo-owner-authenticator.html')))->toBeTrue()
         ->and(User::where('username', 'owner')->first()->app_authentication_secret)->not->toBeEmpty();
+});
+
+it('keeps the demo\'s books and people for seven weeks: payroll, bills, the bank and month-end agree to the pesewa', function () {
+    // One branch of two businesses (one sells by serial number, one from recipes) is enough for the office's work. A test is
+    // one transaction, where every audit row walks past all earlier versions of the chain's head: more days or branches get slow fast.
+    $one = fn (string $module, string $code) => ['branches' => collect(config("demo.industries.{$module}.branches"))->where('code', $code)->values()->all()] + config("demo.industries.{$module}");
+    config(['demo.enabled' => true, 'demo.industries' => ['restaurant' => $one('restaurant', 'RSAHO'), 'electronics' => $one('electronics', 'ELTML')]]);
+    // Always seen from the same day, seven weeks in: a whole November, so payroll, the bank statement and month-end all happen.
+    $today = CarbonImmutable::parse('2026-12-18 19:30', 'UTC');
+    CarbonImmutable::setTestNow($today);
+    Carbon::setTestNow($today->toMutable());
+    $result = app(DemoBuilder::class)->build(null, demoSigningKey(), days: 48, density: 0.04);
+    $this->travelTo($today); // the build gives the real clock back
+    $branches = Branch::where('is_hq', false)->count();
+
+    // Part 4: the books agree with themselves, with stock and suppliers, and with the bank.
+    $tenantId = $result['tenant']->id;
+    $check = app(GlCheck::class)->run($tenantId);
+    $bank = BankAccount::where('kind', 'bank')->firstOrFail();
+    $november = app(BankingService::class)->reconciliation($bank, '2026-11-30');
+    expect(app(BankingService::class)->reconciliation($bank, '2026-10-31')['difference'])->toBe(0); // also once its late items are matched
+    $owed = fn (string ...$codes) => (int) DB::table('journal_lines as l')->join('accounts as a', 'a.id', '=', 'l.account_id')->whereIn('a.code', $codes)->sum('l.amount_minor');
+    expect($check['problems'])->toBe([])
+        ->and($check['opening_left'])->toBe(0) // what the owner put in is capital
+        ->and($owed('2110'))->toBe(0) // every delivery was billed
+        ->and($november['statement'])->not->toBeNull()
+        ->and($november['difference'])->toBe(0)
+        ->and(DB::table('bank_statement_lines')->where('status', 'open')->min('line_date'))->toBeGreaterThanOrEqual('2026-12-01') // only the newest is left to match
+        ->and(app(BankingService::class)->suggestions($bank))->not->toBeEmpty()
+        ->and(DB::table('fiscal_periods')->where('starts_on', '2026-10-01')->value('status'))->toBe('closed')
+        ->and(DB::table('fiscal_periods')->where('starts_on', '2026-11-01')->value('status'))->toBe('open') // for the presenter to close
+        ->and(DB::table('budget_amounts')->distinct()->count('branch_id'))->toBe($branches + 1)
+        ->and(DB::table('stock_levels')->where('on_hand', '<', 0)->count())->toBe(0);
+
+    // The people: everyone with a sign-in but the owner is employed, November was paid and its PAYE and pensions paid over.
+    $overtime = fn (string $username) => (float) PayrollRun::where('month', 11)->firstOrFail()->payslips()
+        ->where('employee_id', Employee::where('user_id', User::where('username', $username)->value('id'))->value('id'))->value('overtime_hours');
+    $run = PayrollRun::where('year', 2026)->where('month', 11)->firstOrFail();
+    expect(Employee::whereNotNull('user_id')->count())->toBe(User::count() - 1)
+        ->and($run->status)->toBe('paid')
+        ->and($run->payslips()->count())->toBe(Employee::count())
+        ->and($run->prepared_by_name)->not->toBe($run->approved_by_name)
+        ->and($owed('2220', '2230', '2231', '2232', '2233', '2250'))->toBe(0)
+        // Straight days: covered by the salary in Tamale, paid as overtime in Ahodwo.
+        ->and(DB::table('shifts')->where('shift_name', 'Straight day')->distinct()->count('opened_by'))->toBe(4)
+        ->and($overtime('till.eltml'))->toEqual(0)
+        ->and($overtime('till.rsaho'))->toBeGreaterThan(20)
+        ->and(DB::table('leave_requests')->where('status', 'requested')->count())->toBe(3) // for the presenter to answer
+        ->and(DB::table('expense_claims')->where('status', 'submitted')->exists())->toBeTrue()
+        ->and(DB::table('attendance_events')->count())->toBeGreaterThan(500);
 });
 
 it('never builds over a real company, nor where the demo is not switched on', function () {

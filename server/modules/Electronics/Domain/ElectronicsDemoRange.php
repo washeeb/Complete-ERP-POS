@@ -17,7 +17,7 @@ final class ElectronicsDemoRange implements DemoRange
 
     public function products(Actor $actor, Industry $industry): array
     {
-        $serial = [ // name, category, price, cost, warranty months, stock per branch
+        $serial = [ // name, category, price, cost with its tax (taken off below), warranty months, stock per branch
             ['Samsung Galaxy A15 128GB', 'Phones', '2450.00', '1980.00', 12, 8],
             ['Samsung Galaxy S24 256GB', 'Phones', '12500.00', '10400.00', 12, 3],
             ['Tecno Spark 20 128GB', 'Phones', '1650.00', '1320.00', 12, 10],
@@ -49,7 +49,7 @@ final class ElectronicsDemoRange implements DemoRange
         ];
 
         return [
-            ...array_map(fn ($r) => [$r[0], $r[1], $r[2], $r[3], ['track_serials' => true, 'warranty_months' => $r[4], 'stock' => $r[5]]], $serial),
+            ...array_map(fn ($r) => [$r[0], $r[1], $r[2], number_format((float) $r[3] * 0.86, 2, '.', ''), ['track_serials' => true, 'warranty_months' => $r[4], 'stock' => $r[5]]], $serial),
             ...array_map(fn ($r) => [$r[0], $r[1], $r[2], $r[3], $r[4] > 0 ? ['stock' => $r[4]] : ['track_stock' => false]], $plain),
         ];
     }

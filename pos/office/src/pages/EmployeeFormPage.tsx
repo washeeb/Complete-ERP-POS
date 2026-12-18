@@ -94,11 +94,15 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
           {money('basic_salary', 'Basic salary', true)}
           {money('transport_allowance', 'Transport allowance')}
           {money('meal_allowance', 'Meal allowance')}
-          <TextField label="Overtime rate (× hourly)" type="number" min={1} step="any" value={t('overtime_rate')} onChange={put('overtime_rate')} />
+          <TextField label="Standard hours a day" type="number" min={1} max={24} step="1" value={t('standard_day_hours')} onChange={put('standard_day_hours')}
+            hint={`Empty: ${form.company_day_hours}, the company's. For someone who works a straight day, enter their agreed hours, e.g. 12. Overtime starts after it.`} />
+          <TextField label="Overtime rate (× hourly)" type="number" min={1} step="any" value={t('overtime_rate')} onChange={put('overtime_rate')} disabled={!v.overtime_paid} />
           <TextField label="Provident fund (Tier 3) % of basic" type="number" min={0} max={100} step="any" value={t('tier3_pct')} onChange={put('tier3_pct')} />
           {money('welfare', 'Welfare dues')}
           <TextField label="Commission % (Services)" type="number" min={0} max={100} step="any" value={t('commission_pct')} onChange={put('commission_pct')}
             hint="Share of the price before tax of the services they do (a product can set its own rate). Paid with payroll." />
+          <Toggle label="Overtime is paid" value={!!v.overtime_paid} onChange={put('overtime_paid')}
+            hint="Off when their salary already covers the long day. Timesheets still show the extra hours." />
           <Toggle label="Qualifying junior staff (overtime taxed at 5 % / 10 %)" value={!!v.overtime_junior} onChange={put('overtime_junior')} />
           <Toggle label="Not in SSNIT (e.g. pensioner)" value={!!v.ssnit_exempt} onChange={put('ssnit_exempt')} />
           <Toggle label="Takes appointments (Services)" value={!!v.takes_appointments} onChange={put('takes_appointments')} hint="Shows them in the staff calendar and the till's &quot;done by&quot; list." />

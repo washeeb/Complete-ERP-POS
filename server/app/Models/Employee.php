@@ -24,7 +24,13 @@ class Employee extends Model
     {
         return ['date_of_birth' => 'date', 'hire_date' => 'date', 'contract_end' => 'date', 'termination_date' => 'date', 'overtime_junior' => 'boolean',
             'ssnit_exempt' => 'boolean', 'basic_salary_minor' => 'integer', 'transport_allowance_minor' => 'integer', 'meal_allowance_minor' => 'integer',
-            'welfare_minor' => 'integer', 'tier3_bp' => 'integer', 'overtime_rate_bp' => 'integer', 'takes_appointments' => 'boolean', 'commission_bp' => 'integer'];
+            'welfare_minor' => 'integer', 'tier3_bp' => 'integer', 'overtime_rate_bp' => 'integer', 'standard_day_hours' => 'integer', 'overtime_paid' => 'boolean', 'takes_appointments' => 'boolean', 'commission_bp' => 'integer'];
+    }
+
+    /** Hours a day before overtime: their own (straight-day staff), else the payroll rules'. */
+    public function dayHours(?array $rules): int
+    {
+        return (int) ($this->standard_day_hours ?: $rules['standard_day_hours'] ?? 8);
     }
 
     public function department(): BelongsTo

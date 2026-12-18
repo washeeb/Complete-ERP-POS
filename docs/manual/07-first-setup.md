@@ -321,7 +321,7 @@ If your selling prices come from what you pay (for example *cost × 1.40*), let 
   2. A supplier with a GRA exemption adds it as a document (*Withholding tax exemption certificate*, with its expiry); nothing is kept back while it is in date.
   3. **Pay a supplier:** type the amount to settle; the form shows the tax kept back and what to pay them. The bill is settled in full; the bank goes down by what you paid; the tax waits in *Withholding tax payable*. Press **WHT certificate** on the payment and give it to the supplier.
   4. **Finance → Withholding tax:** last month's list with every supplier's TIN, the base, the rate and the tax, and the total to pay GRA. **Download for GRA (CSV)** for the return. Pay GRA from the bank against the *Withholding tax payable* account.
-- **People → Employees:** add staff with their pay and link each to their sign-in. Check **Payroll profile** (PAYE and SSNIT rules) with your accountant.
+- **People → Employees:** add staff with their pay and link each to their sign-in. Check **Payroll profile** (PAYE and SSNIT rules) with your accountant. For someone who works a **straight day** (opening to closing), enter their agreed **Standard hours a day**, e.g. 12, and switch off **Overtime is paid** if their salary already covers it. **Why:** otherwise payroll adds overtime every day for time you already pay for. Labour rules limit working hours and require rest, so check the arrangement with your HR adviser.
 
 ## Step 13 — Set up the devices
 
