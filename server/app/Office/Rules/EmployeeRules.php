@@ -40,11 +40,12 @@ class EmployeeRules
 
     public static function toDomain(array $d): array
     {
-        $out = collect($d)->except(['basic_salary', 'transport_allowance', 'meal_allowance', 'welfare', 'overtime_rate', 'tier3_pct', 'commission_pct'])->all();
+        $out = collect($d)->except(['basic_salary', 'transport_allowance', 'meal_allowance', 'welfare', 'overtime_rate', 'standard_day_hours', 'overtime_paid', 'tier3_pct', 'commission_pct'])->all();
 
         return $out + ['basic_salary_minor' => FinanceUi::toMinor($d['basic_salary'] ?? 0), 'transport_allowance_minor' => FinanceUi::toMinor($d['transport_allowance'] ?? 0),
             'meal_allowance_minor' => FinanceUi::toMinor($d['meal_allowance'] ?? 0), 'welfare_minor' => FinanceUi::toMinor($d['welfare'] ?? 0),
-            'overtime_rate_bp' => (int) round((float) ($d['overtime_rate'] ?? 1.5) * 10000), 'tier3_bp' => (int) round((float) ($d['tier3_pct'] ?? 0) * 100),
+            'overtime_rate_bp' => (int) round((float) ($d['overtime_rate'] ?? 1.5) * 10000), 'standard_day_hours' => ((int) ($d['standard_day_hours'] ?? 0)) ?: null,
+            'overtime_paid' => (bool) ($d['overtime_paid'] ?? true), 'tier3_bp' => (int) round((float) ($d['tier3_pct'] ?? 0) * 100),
             'overtime_junior' => (bool) ($d['overtime_junior'] ?? false), 'ssnit_exempt' => (bool) ($d['ssnit_exempt'] ?? false),
             'takes_appointments' => (bool) ($d['takes_appointments'] ?? false), 'commission_bp' => (int) round((float) ($d['commission_pct'] ?? 0) * 100)];
     }

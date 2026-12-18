@@ -53,6 +53,10 @@ final class HrService
         if ((int) ($data['commission_bp'] ?? 0) < 0 || (int) ($data['commission_bp'] ?? 0) > 10000) {
             throw new DomainException('Commission: 0 to 100 %.');
         }
+        $hours = $data['standard_day_hours'] ?? null;
+        if ($hours !== null && ((int) $hours < 1 || (int) $hours > 24)) {
+            throw new DomainException('Standard hours a day: 1 to 24, or empty for the company\'s.');
+        }
         // New bank or MoMo details for someone already paid: wages could be redirected (always confirmed).
         if ($e->exists && collect(['pay_method', 'bank_name', 'bank_account_no', 'momo_number'])->contains(fn ($f) => array_key_exists($f, $data)
             && (string) (is_string($data[$f]) ? trim($data[$f]) : $data[$f]) !== (string) $e->getOriginal($f))) {
@@ -63,7 +67,7 @@ final class HrService
         }
         $fields = ['name', 'gender', 'date_of_birth', 'phone', 'email', 'address', 'ghana_card_no', 'ssnit_no', 'department_id', 'branch_id', 'job_title', 'employment_type',
             'hire_date', 'contract_end', 'pay_method', 'bank_name', 'bank_account_no', 'momo_number', 'basic_salary_minor', 'transport_allowance_minor', 'meal_allowance_minor',
-            'overtime_rate_bp', 'overtime_junior', 'tier3_bp', 'welfare_minor', 'ssnit_exempt', 'notes', 'user_id', 'takes_appointments', 'commission_bp'];
+            'overtime_rate_bp', 'standard_day_hours', 'overtime_paid', 'overtime_junior', 'tier3_bp', 'welfare_minor', 'ssnit_exempt', 'notes', 'user_id', 'takes_appointments', 'commission_bp'];
 
         return $this->recorder->transaction(function () use ($actor, $e, $data, $fields) {
             $values = [];

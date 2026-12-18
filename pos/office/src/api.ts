@@ -802,8 +802,8 @@ export type EmployeeRow = Archivable & { id: string; number: string; name: strin
 export type EmployeeList = { total: number; page: number; per: number; status: string; branches: Option[]; can_create: boolean; can_manage: boolean; rows: EmployeeRow[] }
 export type EmployeeValues = Record<string, string | boolean>
 export type EmployeeForm = Archivable & { id: string | null; number: string | null; status: string; can_terminate: boolean; currency: string; exponent: number; values: EmployeeValues
-  genders: Option[]; users: Option[]; branches: Option[]; departments: Option[]; types: Option[]; pay_methods: Option[] }
-export type TimesheetData = { branch: string; month: string; branches: Option[]; rows: { id: string; name: string; days: number; hours: string; overtime: string; open: string[] }[]
+  company_day_hours: number; genders: Option[]; users: Option[]; branches: Option[]; departments: Option[]; types: Option[]; pay_methods: Option[] }
+export type TimesheetData = { branch: string; month: string; branches: Option[]; rows: { id: string; name: string; days: number; hours: string; overtime: string; overtime_paid: boolean; day_hours: number; open: string[] }[]
   person: { id: string; name: string } | null
   events: { id: string; kind: string; at: string; source: string; reason: string | null; by: string | null; voided: boolean; is_void: boolean }[] }
 export type LeaveRow = { id: string; employee: string | null; type: string | null; starts_on: string | null; ends_on: string | null; days: number; reason: string | null; note: string | null

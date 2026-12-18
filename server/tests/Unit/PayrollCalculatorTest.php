@@ -36,6 +36,12 @@ it('docks unpaid days, taxes junior staff overtime separately and never takes lo
     expect($ot['gross_minor'])->toBe(217045)->and($ot['taxable_minor'])->toBe(200000 - 11000)
         ->and($ot['paye_minor'])->toBe(PayrollCalculator::paye(189000, HrBaseline::GHANA_2024['paye_bands']) + 852);
 
+    // A straight day: the hourly rate comes from their own 12 hours (2,000 ÷ (22 × 12) = 7.58; 10 h × 1.5 = 113.64), or nothing when the salary covers it.
+    $month = ['working_days' => 22, 'overtime_centi_hours' => 1000];
+    $own = PayrollCalculator::compute(emp(['basic_salary_minor' => 200000, 'standard_day_hours' => 12]), HrBaseline::GHANA_2024, $month);
+    $covered = PayrollCalculator::compute(emp(['basic_salary_minor' => 200000, 'standard_day_hours' => 12, 'overtime_paid' => false]), HrBaseline::GHANA_2024, $month);
+    expect($own['gross_minor'])->toBe(211364)->and($covered['gross_minor'])->toBe(200000)->and($covered['overtime_hours'])->toEqual(0);
+
     $loan = PayrollCalculator::compute(emp(['basic_salary_minor' => 60000]), HrBaseline::GHANA_2024,
         ['working_days' => 22, 'loans' => [['id' => 'a', 'monthly_minor' => 100000, 'balance_minor' => 100000], ['id' => 'b', 'monthly_minor' => 5000, 'balance_minor' => 5000]]]);
     expect($loan['net_minor'])->toBe(0)->and($loan['loan_deductions'])->toHaveCount(1)->and($loan['loans_minor'])->toBe(60000 - 3300 - $loan['paye_minor']);

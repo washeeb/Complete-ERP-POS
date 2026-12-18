@@ -63,7 +63,7 @@ export function TimesheetsPage() {
             {data.rows.map((r) => (
               <TableRow key={r.id} style={data.person?.id === r.id ? { background: tokens.colorBrandBackground2 } : undefined}>
                 <TableCell><Link onClick={() => set({ person: r.id })}>{r.name}</Link></TableCell>
-                <TableCell className={s.end}>{r.days}</TableCell><TableCell className={s.end}>{r.hours}</TableCell><TableCell className={s.end}>{r.overtime}</TableCell>
+                <TableCell className={s.end}>{r.days}</TableCell><TableCell className={s.end}>{r.hours}</TableCell><TableCell className={s.end}>{r.overtime}{!r.overtime_paid && Number(r.overtime) > 0 && <Text className={s.muted}> (not paid)</Text>}</TableCell>
                 <TableCell>{r.open.length > 0 && <Text style={{ color: 'var(--zx-bad)' }}>{r.open.join(', ')}</Text>}</TableCell>
               </TableRow>
             ))}

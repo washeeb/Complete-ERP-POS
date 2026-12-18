@@ -68,10 +68,11 @@ class HrController extends Controller
             'branch_id' => ['required', Rule::in(array_keys(FinanceUi::branches()))], 'department_id' => ['nullable', 'uuid'], 'job_title' => ['nullable', 'string', 'max:255'],
             'employment_type' => ['required', Rule::in(array_keys(Employee::TYPES))], 'hire_date' => ['required', 'date_format:Y-m-d'], 'contract_end' => ['nullable', 'date_format:Y-m-d'],
             'basic_salary' => ['required', 'numeric', 'min:0'], 'transport_allowance' => $money, 'meal_allowance' => $money, 'welfare' => $money,
-            'overtime_rate' => ['nullable', 'numeric', 'min:1'], 'overtime_junior' => ['boolean'], 'ssnit_exempt' => ['boolean'], 'tier3_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'overtime_rate' => ['nullable', 'numeric', 'min:1'], 'standard_day_hours' => ['nullable', 'integer', 'min:1', 'max:24'], 'overtime_paid' => ['boolean'], 'overtime_junior' => ['boolean'], 'ssnit_exempt' => ['boolean'], 'tier3_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'commission_pct' => ['nullable', 'numeric', 'min:0', 'max:100'], 'takes_appointments' => ['boolean'], 'pay_method' => ['required', Rule::in(array_keys(Employee::PAY_METHODS))],
             'bank_name' => ['nullable', 'string', 'max:255'], 'bank_account_no' => ['nullable', 'string', 'max:40'], 'momo_number' => ['nullable', 'string', 'max:20'], 'notes' => ['nullable', 'string', 'max:5000']],
-            ['name.*' => 'Enter the name.', 'branch_id.*' => 'Choose the branch.', 'hire_date.*' => 'Enter the start date.', 'basic_salary.*' => 'Enter the basic salary.']);
+            ['name.*' => 'Enter the name.', 'branch_id.*' => 'Choose the branch.', 'hire_date.*' => 'Enter the start date.', 'basic_salary.*' => 'Enter the basic salary.',
+                'standard_day_hours.*' => 'Standard hours a day: a whole number from 1 to 24, or empty for the company\'s.']);
         $e = $id ? $screen->employeesQuery()->findOrFail($id) : new Employee;
         $blank = fn ($k) => ($d[$k] ?? '') === '' ? null : $d[$k];
         foreach (['gender', 'date_of_birth', 'phone', 'email', 'address', 'ghana_card_no', 'ssnit_no', 'user_id', 'department_id', 'job_title', 'contract_end', 'bank_name', 'bank_account_no', 'momo_number', 'notes'] as $k) {

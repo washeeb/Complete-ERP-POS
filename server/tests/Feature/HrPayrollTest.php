@@ -88,6 +88,22 @@ it('runs a month of payroll from clock-ins, leave and an advance to payslips and
     expect($run->status)->toBe('draft')->and($run->payslips()->count())->toBe(2)
         ->and($esi->unpaid_leave_days)->toBe(2)->and($esi->overtime_hours)->toBe(3.5)->and($esi->loans_minor)->toBe(15000)
         ->and($esi->basic_minor)->toBe(200000 - intdiv(200000 * 2 * 2 + $working, 2 * $working));
+
+    // Straight-day staff: the same 11.5 h day against their own 10 hours, then with overtime not paid. The draft is worked out afresh.
+    $own = function (array $day) use ($pay, $y) {
+        $this->hr->saveEmployee(actorFor($this->hrm), $this->esi->fresh(), $day + ['name' => 'Esi Cashier', 'branch_id' => $this->hq->id, 'hire_date' => "{$y}-01-01", 'pay_method' => 'cash']);
+
+        return $pay->prepare(actorFor($this->officer), $y, 3)->payslips()->where('employee_id', $this->esi->id)->sole();
+    };
+    $ten = $own(['standard_day_hours' => 10]);
+    expect($ten->overtime_hours)->toBe(1.5)->and($ten->gross_minor)->toBeLessThan($esi->gross_minor);
+    $covered = $own(['overtime_paid' => false]);
+    expect($covered->overtime_hours)->toEqual(0)->and($covered->gross_minor)->toBeLessThan($ten->gross_minor)->and($covered->basic_minor)->toBe($esi->basic_minor)
+        ->and(fn () => $own(['standard_day_hours' => 25]))->toThrow(DomainException::class, '1 to 24');
+    $esi = $own(['standard_day_hours' => null, 'overtime_paid' => true]); // recalculating makes new payslips
+    expect($esi->overtime_hours)->toBe(3.5);
+    $run->refresh();
+
     expect(fn () => $pay->approve(actorFor($this->officer), $run))->toThrow(AccessDenied::class);
     $pay->approve(actorFor($this->fm), $run);
     expect(fn () => $pay->prepare(actorFor($this->officer), $y, 3))->toThrow(DomainException::class, 'already approved')
