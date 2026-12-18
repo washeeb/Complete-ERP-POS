@@ -41,7 +41,7 @@ use Modules\Electronics\Models\TradeIn;
 beforeEach(function () {
     [$this->tenant, $this->owner] = installCompany();
     $this->branches = setUpBranches($this->owner, [ // two electronics shops: phones move between sister branches only
-        ['code' => 'HQ', 'name' => 'Head Office', 'is_hq' => true, 'tills' => 1, 'modules' => ['retail_wholesale']],
+        ['code' => 'HQ', 'name' => 'Head Office', 'is_hq' => true, 'tills' => 1, 'modules' => []],
         ['code' => 'BA', 'name' => 'Branch A', 'is_hq' => false, 'tills' => 2, 'modules' => ['electronics']],
     ]);
     $this->hq = $this->branches['HQ'];

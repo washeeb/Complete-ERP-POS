@@ -135,6 +135,7 @@ class CustomerOrdersController extends Controller
             'release', 'cancel' => ['reason' => ['required', 'string', 'max:255']],
             'deliver' => ['qtys' => ['required', 'array'], 'qtys.*' => ['nullable', 'numeric', 'min:0'], 'delivered_to' => ['nullable', 'string', 'max:255'],
                 'vehicle' => ['nullable', 'string', 'max:40']],
+            'confirm' => ['reason' => ['nullable', 'string', 'max:120']],
             default => [],
         }, ['reason.required' => 'Say why.', 'qtys.*' => 'Enter what is delivered now on each line (0 if none).']);
         $o = $this->find($id);
@@ -142,7 +143,7 @@ class CustomerOrdersController extends Controller
         return $this->act(function (Actor $actor) use ($a, $d, $o, $screen) {
             $svc = app(CustomerOrderService::class);
             $message = match ($a) {
-                'confirm' => ($x = $svc->confirm($actor, $o))->status === 'on_hold'
+                'confirm' => ($x = $svc->confirm($actor, $o, $d['reason'] ?? null))->status === 'on_hold'
                     ? "{$x->number} is on credit hold: {$x->hold_reason}" : "Order {$x->number} confirmed.",
                 'release' => ($svc->release($actor, $o, $d['reason']) ? 'Released.' : ''),
                 'cancel' => ($svc->cancel($actor, $o, $d['reason']) ? 'Done.' : ''),

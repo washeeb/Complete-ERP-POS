@@ -88,6 +88,17 @@ final class ModuleParts
         return null;
     }
 
+    public function orderTerms(): ?Hooks\OrderTerms
+    {
+        foreach ($this->all() as $m) {
+            if ($c = $m->orderTerms()) {
+                return app($c);
+            }
+        }
+
+        return null;
+    }
+
     /** @return array<string, Hooks\DeviceKind> */
     public function deviceKinds(): array
     {

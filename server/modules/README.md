@@ -43,6 +43,7 @@ modules/Manufacturing/
 | `tillChannels()` | the till's live-update channels (`Hooks\TillChannel`) | the Restaurant's bills |
 | `channelIntakes()` | `WebhookIntake` (`Hooks\ChannelIntake`) | delivery-app orders become kitchen bills |
 | `onlineOrderChecks()` | `OnlineOrderService`, the online shop's checkout (`Hooks\OnlineOrderCheck`) | a prescription a pharmacist checks before the order is accepted |
+| `orderTerms()` | `CustomerOrderService`, quotations and orders (`Hooks\OrderTerms`) | Retail & Wholesale's tiers, mixed deals and minimum order |
 | `productChoices()` | the product form's pick lists (`Hooks\ProductChoices`) | kitchen stations, modifier groups |
 | `saleRules()` | `SaleService::post()` after payments and credit (`Hooks\SaleRule`) | Pharmacy's prescription-only medicines |
 | `tenderChecks()` | `SaleService` checking a payment method (`Hooks\TenderCheck`) | NHIS paying part of a pharmacy sale |

@@ -216,6 +216,12 @@ abstract class Module
         return null;
     }
 
+    /** @return class-string<Hooks\OrderTerms>|null agreed terms for customers' quotations and orders (CustomerOrderService) */
+    public function orderTerms(): ?string
+    {
+        return null;
+    }
+
     /** @return array<string, class-string<Hooks\ProductChoices>> pick lists on the back office product form: key => list (ProductForm) */
     public function productChoices(): array
     {

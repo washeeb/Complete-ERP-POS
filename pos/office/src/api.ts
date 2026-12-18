@@ -631,8 +631,8 @@ export type CoDetail = {
   customer: { name: string | null; open: string | null }; warehouse: string | null; net: number; tax: number; total: number
   customer_ref: string | null; valid_until: string | null; created_by: string | null; created_at: string | null; released_by: string | null
   hold_reason: string | null; close_reason: string | null; note: string | null
-  lines: { sku: string; name: string; ordered: string; delivered: string; price: number; total: number }[]
-  actions: { print: string; edit: boolean; confirm: boolean; release: boolean; deliver: { lines: CoDeliverLine[] } | null; waybill: string | null; invoices: string | null; cancel: string | null }
+  lines: { sku: string; name: string; ordered: string; delivered: string; price: number; list_price: number | null; terms: string | null; total: number }[]
+  actions: { print: string; edit: boolean; confirm: boolean; below_terms: { why: string; can_accept: boolean } | null; release: boolean; deliver: { lines: CoDeliverLine[] } | null; waybill: string | null; invoices: string | null; cancel: string | null }
 }
 export type CoLine = { product_uom_id: string; qty: string; label: string | null }
 export type CoValues = { customer_id: string; customer_label: string | null; warehouse_id: string; valid_until: string; customer_ref: string; note: string; lines: CoLine[] }
@@ -944,6 +944,16 @@ export type LogVehicleDetail = LogPeriod & LogVehicleChoices & LogVehicle & { pa
 export type LogCourierValues = { branch_id: string; name: string; phone: string; charge: string; supplier_id: string }
 export type LogCourier = LogArchive & { id: string; name: string; branch: string; supplier: string | null; runs: number; sent: number; delivered: number; charges: number; values: LogCourierValues }
 export type LogCourierList = LogPeriod & { rows: LogCourier[] }
+/** Wholesale → Trade accounts, Tiers & deals. Amounts in rows are minor units; in `values` they are what a form shows. */
+export type TradeAccountValues = { customer_id: string; tier_id: string; rep_id: string; minimum: string; order_note: string }
+export type TradeAccountRow = LogArchive & { archive_blockers: string[]; id: string; customer_id: string; name: string; code: string; phone: string | null; tier: string | null; rep: string | null; price_list: string | null
+  discount: string | null; minimum: number; ordered: number; last: string | null; balance: number; overdue: number; limit: number | null; hold: boolean; values: TradeAccountValues }
+export type TradeAccountList = { currency: string; exponent: number; total: number; page: number; per: number; sort: string; dir: 'asc' | 'desc'; can_change: boolean; tiers: Option[]; reps: Option[]; rows: TradeAccountRow[] }
+export type TradeTierValues = { name: string; price_list_id: string; discount: string; minimum: string }
+export type TradeTierRow = LogArchive & { archive_blockers: string[]; id: string; name: string; price_list: string | null; accounts: number; values: TradeTierValues }
+export type TradeDealValues = { name: string; count_in: string; steps: { from: string; percent: string }[]; products: Option[]; category_ids: string[]; tier_ids: string[]; starts_on: string; ends_on: string }
+export type TradeDealRow = LogArchive & { archive_blockers: string[]; id: string; name: string; for: string; covers: string; state: 'running' | 'later' | 'ended'; values: TradeDealValues }
+export type TradeTermsList = { currency: string; exponent: number; can_change: boolean; count_in: Option[]; categories: Option[]; price_lists: Option[]; tier_choices: Option[]; tiers: TradeTierRow[]; deals: TradeDealRow[] }
 export type LogSlotValues = { branch_id: string; days: string[]; starts_at: string; ends_at: string; cutoff_minutes: string; capacity: string; is_active: boolean }
 export type LogZoneList = { can_create: boolean; branches: Option[]; currency: string; exponent: number; days: Option[]; fee_ready: boolean
   slots: { id: string; branch: string; days: string; values: LogSlotValues }[]
@@ -2101,6 +2111,16 @@ export const api = {
   saveLogSlot: (id: string | null, body: LogSlotValues) => call<{ id: string; message: string }>(`/office-api/logistics/slots${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
   logZoneArchive: (id: string, restore: boolean, reason: string) =>
     call<{ message: string }>(`/office-api/logistics/zones/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
+  tradeAccounts: (query: string, signal?: AbortSignal) => call<TradeAccountList>(`/office-api/wholesale/accounts?${query}`, { signal }),
+  tradeCustomers: (q: string, signal?: AbortSignal) => call<{ results: CustomerOption[] }>(`/office-api/wholesale/customers?q=${encodeURIComponent(q)}`, { signal }),
+  tradeProducts: (q: string, signal?: AbortSignal) => call<{ results: Option[] }>(`/office-api/wholesale/products?q=${encodeURIComponent(q)}`, { signal }),
+  saveTradeAccount: (body: TradeAccountValues) => call<{ id: string; message: string }>('/office-api/wholesale/accounts', { method: 'POST', body: JSON.stringify(body) }),
+  tradeTerms: (query: string, signal?: AbortSignal) => call<TradeTermsList>(`/office-api/wholesale/terms?${query}`, { signal }),
+  saveTradeTier: (id: string | null, body: TradeTierValues) => call<{ id: string; message: string }>(`/office-api/wholesale/tiers${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
+  saveTradeDeal: (id: string | null, { products, ...v }: TradeDealValues) =>
+    call<{ id: string; message: string }>(`/office-api/wholesale/deals${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify({ ...v, product_ids: products.map((p) => p.id) }) }),
+  tradeArchive: (what: 'accounts' | 'tiers' | 'deals', id: string, restore: boolean, reason: string) =>
+    call<{ message: string }>(`/office-api/wholesale/${what}/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
   vans: (query: string, signal?: AbortSignal) => call<VanList>(`/office-api/distribution/vans?${query}`, { signal }),
   saveVan: (id: string | null, body: Record<string, unknown>) =>
     call<{ id: string; message: string }>(`/office-api/distribution/vans${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),

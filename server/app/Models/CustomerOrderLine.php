@@ -16,7 +16,7 @@ class CustomerOrderLine extends Model
 
     protected function casts(): array
     {
-        return ['qty' => 'decimal:3', 'delivered_qty' => 'decimal:3', 'factor' => 'decimal:6', 'unit_price_minor' => 'integer', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'total_minor' => 'integer', 'tax_breakdown' => 'array'];
+        return ['qty' => 'decimal:3', 'delivered_qty' => 'decimal:3', 'factor' => 'decimal:6', 'unit_price_minor' => 'integer', 'list_price_minor' => 'integer', 'net_minor' => 'integer', 'tax_minor' => 'integer', 'total_minor' => 'integer', 'tax_breakdown' => 'array'];
     }
 
     public function product(): BelongsTo

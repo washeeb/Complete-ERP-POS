@@ -35,7 +35,7 @@ final class Look
         'Stock' => ['Stock', 'Catalog', 'Pricing & tax', 'Maintenance', 'Sensors'],
         'Finance' => ['Finance'],
         'People' => ['HR & payroll', 'People & access'],
-        'Industries' => ['Grocery', 'Restaurant', 'Pharmacy', 'Electronics', 'Fashion'],
+        'Industries' => ['Wholesale', 'Grocery', 'Restaurant', 'Pharmacy', 'Electronics', 'Fashion'],
         'Setup' => ['Company', 'Messages', 'System'],
     ];
 
@@ -262,7 +262,7 @@ final class Look
     }
 
     /** The order of the menu sections (as the classic panel registered them; sections not listed follow). */
-    private const SECTION_ORDER = ['Insights', 'Reports', 'Sales', 'Cash', 'Online', 'Logistics', 'Purchasing', 'Finance', 'HR & payroll', 'Stock', 'Grocery',
+    private const SECTION_ORDER = ['Insights', 'Reports', 'Sales', 'Cash', 'Online', 'Logistics', 'Purchasing', 'Finance', 'HR & payroll', 'Stock', 'Wholesale', 'Grocery',
         'Restaurant', 'Pharmacy', 'Electronics', 'Fashion', 'Catalog', 'Pricing & tax', 'Company', 'People & access', 'Messages', 'System'];
 
     private static function buildTabs(): array

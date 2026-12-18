@@ -27,7 +27,7 @@ beforeEach(function () {
     Storage::fake('local');
     [$this->tenant, $this->owner] = installCompany();
     $this->branch = setUpBranches($this->owner, [
-        ['code' => 'HQ', 'name' => 'Head Office', 'is_hq' => true, 'tills' => 1, 'modules' => ['retail_wholesale']],
+        ['code' => 'HQ', 'name' => 'Head Office', 'is_hq' => true, 'tills' => 1, 'modules' => []],
         ['code' => 'BA', 'name' => 'Branch A', 'is_hq' => false, 'tills' => 1, 'modules' => ['pharmacy']],
     ])['BA'];
     $this->o = actorFor($this->owner);
