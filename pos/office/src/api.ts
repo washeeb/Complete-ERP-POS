@@ -1038,7 +1038,10 @@ export type OnlineOrderList = { total: number; page: number; per: number; status
 export type OnlineOrderDetail = { id: string; number: string; status: string; status_label: string; tone: string; channel: string | null; placed: string | null; customer: string | null
   phone: string | null; email: string | null; fulfilment: string; payment: string; paid: boolean; payment_reference: string | null; total: string; short: boolean; note: string | null
   cancel_reason: string | null; methods: Option[]; lines: { id: string; item: string; qty: string; price: string; total: string }[]
-  actions: { ready: boolean; fulfil: boolean; cancel: boolean } }
+  actions: { ready: boolean; fulfil: boolean; cancel: boolean }; checks: OnlineOrderCheck[] }
+/** Something a module checks before the order is accepted (Pharmacy's prescription): what to show, and what to fill in. */
+export type OnlineOrderCheck = { title: string; waiting: boolean; can: boolean; note: string | null; files: { url: string; name: string; image: boolean }[]; warnings: string[]
+  facts: { label: string; value: string }[]; fields: { id: string; label: string; type: 'text' | 'date'; required: boolean; value: string }[] }
 export type ChannelList = { can_create: boolean
   rows: (Archivable & { id: string; name: string; type: string; branch: string | null; status: string; tone: string; updates: string; failed: boolean; address: string | null })[] }
 export type ChannelValues = { type: string; name: string; branch_id: string; warehouse_id: string; price_list_id: string; safety_stock: string; base_url: string; slug: string
@@ -2113,7 +2116,7 @@ export const api = {
     call<{ message: string }>('/office-api/electronics/serials/register', { method: 'POST', body: JSON.stringify(body) }),
   onlineOrders: (query: string, signal?: AbortSignal) => call<OnlineOrderList>(`/office-api/online/orders?${query}`, { signal }),
   onlineOrder: (id: string) => call<OnlineOrderDetail>(`/office-api/online/orders/${id}`),
-  onlineOrderAction: (id: string, action: 'ready' | 'fulfil' | 'cancel', body: Record<string, unknown> = {}) =>
+  onlineOrderAction: (id: string, action: 'accept' | 'ready' | 'fulfil' | 'cancel', body: Record<string, unknown> = {}) =>
     call<{ message: string }>(`/office-api/online/orders/${id}/action`, { method: 'POST', body: JSON.stringify({ action, ...body }) }),
   channels: (query: string, signal?: AbortSignal) => call<ChannelList>(`/office-api/online/channels?${query}`, { signal }),
   channel: (id: string | null) => call<ChannelDetail>(id ? `/office-api/online/channels/${id}` : '/office-api/online/channels/form'),

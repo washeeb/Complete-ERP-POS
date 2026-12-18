@@ -38,15 +38,15 @@ class StorefrontController extends Controller
     {
         $shop = $this->shop($slug);
         $q = trim((string) $request->query('q', ''));
-        $products = Product::where('is_active', true)->with('category')
+        $products = $this->sync->products($shop)->where('is_active', true)->with('category')
             ->when($request->query('category'), fn ($x, $c) => $x->where('category_id', $c))
             ->when($q !== '', fn ($x) => $x->where(fn ($y) => $y->where('name', 'ilike', "%{$q}%")->orWhere('sku', 'ilike', "%{$q}%")))
             ->orderBy('name')->limit(200)->get()
-            ->map(fn (Product $p) => $this->card($shop, $p))->filter(fn ($c) => $c['price_minor'] !== null)->values();
+            ->map(fn (Product $p) => $this->card($shop, $p) + ['tag' => $this->asks($shop, [['product' => $p, 'qty_base' => 1000]])[0]['tag'] ?? null])->filter(fn ($c) => $c['price_minor'] !== null)->values();
 
         return view('storefront.index', [
             'shop' => $shop, 'products' => $products, 'q' => $q, 'cartCount' => array_sum($this->cart($request, $shop)),
-            'categories' => Category::where('is_active', true)->orderBy('name')->get(['id', 'name']), 'text' => $this->text($shop),
+            'categories' => Category::where('is_active', true)->whereIn('id', $this->sync->products($shop)->where('is_active', true)->select('category_id'))->orderBy('name')->get(['id', 'name']), 'text' => $this->text($shop),
         ]);
     }
 
@@ -54,7 +54,7 @@ class StorefrontController extends Controller
     {
         $shop = $this->shop($slug);
         $data = $request->validate(['product_id' => ['required', 'uuid'], 'qty' => ['nullable', 'integer', 'min:1', 'max:99']]);
-        $card = $this->card($shop, Product::where('is_active', true)->findOrFail($data['product_id']));
+        $card = $this->card($shop, $this->sync->products($shop)->where('is_active', true)->findOrFail($data['product_id']));
         $cart = $this->cart($request, $shop);
         $want = ($cart[$card['id']] ?? 0) + (int) ($data['qty'] ?? 1);
         if ($card['available'] !== null && $want > $card['available']) {
@@ -71,7 +71,7 @@ class StorefrontController extends Controller
         $shop = $this->shop($slug);
         $lines = $this->priced($shop, $this->cart($request, $shop));
 
-        return view('storefront.cart', ['shop' => $shop, 'lines' => $lines, 'total' => array_sum(array_column($lines, 'total_minor')),
+        return view('storefront.cart', ['shop' => $shop, 'lines' => $lines, 'total' => array_sum(array_column($lines, 'total_minor')), 'asks' => $this->asks($shop, self::items($lines)),
             'text' => $this->text($shop), 'token' => (string) Str::uuid7()]);
     }
 
@@ -97,6 +97,13 @@ class StorefrontController extends Controller
             'website' => ['prohibited'],     // honeypot — people never fill it in
         ]);
         $lines = $this->priced($shop, $this->cart($request, $shop));
+        $asks = $this->asks($shop, self::items($lines));
+        $files = [];
+        if ($asks) { // looked at by their content, not their name
+            $request->validate(['files' => ['required', 'array', 'min:1', 'max:2'], 'files.*' => ['file', 'mimetypes:image/jpeg,image/png,image/webp,application/pdf', 'max:10240']],
+                ['files.required' => $asks[0]['hint'], 'files.max' => 'Send one or two files.', 'files.*' => 'Send a photo (JPEG, PNG or WebP) or a PDF, up to 10 MB each.']);
+            $files = array_map(fn ($f) => ['bytes' => $f->getContent(), 'mime' => $f->getMimeType(), 'name' => $f->getClientOriginalName()], $request->file('files'));
+        }
         if ($lines === []) {
             return redirect()->route('shop.index', $slug)->with('error', 'Your order is empty.');
         }
@@ -104,7 +111,7 @@ class StorefrontController extends Controller
             $r = $orders->ingest($shop, [
                 'external_id' => $data['token'], 'number' => 'WEB-'.strtoupper(substr(str_replace('-', '', $data['token']), -6)),
                 'customer' => ['name' => $data['name'], 'phone' => $data['phone'], 'email' => $data['email'] ?? null],
-                'fulfilment' => 'pickup', 'payment_status' => 'pay_at_pickup', 'note' => $data['note'] ?? null,
+                'fulfilment' => 'pickup', 'payment_status' => 'pay_at_pickup', 'note' => $data['note'] ?? null, 'files' => $files,
                 'lines' => array_map(fn ($l) => ['product_uom_id' => $l['unit_id'], 'qty' => (string) $l['qty'], 'unit_price_minor' => $l['price_minor']], $lines),
             ]);
         } catch (DomainException $e) {
@@ -140,14 +147,26 @@ class StorefrontController extends Controller
         return array_merge(self::DEFAULT_TEXT, array_filter(array_intersect_key($shop->settings ?? [], self::DEFAULT_TEXT)));
     }
 
-    /** @return array{id: string, unit_id: string, name: string, category: ?string, price_minor: ?int, available: ?int} */
+    /** What must come with these items, such as a prescription. @param list<array{product: Product, qty_base: int}> $items @return list<array{label: string, hint: string, tag: string}> */
+    private function asks(SalesChannel $shop, array $items): array
+    {
+        return array_values(array_filter(array_map(fn ($c) => $c->asks($shop->branch, $items), OnlineOrderService::checks())));
+    }
+
+    /** @return array{id: string, unit_id: string, name: string, category: ?string, price_minor: ?int, available: ?int, product: Product} */
     private function card(SalesChannel $shop, Product $p): array
     {
         $unit = ProductUom::where('product_id', $p->id)->where('is_base', true)->firstOrFail();
         $s = $this->sync->stateFor($shop, $p, $unit);
 
         return ['id' => $p->id, 'unit_id' => $unit->id, 'name' => $p->name, 'category' => $p->category?->name,
-            'price_minor' => $s['price_minor'], 'available' => $p->track_stock ? $s['available'] : null];
+            'price_minor' => $s['price_minor'], 'available' => $p->track_stock ? $s['available'] : null, 'product' => $p];
+    }
+
+    /** Cart lines as the checks want them (the shop sells base units). */
+    private static function items(array $lines): array
+    {
+        return array_map(fn ($l) => ['product' => $l['product'], 'qty_base' => $l['qty'] * 1000], $lines);
     }
 
     private function cartKey(SalesChannel $shop): string
@@ -164,7 +183,7 @@ class StorefrontController extends Controller
     private function priced(SalesChannel $shop, array $cart): array
     {
         $out = [];
-        foreach (Product::where('is_active', true)->whereIn('id', array_keys($cart))->get() as $p) {
+        foreach ($this->sync->products($shop)->where('is_active', true)->whereIn('id', array_keys($cart))->get() as $p) {
             $c = $this->card($shop, $p);
             if ($c['price_minor'] === null) {
                 continue;

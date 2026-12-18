@@ -32,6 +32,7 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Modules\ModuleParts;
 use App\Security\Authorizer;
+use App\Support\Codes;
 use App\Support\Qty;
 use App\Support\Settings;
 use Carbon\CarbonInterface;
@@ -292,7 +293,9 @@ final class ReturnService
         if ($found) {
             return $found;
         }
-        $q = (new Warehouse)->forceFill(['tenant_id' => $warehouse->tenant_id, 'branch_id' => $branch->id, 'code' => mb_substr("{$branch->code}-QUAR", 0, 20), 'name' => "{$branch->name} quarantine",
+        // Store codes have ten places: FAMAL-QUAR for branch FAMALL.
+        $code = Codes::free(mb_substr($branch->code, 0, 5).'-QUAR', Warehouse::withoutGlobalScopes()->where('tenant_id', $warehouse->tenant_id)->pluck('code'), 10);
+        $q = (new Warehouse)->forceFill(['tenant_id' => $warehouse->tenant_id, 'branch_id' => $branch->id, 'code' => $code, 'name' => "{$branch->name} quarantine",
             'is_active' => true, 'is_quarantine' => true]);
 
         return $this->recorder->save($actor, $q, 'warehouse.created', 'Quarantine for returned goods', $branch->id);

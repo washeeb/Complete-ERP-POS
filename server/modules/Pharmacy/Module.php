@@ -7,7 +7,9 @@ use Illuminate\Console\Scheduling\Schedule;
 use Modules\Pharmacy\Console\PharmacySignoffsCommand;
 use Modules\Pharmacy\Console\RefillRemindersCommand;
 use Modules\Pharmacy\Domain\NhisTender;
+use Modules\Pharmacy\Domain\OnlinePrescriptions;
 use Modules\Pharmacy\Domain\PharmacyDemo;
+use Modules\Pharmacy\Domain\PharmacyDemoLife;
 use Modules\Pharmacy\Domain\PharmacyDemoRange;
 use Modules\Pharmacy\Domain\PharmacySales;
 use Modules\Pharmacy\Domain\TillParts\HealthCheckChoices;
@@ -63,6 +65,11 @@ final class Module extends BaseModule
     public function saleLines(): array
     {
         return [PharmacySales::class];
+    }
+
+    public function onlineOrderChecks(): array
+    {
+        return [OnlinePrescriptions::class];
     }
 
     public function saleRules(): array
@@ -123,6 +130,11 @@ final class Module extends BaseModule
     public function demoParts(): array
     {
         return [PharmacyDemo::class];
+    }
+
+    public function demoLives(): array
+    {
+        return [PharmacyDemoLife::class];
     }
 
     public function demoRanges(): array

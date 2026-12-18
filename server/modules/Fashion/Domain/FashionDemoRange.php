@@ -31,6 +31,7 @@ final class FashionDemoRange implements DemoRange
             ['Beaded Necklace (Krobo)', 'Accessories', '120.00', '55.00', ['stock' => 25]],
             ['Canvas Tote Bag', 'Accessories', '95.00', '45.00', ['stock' => 30]],
             ['Aviator Sunglasses', 'Accessories', '220.00', '110.00', ['stock' => 12]],
+            ['Alteration', 'Services', '', '0.00', ['track_stock' => false]], // priced by the job
             ['Gift Wrapping', 'Services', '15.00', '0.00', ['track_stock' => false]],
         ];
     }

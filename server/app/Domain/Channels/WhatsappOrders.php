@@ -238,6 +238,8 @@ final class WhatsappOrders
                 'fulfilment' => $delivery ? 'delivery' : 'pickup', 'address' => $delivery ? ['text' => mb_substr(trim((string) $data['address']), 0, 500)] : null,
                 'payment_status' => 'unpaid', 'note' => trim(trim((string) ($data['note'] ?? ''))."\nWhatsApp: ".Str::limit((string) $o->body, 1000)),
                 'lines' => $lines,
+                'files' => collect($o->media ?? [])->filter(fn ($m) => ($m['path'] ?? null) && Storage::disk('local')->exists($m['path']))
+                    ->map(fn ($m) => ['bytes' => Storage::disk('local')->get($m['path']), 'mime' => $m['mime'], 'name' => $m['name'] ?? null])->values()->all(),
             ])['order'];
             $o->forceFill(['status' => 'ordered', 'sales_order_id' => $order->id, 'handled_by_name' => $actor->name, 'handled_at' => now()])->save();
             $this->recorder->audit->record($actor, 'whatsapp_order.ordered', $o, ['status' => ['new', 'ordered'], 'sales_order' => [null, $order->number]], null, $branch->id);
@@ -293,9 +295,22 @@ final class WhatsappOrders
         }
     }
 
+    /** The order waited to be checked and is accepted now (OnlineOrderService::accept). */
+    public function tellAccepted(SalesOrder $order): void
+    {
+        $o = WhatsappOrder::where('sales_order_id', $order->id)->first();
+        if ($o && ($branch = Branch::find($order->branch_id))) {
+            $this->say($o, $this->confirmation($order->loadMissing('lines'), $branch), 'WhatsApp orders');
+        }
+    }
+
     private function confirmation(SalesOrder $order, Branch $branch): string
     {
         $lines = $order->lines->map(fn ($l) => '• '.rtrim(rtrim((string) $l->qty, '0'), '.').' × '.$l->name)->implode("\n");
+
+        if ($order->status === 'pending') {
+            return "We have your order {$order->number}:\n{$lines}\nTotal ".Money::display($order->total_minor, $order->currency_code).'. We check your prescription first and will tell you when the order is accepted.';
+        }
 
         return "Your order {$order->number} is confirmed:\n{$lines}\nTotal ".Money::display($order->total_minor, $order->currency_code).'. '
             .($order->fulfilment === 'delivery' ? 'We will deliver it.' : "We will tell you when it is ready to pick up at {$branch->name}.");

@@ -107,6 +107,9 @@ final class DemoPeople
                     $hire($person->name, $branch, self::TILL_TITLE[$module] ?? 'Teller', 'SHOP', self::TILL_PAY[$module] ?? 1600, $person,
                         ($module === 'services' ? ['takes_appointments' => true] : []) + ($straight === 'agreed' ? ['standard_day_hours' => 10, 'overtime_paid' => false] : []));
                 }
+                if ($rep = User::where('username', 'rep.'.strtolower($branch->code))->first()) {
+                    $hire($rep->name, $branch, 'Van Sales Rep', 'SHOP', 2200, $rep);
+                }
                 foreach (self::SUPPORT[$module] as [$title, $department, $pay]) {
                     $hire(self::FIRST[$k % count(self::FIRST)].' '.self::LAST[($k * 5 + 3) % count(self::LAST)], $branch, $title, $department, $pay);
                     $k++;

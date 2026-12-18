@@ -3,6 +3,7 @@
 namespace Modules\Distribution;
 
 use App\Modules\Module as BaseModule;
+use Modules\Distribution\Domain\DistributionDemoLife;
 use Modules\Distribution\Domain\TillParts\OrderTaken;
 use Modules\Distribution\Domain\TillParts\VanToday;
 use Modules\Distribution\Domain\TillParts\VisitMade;
@@ -28,6 +29,11 @@ final class Module extends BaseModule
             ['label' => 'Vans', 'group' => 'Distribution', 'sort' => 1, 'order' => 175, 'icon' => 'o-truck', 'path' => '/office/distribution/vans', 'admin' => '/admin/vans', 'class' => VanRules::class, 'badge' => false, 'create' => false, 'model' => 'van'],
             ['label' => 'Visits', 'group' => 'Distribution', 'sort' => 4, 'order' => 176, 'icon' => 'o-map-pin', 'path' => '/office/distribution/visits', 'admin' => '/admin/visits', 'class' => VisitRules::class, 'badge' => false, 'create' => false, 'model' => 'visit'],
         ];
+    }
+
+    public function demoLives(): array
+    {
+        return [DistributionDemoLife::class];
     }
 
     public function search(): array

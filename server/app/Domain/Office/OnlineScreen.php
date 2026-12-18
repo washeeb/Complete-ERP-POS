@@ -108,6 +108,7 @@ final class OnlineScreen
     public function order(SalesOrder $o): array
     {
         $manage = Erp::can('orders.manage', $o->branch);
+        $checks = array_values(array_filter(array_map(fn ($c) => $c->panel($this->user, $o), OnlineOrderService::checks())));
         $m = fn ($v) => Money::display((int) $v, $o->currency_code);
 
         return ['id' => $o->id, 'number' => $o->number, 'status' => $o->status, 'status_label' => SalesOrder::STATUSES[$o->status] ?? $o->status, 'tone' => self::orderTone($o),
@@ -119,7 +120,8 @@ final class OnlineScreen
             'lines' => $o->lines->map(fn ($l) => ['id' => $l->id, 'item' => "{$l->sku} · {$l->name}",
                 'qty' => rtrim(rtrim(Qty::format(Qty::toMilli((string) $l->qty)), '0'), '.').' '.$l->uom_code, 'price' => $m($l->unit_price_minor), 'total' => $m($l->line_total_minor)])->all(),
             'actions' => ['ready' => $o->status === 'confirmed' && $manage, 'fulfil' => in_array($o->status, ['confirmed', 'ready'], true) && $manage,
-                'cancel' => $o->isOpen() && $manage]];
+                'cancel' => $o->isOpen() && ($manage || collect($checks)->contains('can', true))],
+            'checks' => $checks];
     }
 
     // -------------------------------------------------------------------------------------------- Channels

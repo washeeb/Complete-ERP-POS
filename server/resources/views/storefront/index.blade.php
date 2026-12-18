@@ -20,6 +20,7 @@
             <div class="card {{ $out ? 'out' : '' }}" data-product="{{ $p['id'] }}">
                 <strong>{{ $p['name'] }}</strong>
                 @if ($p['category'])<small class="muted">{{ $p['category'] }}</small>@endif
+                @if ($p['tag'])<small class="muted">{{ $p['tag'] }}</small>@endif
                 <span class="price" data-price>{{ \App\Support\Money::display($p['price_minor'], $shop->priceList->currency_code) }}</span>
                 <small class="muted" data-stock>{{ $p['available'] === null ? '' : ($out ? 'Out of stock' : $p['available'].' available') }}</small>
                 <form method="post" action="{{ route('shop.add', $shop->settings['slug']) }}">

@@ -4,6 +4,7 @@ use App\Domain\Catalog\CatalogService;
 use App\Domain\Finance\AutoPoster;
 use App\Domain\Finance\GlCheck;
 use App\Domain\Inventory\InventoryService;
+use App\Domain\Org\OrgService;
 use App\Domain\Pos\OfficeReturns;
 use App\Domain\Pos\ReturnService;
 use App\Domain\Support\AccessDenied;
@@ -124,4 +125,16 @@ it('shows the screens: return from a sale, approve, slip and report', function (
     expect($returns['rows'])->toHaveCount(1)
         ->and($this->getJson('/office-api/returns?reasons[]=other')->assertOk()->json('rows'))->toBe([]);
     $this->get('/office-api/returns/'.$doc->fresh()->sale->id.'/slip')->assertOk();
+});
+
+it('gives the quarantine store and a new store a code that fits, however long the branch\'s is', function () {
+    $branch = $this->hq->branch;
+    $branch->forceFill(['code' => 'ACCRAMAINX'])->save();
+    Warehouse::where('branch_id', $this->branches['BA']->id)->firstOrFail()->forceFill(['code' => 'ACCRA-QUAR'])->save(); // taken by another store
+    $sale = soldReceipt($this, $this->item);
+    $this->returns->approve(actorFor($this->gm), $this->returns->submit(actorFor($this->clerk), $sale,
+        ['lines' => [['line_id' => $sale->lines[0]->id, 'qty' => '1', 'damaged' => true]], 'reason_code' => 'other', 'refund_method' => 'store_credit']));
+
+    expect(Warehouse::where('branch_id', $branch->id)->where('is_quarantine', true)->sole()->code)->toBe('ACCRA-QUA2')
+        ->and(app(OrgService::class)->saveWarehouse($this->a, new Warehouse, ['branch_id' => $branch->id, 'name' => 'Back store', 'is_active' => true])->code)->toBe('ACCRAMA-W1');
 });

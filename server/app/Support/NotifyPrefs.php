@@ -25,7 +25,7 @@ final class NotifyPrefs
         'projects' => ['Projects', 'Tasks given to you, your time approved or sent back.', ['in_app']],
         'crm' => ['Customers and deals (CRM)', 'Follow-ups due, leads and deals given to you.', ['in_app']],
         'cash' => ['Cash', 'A till holding more cash than allowed (cash drop needed).', ['in_app', 'push']],
-        'pharmacy' => ['Pharmacy', 'Medicine sales to sign off.', ['in_app']],
+        'pharmacy' => ['Pharmacy', 'Prescriptions from online orders to check, medicine sales to sign off.', ['in_app']],
         'payments' => ['Payments received', 'Mobile money and card payments as they come in, and their summary.', ['in_app', 'email', 'sms', 'whatsapp']],
         'checks' => ['Entries to check', 'Each morning: till shortfalls, refunds, discounts, stock losses and odd entries found overnight (Insights → Check entries).', ['in_app', 'push']],
         'summary' => ['Daily summary', 'The day\'s figures, once a day.', ['in_app', 'email', 'whatsapp']],

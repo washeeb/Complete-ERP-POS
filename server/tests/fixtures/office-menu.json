@@ -4433,10 +4433,10 @@
                 "label": "Sales",
                 "sections": [
                     {
-                        "label": "Till",
+                        "label": "Sales",
                         "groups": [
                             {
-                                "label": null,
+                                "label": "Till",
                                 "items": [
                                     {
                                         "label": "Till sales",
@@ -4457,14 +4457,9 @@
                                         "badge": null
                                     }
                                 ]
-                            }
-                        ]
-                    },
-                    {
-                        "label": "Returns",
-                        "groups": [
+                            },
                             {
-                                "label": null,
+                                "label": "Returns",
                                 "items": [
                                     {
                                         "label": "Returns",
@@ -4479,19 +4474,30 @@
                                         "badge": null
                                     }
                                 ]
-                            }
-                        ]
-                    },
-                    {
-                        "label": "Customers",
-                        "groups": [
+                            },
                             {
-                                "label": null,
+                                "label": "Customers",
                                 "items": [
                                     {
                                         "label": "Customers",
                                         "url": "/office/customers",
                                         "icon": "o-user-group",
+                                        "badge": null
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "label": "Online",
+                        "groups": [
+                            {
+                                "label": null,
+                                "items": [
+                                    {
+                                        "label": "Online orders",
+                                        "url": "/office/online/orders",
+                                        "icon": "o-shopping-bag",
                                         "badge": null
                                     }
                                 ]

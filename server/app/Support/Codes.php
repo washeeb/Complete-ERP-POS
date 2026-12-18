@@ -73,7 +73,8 @@ final class Codes
     }
 
     /** @param iterable<string> $taken */
-    private static function free(string $stem, iterable $taken, int $len, string $glue): string
+    /** This code, or with a number in place of its end when it is taken. @param iterable<string> $taken */
+    public static function free(string $stem, iterable $taken, int $len, string $glue = ''): string
     {
         $used = [];
         foreach ($taken as $code) {

@@ -70,7 +70,7 @@ Customers send their list, or a photo of their prescription, to your WhatsApp Bu
 - **Make the order**: the branch that fills it, picked up or delivered (with the address), and the items with quantities. Stock is held for it, the customer gets the items and the total, and it continues under **Sales → Online orders** (**Mark ready** tells the customer it is ready; **Hand over** takes the payment);
 - **Decline** with the reason the customer will read (e.g. *out of stock*, *a prescription is needed*).
 
-**Note:** WhatsApp lets you reply freely for 24 hours after the customer's last message; after that, the customer must write again. Prescription medicines still need the pharmacist's check when handed over, as at the counter.
+**Note:** WhatsApp lets you reply freely for 24 hours after the customer's last message; after that, the customer must write again. An order with a prescription medicine waits until a pharmacist has accepted the prescription (the customer's photos are attached to the order), and the customer is told on WhatsApp when it is accepted.
 
 ## 16.4 Which messages are sent, and their wording
 

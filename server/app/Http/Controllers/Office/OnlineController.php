@@ -54,11 +54,17 @@ class OnlineController extends Controller
         return response()->json($screen->order($screen->ordersQuery()->with('lines')->findOrFail($id)));
     }
 
-    /** ready · fulfil (payment method and reference when not paid) · cancel (reason). */
+    /** accept (what a module asked for, e.g. the prescription's details) · ready · fulfil (payment method and reference when not paid) · cancel (reason). */
     public function orderAction(Request $request, string $id, OnlineOrderService $orders): JsonResponse
     {
         $o = $this->screen($request, OnlineScreen::canOrders())->ordersQuery()->findOrFail($id);
-        $this->allowed(Erp::can('orders.manage', $o->branch));
+        if ($request->input('action') === 'accept') { // the module's check says who may (a pharmacist)
+            $d = $request->validate(['data' => ['array', 'max:20'], 'data.*' => ['nullable', 'string', 'max:255']])['data'] ?? [];
+
+            return $this->act(fn (Actor $actor) => ['message' => $orders->accept($actor, $o, $d) ? 'Accepted. The order can be packed.' : '']);
+        }
+        $refuses = $request->input('action') === 'cancel' && $orders->mayRefuse($request->user(), $o);
+        $this->allowed($refuses || Erp::can('orders.manage', $o->branch));
         switch ((string) $request->input('action')) {
             case 'ready':
                 return $this->act(fn (Actor $actor) => ['message' => $orders->markReady($actor, $o) ? 'Marked ready for pickup.' : '']);

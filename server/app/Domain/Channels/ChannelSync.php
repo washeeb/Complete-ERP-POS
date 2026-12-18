@@ -8,6 +8,7 @@ use App\Domain\Pricing\PriceResolver;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Domain\Sync\ReviewQueue;
+use App\Models\Branch;
 use App\Models\ChannelJob;
 use App\Models\ChannelProduct;
 use App\Models\OutboxEvent;
@@ -18,6 +19,7 @@ use App\Models\SalesOrder;
 use App\Models\Tenant;
 use App\Support\Qty;
 use App\Support\TenantContext;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -60,11 +62,20 @@ final class ChannelSync
         }, filter: fn (OutboxEvent $e) => $e->tenant_id === $channel->tenant_id);
     }
 
+    /** What this shop may sell: its own business's products and the shared ones (every industry is independent); all of them for a branch in no industry. */
+    public function products(SalesChannel $channel): Builder
+    {
+        $industry = Branch::withoutGlobalScopes()->whereKey($channel->branch_id)->value('industry_id');
+
+        return Product::withoutGlobalScopes()->where('tenant_id', $channel->tenant_id)
+            ->when($industry, fn ($q) => $q->where(fn ($w) => $w->whereNull('industry_id')->orWhere('industry_id', $industry)));
+    }
+
     /** Push everything (first activation, or after a reconciliation found differences). */
     public function queueAll(SalesChannel $channel): int
     {
         $n = 0;
-        foreach (Product::withoutGlobalScopes()->where('tenant_id', $channel->tenant_id)->pluck('id') as $id) {
+        foreach ($this->products($channel)->pluck('id') as $id) {
             $this->queue($channel, 'product', $id);
             $n++;
         }
@@ -129,6 +140,9 @@ final class ChannelSync
         app(TenantContext::class)->set($channel->tenant_id);
         $mapping = ChannelProduct::withoutGlobalScopes()->firstOrNew(['channel_id' => $channel->id, 'product_uom_id' => $unit->id],
             ['id' => (string) Str::uuid7(), 'tenant_id' => $channel->tenant_id, 'product_id' => $product->id]);
+        if (! $mapping->exists && ! $this->products($channel)->whereKey($product->id)->exists()) {
+            return; // another business's product: never put in this shop
+        }
         $state = $this->stateFor($channel, $product, $unit);
         $hash = hash('sha256', json_encode([$product->name, $product->sku, $product->is_active, $product->track_stock, $state]));
         if ($mapping->exists && $mapping->external_id && $mapping->last_pushed_hash === $hash) {

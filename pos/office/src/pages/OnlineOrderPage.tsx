@@ -3,7 +3,7 @@ import {
   ArchiveRegular, CheckmarkCircleRegular, DismissCircleRegular,
 } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
-import { api, type OnlineOrderDetail } from '../api'
+import { api, type OnlineOrderCheck, type OnlineOrderDetail } from '../api'
 import { Ask } from '../form/Ask'
 import { Choose, TextField } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
@@ -13,8 +13,9 @@ import { BackLink } from '../list/BackLink'
 
 /**
  * One online order (part 33), as the current page: channel, placed, customer, pickup or delivery and branch, payment,
- * total and whether the stock is reserved, and its items. Mark ready, Hand over (issues the stock and closes the order;
- * asks how it was paid when not paid online) and Cancel order (releases the reserved stock).
+ * total and whether the stock is reserved, what must be checked first (a prescription: CheckPanel), and its items. Mark
+ * ready, Hand over (issues the stock and closes the order; asks how it was paid when not paid online) and Cancel order
+ * (releases the reserved stock).
  */
 export function OnlineOrderPage({ id, onTitle }: { id: string; onTitle: (t: string) => void }) {
   const page = usePageStyles()
@@ -33,7 +34,7 @@ export function OnlineOrderPage({ id, onTitle }: { id: string; onTitle: (t: stri
   if (!d) return <div className={page.page}><Spinner label="Opening the order…" /></div>
   const a = d.actions
   const open = (x: 'ready' | 'fulfil' | 'cancel') => { setDone(''); setF({ method: '', reference: '', reason: '' }); setAsk(x) }
-  const run = (action: 'ready' | 'fulfil' | 'cancel', body: Record<string, unknown> = {}) =>
+  const run = (action: 'accept' | 'ready' | 'fulfil' | 'cancel', body: Record<string, unknown> = {}) =>
     api.onlineOrderAction(d.id, action, body).then((x) => { setAsk(null); setError(''); setDone(x.message); load() })
   const back = () => (history.length > 1 ? history.back() : navigate('/office/online/orders'))
   return (
@@ -65,6 +66,7 @@ export function OnlineOrderPage({ id, onTitle }: { id: string; onTitle: (t: stri
         {d.note && <Text block style={{ marginTop: 10 }}><b>Note:</b> {d.note}</Text>}
         {d.cancel_reason && <Text block style={{ marginTop: 6 }}><b>Cancelled because:</b> {d.cancel_reason}</Text>}
       </Panel>
+      {d.checks.map((c) => <CheckPanel key={`${c.title}-${d.status}`} check={c} accept={(data) => run('accept', { data })} />)}
       <Panel title="Items">
         <Table size="small" aria-label="Items" style={{ minWidth: 520 }}>
           <TableHeader><TableRow><TableHeaderCell>Item</TableHeaderCell><TableHeaderCell button={END}>Quantity</TableHeaderCell><TableHeaderCell button={END}>Unit price</TableHeaderCell>
@@ -99,5 +101,42 @@ export function OnlineOrderPage({ id, onTitle }: { id: string; onTitle: (t: stri
         </Ask>
       )}
     </div>
+  )
+}
+
+/** What a module checks before the order is accepted: the files the customer sent, with what is copied from them beside them. */
+function CheckPanel({ check: c, accept }: { check: OnlineOrderCheck; accept: (data: Record<string, string>) => Promise<void> }) {
+  const s = useProcStyles()
+  const [seen, setSeen] = useState<Record<string, string>>(() => Object.fromEntries(c.fields.map((x) => [x.id, x.value])))
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const go = () => { setBusy(true); setError(''); accept(seen).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false)) }
+  const ready = c.fields.every((x) => !x.required || (seen[x.id] ?? '').trim() !== '')
+  return (
+    <Panel title={c.title}>
+      <div className={s.one}>
+        {c.note && <MessageBar intent={c.waiting ? 'warning' : 'info'} layout="multiline"><MessageBarBody>{c.note}</MessageBarBody></MessageBar>}
+        {c.warnings.map((w) => <MessageBar key={w} intent="error" layout="multiline"><MessageBarBody>{w}</MessageBarBody></MessageBar>)}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 20, alignItems: 'start' }}>
+          {c.files.length > 0 && (
+            <div style={{ display: 'grid', gap: 12 }}>
+              {c.files.map((x) => (
+                <a key={x.url} href={x.url} target="_blank" rel="noreferrer" style={{ color: tokens.colorBrandForegroundLink }}>
+                  {x.image ? <img src={x.url} alt={x.name} style={{ maxWidth: '100%', maxHeight: 520, borderRadius: 6, border: `1px solid ${tokens.colorNeutralStroke1}` }} /> : x.name}
+                </a>
+              ))}
+            </div>
+          )}
+          {c.can && (
+            <div className={s.one}>
+              {c.fields.map((x) => <TextField key={x.id} label={x.label} type={x.type} required={x.required} maxLength={x.type === 'date' ? undefined : 255} value={seen[x.id] ?? ''} onChange={(v) => setSeen({ ...seen, [x.id]: v })} />)}
+              {error && <MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar>}
+              <div><Button appearance="primary" icon={<CheckmarkCircleRegular />} disabled={!ready || busy} onClick={go}>Accept order</Button></div>
+            </div>
+          )}
+        </div>
+        {c.facts.length > 0 && <div className={s.facts}>{c.facts.map((x) => <Fact key={x.label} label={x.label}>{x.value}</Fact>)}</div>}
+      </div>
+    </Panel>
   )
 }

@@ -17,7 +17,10 @@ use App\Models\ProductUom;
 use App\Models\SalesChannel;
 use App\Models\SalesOrder;
 use App\Models\SalesOrderLine;
+use App\Models\User;
 use App\Models\Warehouse;
+use App\Modules\Hooks\OnlineOrderCheck;
+use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Qty;
 use Illuminate\Support\Carbon;
@@ -44,7 +47,7 @@ final class OnlineOrderService
     /**
      * @param  array{external_id: string, number?: string, placed_at?: string, customer: array{name: string, phone?: ?string, email?: ?string},
      *   fulfilment?: string, address?: ?array, payment_status?: string, payment_method?: ?string, payment_reference?: ?string, note?: ?string,
-     *   total_minor?: ?int, lines: list<array{qty: string, unit_price_minor: int, product_uom_id?: string, sku?: string, external_id?: string, external_variant_id?: string}>}  $in
+     *   total_minor?: ?int, files?: list<array{bytes: string, mime: string, name: ?string}>, lines: list<array{qty: string, unit_price_minor: int, product_uom_id?: string, sku?: string, external_id?: string, external_variant_id?: string}>}  $in
      * @return array{order: SalesOrder, created: bool}
      */
     public function ingest(SalesChannel $channel, array $in): array
@@ -84,14 +87,23 @@ final class OnlineOrderService
         if ($lines === []) {
             throw new DomainException('The order has no lines.', 'malformed');
         }
+        $branch = Branch::findOrFail($channel->branch_id);
+        $waitsFor = []; // a module must see something first, such as a prescription
+        foreach (self::checks() as $check) {
+            $ask = $check->asks($branch, array_map(fn ($l) => ['product' => $l['product'], 'qty_base' => Qty::toBaseMilli($l['qty'], Qty::factorMicro($l['unit']->factor))], $lines));
+            if ($ask && $channel->type === 'storefront' && empty($in['files'])) {
+                throw new DomainException($ask['hint'], 'attachment_needed');
+            }
+            $waitsFor = $ask ? [...$waitsFor, $check] : $waitsFor;
+        }
 
-        return $this->recorder->transaction(function () use ($channel, $in, $actor, $lines, $breakdowns, $net, $tax, $total, $wanted, $list) {
+        return $this->recorder->transaction(function () use ($channel, $in, $actor, $lines, $breakdowns, $net, $tax, $total, $wanted, $list, $waitsFor) {
             $order = new SalesOrder;
             $order->forceFill([
                 'id' => (string) Str::uuid7(), 'tenant_id' => $channel->tenant_id, 'channel_id' => $channel->id,
                 'branch_id' => $channel->branch_id, 'warehouse_id' => $channel->warehouse_id,
                 'external_id' => (string) $in['external_id'], 'number' => mb_substr((string) ($in['number'] ?? $in['external_id']), 0, 40),
-                'status' => 'confirmed', 'short_stock' => false, 'payment_status' => $in['payment_status'] ?? 'unpaid', 'fulfilment' => $in['fulfilment'] ?? 'pickup',
+                'status' => $waitsFor ? 'pending' : 'confirmed', 'short_stock' => false, 'payment_status' => $in['payment_status'] ?? 'unpaid', 'fulfilment' => $in['fulfilment'] ?? 'pickup',
                 'customer_name' => mb_substr((string) ($in['customer']['name'] ?? 'Online customer'), 0, 255),
                 'customer_phone' => $in['customer']['phone'] ?? null, 'customer_email' => $in['customer']['email'] ?? null,
                 'delivery_address' => $in['address'] ?? null, 'currency_code' => $list->currency_code, 'prices_include_tax' => $list->prices_include_tax,
@@ -107,6 +119,10 @@ final class OnlineOrderService
                     'qty' => Qty::format($l['qty']), 'unit_price_minor' => $l['price'], 'line_total_minor' => $l['t']['gross'],
                     'net_minor' => $l['t']['net'], 'tax_minor' => $l['t']['tax'], 'tax_breakdown' => $l['t']['breakdown'],
                 ]);
+            }
+
+            foreach ($waitsFor as $check) {
+                $check->hold($actor, $order, $in['files'] ?? []);
             }
 
             $short = $this->availability->reserve($actor, $channel->warehouse_id, $wanted, Qty::toMilli((string) $channel->safety_stock), 'sales_order', $order->id);
@@ -132,6 +148,32 @@ final class OnlineOrderService
         });
     }
 
+    /** What the order waited for has been checked (a pharmacist read the prescription): it can be packed now. The check itself says who may. */
+    public function accept(Actor $actor, SalesOrder $order, array $data): SalesOrder
+    {
+        return $this->recorder->transaction(function () use ($actor, $order, $data) {
+            $order = SalesOrder::with('lines', 'branch')->lockForUpdate()->findOrFail($order->id);
+            if ($order->status !== 'pending') {
+                throw new DomainException('This order is not waiting to be accepted.');
+            }
+            foreach (self::checks() as $check) {
+                $check->accept($actor, $order, $data);
+            }
+            $order->status = 'confirmed';
+            if (SalesChannel::whereKey($order->channel_id)->where('type', 'whatsapp')->exists()) {
+                DB::afterCommit(fn () => app(WhatsappOrders::class)->tellAccepted($order));
+            }
+
+            return $this->recorder->save($actor, $order, 'sales_order.accepted', null, $order->branch_id);
+        });
+    }
+
+    /** @return list<OnlineOrderCheck> */
+    public static function checks(): array
+    {
+        return array_map(fn (string $class) => app($class), ModuleParts::get()->onlineOrderChecks());
+    }
+
     public function markReady(Actor $actor, SalesOrder $order): SalesOrder
     {
         $this->require($actor, $order);
@@ -152,7 +194,7 @@ final class OnlineOrderService
     {
         $this->require($actor, $order);
         if (! in_array($order->status, ['confirmed', 'ready'], true)) {
-            throw new DomainException('This order is not open.');
+            throw new DomainException($order->status === 'pending' ? 'This order has not been accepted yet.' : 'This order is not open.');
         }
         if ($order->payment_status !== 'paid') {
             if (! array_key_exists((string) $paymentMethod, self::PAYMENT_METHODS)) {
@@ -175,14 +217,25 @@ final class OnlineOrderService
                 $order->payment_reference = $paymentReference ? trim($paymentReference) : null;
             }
             $order->forceFill(['status' => 'fulfilled', 'fulfilled_at' => now(), 'fulfilled_by_name' => $actor->name]);
+            foreach (self::checks() as $check) {
+                $check->handedOver($actor, $order);
+            }
 
             return $this->recorder->save($actor, $order, 'sales_order.fulfilled', null, $order->branch_id);
         });
     }
 
+    /** Whoever may accept a waiting order may also refuse it, without the right to manage online orders. */
+    public function mayRefuse(User $user, SalesOrder $order): bool
+    {
+        return $order->status === 'pending' && collect(self::checks())->contains(fn (OnlineOrderCheck $c) => $c->panel($user, $order)['can'] ?? false);
+    }
+
     public function cancel(Actor $actor, SalesOrder $order, string $reason): SalesOrder
     {
-        $this->require($actor, $order);
+        if (! $actor->user || ! $this->mayRefuse($actor->user, $order)) {
+            $this->require($actor, $order);
+        }
         if (! $order->isOpen()) {
             throw new DomainException('Only an open order can be cancelled.');
         }
@@ -193,6 +246,9 @@ final class OnlineOrderService
         return $this->recorder->transaction(function () use ($actor, $order, $reason) {
             $this->availability->settle('sales_order', $order->id, 'released');
             $order->forceFill(['status' => 'cancelled', 'cancelled_at' => now(), 'cancel_reason' => mb_substr($reason, 0, 255)]);
+            foreach (self::checks() as $check) {
+                $check->cancelled($actor, $order);
+            }
 
             return $this->recorder->save($actor, $order, 'sales_order.cancelled', $reason, $order->branch_id);
         });
