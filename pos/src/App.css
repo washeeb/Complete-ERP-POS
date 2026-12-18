@@ -370,3 +370,34 @@ form.scan input { flex: 1; min-width: 0; }
 .settings .row label { flex: 1 1 220px; }
 .settings .warn { color: var(--warn-text, #92400e); }
 .settings h1 { margin: 0; }
+
+/* A delivery rider's phone (Logistics): one column, big targets, room under the last button for the connection label */
+.rider { max-width: 560px; margin: 0 auto; padding: 10px 10px 72px; display: grid; gap: 12px; }
+.rider .card { display: grid; gap: 12px; padding: 16px; }
+.rider h1, .rider h2, .rider p { margin: 0; }
+.rider .banner { padding: 10px 14px; }
+.rider-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.rider .rider-cash { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.rider-cash strong { font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.rider-stops, .rider-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rider-stop { width: 100%; display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px; }
+.rider-stop:disabled { opacity: 1; cursor: default; }
+.rider-stop.is-delivered, .rider-stop.is-failed { background: none; color: var(--muted); }
+.rider-no { flex: none; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; font-weight: 700; background: var(--primary); color: var(--primary-text); }
+.is-delivered .rider-no { background: var(--ok-bg); color: var(--ok-text); }
+.is-failed .rider-no { background: var(--bad-bg); color: var(--bad-text); }
+.rider-who { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.rider-address { font-size: 1.1rem; overflow-wrap: anywhere; }
+.rider-two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.rider-link { position: relative; display: grid; place-items: center; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); text-decoration: none; text-align: center; cursor: pointer; }
+.rider-link:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rider-file { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.rider-form { display: grid; gap: 12px; }
+.rider-form label:not(.rider-link) { display: grid; gap: 4px; }
+.rider-form input:not(.rider-file) { width: 100%; }
+.rider-form fieldset { border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin: 0; display: grid; gap: 12px; }
+.rider-form legend { font-weight: 700; padding: 0 6px; }
+.rider-two img { width: 100%; max-height: 160px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; }
+.rider-sign { background: #fff; }
+.rider-pad { width: min(640px, 96vw); }
+.rider-pad canvas { width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 8px; touch-action: none; }

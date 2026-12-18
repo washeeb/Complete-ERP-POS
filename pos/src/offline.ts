@@ -85,6 +85,16 @@ export async function enqueue(item: Omit<QueueItem, 'status' | 'attempts' | 'las
   await db.queue.add({ ...item, status: 'pending', attempts: 0, lastError: null, createdAt: new Date().toISOString() })
 }
 
+/** Photos (a rider's proof, a receipt) make queued work large: one request stays well under the server's 25 MB. */
+const BATCH_CHARS = 8_000_000
+
+/** As much of the waiting work as fits in one request, in order; always at least the first. Pure. */
+export function batchOf<T extends { payload: unknown }>(items: T[]): T[] {
+  let size = 0
+  const n = items.findIndex((q, i) => (size += JSON.stringify(q.payload).length) > BATCH_CHARS && i > 0)
+  return n < 0 ? items : items.slice(0, n)
+}
+
 export type SendResult = { sent: number; refused: number; error: string | null }
 
 /** One answer per queued item, as the server gave it (the handheld shows the receipt or count number). */
@@ -100,7 +110,7 @@ export async function sendQueue(onResult?: (r: QueueResult) => void): Promise<Se
   let sent = 0
   let refused = 0
   for (;;) {
-    const batch = await db.queue.where('status').equals('pending').limit(50).sortBy('seq')
+    const batch = batchOf(await db.queue.where('status').equals('pending').limit(50).sortBy('seq'))
     if (!batch.length) return { sent, refused, error: null }
     const body = JSON.stringify({ events: batch.map((q) => ({ id: q.id, type: q.type, payload: q.payload, grant: asSigned(q.grant) })) })
     let res: Response

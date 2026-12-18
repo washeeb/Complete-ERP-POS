@@ -3,6 +3,10 @@
 namespace Modules\Logistics;
 
 use App\Modules\Module as BaseModule;
+use Modules\Logistics\Domain\RiderParts\DeliveryFailed;
+use Modules\Logistics\Domain\RiderParts\GoodsDelivered;
+use Modules\Logistics\Domain\RiderParts\RunStarted;
+use Modules\Logistics\Domain\RiderPhone;
 use Modules\Logistics\Models\DeliveryZone;
 use Modules\Logistics\Office\Rules\DeliveryJobRules;
 use Modules\Logistics\Office\Rules\DeliveryRunRules;
@@ -20,6 +24,16 @@ final class Module extends BaseModule
             ['label' => 'Dispatch', 'group' => 'Logistics', 'sort' => 1, 'order' => 185, 'icon' => 'o-truck', 'path' => '/office/logistics/dispatch', 'admin' => '/admin/logistics-dispatch', 'class' => DispatchRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Runs', 'group' => 'Logistics', 'sort' => 3, 'order' => 186, 'icon' => 'o-clipboard-document-check', 'path' => '/office/logistics/runs', 'admin' => '/admin/logistics-runs', 'class' => DeliveryRunRules::class, 'badge' => false, 'create' => false, 'model' => 'delivery run'],
         ];
+    }
+
+    public function deviceKinds(): array
+    {
+        return ['rider' => RiderPhone::class];
+    }
+
+    public function tillEvents(): array
+    {
+        return ['rider_start' => RunStarted::class, 'rider_deliver' => GoodsDelivered::class, 'rider_fail' => DeliveryFailed::class];
     }
 
     public function archiveTypes(): array

@@ -77,6 +77,12 @@ final class ModuleParts
         return array_merge([], ...array_map(fn (Module $m) => $m->tillEvents(), array_values($this->all())));
     }
 
+    /** @return array<string, Hooks\DeviceKind> */
+    public function deviceKinds(): array
+    {
+        return array_map(fn (string $c) => app($c), array_merge([], ...array_map(fn (Module $m) => $m->deviceKinds(), array_values($this->all()))));
+    }
+
     /** @return array<string, class-string<Hooks\TillStartPart>> */
     public function tillStart(): array
     {

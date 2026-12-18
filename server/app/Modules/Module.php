@@ -57,6 +57,12 @@ abstract class Module
         return [];
     }
 
+    /** @return array<string, class-string<Hooks\DeviceKind>> kinds of device it adds, signed in on by PIN: kind => description (Device, PosAuthService) */
+    public function deviceKinds(): array
+    {
+        return [];
+    }
+
     /** @return array<string, class-string<Hooks\TillStartPart>> what the till gets when it starts: key => part (PosController::bootstrap) */
     public function tillStart(): array
     {

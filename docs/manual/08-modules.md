@@ -299,6 +299,16 @@ For any branch that sends goods to customers. It is an add-on: your licence must
 7. Nobody home? Press **Not delivered** and say why. The order stays open and you can **Send again**.
 8. When the rider is back, someone else presses **Count the cash**. If it does not match, the screen says so without the amount: count again, or write why.
 
+**The rider's own phone** (instead of the office doing steps 5 to 7 for them):
+
+1. **Setup → Devices → Register a device**, kind **Delivery rider's phone**, at the rider's branch. You get a one-time code.
+2. On the phone open the till's address, type the code, and add the page to the home screen (Chapter 9). The address must start with **https**, or the phone cannot be enrolled, work without a signal or record where it was.
+3. The rider signs in with their name and PIN and sees only their own runs. They press **I have the goods: start** when they leave.
+4. At each stop: **Call** or **Directions**, then **Deliver**: who received it, the customer's code (or a photo, or a signature), and the money. The phone works out the change. **Could not deliver** asks why.
+5. Without a signal the rider carries on. The phone keeps the work and sends it by itself later; "waiting to be sent" shows until then. Do not clear the phone's browser before it has gone.
+
+**Why a phone of its own kind:** it can be blocked under Devices when it is lost, and it can never sell or open a till.
+
 **Why:** the code proves the right person got the goods, and cash at the door stays in the rider's name in the books until another person has counted it. Not showing the expected amount is what makes it a real count.
 
 **Check:** send one small order, deliver it and count the cash: the order shows **Fulfilled**, and the run shows **Closed** with the same amount collected and handed in.

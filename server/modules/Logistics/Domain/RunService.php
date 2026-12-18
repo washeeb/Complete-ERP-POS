@@ -13,6 +13,7 @@ use App\Models\CashMovement;
 use App\Models\SalesOrder;
 use App\Models\User;
 use App\Security\Authorizer;
+use Illuminate\Support\Carbon;
 use Modules\Logistics\Models\DeliveryJob;
 use Modules\Logistics\Models\DeliveryRun;
 
@@ -67,14 +68,14 @@ final class RunService
     }
 
     /** Leaves with the goods: the rider starts it, or whoever sends them. */
-    public function start(Actor $actor, DeliveryRun $run): DeliveryRun
+    public function start(Actor $actor, DeliveryRun $run, ?Carbon $at = null): DeliveryRun
     {
         $mine = $actor->user && $actor->user->id === $run->rider_id && $this->authz->allows($actor->user, 'logistics.ride', $run->branch);
         if (! $mine) {
             $this->require($actor, 'logistics.dispatch', $run->branch);
         }
 
-        return $this->recorder->transaction(function () use ($actor, $run) {
+        return $this->recorder->transaction(function () use ($actor, $run, $at) {
             $run = DeliveryRun::lockForUpdate()->findOrFail($run->id);
             if ($run->status === 'out') {
                 return $run; // pressed twice
@@ -89,11 +90,11 @@ final class RunService
                 if ($order && ! in_array($order->status, ['confirmed', 'ready'], true)) {
                     throw new DomainException("Order {$job->source_number} is ".strtolower(SalesOrder::STATUSES[$order->status]).': take it off the run.');
                 }
-                $job->forceFill(['status' => 'out', 'out_at' => now(), 'attempts' => $job->attempts + 1]
+                $job->forceFill(['status' => 'out', 'out_at' => $at ?? now(), 'attempts' => $job->attempts + 1]
                     + ($order ? ['collect_minor' => $order->payment_status === 'paid' ? 0 : (int) $order->total_minor] : []));
                 $this->recorder->save($actor, $job, 'delivery_job.sent', branchId: $job->branch_id);
             }
-            $run->forceFill(['status' => 'out', 'started_at' => now()]);
+            $run->forceFill(['status' => 'out', 'started_at' => $at ?? now()]);
 
             return $this->recorder->save($actor, $run, 'delivery_run.started', branchId: $run->branch_id);
         });

@@ -91,6 +91,12 @@ Route::prefix('v1')->group(function () {
         ModuleParts::get()->routes('kds');
     });
 
+    // Delivery riders' phones: a person signed in by PIN on an enrolled rider's phone.
+    Route::middleware(['auth:sanctum', 'device.token:rider', 'throttle:wms'])->prefix('rider')->group(function () {
+        // The Logistics module's phone routes (modules/*/routes/rider.php), inside this group.
+        ModuleParts::get()->routes('rider');
+    });
+
     // Warehouse handheld (receive, put away, transfers, counts) — PIN sign-in on an enrolled handheld device.
     Route::middleware(['auth:sanctum', 'device.token:handheld', 'throttle:wms'])->prefix('wms')->group(function () {
         Route::get('bootstrap', [WmsController::class, 'bootstrap']);

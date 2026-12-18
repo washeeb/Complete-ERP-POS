@@ -85,7 +85,7 @@ final class DevicesScreen
         $allowed = $archive->allowed($this->user, $d);
         $level = DeviceRules::remoteLevel($d);
 
-        return ['id' => $d->id, 'name' => $d->name, 'kind' => Device::KINDS[$d->kind] ?? $d->kind, 'branch' => $d->branch?->code, 'till' => $d->till?->code, 'status' => $d->status,
+        return ['id' => $d->id, 'name' => $d->name, 'kind' => Device::kindLabel($d->kind), 'branch' => $d->branch?->code, 'till' => $d->till?->code, 'status' => $d->status,
             'code_expires' => $d->status === 'pending' ? $d->enrollment_expires_at?->toIso8601String() : null, 'last_seen' => $d->last_seen_at?->toIso8601String(),
             'health' => $d->health_at === null || ! $d->isActive() ? null : (implode('; ', $health->problems($d)) ?: 'OK'),
             'health_details' => $d->health ? collect($d->health)->map(fn ($v, $k) => "{$k}: ".(is_bool($v) ? ($v ? 'yes' : 'no') : ($v ?? '—')))->implode(' · ').' · reported '.$d->health_at?->diffForHumans() : null,

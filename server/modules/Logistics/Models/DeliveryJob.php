@@ -22,6 +22,12 @@ class DeliveryJob extends Model
 
     protected $hidden = ['code'];
 
+    /** The customer's code proves who received the goods: whoever reads the audit log must not be able to use it. */
+    public function auditRedacted(): array
+    {
+        return ['code', 'track_token'];
+    }
+
     protected function casts(): array
     {
         return ['items' => 'array', 'promised_at' => 'datetime', 'out_at' => 'datetime', 'done_at' => 'datetime', 'collect_minor' => 'integer', 'collected_minor' => 'integer',

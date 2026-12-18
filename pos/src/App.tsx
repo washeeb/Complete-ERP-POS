@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { shiftClosedOnServer } from './shift'
-import { api, ApiError, wms } from './api'
+import { api, ApiError, rider, wms } from './api'
 import { connectionState, pingServer, type ConnectionState } from './connection'
 import { db, getDevice, getLocalShift, getSession, queueCounts, type CacheRecord } from './db'
 import { connectLive, type LiveState } from './live'
@@ -20,6 +20,7 @@ import { LogoLoader } from './screens/LogoLoader'
 
 // Screens only some devices use load when needed (a till never downloads the kitchen screen at start-up).
 const Handheld = lazy(() => import('./screens/Handheld').then((m) => ({ default: m.Handheld })))
+const Rider = lazy(() => import('./screens/Rider').then((m) => ({ default: m.Rider })))
 const Kitchen = lazy(() => import('./screens/Kitchen').then((m) => ({ default: m.Kitchen })))
 import './App.css'
 import { applyTheme, getTheme, THEMES, type ThemeChoice } from './theme'
@@ -29,7 +30,7 @@ import { applyBrand } from './brand'
 /** The customer screen is opened once per start of the till (Till settings opens or closes it after a change). */
 let customerOpened = false
 
-type Stage = 'loading' | 'enroll' | 'login' | 'open-shift' | 'handover' | 'sell' | 'receipt' | 'close-shift' | 'settings' | 'handheld' | 'kitchen' | 'error'
+type Stage = 'loading' | 'enroll' | 'login' | 'open-shift' | 'handover' | 'sell' | 'receipt' | 'close-shift' | 'settings' | 'handheld' | 'rider' | 'kitchen' | 'error'
 
 const LABELS: Record<ConnectionState, string> = {
   online: 'Connected',
@@ -98,6 +99,7 @@ export default function App() {
       await db.kv.delete('session') // signed in before offline support: sign in again to receive an offline grant
       return setStage('login')
     }
+    if (device.kind === 'rider') return setStage('rider') // a delivery rider's phone: their runs, no till
     if (device.kind === 'handheld') return setStage('handheld') // warehouse scanner: no till, no shift
     try {
       const { b, products: p, version, live } = await fetchOrCache()
@@ -207,8 +209,8 @@ export default function App() {
   }, [flush])
 
   async function logout() {
-    const handheld = (await getDevice())?.kind === 'handheld'
-    if ((await getSession())?.token) await (handheld ? wms.logout() : api.logout()).catch(() => undefined)
+    const kind = (await getDevice())?.kind
+    if ((await getSession())?.token) await (kind === 'handheld' ? wms.logout() : kind === 'rider' ? rider.logout() : api.logout()).catch(() => undefined)
     await db.kv.delete('session')
     setSignedInName('')
     setStage('login')
@@ -263,7 +265,7 @@ export default function App() {
       {boot?.license?.message && (
         <div className={`banner no-print ${boot.license.read_only ? 'bad' : 'warn'}`} role="alert">{boot.license.message}</div>
       )}
-      {boot && !['loading', 'enroll', 'login', 'kitchen', 'handheld', 'error'].includes(stage) && (
+      {boot && !['loading', 'enroll', 'login', 'kitchen', 'handheld', 'rider', 'error'].includes(stage) && (
         <IdleLock key={boot.user.id} minutes={boot.idle_lock_minutes ?? 0} user={boot.user} onSignOut={logout} />
       )}
       {stage === 'loading' && <LogoLoader variant="page" text="Starting the till…" />}
@@ -283,6 +285,7 @@ export default function App() {
       )}
       {stage === 'receipt' && boot && receipt && <Receipt sale={receipt} boot={boot} onNew={() => setStage('sell')} />}
       {stage === 'handheld' && <Suspense fallback={<LogoLoader variant="page" />}><Handheld onLogout={logout} /></Suspense>}
+      {stage === 'rider' && <Suspense fallback={<LogoLoader variant="page" />}><Rider onLogout={logout} /></Suspense>}
       {stage === 'kitchen' && <Suspense fallback={<LogoLoader variant="page" />}><Kitchen /></Suspense>}
       {stage === 'settings' && boot && <TillSettings boot={boot} online={online} onClose={() => setStage('sell')} />}
       {stage === 'handover' && boot?.shift && <Handover boot={boot} onClose={() => setStage('close-shift')} onLogout={logout} />}
