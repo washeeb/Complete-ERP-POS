@@ -127,9 +127,9 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
           <TableBody>
             {o.lines.map((l, i) => (
               <TableRow key={i}>
-                <TableCell>{l.name}<Text block size={200} className={s.muted}>{l.sku}</Text></TableCell>
+                <TableCell>{l.name}<Text block size={200} className={s.muted}>{l.sku}{l.terms && ` · ${l.terms}`}</Text></TableCell>
                 <TableCell className={s.end}>{l.ordered}</TableCell><TableCell className={s.end}>{l.delivered}</TableCell>
-                <TableCell className={s.end}>{m(l.price)}</TableCell><TableCell className={s.end}>{m(l.total)}</TableCell>
+                <TableCell className={s.end}>{m(l.price)}{l.list_price !== null && <Text block align="end" size={200} className={s.muted}>was {m(l.list_price)}</Text>}</TableCell><TableCell className={s.end}>{m(l.total)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -137,8 +137,15 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
       </Panel>
 
       {dialog === 'confirm' && (
-        <Ask title="Turn into order?" go="Turn into order" ready onClose={() => setDialog(null)} run={() => run('confirm')}>
+        <Ask title="Turn into order?" go="Turn into order" ready={!a.below_terms || (a.below_terms.can_accept && reason.trim() !== '')} onClose={() => setDialog(null)}
+          run={() => run('confirm', a.below_terms ? { reason } : {})}>
           <Text>The customer accepted. Credit customers are checked against their limit and overdue invoices; an order over the limit waits on a credit hold.</Text>
+          {a.below_terms && (
+            <div className={s.one} style={{ marginTop: 12 }}>
+              <MessageBar intent="warning" layout="multiline"><MessageBarBody>{a.below_terms.why}{a.below_terms.can_accept ? '' : ' Add more to it, or ask a supervisor or manager to accept it.'}</MessageBarBody></MessageBar>
+              {a.below_terms.can_accept && <TextField label="Why accept it anyway" required maxLength={120} value={reason} onChange={setReason} placeholder="e.g. their first order" />}
+            </div>
+          )}
         </Ask>
       )}
       {(dialog === 'release' || dialog === 'cancel') && (

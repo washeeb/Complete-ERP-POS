@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 it('adds a sample of each missing kind through the services, and nothing twice', function () {
     [, $owner] = installCompany();
     setUpBranches($owner, [
-        ['code' => 'HQ', 'name' => 'Head Office', 'is_hq' => true, 'tills' => 1, 'modules' => ['retail_wholesale']],
+        ['code' => 'HQ', 'name' => 'Head Office', 'is_hq' => true, 'tills' => 1, 'modules' => []],
         ['code' => 'PH', 'name' => 'Pharmacy', 'is_hq' => false, 'tills' => 1, 'modules' => ['pharmacy']],
     ]);
 

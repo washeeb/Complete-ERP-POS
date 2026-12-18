@@ -1,11 +1,15 @@
 {
   "key": "retail_wholesale",
   "name": "Retail & Wholesale",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "kind": "industry",
-  "stage": "planned",
+  "stage": "available",
   "phase": 6,
-  "description": "Wholesale customers and their price lists, credit limits and accounts, B2B orders and van-sales hooks. (Tiered prices and multi-unit selling are already in Core.)",
+  "description": "Trade customers: tiers with their own price list, discount and minimum order, a rep for each account, and mixed-carton deals on quotations and orders. (Quantity breaks, selling in several units, credit limits and statements are in Core.)",
   "requires": ["core"],
-  "permissions": []
+  "permissions": [
+    { "key": "trade.view", "label": "See trade accounts and terms", "min_level": 2 },
+    { "key": "trade.manage", "label": "Change trade accounts, tiers and deals", "min_level": 4 },
+    { "key": "trade.below_minimum", "label": "Accept an order below the customer’s minimum", "min_level": 3 }
+  ]
 }

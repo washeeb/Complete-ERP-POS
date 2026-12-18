@@ -111,7 +111,7 @@ The site answered over HTTPS straight away, with a Let's Encrypt certificate val
    - delete the demo branches the client does not have;
    - the pharmacy, code `PH`, **head office on**, module **Pharmacy** only, 2 tills;
    - the retail shop, code `RT`, module **Grocery / Supermarket** only, 2 tills;
-   - leave *Retail & Wholesale* unticked (not released yet).
+   - leave *Retail & Wholesale* unticked (it was not released yet at the time).
 5. **Books:** a client that is **one registered company** running both shops switches off *Setup → Settings → Finance → Separate books for each industry* straight away, before anything is posted.
 6. Company details and TIN under *Setup → Legal entities*; users and roles (Chapter 7).
 

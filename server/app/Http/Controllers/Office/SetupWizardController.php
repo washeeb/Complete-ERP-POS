@@ -49,7 +49,8 @@ class SetupWizardController extends Controller
         $industry = Edition::current()['industry'];
         $layout = $industry !== null
             ? [$branch('Head Office', true, $industry), $branch('Branch A', false, $industry)]
-            : [$branch('Head Office & Warehouse', true, 'retail_wholesale'), $branch('Branch A — Grocery', false, 'grocery'),
+            // The Suite: head office belongs to no industry, then one branch of each kind.
+            : [$branch('Head Office & Warehouse', true, ''), $branch('Branch A — Grocery', false, 'grocery'),
                 $branch('Branch B — Restaurant', false, 'restaurant'), $branch('Branch C — Pharmacy', false, 'pharmacy')];
 
         return response()->json(['done' => false, 'modes' => self::pairs(OrgService::DEPLOYMENT_MODES), 'countries' => self::pairs(self::COUNTRIES),

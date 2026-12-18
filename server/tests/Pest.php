@@ -17,12 +17,14 @@ use App\Models\TaxGroup;
 use App\Models\Tenant;
 use App\Models\Uom;
 use App\Models\User;
+use App\Modules\ModuleRegistry;
 use App\Security\ScopeType;
 use App\Support\IndustryContext;
 use App\Support\Settings;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Tests\TestCase;
 
 require_once __DIR__.'/Support/FakeTill.php';
@@ -66,7 +68,7 @@ function actorFor(User $user): Actor
 function setUpBranches(User $owner, ?array $branches = null): array
 {
     $branches ??= [
-        ['code' => 'HQ', 'name' => 'Head Office', 'is_hq' => true, 'tills' => 1, 'modules' => ['retail_wholesale']],
+        ['code' => 'HQ', 'name' => 'Head Office', 'is_hq' => true, 'tills' => 1, 'modules' => []],
         ['code' => 'BA', 'name' => 'Branch A', 'is_hq' => false, 'tills' => 2, 'modules' => ['grocery']],
     ];
     app(OrgService::class)->completeSetup(actorFor($owner), [
@@ -137,6 +139,18 @@ function withMfa(User $user): User
     $user->forceFill(['app_authentication_secret' => 'JBSWY3DPEHPK3PXP'])->saveQuietly();
 
     return $user->fresh();
+}
+
+/** Every module is built now: for a test about one that is not yet, the registry reads copies of the manifests with this one planned. */
+function planModule(string $key): void
+{
+    $dir = sys_get_temp_dir().'/erp-modules-'.getmypid();
+    foreach (glob(config('erp.modules_path').'/*/module.json') as $file) {
+        $m = json_decode(file_get_contents($file), true);
+        File::ensureDirectoryExists($to = $dir.'/'.basename(dirname($file)));
+        file_put_contents("{$to}/module.json", json_encode($m['key'] === $key ? ['stage' => 'planned', 'permissions' => []] + $m : $m));
+    }
+    app()->instance(ModuleRegistry::class, new ModuleRegistry($dir));
 }
 
 function enableModule(User $owner, Branch $branch, string $key): void

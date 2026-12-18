@@ -1,0 +1,87 @@
+import { Button, Link, MessageBar, MessageBarBody, SearchBox, Text } from '@fluentui/react-components'
+import { AddRegular } from '@fluentui/react-icons'
+import { useEffect, useState } from 'react'
+import { api, type TradeAccountRow, type TradeAccountValues } from '../../api'
+import { Ask } from '../../form/Ask'
+import { Choose, TextField, useFieldStyles } from '../../form/Fields'
+import { SearchPicker } from '../../form/SearchPicker'
+import { money } from '../../home/format'
+import { DataTable, Pager } from '../../list/DataTable'
+import { PageHead, usePageStyles } from '../../list/ListParts'
+import { serialize, str, useQueryParams } from '../../list/query'
+import { useList } from '../../list/useList'
+import { navigate } from '../../nav'
+import { ShowFilter, Status } from '../../pages/CompanyParts'
+import { day, useProcStyles } from '../../pages/ProcurementParts'
+import { ArchiveAsk, type ToArchive } from './ArchiveAsk'
+
+const BLANK: TradeAccountValues = { customer_id: '', tier_id: '', rep_id: '', minimum: '', order_note: '' }
+
+/** Wholesale → Trade accounts: who buys on trade terms, on which tier, who looks after them, and how they are doing. */
+export function TradeAccountsPage() {
+  const page = usePageStyles()
+  const s = useProcStyles()
+  const f = useFieldStyles()
+  const [params, set] = useQueryParams()
+  const [refresh, setRefresh] = useState(0)
+  const { data, loading, error } = useList(api.tradeAccounts, serialize(params), refresh)
+  const [q, setQ] = useState(str(params, 'q'))
+  const [edit, setEdit] = useState<{ fresh: boolean; name: string | null; v: TradeAccountValues } | null>(null)
+  const [archive, setArchive] = useState<ToArchive | null>(null)
+  const [done, setDone] = useState('')
+  useEffect(() => {
+    const t = setTimeout(() => { if (q !== str(params, 'q')) set({ q }) }, 300)
+    return () => clearTimeout(t)
+  }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
+  const finish = (x: { message: string }) => { setEdit(null); setArchive(null); setDone(x.message); setRefresh((n) => n + 1) }
+  const put = (k: keyof TradeAccountValues) => (x: string) => setEdit((e) => e && { ...e, v: { ...e.v, [k]: x } })
+  const m = (v: number) => money(v, data!.currency, data!.exponent)
+  return (
+    <div className={page.page}>
+      <PageHead title="Trade accounts" hint="Customers who buy on trade terms: their tier, who looks after them, and what they order and owe." />
+      <div className={s.bar} style={{ alignItems: 'flex-end' }}>
+        <SearchBox aria-label="Search" placeholder="Name, code or phone" value={q} onChange={(_, d) => setQ(d.value)} style={{ width: 220 }} />
+        <ShowFilter value={str(params, 'show')} onChange={(v) => set({ show: v })} />
+        {data && data.tiers.length > 0 && <Choose label="Tier" options={data.tiers} value={str(params, 'tier')} onChange={(v) => set({ tier: v })} placeholder="All" />}
+        {data && <Choose label="Rep" options={[{ id: 'none', label: 'Nobody yet' }, ...data.reps]} value={str(params, 'rep')} onChange={(v) => set({ rep: v })} placeholder="All" />}
+        <span className={s.grow} />
+        {data?.can_change && <Button appearance="primary" icon={<AddRegular />} onClick={() => { setDone(''); setEdit({ fresh: true, name: null, v: BLANK }) }}>New trade account</Button>}
+      </div>
+      {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
+      {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
+      <DataTable<TradeAccountRow> label="Trade accounts" rows={data?.rows ?? []} sort={data?.sort ?? 'name'} dir={data?.dir ?? 'asc'} loading={loading}
+        empty="No trade accounts here. Give a customer one to sell to them on trade terms." onSort={(sort, dir) => set({ sort, dir })}
+        onOpen={(r) => { if (data?.can_change && !r.archived) { setDone(''); setEdit({ fresh: false, name: r.name, v: { ...r.values } }) } }}
+        columns={[
+          { key: 'name', label: 'Customer', sort: 'name', render: (r) => <><Link onClick={(e) => { e.stopPropagation(); navigate(`/office/customers/${r.customer_id}`) }}>{r.name}</Link>
+            <Text size={200} block className={s.muted}>{r.code}{r.phone ? ` · ${r.phone}` : ''}</Text></> },
+          { key: 'tier', label: 'Tier', render: (r) => <>{r.tier ?? '—'}{(r.price_list || r.discount) && <Text size={200} block className={s.muted}>{[r.price_list, r.discount && `${r.discount} off`].filter(Boolean).join(', ')}</Text>}</> },
+          { key: 'rep', label: 'Rep', render: (r) => r.rep ?? '—' },
+          { key: 'minimum', label: 'Minimum order', end: true, render: (r) => (r.minimum ? m(r.minimum) : '—') },
+          { key: 'ordered', label: 'Ordered, 90 days', sort: 'ordered', end: true, render: (r) => m(r.ordered) },
+          { key: 'last', label: 'Last order', sort: 'last', render: (r) => day(r.last) },
+          { key: 'balance', label: 'Owes', sort: 'balance', end: true, render: (r) => <>{m(r.balance)}{r.overdue > 0 && <Text size={200} block align="end" style={{ color: 'var(--zx-bad)' }}>{m(r.overdue)} overdue</Text>}
+            {r.hold && <Text size={200} block align="end" style={{ color: 'var(--zx-bad)' }}>on credit hold</Text>}</> },
+          { key: 'limit', label: 'Credit limit', end: true, render: (r) => (r.limit === null ? <Text className={s.muted}>cash</Text> : m(r.limit)) },
+          { key: 'status', label: 'Status', render: (r) => <Status r={r} /> },
+          { key: 'act', label: '', render: (r) => (r.can_archive || r.can_restore) && (
+            <Button size="small" appearance="subtle" onClick={(e) => { e.stopPropagation(); setDone(''); setArchive({ ...r, what: 'accounts' }) }}>{r.archived ? 'Restore' : 'Archive'}</Button>) },
+        ]} />
+      {data && data.total > 0 && <Pager page={data.page} per={data.per} total={data.total} options={[10, 25, 50, 100]} onPage={(p) => set({ page: String(p) })} onPer={(p) => set({ per: String(p) })} />}
+      {edit && data && (
+        <Ask title={edit.fresh ? 'New trade account' : `Trade terms of ${edit.name}`} go="Save" width={600} ready={!!edit.v.customer_id} onClose={() => setEdit(null)} run={() => api.saveTradeAccount(edit.v).then(finish)}>
+          <div className={f.grid}>
+            {edit.fresh && <SearchPicker label="Customer" required value={edit.v.customer_id} text={edit.name} search={api.tradeCustomers} placeholder="Name, code or phone"
+              onChange={(c) => setEdit({ ...edit, name: c?.label ?? null, v: { ...edit.v, customer_id: c?.id ?? '' } })} />}
+            <Choose label="Tier" hint="Sets their prices, unless they have a price list of their own." options={data.tiers} value={edit.v.tier_id} onChange={put('tier_id')} />
+            <Choose label="Rep" hint="Who looks after them." options={data.reps} value={edit.v.rep_id} onChange={put('rep_id')} />
+            <TextField label={`Minimum order (${data.currency})`} hint="Empty: the tier's. 0: none." value={edit.v.minimum} onChange={put('minimum')} />
+            <TextField className={f.spanAll} label="Note for their orders" hint="Filled in on each new quotation." maxLength={255} placeholder="Deliver before 10, back gate" value={edit.v.order_note} onChange={put('order_note')} />
+          </div>
+          <Text block size={200} className={s.muted} style={{ marginTop: 10 }}>Their credit limit, payment days and own price list are on the customer's page.</Text>
+        </Ask>
+      )}
+      {archive && <ArchiveAsk row={archive} onClose={() => setArchive(null)} onDone={finish} />}
+    </div>
+  )
+}
