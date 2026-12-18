@@ -65,6 +65,14 @@ class RiderController extends Controller
         return $this->done($this->work->fail($this->device($request), $request->user(), $id, $p));
     }
 
+    public function position(Request $request): JsonResponse
+    {
+        $p = $request->validate(['lat' => ['required', 'numeric', 'between:-90,90'], 'lng' => ['required', 'numeric', 'between:-180,180']]);
+        $this->work->seen($this->device($request), $request->user(), (float) $p['lat'], (float) $p['lng']);
+
+        return response()->json(['ok' => true]);
+    }
+
     private function done(string $status): JsonResponse
     {
         return response()->json(['ok' => true, 'status' => $status]);

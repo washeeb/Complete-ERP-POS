@@ -20,7 +20,7 @@ class DeliveryJob extends Model
 
     protected $guarded = [];
 
-    protected $hidden = ['code'];
+    protected $hidden = ['code', 'track_token'];
 
     /** The customer's code proves who received the goods: whoever reads the audit log must not be able to use it. */
     public function auditRedacted(): array
@@ -30,7 +30,7 @@ class DeliveryJob extends Model
 
     protected function casts(): array
     {
-        return ['items' => 'array', 'promised_at' => 'datetime', 'out_at' => 'datetime', 'done_at' => 'datetime', 'collect_minor' => 'integer', 'collected_minor' => 'integer',
+        return ['items' => 'array', 'promised_at' => 'datetime', 'slot_start' => 'datetime', 'slot_end' => 'datetime', 'out_at' => 'datetime', 'done_at' => 'datetime', 'collect_minor' => 'integer', 'collected_minor' => 'integer',
             'packages' => 'integer', 'attempts' => 'integer', 'sequence' => 'integer', 'code_tries' => 'integer', 'code_ok' => 'boolean', 'lat' => 'float', 'lng' => 'float'];
     }
 

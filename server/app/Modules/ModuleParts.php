@@ -77,6 +77,17 @@ final class ModuleParts
         return array_merge([], ...array_map(fn (Module $m) => $m->tillEvents(), array_values($this->all())));
     }
 
+    public function shopDelivery(): ?Hooks\ShopDelivery
+    {
+        foreach ($this->all() as $m) {
+            if ($c = $m->shopDelivery()) {
+                return app($c);
+            }
+        }
+
+        return null;
+    }
+
     /** @return array<string, Hooks\DeviceKind> */
     public function deviceKinds(): array
     {

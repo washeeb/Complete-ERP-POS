@@ -16,5 +16,6 @@ Route::get('logistics/runs', [LogisticsController::class, 'runs']);
 Route::post('logistics/runs/{id?}', [LogisticsController::class, 'runSave'])->whereUuid('id');
 Route::post('logistics/runs/{id}/action', [LogisticsController::class, 'runAction'])->whereUuid('id');
 Route::get('logistics/zones', [LogisticsController::class, 'zones']);
+Route::post('logistics/slots/{id?}', [LogisticsController::class, 'slotSave'])->whereUuid('id');
 Route::post('logistics/zones/{id?}', [LogisticsController::class, 'zoneSave'])->whereUuid('id');
 Route::post('logistics/zones/{id}/archive', [LogisticsController::class, 'zoneArchive'])->whereUuid('id');

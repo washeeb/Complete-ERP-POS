@@ -928,9 +928,11 @@ export type LogJobList = { currency: string; exponent: number; total: number; pa
 export type LogRunList = { currency: string; exponent: number; total: number; page: number; per: number; statuses: Option[]; riders: Option[]; rows: LogRun[] }
 export type LogJobDetail = LogJob & { currency: string; exponent: number; phone: string | null; landmark: string | null; note: string | null; packages: number; run: string | null; source_label: string
   source_link: string | null; items: { name: string; qty: string; unit: string }[]; received_by: string | null; code_ok: boolean; paid_label: string | null; paid_reference: string | null; reason: string | null
-  map: string | null; photo: string | null; signature: string | null; methods: Option[]; actions: { deliver: boolean; fail: boolean; retry: boolean; cancel: boolean; code: boolean } }
-export type LogZoneList = { can_create: boolean; branches: Option[]
-  rows: (Archivable & { id: string; name: string; branch: string; values: { branch_id: string; name: string; areas: string[]; minutes: string } })[] }
+  map: string | null; photo: string | null; signature: string | null; track: string | null; methods: Option[]; actions: { deliver: boolean; fail: boolean; retry: boolean; cancel: boolean; code: boolean } }
+export type LogSlotValues = { branch_id: string; days: string[]; starts_at: string; ends_at: string; cutoff_minutes: string; capacity: string; is_active: boolean }
+export type LogZoneList = { can_create: boolean; branches: Option[]; currency: string; exponent: number; days: Option[]; fee_ready: boolean
+  slots: { id: string; branch: string; days: string; values: LogSlotValues }[]
+  rows: (Archivable & { id: string; name: string; branch: string; values: { branch_id: string; name: string; areas: string[]; minutes: string; fee: string; free_over: string } })[] }
 export type VanValues = { branch_id: string; name: string; vehicle_reg: string; rep_user_id: string; home_warehouse_id: string }
 export type VanList = { can_create: boolean; can_move: boolean; form: { branches: Option[]; reps: Option[]; warehouses: (Option & { branch_id: string })[] } | null
   rows: (Archivable & { id: string; code: string; name: string; reg: string | null; rep: string | null; home: string | null; stock: string; can_edit: boolean; values: VanValues })[] }
@@ -2070,6 +2072,7 @@ export const api = {
     call<{ message: string }>(`/office-api/logistics/runs/${id}/action`, { method: 'POST', body: JSON.stringify({ action, ...body }) }),
   logZones: (query: string, signal?: AbortSignal) => call<LogZoneList>(`/office-api/logistics/zones?${query}`, { signal }),
   saveLogZone: (id: string | null, body: LogZoneList['rows'][number]['values']) => call<{ id: string; message: string }>(`/office-api/logistics/zones${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
+  saveLogSlot: (id: string | null, body: LogSlotValues) => call<{ id: string; message: string }>(`/office-api/logistics/slots${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
   logZoneArchive: (id: string, restore: boolean, reason: string) =>
     call<{ message: string }>(`/office-api/logistics/zones/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
   vans: (query: string, signal?: AbortSignal) => call<VanList>(`/office-api/distribution/vans?${query}`, { signal }),

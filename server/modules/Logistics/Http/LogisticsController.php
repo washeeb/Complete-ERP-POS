@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Branch;
 use App\Models\User;
+use App\Support\Money;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -17,6 +18,7 @@ use Illuminate\Validation\Rule;
 use Modules\Logistics\Domain\DeliveryService;
 use Modules\Logistics\Domain\RunService;
 use Modules\Logistics\Models\DeliveryJob;
+use Modules\Logistics\Models\DeliverySlot;
 use Modules\Logistics\Models\DeliveryZone;
 use Modules\Logistics\Office\LogisticsScreen;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -175,11 +177,27 @@ class LogisticsController extends Controller
     {
         $screen = $this->screen($request, LogisticsScreen::canZones());
         $d = $request->validate(['branch_id' => ['required', 'uuid'], 'name' => ['required', 'string', 'max:80'], 'areas' => ['array', 'max:100'], 'areas.*' => ['string', 'max:80'],
-            'minutes' => ['nullable', 'integer', 'min:1', 'max:10080']], ['branch_id.*' => 'Choose the branch.', 'name.*' => 'Name the zone.', 'minutes.*' => 'Enter the usual time in minutes.']);
+            'minutes' => ['nullable', 'integer', 'min:1', 'max:10080'], 'fee' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,3})?$/'], 'free_over' => ['nullable', 'regex:/^\d{1,9}(\.\d{1,3})?$/']],
+            ['fee.*' => 'Enter the fee as an amount, such as 20 or 20.00.', 'free_over.*' => 'Enter an amount, such as 200, or leave it empty.', 'branch_id.*' => 'Choose the branch.', 'name.*' => 'Name the zone.', 'minutes.*' => 'Enter the usual time in minutes.']);
         $zone = $id ? $screen->zones()->findOrFail($id) : new DeliveryZone;
         $branch = Branch::findOrFail($zone->branch_id ?? $d['branch_id']); // a zone stays at its branch
+        $c = $request->user()->tenant?->currency_code ?? 'GHS';
+        $d['fee_minor'] = Money::toMinor($d['fee'] ?? '0', $c);
+        $d['free_over_minor'] = Money::toMinor($d['free_over'] ?? '0', $c);
 
         return $this->act(fn (Actor $actor) => ['id' => $svc->saveZone($actor, $zone, $branch, $d)->id, 'message' => 'Saved.']);
+    }
+
+    public function slotSave(Request $request, DeliveryService $svc, ?string $id = null): JsonResponse
+    {
+        $screen = $this->screen($request, LogisticsScreen::canZones());
+        $d = $request->validate(['branch_id' => ['required', 'uuid'], 'days' => ['required', 'array'], 'days.*' => ['integer', 'between:1,7'], 'starts_at' => ['required', 'date_format:H:i'], 'ends_at' => ['required', 'date_format:H:i'],
+            'cutoff_minutes' => ['nullable', 'integer', 'min:0', 'max:10080'], 'capacity' => ['nullable', 'integer', 'min:1', 'max:10000'], 'is_active' => ['boolean']],
+            ['branch_id.*' => 'Choose the branch.', 'days.*' => 'Choose at least one day.', 'starts_at.*' => 'Enter when it starts.', 'ends_at.*' => 'Enter when it ends.', 'cutoff_minutes.*' => 'Enter how long before, in minutes.', 'capacity.*' => 'Enter how many deliveries fit, or leave it empty.']);
+        $slot = $id ? $screen->slots()->findOrFail($id) : new DeliverySlot;
+        $branch = Branch::findOrFail($slot->branch_id ?? $d['branch_id']);
+
+        return $this->act(fn (Actor $actor) => ['id' => $svc->saveSlot($actor, $slot, $branch, $d)->id, 'message' => 'Saved.']);
     }
 
     public function zoneArchive(Request $request, string $id, ArchiveService $svc): JsonResponse

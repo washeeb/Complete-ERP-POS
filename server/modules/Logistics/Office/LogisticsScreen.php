@@ -4,6 +4,7 @@ namespace Modules\Logistics\Office;
 
 use App\Domain\Modules\ModuleService;
 use App\Domain\Office\CompanyScreen;
+use App\Domain\Support\DomainException;
 use App\Models\Branch;
 use App\Models\Delivery;
 use App\Models\RoleAssignment;
@@ -14,8 +15,11 @@ use App\Support\Erp;
 use App\Support\Money;
 use Illuminate\Database\Eloquent\Builder;
 use Modules\Logistics\Domain\DeliveryService;
+use Modules\Logistics\Domain\HomeDelivery;
+use Modules\Logistics\Domain\Tracking;
 use Modules\Logistics\Models\DeliveryJob;
 use Modules\Logistics\Models\DeliveryRun;
+use Modules\Logistics\Models\DeliverySlot;
 use Modules\Logistics\Models\DeliveryZone;
 
 /**
@@ -55,6 +59,21 @@ final class LogisticsScreen
     public function zones(): Builder
     {
         return $this->mine(DeliveryZone::query(), 'logistics.setup');
+    }
+
+    public function slots(): Builder
+    {
+        return $this->mine(DeliverySlot::query(), 'logistics.setup');
+    }
+
+    /** Fees are sold as a product; without it the shop cannot take a delivery order that has a fee. */
+    private function feeReady(): bool
+    {
+        try {
+            return (bool) app(HomeDelivery::class)->feeUnit($this->user->tenant_id);
+        } catch (DomainException) {
+            return false;
+        }
     }
 
     /** @param  array<string, mixed>  $p */
@@ -123,7 +142,7 @@ final class LogisticsScreen
             'code_ok' => $j->code_ok, 'paid_label' => DeliveryService::PAID[$j->paid_method] ?? null, 'paid_reference' => $j->paid_reference, 'reason' => $j->reason,
             'map' => $j->lat !== null && $j->lng !== null ? "https://www.openstreetmap.org/?mlat={$j->lat}&mlon={$j->lng}#map=17/{$j->lat}/{$j->lng}" : null,
             'photo' => $j->photo_path ? "/office-api/logistics/jobs/{$j->id}/proof/photo" : null, 'signature' => $j->signature_path ? "/office-api/logistics/jobs/{$j->id}/proof/signature" : null,
-            'methods' => self::choices(DeliveryService::PAID),
+            'track' => in_array($j->status, ['waiting', 'planned', 'out'], true) ? Tracking::url($j) : null, 'methods' => self::choices(DeliveryService::PAID),
             'actions' => ['deliver' => $dispatch && $j->status === 'out', 'fail' => $dispatch && $j->status === 'out', 'retry' => $dispatch && $j->status === 'failed',
                 'cancel' => $dispatch && in_array($j->status, ['waiting', 'failed'], true), 'code' => $dispatch && $j->code !== null && $j->status !== 'cancelled']];
     }
@@ -137,9 +156,17 @@ final class LogisticsScreen
         };
         $archive = new CompanyScreen($this->user);
 
-        return ['can_create' => true, 'branches' => self::choices($this->branches('logistics.setup')),
+        $c = $this->m()['currency'];
+        $n = fn (int $m) => str_replace(',', '', Money::format($m, $c));
+
+        return $this->m() + ['can_create' => true, 'branches' => self::choices($this->branches('logistics.setup')),
+            'days' => self::choices(DeliverySlot::DAYS), 'fee_ready' => $this->feeReady(),
+            'slots' => $this->slots()->with('branch')->orderBy('starts_at')->get()->map(fn (DeliverySlot $s) => ['id' => $s->id, 'branch' => $s->branch->name,
+                'days' => implode(', ', array_map(fn ($d) => DeliverySlot::DAYS[$d], $s->days)), 'values' => ['branch_id' => $s->branch_id, 'days' => array_map('strval', $s->days), 'starts_at' => $s->starts_at, 'ends_at' => $s->ends_at,
+                    'cutoff_minutes' => (string) $s->cutoff_minutes, 'capacity' => (string) ($s->capacity ?? ''), 'is_active' => $s->is_active]])->all(),
             'rows' => $q->orderBy('name')->get()->map(fn (DeliveryZone $z) => ['id' => $z->id, 'name' => $z->name, 'branch' => $z->branch->name,
-                'values' => ['branch_id' => $z->branch_id, 'name' => $z->name, 'areas' => $z->areas, 'minutes' => (string) ($z->minutes ?? '')]] + $archive->archiveOf($z))->all()];
+                'values' => ['branch_id' => $z->branch_id, 'name' => $z->name, 'areas' => $z->areas, 'minutes' => (string) ($z->minutes ?? ''),
+                    'fee' => $z->fee_minor ? $n($z->fee_minor) : '', 'free_over' => $z->free_over_minor ? $n($z->free_over_minor) : '']] + $archive->archiveOf($z))->all()];
     }
 
     /** Delivery notes that have no delivery yet, by number or customer. */

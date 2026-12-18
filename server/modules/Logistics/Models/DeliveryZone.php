@@ -19,7 +19,7 @@ class DeliveryZone extends Model
 
     protected function casts(): array
     {
-        return ['areas' => 'array', 'minutes' => 'integer', 'is_active' => 'boolean'];
+        return ['areas' => 'array', 'minutes' => 'integer', 'fee_minor' => 'integer', 'free_over_minor' => 'integer', 'is_active' => 'boolean'];
     }
 
     public function branch(): BelongsTo

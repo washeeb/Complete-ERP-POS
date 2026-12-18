@@ -82,7 +82,9 @@ final class OnlineOrderService
             $net += $t['net'];
             $tax += $t['tax'];
             $total += $t['gross'];
-            $wanted[$product->id] = ($wanted[$product->id] ?? 0) + Qty::toBaseMilli($qty, Qty::factorMicro($unit->factor));
+            if ($product->track_stock) { // a service, such as the delivery fee, has no stock to hold or run short of
+                $wanted[$product->id] = ($wanted[$product->id] ?? 0) + Qty::toBaseMilli($qty, Qty::factorMicro($unit->factor));
+            }
         }
         if ($lines === []) {
             throw new DomainException('The order has no lines.', 'malformed');

@@ -62,6 +62,7 @@ export function DeliveryPage({ id, onTitle }: { id: string; onTitle: (t: string)
           <Fact label="To collect">{d.collect > 0 ? m(d.collect) : 'Nothing'}</Fact>
           <Fact label="Packages">{d.packages}</Fact>
         </div>
+        {d.track && <Text block style={{ marginTop: 10 }}>The customer can follow it: <Link href={d.track} target="_blank" rel="noreferrer">open the tracking page</Link></Text>}
         {d.note && <Text block style={{ marginTop: 10 }}><b>Note:</b> {d.note}</Text>}
         {d.items.length > 0 && <ul>{d.items.map((i, k) => <li key={k}>{i.qty} {i.unit} · {i.name}</li>)}</ul>}
       </Panel>

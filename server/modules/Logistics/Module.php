@@ -3,6 +3,8 @@
 namespace Modules\Logistics;
 
 use App\Modules\Module as BaseModule;
+use Modules\Logistics\Domain\CustomerMessages;
+use Modules\Logistics\Domain\HomeDelivery;
 use Modules\Logistics\Domain\RiderParts\DeliveryFailed;
 use Modules\Logistics\Domain\RiderParts\GoodsDelivered;
 use Modules\Logistics\Domain\RiderParts\RunStarted;
@@ -34,6 +36,16 @@ final class Module extends BaseModule
     public function tillEvents(): array
     {
         return ['rider_start' => RunStarted::class, 'rider_deliver' => GoodsDelivered::class, 'rider_fail' => DeliveryFailed::class];
+    }
+
+    public function shopDelivery(): ?string
+    {
+        return HomeDelivery::class;
+    }
+
+    public function relays(): array
+    {
+        return ['Delivery messages' => CustomerMessages::class];
     }
 
     public function archiveTypes(): array

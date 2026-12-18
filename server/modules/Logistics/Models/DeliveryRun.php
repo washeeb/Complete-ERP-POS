@@ -21,7 +21,7 @@ class DeliveryRun extends Model
 
     protected function casts(): array
     {
-        return ['started_at' => 'datetime', 'finished_at' => 'datetime', 'settled_at' => 'datetime', 'cash_expected_minor' => 'integer', 'cash_counted_minor' => 'integer'];
+        return ['started_at' => 'datetime', 'finished_at' => 'datetime', 'settled_at' => 'datetime', 'seen_at' => 'datetime', 'lat' => 'float', 'lng' => 'float', 'cash_expected_minor' => 'integer', 'cash_counted_minor' => 'integer'];
     }
 
     public function jobs(): HasMany

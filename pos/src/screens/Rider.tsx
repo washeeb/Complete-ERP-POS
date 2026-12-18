@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { rider } from '../api'
 import { currentPosition } from '../distribution'
 import { db } from '../db'
 import { shrinkPhoto } from '../drawer'
@@ -48,6 +49,19 @@ export function Rider({ onLogout }: { onLogout: () => void }) {
       window.removeEventListener('online', look)
     }
   }, [refresh])
+
+  // While a run is out, the customer who is next can see where the rider is (once a minute, only with this page open).
+  const riding = state?.day.runs.some((r) => r.status === 'out') ?? false
+  useEffect(() => {
+    if (!riding) return
+    const tell = () => {
+      if (document.visibilityState !== 'visible' || !navigator.onLine) return
+      void currentPosition().then((p) => p && rider.position(p.lat, p.lng)).catch(() => undefined) // a missed one does not matter
+    }
+    const first = setTimeout(tell, 0)
+    const t = setInterval(tell, 60_000)
+    return () => { clearTimeout(first); clearInterval(t) }
+  }, [riding])
 
   if (!state) {
     return error ? (

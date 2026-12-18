@@ -857,6 +857,9 @@ Route::prefix('shop/{slug}')->where(['slug' => '[a-z0-9-]+'])->group(function ()
     Route::get('order/{order}', [StorefrontController::class, 'order'])->name('shop.order')->whereUuid('order')->middleware('signed');
 });
 
+// The modules' pages for customers, opened from a private link in a message (modules/*/routes/public.php); nobody signs in.
+Route::middleware('throttle:60,1,public-links')->group(fn () => ModuleParts::get()->routes('public'));
+
 // A4 documents (print or save as PDF from the browser). Signed-in back-office users only; permission-checked per document.
 Route::prefix('print')->middleware(['auth', 'license:output'])->name('print.')->group(function () {
     // The industry modules' printouts (modules/*/routes/print.php), inside this group.

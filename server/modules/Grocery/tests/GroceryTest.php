@@ -215,5 +215,5 @@ it('gives grocery tills their scale settings only where the module is on (sticke
     // The relay (erp:relay, every second) runs the module's shelf-label delivery (Module::relays()).
     $this->artisan('erp:relay', ['--once' => true])->assertSuccessful();
     Http::assertSent(fn ($r) => $r->url() === 'https://esl.example/prices' && collect($r['items'])->contains(fn ($i) => $i['sku'] === 'YOG' && $i['price_minor'] === 1000));
-    expect(ModuleParts::get()->relays())->toBe(['Shelf-label prices' => EslRelay::class]);
+    expect(ModuleParts::get()->relays())->toMatchArray(['Shelf-label prices' => EslRelay::class]);
 });

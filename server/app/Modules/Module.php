@@ -210,6 +210,12 @@ abstract class Module
         return [];
     }
 
+    /** @return class-string<Hooks\ShopDelivery>|null home delivery for the built-in online shop (StorefrontController) */
+    public function shopDelivery(): ?string
+    {
+        return null;
+    }
+
     /** @return array<string, class-string<Hooks\ProductChoices>> pick lists on the back office product form: key => list (ProductForm) */
     public function productChoices(): array
     {

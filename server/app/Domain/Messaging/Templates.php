@@ -84,6 +84,18 @@ final class Templates
             'email' => ['{report} — {period}', "Attached: {report} for {period} (rows: {rows}).\n\nSent automatically by {company}'s business system. Change the schedule under Reports.", true, null],
             'whatsapp' => [null, '{company}: {report} for {period} is ready (rows: {rows}). It was e-mailed to the recipients.', true, 'report_ready'],
         ]],
+        'delivery_out' => ['Delivery on its way (code and tracking link)', '{company} {branch} {customer} {number} {rider} {code} {link} {phone}', [
+            'whatsapp' => [null, '{company}: your order {number} is on its way with {rider}. Your delivery code is {code}; give it to the rider only when you have your goods. Follow it here: {link}', true, 'delivery_out'],
+            'sms' => [null, '{company}: {number} is on its way. Code {code}, give it only when you have your goods. {link}', true, null],
+        ]],
+        'delivery_done' => ['Delivered', '{company} {branch} {customer} {number} {received_by} {phone}', [
+            'whatsapp' => [null, '{company}: order {number} was delivered to {received_by}. Thank you. Not you? Call {phone}.', false, 'delivery_done'],
+            'sms' => [null, '{company}: order {number} was delivered to {received_by}. Not you? Call {phone}.', false, null],
+        ]],
+        'delivery_failed' => ['Delivery could not be made', '{company} {branch} {customer} {number} {reason} {phone}', [
+            'whatsapp' => [null, '{company}: we could not deliver order {number} ({reason}). Call {phone} to choose another time.', false, 'delivery_failed'],
+            'sms' => [null, '{company}: we could not deliver order {number} ({reason}). Call {phone} to choose another time.', false, null],
+        ]],
         'iot_alarm' => ['Sensor alarm to staff on duty', '{sensor} {problem} {value} {since} {number}', [
             'whatsapp' => [null, 'ALARM {number}: {problem} — {sensor} {value}, since {since}. Check it and acknowledge in ZionEX.', true, 'sensor_alarm'],
             'sms' => [null, 'ALARM {number}: {problem} - {sensor} {value}, since {since}. Check and acknowledge in ZionEX.', true, null],
