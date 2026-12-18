@@ -205,6 +205,19 @@ final class OnlineOrderService
             }
         }
 
+        return $this->handOver($actor, $order, $paymentMethod, $paymentReference);
+    }
+
+    /**
+     * The goods are with the customer. For callers that have already checked who may do it and how it was paid: fulfil()
+     * above, and a delivery rider at the door ("rider": cash the rider still has to hand in).
+     */
+    public function handOver(Actor $actor, SalesOrder $order, ?string $paymentMethod = null, ?string $paymentReference = null): SalesOrder
+    {
+        if (! in_array($order->status, ['confirmed', 'ready'], true)) {
+            throw new DomainException('This order is not open.');
+        }
+
         return $this->recorder->transaction(function () use ($actor, $order, $paymentMethod, $paymentReference) {
             $this->availability->settle('sales_order', $order->id, 'consumed');
             $warehouse = Warehouse::findOrFail($order->warehouse_id);

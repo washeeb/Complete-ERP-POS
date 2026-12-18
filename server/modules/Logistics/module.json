@@ -1,11 +1,39 @@
 {
   "key": "logistics",
   "name": "Logistics & Delivery",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "kind": "department",
-  "stage": "planned",
+  "stage": "available",
   "phase": 12,
-  "description": "Delivery orders, riders, routes, proof of delivery, fleet and fuel logs.",
-  "requires": ["core"],
-  "permissions": []
+  "description": "Deliveries for online orders, delivery notes and errands: zones, a dispatch board, riders’ runs, proof of delivery (code, photo, signature) and cash taken at the door handed in and counted.",
+  "requires": [
+    "core"
+  ],
+  "permissions": [
+    {
+      "key": "logistics.view",
+      "label": "See deliveries and runs",
+      "min_level": 2
+    },
+    {
+      "key": "logistics.dispatch",
+      "label": "Plan and send deliveries",
+      "min_level": 3
+    },
+    {
+      "key": "logistics.ride",
+      "label": "Deliver as a rider (own runs)",
+      "min_level": 2
+    },
+    {
+      "key": "logistics.cash",
+      "label": "Count in the cash riders bring back (not your own)",
+      "min_level": 3
+    },
+    {
+      "key": "logistics.setup",
+      "label": "Set up delivery zones",
+      "min_level": 4
+    }
+  ]
 }

@@ -918,6 +918,19 @@ export type CrmCampaignForm = { currency: string; exponent: number; id: string |
   values: { name: string; industry_id: string; channel: string; subject: string; whatsapp_template: string; body: string; send_at: string
     audience: { tags: string[]; branch_id: string; min_spent: string; bought_within_days: string; not_bought_days: string; include_leads: boolean } } }
 export type CrmStageList = { kinds: Option[]; rows: (Archivable & { id: string; sort: number; name: string; kind: string; kind_label: string; probability: number; deals: number })[] }
+export type LogJob = { id: string; number: string; source: string | null; contact: string; address: string; zone: string | null; rider: string | null; collect: number; collected: number
+  promised: string | null; done: string | null; late: boolean; attempts: number; status: string; status_label: string; tone: string }
+export type LogRun = { id: string; number: string; rider_id: string; rider: string; vehicle: string | null; note: string | null; status: string; status_label: string; tone: string; started: string | null
+  finished: string | null; stops: number; delivered: number; cash_expected: number | null; cash_counted: number | null; settled_by: string | null; can_settle: boolean; jobs: LogJob[] }
+export type LogBoard = { currency: string; exponent: number; branch: string; branches: Option[]; riders: Option[]; can: { dispatch: boolean; cash: boolean }; late: number; out: number; cash: number
+  orders: { id: string; number: string; customer: string; phone: string | null; address: string; total: number; paid: boolean; placed: string | null }[]; waiting: LogJob[]; runs: LogRun[] }
+export type LogJobList = { currency: string; exponent: number; total: number; page: number; per: number; statuses: Option[]; riders: Option[]; rows: LogJob[] }
+export type LogRunList = { currency: string; exponent: number; total: number; page: number; per: number; statuses: Option[]; riders: Option[]; rows: LogRun[] }
+export type LogJobDetail = LogJob & { currency: string; exponent: number; phone: string | null; landmark: string | null; note: string | null; packages: number; run: string | null; source_label: string
+  source_link: string | null; items: { name: string; qty: string; unit: string }[]; received_by: string | null; code_ok: boolean; paid_label: string | null; paid_reference: string | null; reason: string | null
+  map: string | null; photo: string | null; signature: string | null; methods: Option[]; actions: { deliver: boolean; fail: boolean; retry: boolean; cancel: boolean; code: boolean } }
+export type LogZoneList = { can_create: boolean; branches: Option[]
+  rows: (Archivable & { id: string; name: string; branch: string; values: { branch_id: string; name: string; areas: string[]; minutes: string } })[] }
 export type VanValues = { branch_id: string; name: string; vehicle_reg: string; rep_user_id: string; home_warehouse_id: string }
 export type VanList = { can_create: boolean; can_move: boolean; form: { branches: Option[]; reps: Option[]; warehouses: (Option & { branch_id: string })[] } | null
   rows: (Archivable & { id: string; code: string; name: string; reg: string | null; rep: string | null; home: string | null; stock: string; can_edit: boolean; values: VanValues })[] }
@@ -2043,6 +2056,22 @@ export const api = {
   saveCrmStage: (id: string | null, body: Record<string, unknown>) => call<{ id: string; message: string }>(id ? `/office-api/crm/stages/${id}` : '/office-api/crm/stages', { method: 'POST', body: JSON.stringify(body) }),
   archiveCrmStage: (id: string, restore: boolean, reason: string) =>
     call<{ message: string }>(`/office-api/crm/stages/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
+  logBoard: (query: string, signal?: AbortSignal) => call<LogBoard>(`/office-api/logistics/board?${query}`, { signal }),
+  logJobs: (query: string, signal?: AbortSignal) => call<LogJobList>(`/office-api/logistics/jobs?${query}`, { signal }),
+  logJob: (id: string) => call<LogJobDetail>(`/office-api/logistics/jobs/${id}`),
+  logNotes: (q: string, signal?: AbortSignal) => call<{ results: { id: string; label: string; detail?: string }[] }>(`/office-api/logistics/notes?q=${encodeURIComponent(q)}`, { signal }),
+  logCode: (id: string) => call<{ code: string }>(`/office-api/logistics/jobs/${id}/action`, { method: 'POST', body: JSON.stringify({ action: 'code' }) }),
+  saveLogJob: (body: Record<string, unknown>) => call<{ id: string; message: string }>('/office-api/logistics/jobs', { method: 'POST', body: JSON.stringify(body) }),
+  logJobAction: (id: string, action: 'deliver' | 'fail' | 'retry' | 'cancel', body: Record<string, unknown> = {}) =>
+    call<{ message: string }>(`/office-api/logistics/jobs/${id}/action`, { method: 'POST', body: JSON.stringify({ action, ...body }) }),
+  logRuns: (query: string, signal?: AbortSignal) => call<LogRunList>(`/office-api/logistics/runs?${query}`, { signal }),
+  saveLogRun: (id: string | null, body: Record<string, unknown>) => call<{ id: string; message: string }>(`/office-api/logistics/runs${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
+  logRunAction: (id: string, action: 'start' | 'cancel' | 'settle', body: Record<string, unknown> = {}) =>
+    call<{ message: string }>(`/office-api/logistics/runs/${id}/action`, { method: 'POST', body: JSON.stringify({ action, ...body }) }),
+  logZones: (query: string, signal?: AbortSignal) => call<LogZoneList>(`/office-api/logistics/zones?${query}`, { signal }),
+  saveLogZone: (id: string | null, body: LogZoneList['rows'][number]['values']) => call<{ id: string; message: string }>(`/office-api/logistics/zones${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
+  logZoneArchive: (id: string, restore: boolean, reason: string) =>
+    call<{ message: string }>(`/office-api/logistics/zones/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
   vans: (query: string, signal?: AbortSignal) => call<VanList>(`/office-api/distribution/vans?${query}`, { signal }),
   saveVan: (id: string | null, body: Record<string, unknown>) =>
     call<{ id: string; message: string }>(`/office-api/distribution/vans${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),

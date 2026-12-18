@@ -286,6 +286,23 @@ When an industry is first switched on, the system creates its company under **Se
 
 **Check:** load a van, sell from the phone, then settle: the van's stock in *Stock on hand* matches what is left on it.
 
+### Logistics & Delivery (riders, dispatch, proof of delivery)
+
+For any branch that sends goods to customers. It is an add-on: your licence must include it.
+
+1. **Switch it on** for the branch (Setup → Modules → Logistics & Delivery).
+2. Give each rider the **Delivery Rider** role at the branch (People → Users). Managers already have what they need.
+3. **Sales → Delivery zones → New zone:** a name, the places in it (as customers write them) and the usual time in minutes. An address that names one of those places then gets the zone and a promised time by itself.
+4. **Sales → Dispatch** shows what must go out. On an online order press **Deliver it** and check the address. Use **From a delivery note** for goods sold on account, and **New errand** for anything else, such as documents.
+5. Tick the deliveries, press **Plan a run**, choose the rider and put the stops in order. Press **Send out** when the rider leaves.
+6. When the goods arrive, open the delivery and press **Mark delivered**: who received it, the customer's code, and how they paid. **Show the code** lets you read the code out to the customer on the phone; that you looked is recorded.
+7. Nobody home? Press **Not delivered** and say why. The order stays open and you can **Send again**.
+8. When the rider is back, someone else presses **Count the cash**. If it does not match, the screen says so without the amount: count again, or write why.
+
+**Why:** the code proves the right person got the goods, and cash at the door stays in the rider's name in the books until another person has counted it. Not showing the expected amount is what makes it a real count.
+
+**Check:** send one small order, deliver it and count the cash: the order shows **Fulfilled**, and the run shows **Closed** with the same amount collected and handed in.
+
 ### Manufacturing (factories, bakeries, workshops, food processing)
 
 1. **Switch it on** for the branch that produces (Setup → Modules → Manufacturing). *Why:* the screens and work orders only work where the module is on.
@@ -667,4 +684,4 @@ the *Reviewed by* line. Every reading is kept.
 
 ## 8.4 Planned modules
 
-These appear as **Planned** and can be reserved: **Manufacturing** (bills of materials, production at actual cost), **Logistics & Delivery**. This guide gets a checklist for each as it is released.
+These appear as **Planned** and can be reserved: **Retail & Wholesale** (its own extras; ordinary retail and wholesale selling already works without it). This guide gets a checklist as it is released.

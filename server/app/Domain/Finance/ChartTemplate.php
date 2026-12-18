@@ -21,6 +21,7 @@ final class ChartTemplate
         ['1100', 'Cash and bank', 'asset', '1000', true, null, null],
         ['1110', 'Cash on hand – tills', 'asset', '1100', false, null, 'cash_till'],
         ['1115', 'Cash with cashiers (received from tills)', 'asset', '1100', false, null, 'cash_cashier'],
+        ['1117', 'Cash with delivery riders (to hand in)', 'asset', '1100', false, null, 'cash_riders'],
         ['1120', 'Cash on hand – office and safe', 'asset', '1100', false, null, 'cash_office'],
         ['1125', 'Cash differences awaiting approval', 'asset', '1100', false, null, 'cash_differences'],
         ['1130', 'Bank – current account', 'asset', '1100', false, null, 'bank'],
