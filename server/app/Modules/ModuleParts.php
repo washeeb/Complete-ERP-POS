@@ -231,6 +231,12 @@ final class ModuleParts
         return array_merge([], ...array_map(fn (Module $m) => $m->demoParts(), array_values($this->all())));
     }
 
+    /** @return list<class-string<Hooks\DemoRange>> */
+    public function demoRanges(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->demoRanges(), array_values($this->all())));
+    }
+
     /** @return array<string, array{0: class-string, 1: class-string}> */
     public function markdownPages(): array
     {

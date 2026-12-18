@@ -7,7 +7,11 @@ use App\Models\Branch;
 use App\Models\BranchModule;
 use App\Models\Industry;
 use App\Models\LegalEntity;
+use App\Models\Product;
+use App\Models\StockLevel;
 use App\Models\User;
+use App\Models\Warehouse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -19,7 +23,7 @@ function demoSigningKey(): string
     return $file;
 }
 
-it('builds the sales demo: every industry in two or more branches, every add-on, a licence with every paid option, and the sign-ins', function () {
+it('builds the sales demo: every industry in two or more branches, every add-on and paid option, the sign-ins and each business\'s range', function () {
     config(['demo.enabled' => true]);
     $result = app(DemoBuilder::class)->build(null, demoSigningKey());
 
@@ -51,6 +55,30 @@ it('builds the sales demo: every industry in two or more branches, every add-on,
     $till = User::where('username', 'till.phosu')->firstOrFail();
     expect(Hash::check('2411', $till->pin_hash))->toBeTrue()
         ->and(Hash::check(config('demo.password'), User::where('username', 'mgr.pharmacy')->value('password')))->toBeTrue();
+
+    // Part 2: each business's range, priced, with cartons, barcodes and opening stock in every branch.
+
+    $trade = Industry::where('module_key', 'retail_wholesale')->firstOrFail();
+    $rice = Product::where('industry_id', $trade->id)->where('name', 'ROYAL AROMA PERFUMED RICE 5KG')->firstOrFail();
+    expect($rice->units()->count())->toBe(2) // the piece and the carton of 4
+        ->and($rice->barcodes()->count())->toBeGreaterThan(0);
+    foreach (Branch::where('industry_id', $trade->id)->get() as $branch) {
+        expect((int) StockLevel::where('product_id', $rice->id)->whereIn('warehouse_id', Warehouse::where('branch_id', $branch->id)->pluck('id'))->sum('on_hand'))
+            ->toBeGreaterThan(0);
+    }
+    foreach (Industry::all() as $industry) { // every business has a range to sell
+        expect(Product::where('industry_id', $industry->id)->count())->toBeGreaterThan(10);
+    }
+    expect(DB::table('stock_batches')->where('expires_on', '<=', now()->addDays(60))->exists())->toBeTrue() // something for the expiry screens
+        ->and(DB::table('serial_numbers')->count())->toBeGreaterThan(50)
+        ->and(Product::whereNotNull('style_id')->count())->toBe(79) // 9 styles in their sizes × colours
+        ->and(DB::table('recipe_lines')->count())->toBeGreaterThan(20)
+        ->and(DB::table('boms')->where('status', 'active')->count())->toBe(5)
+        ->and(DB::table('membership_plans')->count())->toBe(2)
+        ->and(Product::whereNotNull('plu')->count())->toBeGreaterThan(10); // sold by weight from the scale
+
+    expect(is_readable(storage_path('app/demo-owner-authenticator.html')))->toBeTrue()
+        ->and(User::where('username', 'owner')->first()->app_authentication_secret)->not->toBeEmpty();
 });
 
 it('never builds over a real company, nor where the demo is not switched on', function () {

@@ -14,46 +14,46 @@ return [
     'company' => 'ZionEX Demo Group',
     'head_office' => ['code' => 'HQ', 'name' => 'Head Office', 'town' => 'Accra', 'address' => 'Ring Road Central, Accra', 'phone' => '0302 000 100'],
 
-    // One business per industry. Add-ons run inside an industry's branches. A module not released yet (Logistics) is left
+    // One business per industry (its code starts its SKUs: PHARM-000001). Add-ons run inside an industry's branches. A module not released yet (Logistics) is left
     // out; an industry whose module is not released (Retail & Wholesale: its features are in Core) is reserved for it.
     'industries' => [
-        'pharmacy' => ['name' => 'Demo Pharmacy', 'addons' => ['storefront'], 'manager' => 'Esi Boateng', 'till_role' => 'pharmacist',
+        'pharmacy' => ['name' => 'Demo Pharmacy', 'code' => 'PHARM', 'addons' => ['storefront'], 'manager' => 'Esi Boateng', 'till_role' => 'pharmacist',
             'branches' => [
                 ['code' => 'PHOSU', 'name' => 'Demo Pharmacy Osu', 'town' => 'Accra', 'address' => 'Oxford Street, Osu', 'tills' => 2, 'staff' => 'Kojo Asante'],
                 ['code' => 'PHADUM', 'name' => 'Demo Pharmacy Adum', 'town' => 'Kumasi', 'address' => 'Prempeh II Street, Adum', 'tills' => 1, 'staff' => 'Akosua Owusu'],
             ]],
-        'restaurant' => ['name' => 'Demo Restaurant', 'addons' => [], 'manager' => 'Kwabena Darko', 'till_role' => 'waiter',
+        'restaurant' => ['name' => 'Demo Restaurant', 'code' => 'RESTO', 'addons' => [], 'manager' => 'Kwabena Darko', 'till_role' => 'waiter',
             'branches' => [
                 ['code' => 'RSLEG', 'name' => 'Demo Restaurant East Legon', 'town' => 'Accra', 'address' => 'Lagos Avenue, East Legon', 'tills' => 2, 'staff' => 'Abena Frimpong'],
                 ['code' => 'RSAHO', 'name' => 'Demo Restaurant Ahodwo', 'town' => 'Kumasi', 'address' => 'Ahodwo Roundabout', 'tills' => 2, 'staff' => 'Yaw Mensah'],
             ]],
-        'grocery' => ['name' => 'Demo Grocery', 'addons' => ['storefront'], 'manager' => 'Adwoa Sarpong', 'till_role' => 'cashier',
+        'grocery' => ['name' => 'Demo Grocery', 'code' => 'GROCER', 'addons' => ['storefront'], 'manager' => 'Adwoa Sarpong', 'till_role' => 'cashier',
             'branches' => [
                 ['code' => 'GRSPX', 'name' => 'Demo Grocery Spintex', 'town' => 'Accra', 'address' => 'Spintex Road', 'tills' => 3, 'staff' => 'Efua Quaye'],
                 ['code' => 'GRTKD', 'name' => 'Demo Grocery Takoradi', 'town' => 'Takoradi', 'address' => 'Market Circle', 'tills' => 2, 'staff' => 'Kofi Annan-Baidoo'],
             ]],
-        'fashion' => ['name' => 'Demo Fashion', 'addons' => ['storefront'], 'manager' => 'Nana Ama Ofori', 'till_role' => 'cashier',
+        'fashion' => ['name' => 'Demo Fashion', 'code' => 'FASHN', 'addons' => ['storefront'], 'manager' => 'Nana Ama Ofori', 'till_role' => 'cashier',
             'branches' => [
                 ['code' => 'FAMALL', 'name' => 'Demo Fashion Accra Mall', 'town' => 'Accra', 'address' => 'Accra Mall, Spintex Road', 'tills' => 1, 'staff' => 'Selasi Agbeko'],
                 ['code' => 'FAKCM', 'name' => 'Demo Fashion Kumasi City Mall', 'town' => 'Kumasi', 'address' => 'Kumasi City Mall, Asokwa', 'tills' => 1, 'staff' => 'Afia Badu'],
             ]],
-        'electronics' => ['name' => 'Demo Electronics', 'addons' => ['storefront'], 'manager' => 'Yaw Owusu-Ansah', 'till_role' => 'cashier',
+        'electronics' => ['name' => 'Demo Electronics', 'code' => 'ELECTR', 'addons' => ['storefront'], 'manager' => 'Yaw Owusu-Ansah', 'till_role' => 'cashier',
             'branches' => [
                 ['code' => 'ELCIR', 'name' => 'Demo Electronics Circle', 'town' => 'Accra', 'address' => 'Kwame Nkrumah Circle', 'tills' => 1, 'staff' => 'Kwame Addo'],
                 ['code' => 'ELTML', 'name' => 'Demo Electronics Tamale', 'town' => 'Tamale', 'address' => 'Bolgatanga Road', 'tills' => 1, 'staff' => 'Fuseini Abdulai'],
             ]],
-        'retail_wholesale' => ['name' => 'Demo Retail & Wholesale', 'addons' => ['distribution'], 'manager' => 'Kofi Agyeman', 'till_role' => 'cashier',
+        'retail_wholesale' => ['name' => 'Demo Retail & Wholesale', 'code' => 'TRADE', 'addons' => ['distribution'], 'manager' => 'Kofi Agyeman', 'till_role' => 'cashier',
             'branches' => [
                 ['code' => 'RWMAK', 'name' => 'Demo Wholesale Makola', 'town' => 'Accra', 'address' => 'Makola Market', 'tills' => 2, 'staff' => 'Mercy Tetteh'],
                 ['code' => 'RWKEJ', 'name' => 'Demo Wholesale Kejetia', 'town' => 'Kumasi', 'address' => 'Kejetia Market', 'tills' => 1, 'staff' => 'Kwaku Bonsu'],
                 ['code' => 'RWTEM', 'name' => 'Demo Retail Tema', 'town' => 'Tema', 'address' => 'Community 1, Tema', 'tills' => 1, 'staff' => 'Gifty Ankrah'],
             ]],
-        'manufacturing' => ['name' => 'Demo Manufacturing', 'addons' => ['distribution'], 'manager' => 'Ekow Mensah', 'till_role' => 'cashier',
+        'manufacturing' => ['name' => 'Demo Manufacturing', 'code' => 'MFG', 'addons' => ['distribution'], 'manager' => 'Ekow Mensah', 'till_role' => 'cashier',
             'branches' => [
                 ['code' => 'MFTEM', 'name' => 'Demo Foods Factory Tema', 'town' => 'Tema', 'address' => 'Heavy Industrial Area, Tema', 'tills' => 1, 'staff' => 'Comfort Nyarko'],
                 ['code' => 'MFKAN', 'name' => 'Demo Bakery Kaneshie', 'town' => 'Accra', 'address' => 'Kaneshie Market Road', 'tills' => 1, 'staff' => 'Joseph Quartey'],
             ]],
-        'services' => ['name' => 'Demo Services', 'addons' => [], 'manager' => 'Dzifa Kpodo', 'till_role' => 'service_staff',
+        'services' => ['name' => 'Demo Services', 'code' => 'SPA', 'addons' => [], 'manager' => 'Dzifa Kpodo', 'till_role' => 'service_staff',
             'branches' => [
                 ['code' => 'SVAIR', 'name' => 'Demo Spa Airport Residential', 'town' => 'Accra', 'address' => 'Airport Residential Area', 'tills' => 1, 'staff' => 'Naa Adjeley Lamptey'],
                 ['code' => 'SVCAN', 'name' => 'Demo Salon Cantonments', 'town' => 'Accra', 'address' => 'Cantonments Road', 'tills' => 1, 'staff' => 'Eyram Dogbe'],

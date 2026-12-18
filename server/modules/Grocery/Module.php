@@ -6,6 +6,7 @@ use App\Modules\Module as BaseModule;
 use App\Office\Rules\GroceryMarkdownsRules;
 use App\Office\Rules\ScaleItemsRules;
 use Modules\Grocery\Domain\EslRelay;
+use Modules\Grocery\Domain\GroceryDemoRange;
 
 /**
  * Grocery: its menu (near-expiry markdowns and scale items) and electronic shelf labels. Markdowns themselves are a
@@ -24,5 +25,10 @@ final class Module extends BaseModule
     public function relays(): array
     {
         return ['Shelf-label prices' => EslRelay::class];
+    }
+
+    public function demoRanges(): array
+    {
+        return [GroceryDemoRange::class];
     }
 }

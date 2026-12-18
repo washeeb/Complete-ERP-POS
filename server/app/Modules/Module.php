@@ -156,6 +156,12 @@ abstract class Module
         return [];
     }
 
+    /** @return list<class-string<Hooks\DemoRange>> its industry's product range for the sales demo (erp:demo-build) */
+    public function demoRanges(): array
+    {
+        return [];
+    }
+
     /** @return array<string, array{0: class-string, 1: class-string}> its near-expiry markdown page: kind => [report, rules] (BatchesScreen) */
     public function markdownPages(): array
     {
