@@ -74,6 +74,24 @@ it('imports a bank statement, matches it to the books, posts the charges and rec
     $r = $svc->reconciliation($bank, '2026-10-31');
     expect(bal(($this->acc)('bank_charges')->id))->toBe(3250)
         ->and($r['ledger'])->toBe(346750)->and($r['statement'])->toBe(346750)->and($r['outstanding'])->toBe(0)->and($r['difference'])->toBe(0);
+
+    // Paid in on 31 October, on the bank's statement on 2 November: matching it must not change how October ended.
+    $svc->transfer(actorFor($this->accountant), ($this->acc)('cash_till'), ($this->acc)('bank'), $this->hq, $this->hq, 40000, '2026-10-31', 'DEP-78');
+    $this->poster->run($this->tenant->id);
+    $before = $svc->reconciliation($bank, '2026-10-31');
+    $svc->import(actorFor($this->accountant), $bank, 'nov.csv', "Txn Date,Narration,Ref,Debit,Credit,Balance\n02/11/2026,CASH DEPOSIT HQ,DEP-78,,400.00,\"3,867.50\"\n", $map);
+    expect($svc->autoMatch(actorFor($this->accountant), $bank))->toBe(1)
+        ->and($before)->toMatchArray(['outstanding' => 40000, 'unrecorded' => 0, 'difference' => 0])
+        ->and($svc->reconciliation($bank, '2026-10-31'))->toBe($before)
+        ->and($svc->reconciliation($bank, '2026-11-30'))->toMatchArray(['ledger' => 386750, 'outstanding' => 0, 'statement' => 386750, 'difference' => 0]);
+    // The other way round: the bank took a fee on 5 November that reached the books on the 8th.
+    $svc->import(actorFor($this->accountant), $bank, 'nov2.csv', "Txn Date,Narration,Ref,Debit,Credit,Balance\n05/11/2026,CHEQUE BOOK,,30.00,,\"3,837.50\"\n", $map);
+    app(JournalService::class)->manual(actorFor($this->accountant), '2026-11-08', 'Cheque book', [['account_id' => ($this->acc)('bank_charges')->id, 'debit_minor' => 3000],
+        ['account_id' => ($this->acc)('bank')->id, 'credit_minor' => 3000]]);
+    expect($svc->autoMatch(actorFor($this->accountant), $bank))->toBe(1)
+        ->and($svc->reconciliation($bank, '2026-11-06'))->toMatchArray(['ledger' => 386750, 'unrecorded' => -3000, 'statement' => 383750, 'difference' => 0])
+        ->and($svc->reconciliation($bank, '2026-11-30')['difference'])->toBe(0);
+
     expect(fn () => $svc->import(actorFor(staff($this->owner, 'cash', 2, 'teller')), $bank, 'x.csv', $csv, $map))->toThrow(AccessDenied::class);
     expect(app(GlCheck::class)->run($this->tenant->id)['ok'])->toBeTrue()->and($opening)->not->toBeNull();
 });
