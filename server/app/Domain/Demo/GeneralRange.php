@@ -63,8 +63,12 @@ final class GeneralRange implements DemoRange
             ['Plastic Chair (Qualiplast)', 'Hardware', '85.00', '62.00', [10, '820.00', '790.00'], '80.00', 60],
         ];
 
-        return array_map(fn ($r) => [$r[0], $r[1], $r[2], $r[3], array_filter(['carton' => $r[4], 'wholesale' => $r[5], 'stock' => $r[6],
-            'tax' => in_array($r[1], ['Rice and grains', 'Baby'], true) ? 'EXEMPT' : 'STD'])], $rows);
+        return array_map(function ($r) {
+            $exempt = in_array($r[1], ['Rice and grains', 'Baby'], true);
+
+            return [$r[0], $r[1], $r[2], $exempt ? $r[3] : number_format((float) $r[3] * 0.88, 2, '.', ''), // costs above carry their tax; stock is kept without it
+                array_filter(['carton' => $r[4], 'wholesale' => $r[5], 'stock' => $r[6], 'tax' => $exempt ? 'EXEMPT' : 'STD'])];
+        }, $rows);
     }
 
     public function extras(Actor $actor, Industry $industry, array $branches, DemoStock $stock): string

@@ -1,0 +1,190 @@
+<?php
+
+namespace App\Domain\Demo;
+
+use App\Domain\Hr\AttendanceService;
+use App\Domain\Hr\HrService;
+use App\Domain\Support\Actor;
+use App\Models\Account;
+use App\Models\Branch;
+use App\Models\Department;
+use App\Models\Device;
+use App\Models\Employee;
+use App\Models\LeaveRequest;
+use App\Models\LeaveType;
+use App\Models\User;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Str;
+
+/**
+ * Sales demo, part 4: the people. Everyone who signs in is an employee, and each branch has staff who do not; with
+ * departments, salaries, hours clocked at the till, leave (some still waiting for an answer) and salary advances.
+ * Names, numbers and accounts are made up.
+ */
+final class DemoPeople
+{
+    /** Two more people a branch, who do not sign in: [job title, department, basic salary in GH₵]. */
+    private const SUPPORT = [
+        'pharmacy' => [['Medicine Counter Assistant', 'SHOP', 1700], ['Delivery Rider', 'OPS', 1400]],
+        'restaurant' => [['Head Cook', 'OPS', 2600], ['Kitchen Assistant', 'OPS', 1300]],
+        'grocery' => [['Stock Keeper', 'OPS', 1800], ['Shelf Attendant', 'SHOP', 1300]],
+        'fashion' => [['Visual Merchandiser', 'SHOP', 1900], ['Tailor', 'OPS', 1700]],
+        'electronics' => [['Repair Technician', 'OPS', 2400], ['Sales Adviser', 'SHOP', 1800]],
+        'retail_wholesale' => [['Warehouse Supervisor', 'OPS', 2300], ['Loader', 'OPS', 1300]],
+        'manufacturing' => [['Production Supervisor', 'OPS', 3200], ['Machine Operator', 'OPS', 1900]],
+        'services' => [['Senior Therapist', 'SHOP', 2200], ['Receptionist', 'SHOP', 1600]],
+    ];
+
+    private const TILL_TITLE = ['pharmacy' => 'Pharmacist', 'restaurant' => 'Waiter', 'services' => 'Stylist / Therapist'];
+
+    private const TILL_PAY = ['pharmacy' => 4600, 'restaurant' => 1500, 'services' => 1900];
+
+    private const FIRST = ['Kwame', 'Akua', 'Kofi', 'Ama', 'Yaw', 'Esi', 'Kwaku', 'Adjoa', 'Kojo', 'Afua', 'Fiifi', 'Maame', 'Nii', 'Naa', 'Edem', 'Sena', 'Ibrahim', 'Amina', 'Paa', 'Araba'];
+
+    private const LAST = ['Boateng', 'Ansah', 'Tetteh', 'Osei', 'Asare', 'Lamptey', 'Agyei', 'Addai', 'Quaye', 'Donkor', 'Amoah', 'Mensah', 'Sackey', 'Gyasi', 'Abubakar', 'Ofosu', 'Nartey'];
+
+    private const BANKS = ['GCB Bank', 'Ecobank Ghana', 'Absa Bank Ghana', 'Fidelity Bank Ghana', 'Stanbic Bank Ghana'];
+
+    /** @var list<Employee> */
+    private array $staff = [];
+
+    /** @var array<string, array{0: User, 1: Device, 2: Employee}> managers who clock in, by username */
+    private array $managers = [];
+
+    private DemoClock $dice;
+
+    private Actor $hr;
+
+    private Actor $owner;
+
+    private int $leaves = 0;
+
+    public function __construct(private readonly HrService $service, private readonly AttendanceService $attendance)
+    {
+        $this->dice = new DemoClock(101);
+    }
+
+    /** @param array<string, array{branches: list<Branch>}> $businesses */
+    public function open(Actor $owner, array $businesses, CarbonImmutable $start): void
+    {
+        $login = fn (string $username) => User::where('username', $username)->firstOrFail();
+        $this->owner = $owner;
+        $this->hr = Actor::user($login(config('demo.people.hr.username')), 'cli');
+        $departments = [];
+        foreach (['MGMT' => 'Management', 'FIN' => 'Finance and HR', 'SHOP' => 'Shop floor', 'OPS' => 'Operations'] as $code => $name) {
+            $departments[$code] = $this->service->saveDepartment($this->hr, new Department, $code, $name)->id;
+        }
+        $hire = function (string $name, Branch $branch, string $title, string $department, int $pay, ?User $user = null, array $more = []) use ($departments, $start): Employee {
+            $n = count($this->staff) + 1;
+            $method = $pay >= 2000 ? 'bank' : ($n % 5 === 0 ? 'cash' : 'momo');
+            $contract = $n % 9 === 0;
+
+            return $this->staff[] = $this->service->saveEmployee($this->hr, new Employee, $more + [
+                'name' => $name, 'branch_id' => $branch->id, 'department_id' => $departments[$department], 'job_title' => $title, 'user_id' => $user?->id,
+                'employment_type' => $contract ? 'contract' : 'permanent', 'contract_end' => $contract ? $start->addMonths(18)->toDateString() : null,
+                'hire_date' => $start->subMonths($this->dice->between(4, 60))->startOfMonth()->toDateString(),
+                'date_of_birth' => $start->subYears($this->dice->between(23, 52))->subDays($this->dice->between(0, 360))->toDateString(),
+                'phone' => sprintf('0200 000 %03d', $n), 'ssnit_no' => sprintf('DEMO%08d', $n), 'ghana_card_no' => sprintf('GHA-%09d-%d', $n, $n % 10),
+                'pay_method' => $method, 'bank_name' => $method === 'bank' ? self::BANKS[$n % count(self::BANKS)] : null,
+                'bank_account_no' => $method === 'bank' ? sprintf('000000%07d', $n) : null, 'momo_number' => $method === 'momo' ? sprintf('0200000%03d', $n) : null,
+                'basic_salary_minor' => $pay * 100, 'transport_allowance_minor' => $pay >= 4000 ? 60000 : 20000, 'meal_allowance_minor' => $pay >= 4000 ? 0 : 15000,
+                'welfare_minor' => 2000]);
+        };
+
+        $hq = Branch::where('is_hq', true)->firstOrFail();
+        $accountant = $login(config('demo.people.accountant.username'));
+        $hire($accountant->name, $hq, 'Accountant', 'FIN', 6500, $accountant, ['tier3_bp' => 500]);
+        $hire($this->hr->user->name, $hq, 'HR Manager', 'FIN', 6200, $this->hr->user, ['tier3_bp' => 500]);
+        $k = 0;
+        foreach ($businesses as $module => $b) {
+            $manager = $login('mgr.'.str_replace('_', '', $module));
+            $this->managers[$manager->username] = [$manager, Device::where('branch_id', $b['branches'][0]->id)->where('kind', 'pos')->firstOrFail(),
+                $hire($manager->name, $b['branches'][0], 'Branch Manager', 'MGMT', $module === 'manufacturing' ? 7200 : 5800, $manager)];
+            foreach ($b['branches'] as $branch) {
+                $straight = DemoTrading::straight($branch->code);
+                foreach (['till', 'relief'] as $turn) {
+                    $person = $login($turn.'.'.strtolower($branch->code));
+                    $hire($person->name, $branch, self::TILL_TITLE[$module] ?? 'Teller', 'SHOP', self::TILL_PAY[$module] ?? 1600, $person,
+                        ($module === 'services' ? ['takes_appointments' => true] : []) + ($straight === 'agreed' ? ['standard_day_hours' => 10, 'overtime_paid' => false] : []));
+                }
+                foreach (self::SUPPORT[$module] as [$title, $department, $pay]) {
+                    $hire(self::FIRST[$k % count(self::FIRST)].' '.self::LAST[($k * 5 + 3) % count(self::LAST)], $branch, $title, $department, $pay);
+                    $k++;
+                }
+            }
+        }
+    }
+
+    /** The day's clocking, leave and advances (tellers clock in with their shifts: DemoTrading). */
+    public function day(CarbonImmutable $day, CarbonImmutable $start, CarbonImmutable $until, Account $bank): void
+    {
+        $this->leave($day, $until);
+        $since = (int) $start->diffInDays($day);
+        if (in_array($since, [21, 75, 130], true)) {
+            DemoClock::at($day->setTime(11, 0));
+            $loan = $since === 75;
+            $this->service->issueLoan($this->hr, $this->staff[(10 + $since) % count($this->staff)], $loan ? 'loan' : 'advance', $loan ? 600000 : 80000, $loan ? 100000 : 40000,
+                $day->addMonthNoOverflow()->startOfMonth()->toDateString(), $bank, $day->toDateString(), $loan ? 'School fees' : 'Advance on salary');
+        }
+        if ($day->isSunday()) {
+            return;
+        }
+        foreach ($this->managers as [$user, $device, $employee]) {
+            if ($this->away($employee, $day)) {
+                continue;
+            }
+            $late = $this->dice->rand() < 0.06 ? $this->dice->between(20, 55) : 0;
+            $this->clock($device, $user, 'in', $day->setTime(7, 50)->addMinutes($this->dice->between(0, 12) + $late), $until);
+            $out = $day->day >= 28 ? $day->setTime(18, 0) : $day->setTime(15, 50); // month-end stock-taking runs late
+            $this->clock($device, $user, 'out', $out->addMinutes($this->dice->between(0, 15)), $until);
+        }
+    }
+
+    public function clock(Device $device, User $user, string $kind, CarbonImmutable $at, CarbonImmutable $until): void
+    {
+        if ($at->lte($until)) {
+            DemoClock::at($at);
+            $this->attendance->clock($device, $user, $kind, (string) Str::uuid7(), $at, 'till');
+        }
+    }
+
+    public function summary(): string
+    {
+        return count($this->staff)." employees, {$this->leaves} leave requests";
+    }
+
+    private function away(Employee $e, CarbonImmutable $day): bool
+    {
+        return LeaveRequest::where('employee_id', $e->id)->where('status', 'approved')->where('starts_on', '<=', $day->toDateString())
+            ->where('ends_on', '>=', $day->toDateString())->exists();
+    }
+
+    /** Every other Wednesday someone asks for leave; those of the last three days are left for the presenter to answer. */
+    private function leave(CarbonImmutable $day, CarbonImmutable $until): void
+    {
+        $left = (int) $day->diffInDays($until->startOfDay());
+        $waiting = $left >= 1 && $left <= 3;
+        if (! $waiting && ! ($day->isWednesday() && $day->weekOfYear % 2 === 0)) {
+            return;
+        }
+        $n = ++$this->leaves;
+        // Managers and staff who are not on a till (the tills trade every day).
+        $pool = array_values(array_filter($this->staff, fn (Employee $e) => ! $e->user_id || in_array($e->job_title, ['Branch Manager', 'Accountant'], true)));
+        $from = $day->addDays(12)->next(CarbonImmutable::MONDAY);
+        DemoClock::at($day->setTime(10, 15));
+        $type = LeaveType::where('code', $n % 8 === 5 ? 'UNPAID' : 'ANNUAL')->firstOrFail();
+        [$first, $last] = [$from->toDateString(), $from->addDays([4, 2, 4, 11][$n % 4])->toDateString()];
+        // Whoever is next, has the days left and is not already away.
+        $person = collect($pool)->keys()->map(fn (int $i) => $pool[($n * 7 + $i) % count($pool)])->first(fn (Employee $e) => (HrService::leaveBalance($e, $type, $from->year) ?? 99) >= HrService::workingDays($first, $last)
+            && ! LeaveRequest::where('employee_id', $e->id)->where('starts_on', '<=', $last)->where('ends_on', '>=', $first)->exists());
+        if (! $person) {
+            return;
+        }
+        $request = $this->service->requestLeave($this->hr, $person, $type, $first, $last, ['Family visit', 'Rest', 'Wedding', 'Funeral in the home town'][$n % 4]);
+        if (! $waiting) {
+            DemoClock::at($day->setTime(15, 30));
+            $refuse = $n % 7 === 6;
+            $this->service->decideLeave($this->owner, $request, ! $refuse, $refuse ? 'Stock-taking week: please choose another date' : null);
+        }
+    }
+}
