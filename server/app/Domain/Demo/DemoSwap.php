@@ -24,7 +24,7 @@ final class DemoSwap
     /** Runs $build with everything going into an empty schema; then use swap(). */
     public function beside(Closure $build): void
     {
-        DB::statement('DROP SCHEMA IF EXISTS '.self::NEXT.' CASCADE'); // a build that was cut short
+        $this->drop(self::NEXT); // a build that was cut short
         DB::statement('CREATE SCHEMA '.self::NEXT);
         $key = 'database.connections.'.config('database.default').'.search_path';
         $usual = config($key);
@@ -41,18 +41,30 @@ final class DemoSwap
     public function swap(string $live = self::LIVE, string $next = self::NEXT): void
     {
         $first = ! DB::table('pg_namespace')->where('nspname', $live)->exists();
-        DB::statement('DROP SCHEMA IF EXISTS '.self::OLD.' CASCADE');
+        $this->drop(self::OLD);
         DB::transaction(function () use ($live, $next, $first) {
             if (! $first) {
                 DB::statement("ALTER SCHEMA {$live} RENAME TO ".self::OLD);
             }
             DB::statement("ALTER SCHEMA {$next} RENAME TO {$live}");
         });
-        DB::statement('DROP SCHEMA IF EXISTS '.self::OLD.' CASCADE');
+        $this->drop(self::OLD);
         if ($first && $live === self::LIVE) { // the demo that was built without --swap
-            foreach (DB::table('pg_tables')->where('schemaname', 'public')->pluck('tablename') as $table) {
-                DB::statement("DROP TABLE IF EXISTS public.\"{$table}\" CASCADE");
-            }
+            $this->dropTables('public');
+        }
+    }
+
+    private function drop(string $schema): void
+    {
+        $this->dropTables($schema);
+        DB::statement("DROP SCHEMA IF EXISTS {$schema} CASCADE");
+    }
+
+    /** One at a time: several hundred tables at once are more than PostgreSQL will lock in one go. */
+    private function dropTables(string $schema): void
+    {
+        foreach (DB::table('pg_tables')->where('schemaname', $schema)->pluck('tablename') as $table) {
+            DB::statement("DROP TABLE IF EXISTS {$schema}.\"{$table}\" CASCADE");
         }
     }
 }

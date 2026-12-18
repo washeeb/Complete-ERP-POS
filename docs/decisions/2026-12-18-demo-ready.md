@@ -10,3 +10,5 @@
   On the internet the sign-in page does not list the people either, unless that is switched on.
 - **Mobile money is played out, not switched off:** the refused payment is a strong moment in a presentation.
 - **The bell holds the last day's notices only**, not six months of unread ones.
+- **The old demo is deleted table by table.** Deleting its schema in one step takes more locks than PostgreSQL shares out
+  between all its databases: a trial stopped itself and a build running in another database.
