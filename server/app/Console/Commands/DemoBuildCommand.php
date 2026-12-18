@@ -9,6 +9,7 @@ use App\Domain\Demo\DemoSwap;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Support\DomainException;
 use App\Models\Tenant;
+use App\Support\Words;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -83,7 +84,7 @@ class DemoBuildCommand extends Command
         DemoMode::rememberSignIns($result['logins']);
         DemoPairings::built();
         if ($n = DemoPairings::restore($paired)) {
-            $this->line("  Kept {$n} paired till(s) and tablet(s).");
+            $this->line('  Kept '.Words::count($n, 'paired device').'.');
         }
         DB::statement('ANALYZE'); // months of rows arrived at once: without this the first pages of the day are slow
         $this->line('  Insights and entry checks');
