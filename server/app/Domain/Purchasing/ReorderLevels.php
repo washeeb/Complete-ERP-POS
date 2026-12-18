@@ -27,6 +27,9 @@ final class ReorderLevels
      */
     public function forWarehouse(Warehouse $warehouse, ?array $productIds = null): array
     {
+        if ($warehouse->is_quarantine) {
+            return []; // damaged returns: nobody restocks that store
+        }
         $industry = DB::table('branches')->where('id', $warehouse->branch_id)->value('industry_id');
         $products = DB::table('products')->where('tenant_id', $warehouse->tenant_id)->where('is_active', true)->where('track_stock', true)
             ->when($industry, fn ($q) => $q->where(fn ($w) => $w->whereNull('industry_id')->orWhere('industry_id', $industry)))

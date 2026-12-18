@@ -108,7 +108,7 @@ final class TransfersScreen
 
     public function options(): array
     {
-        $all = Warehouse::where('is_active', true)->orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
+        $all = Warehouse::where('is_active', true)->mainFirst()->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
 
         return ['statuses' => self::opt(StockTransfer::STATUSES), 'warehouses' => self::opt($all), 'per' => self::PER_PAGE, 'can_create' => StockTransferRules::canCreate()];
     }

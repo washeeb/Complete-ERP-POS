@@ -139,7 +139,7 @@ final class RequestsScreen
     /** Every warehouse in use, with its industry ("G1-W1 · Grocery store (Grocery)"): anyone may be asked. */
     private function allWarehouses(): array
     {
-        return Warehouse::with('branch.industry')->where('is_active', true)->orderBy('code')->get()
+        return Warehouse::with('branch.industry')->where('is_active', true)->mainFirst()->get()
             ->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}".($w->branch?->industry ? " ({$w->branch->industry->name})" : '')])->all();
     }
 

@@ -153,7 +153,7 @@ final class ReorderService
             return [];
         }
         $industry = DB::table('branches')->where('id', $warehouse->branch_id)->value('industry_id');
-        $others = Warehouse::withoutGlobalScopes()->with('branch')->where('tenant_id', $warehouse->tenant_id)->where('is_active', true)->where('id', '!=', $warehouse->id)->get()
+        $others = Warehouse::withoutGlobalScopes()->with('branch')->where('tenant_id', $warehouse->tenant_id)->where('is_active', true)->where('is_quarantine', false)->where('id', '!=', $warehouse->id)->get()
             ->filter(fn (Warehouse $w) => ! $industry || ! $w->branch?->industry_id || $w->branch->industry_id === $industry); // across industries needs two approvals: not suggested
         $stock = DB::table('stock_levels')->whereIn('warehouse_id', $others->pluck('id'))->whereIn('product_id', $productIds)->where('on_hand', '>', 0)
             ->get(['warehouse_id', 'product_id', 'on_hand'])->groupBy('warehouse_id');

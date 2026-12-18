@@ -59,7 +59,10 @@ final class DemoCounter
         foreach ($calc['lines'] as $r) {
             $lines[(int) $r['key']]['line_total_minor'] = $r['total'];
         }
-        $due = $calc['total'] - $nhis;
+        if (isset($extra['tip_minor'])) {
+            $extra['tip_minor'] = min($extra['tip_minor'], $calc['total']);
+        }
+        $due = $calc['total'] - $nhis + ($extra['tip_minor'] ?? 0);
         $method = $chance < 0.45 ? 'cash' : ($chance < 0.85 ? 'momo' : 'card');
         $payments = $nhis > 0 ? [['method' => 'nhis', 'amount_minor' => $nhis, 'tendered_minor' => $nhis]] : [];
         if ($due > 0) {

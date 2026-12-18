@@ -327,7 +327,7 @@ final class Crm
                 $lead = $deal->lead ?? throw new DomainException('Choose the customer the deal is with.');
                 $deal->customer_id = $lead->customer_id ?? $this->convertLead($actor, $lead)['customer']->id;
             }
-            $warehouse = Warehouse::where('branch_id', $deal->branch_id)->where('is_active', true)->orderBy('code')->first()
+            $warehouse = Warehouse::where('branch_id', $deal->branch_id)->sellable()->first()
                 ?? throw new DomainException('The deal’s branch has no store to sell from.');
             $order = app(CustomerOrderService::class)->saveQuotation($actor, new CustomerOrder, ['customer_id' => $deal->customer_id, 'warehouse_id' => $warehouse->id,
                 'customer_ref' => $deal->number, 'note' => $deal->title]);

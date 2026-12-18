@@ -113,7 +113,7 @@ final class ElectronicsScreen
             'log' => collect($j->log ?? [])->map(fn ($e) => ['when' => Carbon::parse($e['at'])->format('j M H:i'), 'status' => RepairJob::STATUSES[$e['status']] ?? $e['status'],
                 'by' => $e['by'], 'note' => $e['note'] ?? null])->reverse()->values()->all(),
             'next' => self::pairs(collect(RepairService::TRANSITIONS[$j->status] ?? [])->mapWithKeys(fn ($s) => [$s => RepairJob::STATUSES[$s]])->all()),
-            'warehouses' => self::pairs(Warehouse::where('branch_id', $j->branch_id)->orderBy('code')->pluck('name', 'id')->all()),
+            'warehouses' => self::pairs(Warehouse::where('branch_id', $j->branch_id)->mainFirst()->pluck('name', 'id')->all()),
             'actions' => ['progress' => isset(RepairService::TRANSITIONS[$j->status]), 'lines' => $open, 'hand_over' => $j->status === 'ready' && $j->lines->sum('unit_price_minor') == 0]];
     }
 
@@ -146,7 +146,7 @@ final class ElectronicsScreen
 
         return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::pairs(SerialNumber::STATUSES), 'can_register' => $adjust,
             'gaps' => $adjust ? count(SerialRegistry::check($this->user->tenant_id)) : 0,
-            'warehouses' => $adjust ? self::pairs(Warehouse::orderBy('code')->pluck('name', 'id')->all()) : [],
+            'warehouses' => $adjust ? self::pairs(Warehouse::mainFirst()->pluck('name', 'id')->all()) : [],
             'rows' => $q->orderByDesc('updated_at')->forPage($page, $per)->get()->map(fn (SerialNumber $n) => ['id' => $n->id, 'serial' => $n->serial,
                 'product' => $n->product?->name, 'status' => $n->status, 'status_label' => SerialNumber::STATUSES[$n->status] ?? $n->status,
                 'tone' => self::SERIAL_TONE[$n->status] ?? 'subtle', 'where' => $n->warehouse_id ? ($wh[$n->warehouse_id] ?? null) : null,

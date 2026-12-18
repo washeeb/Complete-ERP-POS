@@ -132,7 +132,7 @@ final class ReorderScreen
     public function rulesOptions(): array
     {
         return [
-            'warehouses' => PurchaseOrdersScreen::choices(Warehouse::orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all()),
+            'warehouses' => PurchaseOrdersScreen::choices(Warehouse::mainFirst()->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all()),
             'set_by' => [['id' => 'own', 'label' => 'Own figure'], ['id' => 'smart', 'label' => 'Smart level']],
             'per' => self::PER_PAGE, 'can_set' => self::canSetRules(), 'can_order' => self::canOrder(), 'can_suggested' => self::canSuggested(),
             'stores' => self::canSetRules() ? [['id' => 'all', 'label' => 'Every store'], ...PurchaseOrdersScreen::choices(self::levelWarehouses())] : [],

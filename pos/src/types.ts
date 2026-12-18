@@ -107,7 +107,7 @@ export type OwnVault = { id: string; name: string; float_minor: number; lent_by:
 export type PersonalVaults = { flow: 'manager' | 'teller'; trays: 'tray' | 'till' | 'shared'; mine: OwnVault[]; branch: { id: string; name: string; holder: string | null }[] }
 
 export type Bootstrap = {
-  company: { name: string; group_name?: string; currency: string; exponent: number; timezone: string; legal_name: string | null; tin: string | null; vat_no: string | null; practice?: boolean }
+  company: { name: string; group_name?: string; currency: string; exponent: number; timezone: string; legal_name: string | null; tin: string | null; vat_no: string | null; practice?: boolean; demo?: string | null }
   branch: { id: string; code: string; name: string; address: string | null; phone: string | null }
   till: { id: string; code: string; name: string; warehouse: string } | null
   device: { id: string; name: string; receipt_series: string | null }

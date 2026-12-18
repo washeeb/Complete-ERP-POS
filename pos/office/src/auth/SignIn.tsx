@@ -1,5 +1,5 @@
 import {
-  Button, Checkbox, Field, FluentProvider, Input, Link, makeStyles, MessageBar, MessageBarBody, Radio, RadioGroup, Spinner, Text, tokens,
+  Button, Checkbox, Dropdown, Field, FluentProvider, Input, Link, makeStyles, MessageBar, MessageBarBody, Option, Radio, RadioGroup, Spinner, Text, tokens,
 } from '@fluentui/react-components'
 import { ArrowDownloadRegular, CopyRegular, FingerprintRegular, ShieldCheckmarkRegular, SignOutRegular } from '@fluentui/react-icons'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
@@ -132,6 +132,16 @@ export function SignInApp() {
           </Field>
           <Checkbox label="Keep me signed in" checked={f.remember} onChange={(_, x) => setF({ ...f, remember: !!x.checked })} />
           <Button appearance="primary" type="submit" disabled={busy || f.login.trim() === '' || f.password === ''}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+          {st.demo && (
+            <Field label="Demo: sign in as" hint="Fills in the name and password. The owner also needs the demo authenticator.">
+              <Dropdown placeholder="Choose a person" onOptionSelect={(_, x) => x.optionValue && setF({ ...f, login: x.optionValue, password: st.demo!.password })}>
+                {st.demo.people.map((p) => {
+                  const text = `${p.who}${p.pin ? ` · till PIN ${p.pin}` : ''}`
+                  return <Option key={p.username} value={p.username} text={text}>{text}</Option>
+                })}
+              </Dropdown>
+            </Field>
+          )}
           <Text className={s.or}>or</Text>
           <Button icon={<FingerprintRegular />} disabled={busy} onClick={passkey}>Sign in with a passkey</Button>
         </form>

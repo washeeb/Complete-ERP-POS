@@ -121,7 +121,7 @@ final class UsersScreen
                 'legal_entity' => $pairs(LegalEntity::choices()),
                 'industry' => $pairs(Industry::licensed()->orderBy('sort')->pluck('name', 'id')->all()),
                 'branch' => $pairs(Branch::choices(null, 'both')),
-                'warehouse' => $pairs(Warehouse::orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all()),
+                'warehouse' => $pairs(Warehouse::mainFirst()->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all()),
                 'till' => $pairs(Till::with('branch')->get()->mapWithKeys(fn ($t) => [$t->id => "{$t->branch->code}-{$t->code} · {$t->name}"])->all()),
             ] : [],
         ];

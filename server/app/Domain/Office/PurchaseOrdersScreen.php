@@ -118,7 +118,7 @@ final class PurchaseOrdersScreen
         return [
             'statuses' => self::choices(PurchaseOrder::STATUSES),
             'suppliers' => self::choices(Supplier::orderBy('name')->pluck('name', 'id')->all()),
-            'warehouses' => self::choices(Warehouse::orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all()),
+            'warehouses' => self::choices(Warehouse::mainFirst()->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all()),
             'per' => self::PER_PAGE, 'can_create' => self::canCreate(),
             'import' => self::canCreate() ? [
                 'suppliers' => self::choices(Supplier::where('is_active', true)->orderBy('name')->pluck('name', 'id')->all()),

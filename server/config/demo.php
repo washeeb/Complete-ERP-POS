@@ -8,8 +8,20 @@
 return [
     'enabled' => (bool) env('ERP_DEMO', false),
 
-    // Shown on the demo's sign-in page, so it is not a secret: it opens a copy full of made-up data only.
+    // Show the people and the password on the sign-in page: null = only on the presenter's own computer.
+    'show_sign_ins' => env('ERP_DEMO_SHOW_SIGN_INS'),
+
+    // The only addresses the demo may call: the AI assistant's providers, the licence server and this computer.
+    'allow_hosts' => array_filter(explode(',', (string) (env('ERP_DEMO_ALLOW_HOSTS') ?: 'api.anthropic.com,api.openai.com,localhost,127.0.0.1,::1'))),
+
+    // The licence key file of a hosted demo, used by the nightly rebuild.
+    'licence_file' => env('ERP_DEMO_LICENCE_FILE'),
+
+    // Opens a copy full of made-up data only. The default is for the presenter's own computer: anyone can read it in the
+    // program's source, so a demo on the internet must have its own (DemoBuilder refuses otherwise).
     'password' => env('ERP_DEMO_PASSWORD') ?: 'Demo-ZionEX-2026',
+
+    'own_password' => (bool) env('ERP_DEMO_PASSWORD'),
 
     'company' => 'ZionEX Demo Group',
     'head_office' => ['code' => 'HQ', 'name' => 'Head Office', 'town' => 'Accra', 'address' => 'Ring Road Central, Accra', 'phone' => '0302 000 100'],

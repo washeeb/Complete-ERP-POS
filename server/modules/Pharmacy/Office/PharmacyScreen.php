@@ -134,7 +134,7 @@ final class PharmacyScreen
     {
         $ids = PrescriptionRules::branchIds();
 
-        return Warehouse::whereIn('branch_id', app(EnabledModules::class)->branches('pharmacy'))->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->orderBy('code')->get()
+        return Warehouse::whereIn('branch_id', app(EnabledModules::class)->branches('pharmacy'))->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->mainFirst()->get()
             ->map(fn ($w) => ['id' => $w->id, 'label' => "{$w->code} · {$w->name}"])->all();
     }
 

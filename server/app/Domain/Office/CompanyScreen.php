@@ -161,7 +161,7 @@ final class CompanyScreen
             'values' => ['name' => $b->name, 'legal_entity_id' => (string) $b->legal_entity_id, 'industry_id' => (string) $b->industry_id, 'phone' => (string) $b->phone,
                 'address' => (string) $b->address],
             'sections' => $this->ownSettings($b),
-            'stores' => Warehouse::where('branch_id', $b->id)->orderBy('code')->get()->map(fn (Warehouse $w) => ['id' => $w->id, 'code' => $w->code, 'name' => $w->name] + $this->archiveOf($w))->all(),
+            'stores' => Warehouse::where('branch_id', $b->id)->mainFirst()->get()->map(fn (Warehouse $w) => ['id' => $w->id, 'code' => $w->code, 'name' => $w->name] + $this->archiveOf($w))->all(),
             'tills' => Till::with('warehouse')->where('branch_id', $b->id)->orderBy('code')->get()
                 ->map(fn (Till $t) => ['id' => $t->id, 'code' => $t->code, 'name' => $t->name, 'warehouse_id' => $t->warehouse_id, 'store' => $t->warehouse?->name] + $this->archiveOf($t))->all(),
         ] + $this->archiveOf($b);

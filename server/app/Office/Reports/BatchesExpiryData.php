@@ -27,7 +27,7 @@ trait BatchesExpiryData
     {
         $ids = Erp::branchIds('stock.view');
 
-        return Warehouse::when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->orderBy('code')->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
+        return Warehouse::when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->mainFirst()->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
     }
 
     /** Only a store the person may see (the address bar or a changed request cannot show another branch's batches). */

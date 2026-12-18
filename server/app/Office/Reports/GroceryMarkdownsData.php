@@ -22,7 +22,7 @@ trait GroceryMarkdownsData
         $ids = Erp::branchIds('stock.view');
         $branches = DB::table('branch_modules')->where('module_key', static::$module)->where('status', 'enabled')->pluck('branch_id');
 
-        return Warehouse::whereIn('branch_id', $branches)->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->orderBy('code')->get()
+        return Warehouse::whereIn('branch_id', $branches)->when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->mainFirst()->get()
             ->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
     }
 }

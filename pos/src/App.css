@@ -63,9 +63,12 @@ button.link { border: 0; background: none; color: var(--accent); min-height: aut
 .card-scanned { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: 8px; }
 /* The selling screen (new look, part 48): the top bar and any banners, then the work area filling the rest of the
    screen: products (tiles or the search list) on the left, the cart on the right. */
-.sell { display: flex; flex-direction: column; gap: 12px; height: calc(100vh - 24px - 40px); } /* 40px: the Theme, Report a problem and Connected pills at the bottom */
+.sell { display: flex; flex-direction: column; gap: 12px; flex: 1; min-height: 0; }
+/* The selling screen fills what a notice at the top leaves (demo, licence…); 52px: the Theme, Report a problem and Connected pills. */
+@media screen { .app:has(> .sell) { padding-bottom: 52px; } }
+@media screen and (min-width: 901px) { .app:has(> .sell) { display: flex; flex-direction: column; height: 100vh; } .app:has(> .sell) > .banner { flex: none; } }
 .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
-.topbar button { padding: 8px 12px; }
+.topbar button { padding: 8px 12px; } .topbar > .row { flex-wrap: wrap; justify-content: flex-start; }
 .work { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(300px, 3fr) minmax(360px, 2fr); gap: 12px; }
 .find, .cart { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow: auto; box-shadow: var(--shadow4); min-height: 0; }
 .find { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }

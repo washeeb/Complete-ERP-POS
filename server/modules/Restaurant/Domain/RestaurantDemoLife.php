@@ -2,6 +2,7 @@
 
 namespace Modules\Restaurant\Domain;
 
+use App\Domain\Demo\DemoBuilder;
 use App\Domain\Demo\DemoCounter;
 use App\Domain\Demo\DemoScene;
 use App\Models\Branch;
@@ -55,7 +56,7 @@ final class RestaurantDemoLife implements DemoLife
 
             return;
         }
-        $scene->on($at->startOfDay()->addHours(7), fn () => $scene->atTill($branch, function (DemoCounter $till) use ($scene, $booking) {
+        $scene->on($at->startOfDay()->addHours(7), fn () => $scene->atTill($branch, function (DemoCounter $till) use ($scene, $booking, $n) {
             $items = [];
             foreach ($this->dishes($scene, $till, min(4, $booking->party_size)) as $dish) {
                 $items[] = DemoCounter::item($dish, $scene->dice->between(1, 2), line: ['dining_item_id' => (string) Str::uuid7()]);
@@ -66,7 +67,15 @@ final class RestaurantDemoLife implements DemoLife
             $bill = $this->reservations->seat($till->device, $till->user, $booking->fresh());
             $this->dining->addItems($till->device, $till->user, $bill, array_map(fn ($it) => ['id' => $it['line']['dining_item_id'], 'product_id' => $it['product']->id,
                 'product_uom_id' => $it['uom'], 'qty' => (string) $it['qty']], $items));
-            $till->sell($items, ['dining_order_id' => $bill->id], $scene->dice->rand());
+            if ($n % 9 === 2) { // sent back or ordered twice: taken off the bill with the manager's PIN
+                $extra = (string) Str::uuid7();
+                $this->dining->addItems($till->device, $till->user, $bill->fresh(), [['id' => $extra, 'product_id' => $items[0]['product']->id, 'product_uom_id' => $items[0]['uom'], 'qty' => '1']]);
+                $this->dining->void($till->device, $till->user, $bill->fresh(), [$extra], $n % 2 ? 'Ordered twice by mistake' : 'Sent back: too cold',
+                    ['username' => $scene->manager('restaurant')->user->username, 'pin' => DemoBuilder::managerPin('restaurant')]);
+                $scene->tally('items voided');
+            }
+            $tip = [0, 1000, 0, 2000, 500][$n % 5];
+            $till->sell($items, ['dining_order_id' => $bill->id] + ($tip ? ['tip_minor' => $tip] : []), $scene->dice->rand());
         }, $at->hour));
     }
 

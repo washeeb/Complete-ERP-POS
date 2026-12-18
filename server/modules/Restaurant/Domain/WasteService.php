@@ -58,7 +58,7 @@ final class WasteService
             throw new DomainException('Say what happened (e.g. burnt, dropped, past its date).');
         }
         $till = $device->till_id ? Till::find($device->till_id) : null;
-        $warehouse = $till ? Warehouse::findOrFail($till->warehouse_id) : Warehouse::where('branch_id', $branch->id)->orderBy('code')->firstOrFail();
+        $warehouse = $till ? Warehouse::findOrFail($till->warehouse_id) : Warehouse::where('branch_id', $branch->id)->sellable()->firstOrFail();
 
         $entries = [];
         foreach (array_values($items) as $it) {

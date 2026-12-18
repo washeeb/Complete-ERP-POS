@@ -1,0 +1,82 @@
+# Presenting the demo: 15 minutes per business
+
+Start with the visitor's own kind of business. Open the back office as its **manager** in one window and the till in
+another. The sign-in page lists the people and their till PINs.
+
+## Before the visitor comes
+
+- [ ] Start the demo and open the back office and the till once (the first opening is the slowest).
+- [ ] Check the date under **Sales → Till sales**: the last sales are from today or yesterday. If not, make a new demo.
+- [ ] Sign in once as the owner with the authenticator.
+- [ ] Pair a till at the branch you will show (**Setup → Devices**). It stays paired.
+
+## The same opening for everybody (4 minutes)
+
+1. **Insights → Today** as the owner: every business and branch on one page. Choose one business at the top.
+2. **Sell something at the till.** Pay by mobile money with any number: it is approved in a few seconds. Then use a number
+   ending in 00: it is refused, so a false payment message cannot pass.
+3. Back in the office the sale is under **Sales → Till sales**, the stock has moved, and the books follow by themselves.
+4. Still as the owner, **Insights → Check entries** and **Alerts**: one teller in the restaurant is often a little short. Ask the visitor how
+   they would find that today.
+
+## Pharmacy
+
+1. **Sales → Online orders:** an order waits with a photo of a prescription. Sign in as the pharmacist
+   (`till.phosu`), look at it, fill in the prescriber and accept.
+2. Still as the pharmacist, **Pharmacy → Prescriptions** and **Controlled-drug register:** the sale is in the register by itself.
+3. As the manager, **Stock → Expiry & returns:** what runs out of date, and what to do with it.
+4. **Stock → Stock counts:** a count waits for someone else to approve it.
+5. As the accountant, **Pharmacy → NHIS claims:** what was claimed, paid and refused.
+
+## Restaurant
+
+1. **Restaurant → Floor plan**, then open a table at the till and send the order to the kitchen.
+2. **Restaurant → Bookings:** tables booked for the days ahead.
+3. **Restaurant → Tips & voids**, then **Sales → Close the day:** notes and coins counted at each close.
+
+## Grocery
+
+1. **Purchasing → What to order:** suggested from what sells.
+2. **Stock → Alarms** (sensors): a freezer alarm is open; show when it began and who was told.
+3. **Grocery → Markdowns**: near their date, sold cheaper instead of thrown away.
+4. **Stock → Transfers:** goods on the road to another branch.
+
+## Fashion
+
+1. **Fashion → Styles:** one style with its sizes and colours.
+2. **Fashion → Alterations:** what is promised for which day.
+3. **Fashion → Sell-through & consignment.**
+
+## Electronics
+
+1. **Electronics → Serial numbers:** who bought which phone, and until when its warranty runs.
+2. **Electronics → Repairs:** from handing in to collecting.
+
+## Retail and wholesale
+
+1. **Sales → Quotes & orders:** open quotations for trade customers, then **Aged receivables:** who owes, and since when.
+2. **Distribution → Van settlements:** one van's day is waiting to be settled. Then **Rep performance**.
+
+## Manufacturing
+
+1. **Manufacturing → Work orders:** a run is on the line. Then **Bills of materials:** what one batch costs.
+2. **Manufacturing → Production planning (MRP):** what to make and buy next.
+
+## Services
+
+1. **Services → Staff calendar** and **Appointments.**
+2. **Services → Memberships** and **Prepaid passes**, then **Commissions.**
+
+## For the accountant or the owner's finance person
+
+Sign in as the accountant: **Finance → Reports** (profit and loss, balance sheet), **Bank & cash** (this month's statement
+is left to match), **Month-end.** As HR: **People → Payroll** and **Leave.**
+
+## Questions that come up
+
+- **"Is my money safe with mobile money?"** The till waits for the provider's answer. A message on the phone is not enough.
+- **"What if the internet goes?"** The till keeps selling and sends the sales when the connection is back. Show it by
+  switching off the Wi-Fi on the till.
+- **"Are these real payroll rates?"** The calculation is real. The rates must be confirmed by the client's accountant
+  before the first payroll.
+- **Logistics** is not in the demo: it is not finished.
