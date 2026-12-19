@@ -334,12 +334,14 @@ final class DemoTrading
     private function buy(Actor $actor, array $till, CarbonImmutable $day, Collection $products, array $order): void
     {
         $manager = Actor::user($till['manager'], 'web');
-        $doc = $this->purchases->save($manager, new DirectPurchase, ['supplier_id' => $till['supplier']->id, 'warehouse_id' => $till['warehouse']->id,
+        $invoice = ['supplier_id' => $till['supplier']->id, 'warehouse_id' => $till['warehouse']->id,
             'invoice_no' => 'INV-'.$day->format('ymd').'-'.$till['branch']->code, 'invoice_date' => $day->toDateString(),
-            'due_on' => $day->addDays(30)->toDateString(), 'settlement' => 'credit', 'prices_include_tax' => false, 'lines' => $products->map(fn (Product $p) => [
+            'due_on' => $day->addDays(30)->toDateString(), 'settlement' => 'credit', 'tax_mode' => 'added', 'lines' => $products->map(fn (Product $p) => [
                 'product_uom_id' => $p->units->firstWhere('is_base', true)->id, 'qty' => (string) $order[$p->id],
                 'unit_price' => number_format(max(1, $this->cost($p, $till['warehouse'])) / 100, 2, '.', ''),
-            ] + ($p->track_batches ? ['batch_no' => 'R'.$day->format('ymd').substr($p->id, -4), 'expires_on' => $day->addMonths(14)->toDateString()] : []))->values()->all()]);
+            ] + ($p->track_batches ? ['batch_no' => 'R'.$day->format('ymd').substr($p->id, -4), 'expires_on' => $day->addMonths(14)->toDateString()] : []))->values()->all()];
+        $printed = $this->purchases->preview($invoice, 'GHS')['worked']['total'];
+        $doc = $this->purchases->save($manager, new DirectPurchase, $invoice + ['printed_total' => number_format($printed / 100, 2, '.', '')]);
         if ($this->purchases->whyNotPost($manager, $doc) === null) {
             $this->purchases->post($manager, $doc);
         } else {

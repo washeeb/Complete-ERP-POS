@@ -107,10 +107,10 @@ final class InvoiceScanner
                 $lines[] = $this->purchaseLine($l, $supplier);
             }
         }
-        $total = collect($pages)->map(fn ($p) => $p['total'] ?? null)->filter()->last();
+        $totals = self::totals($pages);
 
         return ['supplier_id' => $supplier?->id, 'invoice_no' => mb_substr(trim((string) ($first['invoice_number'] ?? '')), 0, 60), 'invoice_date' => min(self::date($first['invoice_date'] ?? null) ?? now()->toDateString(), now()->toDateString()),
-            'prices_include_tax' => (bool) ($first['prices_include_tax'] ?? false), 'printed_total' => $total, 'attachments' => $paths, 'lines' => $lines,
+            ...$totals, 'attachments' => $paths, 'lines' => $lines,
             'note' => 'Read from a scanned invoice: check every line against the paper.'];
     }
 
@@ -140,15 +140,65 @@ final class InvoiceScanner
         $qty = (float) ($l['qty'] ?? 0) ?: 1.0;
 
         return ['product_uom_id' => $unit, 'read_as' => $unit ? null : $name, 'qty' => $qty, 'unit_price' => (float) ($l['unit_price'] ?? 0) ?: ((float) ($l['line_total'] ?? 0) / $qty),
+            'free_qty' => (float) ($l['free_qty'] ?? 0) ?: null, 'discount' => self::off($l['discount'] ?? null) ?: null,
             'batch_no' => mb_substr(trim((string) ($l['lot'] ?? '')), 0, 60) ?: null, 'expires_on' => self::date($l['expiry_date'] ?? null), 'supplier_sku' => $code !== '' ? mb_substr($code, 0, 60) : null];
     }
 
     private function purchasePrompt(): string
     {
         return 'You read one page of a supplier invoice for a business in Ghana. Return only JSON with these keys: supplier_name, supplier_tax_no (TIN, or null), invoice_number, invoice_date (YYYY-MM-DD), '
-            .'prices_include_tax (true only if the prices are stated to include VAT), lines (array of {sku: the supplier\'s item code or null, description, qty (number), lot (lot or batch number, or null), '
-            .'expiry_date (YYYY-MM-DD; for 28/02/29 give 2029-02-28), unit_price (number), line_total (number)}), total (the invoice total if on this page, or null). Use numbers without currency symbols or '
+            .self::TOTALS_PROMPT.', lines (array of {sku: the supplier\'s item code or null, description, qty (number), lot (lot or batch number, or null), '
+            .'expiry_date (YYYY-MM-DD; for 28/02/29 give 2029-02-28), unit_price (number, as printed), '.self::LINE_PROMPT.', line_total (number)}). Use numbers without currency symbols or '
             .'thousands separators. Copy text exactly as printed; ignore handwriting; use null for anything you cannot read. Do not add lines that are not on the page.';
+    }
+
+    private const TOTALS_PROMPT = 'subtotal (the sum of the lines as printed, or null), discount (a discount on the whole invoice: the amount, or a percentage like "5%" if no amount is printed, or null), '
+        .'charges (delivery, transport or other charges added to the total, or null), tax_total (VAT and levies charged, as a figure printed on the invoice; null if no such figure is printed, '
+        .'even when a heading says "incl. VAT" or "excl. VAT"), total (the final amount to pay, or null)';
+
+    private const LINE_PROMPT = 'discount (a discount on this line: the amount, or a percentage like "5%", or null), free_qty (units given free or as a bonus, e.g. 2 for "10+2", with qty then 10, or null)';
+
+    /**
+     * The invoice's own totals, for the form. How VAT is shown comes from the figures, not from a heading: an invoice
+     * headed "excl. VAT" may charge none. Left empty for a person where the figures do not say.
+     *
+     * @param  list<array>  $pages
+     * @return array{tax_mode: string, discount: string, charges: string, printed_tax: string, printed_total: string}
+     */
+    private static function totals(array $pages): array
+    {
+        $last = fn (string $k) => collect($pages)->map(fn ($p) => $p[$k] ?? null)->filter(fn ($v) => $v !== null && $v !== '')->last();
+        $num = fn (string $k) => is_numeric($last($k)) ? (float) $last($k) : null;
+        [$tax, $total, $charges] = [$num('tax_total'), $num('total'), $num('charges') ?? 0.0];
+        $sum = collect($pages)->flatMap(fn ($p) => (array) ($p['lines'] ?? []))->sum(function ($l) {
+            $gross = (float) ($l['qty'] ?? 1) * (float) ($l['unit_price'] ?? 0);
+
+            return $gross > 0 ? $gross - self::offAmount($l['discount'] ?? null, $gross) : (float) ($l['line_total'] ?? 0);
+        });
+        $before = $sum - self::offAmount($last('discount'), $sum) + $charges;
+        $near = fn (float $a) => $total !== null && abs($a - $total) <= max(0.1, 0.0005 * $total);
+
+        return ['tax_mode' => match (true) {
+            $near($before) => $tax > 0 ? 'included' : 'none',
+            $tax > 0 && $near($before + $tax) => 'added',
+            default => '',
+        }, 'discount' => self::off($last('discount')), 'charges' => $charges > 0 ? number_format($charges, 2, '.', '') : '',
+            'printed_tax' => $tax > 0 ? number_format($tax, 2, '.', '') : '', 'printed_total' => $total !== null ? number_format($total, 2, '.', '') : ''];
+    }
+
+    /** A discount as the form takes it: "65.44" or "5%"; empty when there is none or it cannot be read. */
+    private static function off(mixed $v): string
+    {
+        $v = str_replace([' ', ',', '-'], '', (string) $v);
+
+        return preg_match('/^\d+(\.\d{1,4})?%?$/', $v) && (float) $v > 0 ? $v : '';
+    }
+
+    private static function offAmount(mixed $v, float $on): float
+    {
+        $v = self::off($v);
+
+        return str_ends_with($v, '%') ? $on * (float) $v / 100 : (float) $v;
     }
 
     /** The bill was entered from this scan. */
@@ -161,7 +211,7 @@ final class InvoiceScanner
     {
         return 'You read supplier invoices for a business in Ghana. Return only JSON with these keys: supplier_name, supplier_tax_no (TIN, or null), '
             .'invoice_number, order_number (the customer\'s purchase order number quoted on it, e.g. PO-HQ-000123, or null), invoice_date (YYYY-MM-DD), due_date (YYYY-MM-DD or null), currency (e.g. GHS), lines (a list of {description, sku (or null), '
-            .'qty (number), unit_price (number, before tax), line_total (number, before tax)}), subtotal, tax_total, total. Use numbers without currency '
+            .'qty (number), unit_price (number, as printed), '.self::LINE_PROMPT.', line_total (number)}), '.self::TOTALS_PROMPT.'. Use numbers without currency '
             .'symbols or thousands separators. Copy text exactly as printed; use null for anything you cannot read. Do not add lines that are not on the invoice.';
     }
 
@@ -184,7 +234,7 @@ final class InvoiceScanner
         $date = self::date($d['invoice_date'] ?? null);
         $form = ['supplier_id' => $supplier?->id, 'supplier_invoice_no' => mb_substr(trim((string) ($d['invoice_number'] ?? '')), 0, 60), 'branch_id' => $branch->id,
             'bill_date' => $date && $date <= now()->toDateString() ? $date : now()->toDateString(), 'due_on' => self::date($d['due_date'] ?? null),
-            'note' => 'Read from a scanned invoice — check every line against the paper.', 'stock_lines' => [], 'order_lines' => [], 'expense_lines' => []];
+            'note' => 'Read from a scanned invoice — check every line against the paper.', 'stock_lines' => [], 'order_lines' => [], 'expense_lines' => [], ...self::totals([$d])];
         $order = $supplier ? self::orderOf($supplier, (string) ($d['order_number'] ?? '')) : null;
         $open = $supplier ? $this->openLines($supplier, $order) : [];
         $services = $supplier ? collect(app(BillService::class)->billableOrderLines($supplier))
@@ -193,19 +243,22 @@ final class InvoiceScanner
             $qty = (float) ($l['qty'] ?? 0) ?: 1.0;
             $price = (float) ($l['unit_price'] ?? 0) ?: ((float) ($l['line_total'] ?? 0) / $qty);
             $match = $this->match($open, (string) ($l['sku'] ?? ''), (string) ($l['description'] ?? ''));
+            $free = (float) ($l['free_qty'] ?? 0); // the delivery counted them, so the bill's quantity includes them
+            $off = self::off($l['discount'] ?? null);
             $service = $match ? null : $this->match(array_map(fn ($x) => $x + ['sku' => null, 'supplier_sku' => null], $services), '', (string) ($l['description'] ?? ''));
             if ($service) {
                 $take = min($qty, (float) $services[$service]['open_qty']);
                 $services[$service]['open_qty'] = (string) ((float) $services[$service]['open_qty'] - $take);
-                $form['order_lines'][] = ['purchase_order_line_id' => $service, 'qty' => rtrim(rtrim(number_format($take, 3, '.', ''), '0'), '.'),
+                $form['order_lines'][] = ['discount' => $off, 'purchase_order_line_id' => $service, 'qty' => rtrim(rtrim(number_format($take, 3, '.', ''), '0'), '.'),
                     'unit_cost' => number_format($price, $currency, '.', '')];
             } elseif ($match) {
-                $take = min($qty, (float) $open[$match]['open_qty']);
+                $take = min($qty + $free, (float) $open[$match]['open_qty']);
+                $free = min($free, max(0, $take - $qty));
                 $open[$match]['open_qty'] = (string) ((float) $open[$match]['open_qty'] - $take);
-                $form['stock_lines'][] = ['goods_receipt_line_id' => $match, 'qty' => rtrim(rtrim(number_format($take, 3, '.', ''), '0'), '.'),
+                $form['stock_lines'][] = ['discount' => $off, 'free_qty' => $free > 0 ? rtrim(rtrim(number_format($free, 3, '.', ''), '0'), '.') : '', 'goods_receipt_line_id' => $match, 'qty' => rtrim(rtrim(number_format($take, 3, '.', ''), '0'), '.'),
                     'unit_cost' => number_format($price, $currency, '.', '')];
             } else {
-                $form['expense_lines'][] = ['account_id' => null, 'description' => mb_substr(trim((string) ($l['description'] ?? 'Invoice line')), 0, 255),
+                $form['expense_lines'][] = ['discount' => $off, 'account_id' => null, 'description' => mb_substr(trim((string) ($l['description'] ?? 'Invoice line')), 0, 255),
                     'amount' => number_format($qty * $price, $currency, '.', ''), 'tax_group_id' => null];
             }
         }
@@ -248,11 +301,11 @@ final class InvoiceScanner
         $lines = array_sum(array_map(fn ($l) => (float) ($l['line_total'] ?? ((float) ($l['qty'] ?? 1) * (float) ($l['unit_price'] ?? 0))), (array) ($d['lines'] ?? [])));
         $subtotal = isset($d['subtotal']) && is_numeric($d['subtotal']) ? (float) $d['subtotal'] : null;
         if ($subtotal !== null && abs($subtotal - $lines) > max(1, 0.005 * $subtotal)) {
-            $out[] = 'The lines read add up to '.number_format($lines, 2).' but the invoice says '.number_format($subtotal, 2).' before tax: a line may be missing or misread.';
+            $out[] = 'The lines read add up to '.number_format($lines, 2).' but the invoice says '.number_format($subtotal, 2).' for them: a line may be missing or misread.';
         }
-        if (isset($d['total'], $d['tax_total']) && is_numeric($d['total']) && is_numeric($d['tax_total']) && $subtotal !== null
-            && abs($subtotal + (float) $d['tax_total'] - (float) $d['total']) > 1) {
-            $out[] = 'The invoice\'s own figures do not add up (before tax + tax ≠ total): check the paper.';
+        $before = (float) $subtotal - self::offAmount($d['discount'] ?? null, (float) $subtotal) + (float) ($d['charges'] ?? 0);
+        if ($subtotal !== null && is_numeric($d['total'] ?? null) && abs($before - $d['total']) > 1 && abs($before + (float) ($d['tax_total'] ?? 0) - $d['total']) > 1) { // VAT on top, or inside
+            $out[] = 'The invoice\'s own figures do not add up (lines, discount, delivery and tax against the total): check the paper.';
         }
         if (($d['order_number'] ?? null) && $supplier && ! self::orderOf($supplier, (string) $d['order_number'])) {
             $out[] = "The invoice quotes order {$d['order_number']}, which is not an order to {$supplier->name}.";

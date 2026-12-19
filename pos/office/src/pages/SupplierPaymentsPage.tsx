@@ -51,6 +51,7 @@ export function SupplierPaymentsPage() {
     { key: 'method', label: 'Method', render: (r) => <>{label(options?.methods, r.method)}{r.from && <Text block size={200} className={s.muted}>{r.from}</Text>}</> },
     { key: 'reference', label: 'Reference', render: (r) => r.reference ?? '—' },
     { key: 'settles', label: 'Settles', sort: 'amount_minor', end: true, render: (r) => m(r.amount) },
+    ...(data?.rows.some((r) => r.discount) ? [{ key: 'discount', label: 'Early discount', end: true, render: (r: SpRow) => (r.discount ? m(r.discount) : '—') }] : []),
     { key: 'wht', label: 'Withholding tax', end: true, render: (r) => (r.wht ? <>
       {m(r.wht)}
       {r.certificate && <Link style={{ display: "block" }} onClick={(e) => { e.stopPropagation(); window.open(r.certificate!, '_blank', 'noopener') }}><DocumentTextRegular /> {r.certificate_no ?? 'Certificate'}</Link>}

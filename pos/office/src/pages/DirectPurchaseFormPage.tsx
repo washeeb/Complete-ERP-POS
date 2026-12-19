@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api, type DpForm, type DpLine, type DpValues } from '../api'
 import { Ask } from '../form/Ask'
 import { Choose, LongText, TextField, Toggle, useFieldStyles } from '../form/Fields'
+import { InvoiceTotalsFields, useWorkedOut } from '../form/InvoiceTotals'
 import { UnitPicker } from '../form/UnitPicker'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
@@ -37,15 +38,17 @@ const SETTLE_ABOUT: Record<string, string> = {
   paid: 'The payment is recorded with it.', credit: 'Shows in what you owe the supplier.',
   consignment: "The goods stay the supplier's. Each sale owes them the cost on this invoice; pay from Consignment to pay.",
 }
-const blankLine = (): DpLine => ({ product_uom_id: '', label: null, read_as: null, batched: false, factor: 1, sell_units: [], qty: '', unit_price: '', tax_group_id: '',
+const blankLine = (): DpLine => ({ product_uom_id: '', label: null, read_as: null, batched: false, factor: 1, sell_units: [], qty: '', unit_price: '', free_qty: '', discount: '', tax_group_id: '',
   batch_no: '', expires_on: '', supplier_sku: '', sell_uom_id: '', new_price: '' })
 
-/** Beside a line: the new price's margin, and a batch that expires soon (as the current form). */
-function lineCheck(l: DpLine, months: number): string | null {
+/** Beside a line: what one costs after discounts and free goods (`real`), the new price's margin, and a batch that expires soon. */
+function lineCheck(l: DpLine, months: number, real: number | undefined, currency: string): string | null {
   const out: string[] = []
   const sell = l.sell_units.find((u) => u.id === l.sell_uom_id)
+  const each = real ?? Number(l.unit_price)
+  if (real !== undefined && Math.abs(real - Number(l.unit_price)) >= 0.005) out.push(`Costs ${currency} ${real.toFixed(2)} each before tax`)
   if (l.product_uom_id && Number(l.new_price) > 0 && l.unit_price !== '' && !Number.isNaN(Number(l.unit_price))) {
-    const cost = (Number(l.unit_price) * (sell?.factor ?? l.factor)) / (l.factor || 1)
+    const cost = (each * (sell?.factor ?? l.factor)) / (l.factor || 1)
     out.push(`Margin ${Math.round(((Number(l.new_price) - cost) * 100) / Number(l.new_price))}%, × ${(Number(l.new_price) / Math.max(cost, 0.0001)).toFixed(2)}`)
   }
   if (months > 0 && l.expires_on) {
@@ -74,11 +77,16 @@ export function DirectPurchaseFormPage({ id, onTitle }: { id: string | null; onT
   const [uploading, setUploading] = useState(false)
   const [scanning, setScanning] = useState(false)
   const [adding, setAdding] = useState<number | null>(null)
+  const [chose, setChose] = useState(false) // the VAT choice was made by hand: choosing a supplier no longer changes it
   const top = useRef<HTMLDivElement>(null)
+  // Only what changes the figures is sent again.
+  const figures = v ? JSON.stringify([v.tax_mode, v.discount, v.charges, v.printed_tax, v.printed_total, v.lines.map((l) => [l.product_uom_id, l.qty, l.unit_price, l.free_qty, l.discount, l.tax_group_id])]) : ''
+  const { work, problem } = useWorkedOut(figures, () => (v ? api.dpWorkOut(v) : Promise.reject(new Error(''))))
 
   useEffect(() => {
     api.directPurchaseForm(id ?? undefined).then((x) => {
       setForm(x)
+      setChose(!!x.values.tax_mode)
       setV({ ...x.values, lines: x.values.lines.length ? x.values.lines : [blankLine()] })
       onTitle(x.number ? `Edit ${x.number}` : 'Enter a supplier invoice')
     }).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
@@ -101,7 +109,8 @@ export function DirectPurchaseFormPage({ id, onTitle }: { id: string | null; onT
     api.dpFiles<{ paths: string[] }>('upload', files).then((r) => set('attachments')([...v.attachments, ...r.paths])).catch(fail).finally(() => setUploading(false))
   }
   const needsRef = v.settlement === 'paid' && ['bank', 'momo', 'cheque'].includes(v.method)
-  const ready = !!v.supplier_id && !!v.invoice_no.trim() && !!v.invoice_date && !!v.warehouse_id && !!v.settlement
+  const pickSupplier = (x: string) => setV({ ...v, supplier_id: x, tax_mode: chose ? v.tax_mode : (c.suppliers.find((o) => o.id === x)?.tax_mode ?? '') })
+  const ready = !!v.tax_mode && v.printed_total !== '' && !problem && !!v.supplier_id && !!v.invoice_no.trim() && !!v.invoice_date && !!v.warehouse_id && !!v.settlement
     && (v.settlement !== 'paid' || (!!v.method && !!v.account_id && (!needsRef || !!v.reference.trim())))
     && v.lines.length > 0 && v.lines.every((l) => !!l.product_uom_id && Number(l.qty) > 0 && l.unit_price !== '' && (!l.batched || (!!l.batch_no.trim() && !!l.expires_on)))
   const back = () => (history.length > 1 ? history.back() : navigate(id ? `/office/direct-purchases/${id}` : '/office/direct-purchases'))
@@ -131,14 +140,10 @@ export function DirectPurchaseFormPage({ id, onTitle }: { id: string | null; onT
 
       <Panel title="The invoice">
         <div className={f.grid}>
-          <Choose label="Supplier" required className={f.span2} options={c.suppliers} {...str('supplier_id')} />
+          <Choose label="Supplier" required className={f.span2} options={c.suppliers} value={v.supplier_id} onChange={pickSupplier} />
           <TextField label="Invoice number" required maxLength={60} {...str('invoice_no')} />
           <TextField label="Invoice date" required type="date" {...str('invoice_date')} />
           <Choose label="Store" required options={c.warehouses} {...str('warehouse_id')} />
-          <TextField label="Invoice total as printed" type="number" min={0} step="any" prefix={form.currency} {...str('printed_total')}
-            hint="Checked against the lines before posting, to catch a mistyped line." />
-          <Toggle label="Prices on the invoice include VAT and levies" className={f.span2} value={v.prices_include_tax} onChange={set('prices_include_tax')}
-            hint="Most supplier invoices show prices before VAT: leave this off." />
           <div className={s.pages}>
             <Field label="Photo or PDF of the invoice (every page)">
               <input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" disabled={uploading}
@@ -174,7 +179,8 @@ export function DirectPurchaseFormPage({ id, onTitle }: { id: string | null; onT
 
       <Panel title="Products">
         {v.lines.map((l, i) => {
-          const check = lineCheck(l, form.short_dated_months)
+          const cost = work?.line_costs[String(i)]
+          const check = lineCheck(l, form.short_dated_months, cost === undefined ? undefined : cost / 10 ** (work?.exponent ?? 2), form.currency)
           return (
             <div key={i} className={s.line} role="group" aria-label={`Line ${i + 1}`}>
               <div className={s.lineHead}>
@@ -193,6 +199,8 @@ export function DirectPurchaseFormPage({ id, onTitle }: { id: string | null; onT
                 </div>
                 <TextField label="Qty" required type="number" min={0} step="any" value={l.qty} onChange={(x) => line(i, { qty: x })} />
                 <TextField label="Unit price" required type="number" min={0} step="any" prefix={form.currency} value={l.unit_price} onChange={(x) => line(i, { unit_price: x })} />
+                <TextField label="Discount" maxLength={20} placeholder="5% or 10.00" value={l.discount} onChange={(x) => line(i, { discount: x })} />
+                <TextField label="Free goods" type="number" min={0} step="any" value={l.free_qty} onChange={(x) => line(i, { free_qty: x })} hint="Bonus units, on top of the quantity." />
                 <TextField label="Supplier's code" maxLength={60} value={l.supplier_sku} onChange={(x) => line(i, { supplier_sku: x })} />
                 <TextField label="Batch / lot" required={l.batched} maxLength={60} value={l.batch_no} onChange={(x) => line(i, { batch_no: x })} />
                 <TextField label="Expiry" required={l.batched} type="date" value={l.expires_on} onChange={(x) => line(i, { expires_on: x })} />
@@ -208,6 +216,12 @@ export function DirectPurchaseFormPage({ id, onTitle }: { id: string | null; onT
         <Button icon={<AddRegular />} style={{ marginTop: 10 }} onClick={() => set('lines')([...v.lines, blankLine()])}>Add a line</Button>
       </Panel>
 
+      <Panel title="Totals on the invoice" about="Copy these from the bottom of the invoice. It can be saved as a draft while they differ, and posted once they agree.">
+        <InvoiceTotalsFields value={v} modes={c.tax_modes} currency={form.currency} work={work} problem={problem}
+          below="Check each price, quantity, discount and the VAT choice. If the paper itself is wrong, save it and send it for approval."
+          onChange={(patch) => { if (patch.tax_mode) setChose(true); setV({ ...v, ...patch }) }} />
+      </Panel>
+
       <Panel title="Prices and note">
         <div className={f.grid}>
           <Choose label="New selling prices go on" options={c.price_lists} {...str('price_list_id')} />
@@ -221,7 +235,9 @@ export function DirectPurchaseFormPage({ id, onTitle }: { id: string | null; onT
       </SaveBar>
 
       {scanning && <Scan unavailable={form.ai_unavailable} onClose={() => setScanning(false)} onRead={(x) => {
-        setV({ ...v, ...x, supplier_id: x.supplier_id || v.supplier_id, lines: x.lines.length ? x.lines : v.lines, attachments: [...v.attachments, ...x.attachments] })
+        const known = c.suppliers.find((o) => o.id === (x.supplier_id || v.supplier_id))?.tax_mode ?? ''
+        setChose(!!x.tax_mode)
+        setV({ ...v, ...x, tax_mode: x.tax_mode || v.tax_mode || known, supplier_id: x.supplier_id || v.supplier_id, lines: x.lines.length ? x.lines : v.lines, attachments: [...v.attachments, ...x.attachments] })
         setScanning(false)
         setNotice('Read: check every line against the invoice.')
       }} />}

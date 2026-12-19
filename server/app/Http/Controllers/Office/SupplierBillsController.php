@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Office;
 
 use App\Domain\Ai\InvoiceScanner;
+use App\Domain\Office\InvoiceTotals;
 use App\Domain\Office\SupplierBillsScreen;
 use App\Domain\Payables\BillService;
+use App\Domain\Payables\PurchaseCorrections;
 use App\Domain\Purchasing\SupplierPortal;
 use App\Domain\Purchasing\SupplierService;
 use App\Domain\Support\AccessDenied;
@@ -106,6 +108,25 @@ class SupplierBillsController extends Controller
         return $answer;
     }
 
+    /** Discounts per line, and how many of a line came free. */
+    private const LINE_RULES = ['values.stock_lines.*.free_qty' => ['nullable', 'numeric', 'min:0'], 'values.stock_lines.*.discount' => ['nullable', 'string', 'max:20'],
+        'values.order_lines.*.discount' => ['nullable', 'string', 'max:20'], 'values.expense_lines.*.discount' => ['nullable', 'string', 'max:20']];
+
+    /** The bill as it is typed: its totals, whether they agree with the paper, and which way of showing VAT would. */
+    public function workOut(Request $request, BillService $bills): JsonResponse
+    {
+        $this->allowed();
+        abort_unless(SupplierBillsScreen::canCreate(), 403);
+        $v = $request->validate(['values' => ['required', 'array'], ...InvoiceTotals::rules('values', typing: true), ...self::LINE_RULES,
+            'values.stock_lines.*.goods_receipt_line_id' => ['nullable', 'uuid'], 'values.stock_lines.*.qty' => ['nullable', 'numeric'], 'values.stock_lines.*.unit_cost' => ['nullable', 'numeric', 'min:0'],
+            'values.order_lines.*.purchase_order_line_id' => ['nullable', 'uuid'], 'values.order_lines.*.qty' => ['nullable', 'numeric'], 'values.order_lines.*.unit_cost' => ['nullable', 'numeric', 'min:0'],
+            'values.expense_lines.*.amount' => ['nullable', 'numeric'], 'values.expense_lines.*.tax_group_id' => ['nullable', 'uuid']], InvoiceTotals::messages('values'))['values'];
+
+        $currency = $request->user()->tenant?->currency_code ?? 'GHS';
+
+        return $this->act($request, fn () => InvoiceTotals::answer($bills->preview($v, $currency), $currency));
+    }
+
     /** Enter the bill; a scanned invoice is marked used, and an invoice the supplier sent is marked entered (as now). */
     public function save(Request $request, BillService $bills): JsonResponse
     {
@@ -114,7 +135,7 @@ class SupplierBillsController extends Controller
         $d = $request->validate([
             'values' => ['required', 'array'], 'values.supplier_id' => ['required', 'uuid'], 'values.supplier_invoice_no' => ['required', 'string', 'max:60'],
             'values.branch_id' => ['required', 'uuid'], 'values.bill_date' => ['required', 'date', 'before_or_equal:today'], 'values.due_on' => ['nullable', 'date'],
-            'values.note' => ['nullable', 'string', 'max:2000'],
+            'values.note' => ['nullable', 'string', 'max:2000'], ...InvoiceTotals::rules('values'), 'values.printed_total' => ['required', 'numeric', 'min:0'], ...self::LINE_RULES,
             'values.stock_lines' => ['array'], 'values.stock_lines.*.goods_receipt_line_id' => ['required', 'uuid'], 'values.stock_lines.*.qty' => ['required', 'numeric', 'gt:0'],
             'values.stock_lines.*.unit_cost' => ['required', 'numeric', 'min:0'],
             'values.order_lines' => ['array'], 'values.order_lines.*.purchase_order_line_id' => ['required', 'uuid'], 'values.order_lines.*.qty' => ['required', 'numeric', 'gt:0'],
@@ -125,13 +146,14 @@ class SupplierBillsController extends Controller
             'scan' => ['nullable', 'uuid'], 'invoice' => ['nullable', 'uuid'],
         ], ['values.supplier_id.required' => 'Choose the supplier.', 'values.supplier_invoice_no.required' => 'Enter the supplier’s invoice number.',
             'values.expense_lines.*.account_id.required' => 'Choose the account on every charge.', 'values.stock_lines.*.goods_receipt_line_id.required' => 'Choose what was received on every line.',
-            'values.order_lines.*.purchase_order_line_id.required' => 'Choose the order line on every service line.']);
+            'values.order_lines.*.purchase_order_line_id.required' => 'Choose the order line on every service line.'] + InvoiceTotals::messages('values'));
         $v = $d['values'];
         $blank = fn ($x) => is_string($x) && trim($x) === '' ? null : $x;
 
         return $this->act($request, function (Actor $actor) use ($bills, $v, $d, $blank) {
             $bill = $bills->create($actor, Supplier::findOrFail($v['supplier_id']), Branch::findOrFail($v['branch_id']), SupplierBillRules::toDomain([
                 'supplier_invoice_no' => $v['supplier_invoice_no'], 'bill_date' => $v['bill_date'], 'due_on' => $blank($v['due_on'] ?? null), 'note' => $blank($v['note'] ?? null),
+                ...array_map($blank, array_intersect_key($v, array_flip(InvoiceTotals::FIELDS))),
                 'stock_lines' => $v['stock_lines'] ?? [], 'order_lines' => $v['order_lines'] ?? [],
                 'expense_lines' => array_map(fn ($l) => array_map($blank, $l), $v['expense_lines'] ?? []),
             ]));
@@ -161,6 +183,38 @@ class SupplierBillsController extends Controller
 
             return (new SupplierBillsScreen($actor->user))->show($b->fresh());
         });
+    }
+
+    /** The corrected figures as they are typed, against the paper. */
+    public function workOutCorrection(Request $request, string $id): JsonResponse
+    {
+        $this->allowed();
+        $bill = $this->correctable($request, $id);
+        $v = $request->validate(InvoiceTotals::correctRules(), InvoiceTotals::messages('values'))['values'];
+
+        return $this->act($request, fn () => InvoiceTotals::answer(app(PurchaseCorrections::class)->preview($bill, $v), $bill->currency_code));
+    }
+
+    /** Put a posted one right: VAT, discount, prices, what was paid. The original stays; the difference is posted. */
+    public function correct(Request $request, string $id): JsonResponse
+    {
+        $this->allowed();
+        $bill = $this->correctable($request, $id);
+        $v = $request->validate(InvoiceTotals::correctRules(), InvoiceTotals::messages('values'))['values'];
+
+        return $this->act($request, function (Actor $actor) use ($bill, $v, $id) {
+            app(PurchaseCorrections::class)->correct($actor, $bill, $v);
+
+            return (new SupplierBillsScreen($actor->user))->show($this->find($id));
+        });
+    }
+
+    private function correctable(Request $request, string $id): SupplierBill
+    {
+        $bill = $this->find($id);
+        abort_unless($bill && app(PurchaseCorrections::class)->may(Actor::user($request->user(), 'web'), $bill), 403, 'An approver corrects a posted purchase or bill.');
+
+        return $bill;
     }
 
     private function find(string $id): SupplierBill

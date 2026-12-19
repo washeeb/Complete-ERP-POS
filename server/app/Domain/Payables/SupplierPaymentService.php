@@ -11,6 +11,7 @@ use App\Domain\Support\Recorder;
 use App\Models\Account;
 use App\Models\Branch;
 use App\Models\Supplier;
+use App\Models\SupplierBill;
 use App\Models\SupplierPayment;
 use App\Models\Tenant;
 use App\Security\Authorizer;
@@ -38,10 +39,11 @@ final class SupplierPaymentService
     /**
      * @param  int  $amountMinor  what the payment settles on the supplier's account (before withholding tax)
      * @param  bool  $withhold  false: no withholding tax on this payment (e.g. the supplier showed a new exemption)
+     * @param  int  $discountMinor  of that, what the supplier lets off for paying early: income, not a lower cost of goods
      * @param  ?int  $whtMinor  the tax to keep back when it differs from the computed one (the accountant's figure)
      */
     public function pay(Actor $actor, Supplier $supplier, Branch $branch, Account $from, string $method, int $amountMinor, ?string $reference = null,
-        ?string $paidOn = null, ?array $billIds = null, ?string $note = null, bool $withhold = true, ?int $whtMinor = null, bool $authorised = false): SupplierPayment
+        ?string $paidOn = null, ?array $billIds = null, ?string $note = null, bool $withhold = true, ?int $whtMinor = null, bool $authorised = false, int $discountMinor = 0): SupplierPayment
     {
         if (! $authorised && (! $actor->user || ! $this->authz->allows($actor->user, 'payables.pay', $branch))) {
             throw new AccessDenied;
@@ -55,6 +57,9 @@ final class SupplierPaymentService
         if ($amountMinor <= 0) {
             throw new DomainException('Enter an amount above zero.');
         }
+        if ($discountMinor < 0 || $discountMinor >= $amountMinor) {
+            throw new DomainException('The discount must be at least 0 and less than the amount.');
+        }
         if ($from->type !== 'asset' || $from->is_header || $from->control || ! $from->is_active) {
             throw new DomainException("Pay from a cash, bank or mobile money account, not {$from->label()}.");
         }
@@ -67,12 +72,12 @@ final class SupplierPaymentService
             throw new DomainException('A payment cannot be dated in the future.');
         }
 
-        return $this->recorder->transaction(function () use ($actor, $supplier, $branch, $from, $method, $amountMinor, $reference, $day, $billIds, $note, $withhold, $whtMinor) {
+        return $this->recorder->transaction(function () use ($actor, $supplier, $branch, $from, $method, $amountMinor, $reference, $day, $billIds, $note, $withhold, $whtMinor, $discountMinor) {
             DB::table('supplier_balances')->where('supplier_id', $supplier->id)->lockForUpdate()->first();
             $plan = $this->ledger->plan($supplier->id, $amountMinor, $billIds);
-            $wht = $withhold ? app(WithholdingTax::class)->compute($supplier, $amountMinor, $plan) : ['wht' => 0, 'base' => 0, 'rate_bp' => 0];
+            $wht = $withhold ? app(WithholdingTax::class)->compute($supplier, $amountMinor, $plan, $discountMinor) : ['wht' => 0, 'base' => 0, 'rate_bp' => 0];
             if ($withhold && $whtMinor !== null) {
-                if ($whtMinor < 0 || $whtMinor >= $amountMinor) {
+                if ($whtMinor < 0 || $whtMinor >= $amountMinor - $discountMinor) {
                     throw new DomainException('The withholding tax must be at least 0 and less than the amount.');
                 }
                 $wht['wht'] = $whtMinor;
@@ -80,7 +85,7 @@ final class SupplierPaymentService
             $p = new SupplierPayment;
             $p->forceFill(['tenant_id' => $supplier->tenant_id, 'number' => $this->numbers->next($supplier->tenant_id, 'supplier_payment'), 'supplier_id' => $supplier->id,
                 'branch_id' => $branch->id, 'account_id' => $from->id, 'method' => $method, 'reference' => $reference ? mb_substr(trim($reference), 0, 80) : null,
-                'currency_code' => Tenant::find($supplier->tenant_id)->currency_code, 'amount_minor' => $amountMinor, 'paid_on' => $day->toDateString(),
+                'currency_code' => Tenant::find($supplier->tenant_id)->currency_code, 'amount_minor' => $amountMinor, 'discount_minor' => $discountMinor, 'paid_on' => $day->toDateString(),
                 'paid_by_name' => $actor->name, 'note' => $note, 'wht_minor' => $wht['wht'],
                 'wht_rate_bp' => $wht['wht'] > 0 ? $wht['rate_bp'] : null, 'wht_base_minor' => $wht['wht'] > 0 ? $wht['base'] : null,
                 'wht_certificate_no' => $wht['wht'] > 0 ? $this->numbers->next($supplier->tenant_id, 'wht_certificate') : null]);
@@ -90,6 +95,24 @@ final class SupplierPaymentService
 
             return $p;
         });
+    }
+
+    /**
+     * What was really paid differs from what was recorded (PurchaseCorrections checked it): an entry for the difference, on
+     * the payment's own day so it matches the bank's statement. More paid settles $bill; less puts money back.
+     */
+    public function correction(Actor $actor, SupplierPayment $original, int $changeMinor, SupplierBill $bill, string $reason): SupplierPayment
+    {
+        $p = new SupplierPayment;
+        $p->forceFill(['tenant_id' => $original->tenant_id, 'number' => $this->numbers->next($original->tenant_id, 'supplier_payment'), 'supplier_id' => $original->supplier_id,
+            'branch_id' => $original->branch_id, 'account_id' => $original->account_id, 'method' => $original->method, 'reference' => $original->reference,
+            'currency_code' => $original->currency_code, 'amount_minor' => $changeMinor, 'paid_on' => $original->paid_on->toDateString(), 'paid_by_name' => $actor->name,
+            'note' => "Corrects {$original->number}: {$reason}", 'wht_minor' => 0, 'corrects_payment_id' => $original->id]);
+        $this->recorder->save($actor, $p, 'supplier_payment.corrected', $reason, $original->branch_id);
+        $this->ledger->post($actor, Supplier::findOrFail($original->supplier_id), 'payment', -$changeMinor, $p->currency_code, 'supplier_payment', $p->id, $p->number, null,
+            $original->branch_id, $original->paid_on->copy()->setTimeFrom(now()), $changeMinor > 0 ? $this->ledger->plan($original->supplier_id, $changeMinor, [$bill->id]) : []);
+
+        return $p;
     }
 
     /** What the company owed a supplier on the go-live date (one open item; the automatic posting balances it against opening balances). */

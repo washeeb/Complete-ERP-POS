@@ -49,7 +49,7 @@ beforeEach(function () {
     $this->base = $this->med->units->firstWhere('is_base', true);
     $this->momo = Account::where('type', 'asset')->where('is_header', false)->whereNull('control')->where('system_key', 'bank')->first()
         ?? Account::where('type', 'asset')->where('is_header', false)->whereNull('control')->first();
-    $this->doc = fn (array $over = [], array $line = []) => $this->svc->save($this->a, new DirectPurchase, $over + ['supplier_id' => $this->supplier->id, 'warehouse_id' => $this->hq->id, 'invoice_no' => 'PSI-1',
+    $this->doc = fn (array $over = [], array $line = []) => $this->svc->save($this->a, new DirectPurchase, $over + ['tax_mode' => 'none', 'printed_total' => '976.80', 'supplier_id' => $this->supplier->id, 'warehouse_id' => $this->hq->id, 'invoice_no' => 'PSI-1',
         'invoice_date' => now()->toDateString(), 'settlement' => 'paid', 'account_id' => $this->momo->id, 'method' => 'cash',
         'lines' => [$line + ['product_uom_id' => $this->base->id, 'qty' => '5', 'unit_price' => '195.36', 'tax_group_id' => null]]]);
     $this->gl = fn (string $key) => (int) DB::table('journal_lines as l')->join('accounts as a', 'a.id', '=', 'l.account_id')->where('a.system_key', $key)->sum('l.amount_minor');
@@ -81,7 +81,7 @@ it('turns a paid invoice into goods received, a bill and a payment', function ()
 });
 
 it('leaves a credit invoice owing, and works out VAT included or excluded', function () {
-    $doc = ($this->doc)(['settlement' => 'credit', 'prices_include_tax' => true, 'printed_total' => '976.80', 'due_on' => now()->addDays(14)->toDateString()]);
+    $doc = ($this->doc)(['settlement' => 'credit', 'tax_mode' => 'included', 'printed_tax' => '162.80', 'printed_total' => '976.80', 'due_on' => now()->addDays(14)->toDateString()]);
     expect($doc->total_minor)->toBe(97680)->and($doc->net_minor + $doc->tax_minor)->toBe(97680);
     $posted = $this->svc->post($this->a, $doc);
     expect($posted->supplier_payment_id)->toBeNull()
@@ -107,7 +107,7 @@ it('lets stock staff enter and a manager approve above the limit, and nobody app
     app(Settings::class)->set($this->a, 'purchasing.direct_approval_minor', 50000);
     $store = staff($this->owner, 'storeman', 2, 'storekeeper', ScopeType::Tenant, $this->tenant->id);
     $saved = $this->svc->save(actorFor($store), new DirectPurchase, ['supplier_id' => $this->supplier->id, 'warehouse_id' => $this->hq->id, 'invoice_no' => 'PSI-9', 'invoice_date' => now()->toDateString(),
-        'settlement' => 'credit', 'lines' => [['product_uom_id' => $this->base->id, 'qty' => '5', 'unit_price' => '195.36']]]);
+        'settlement' => 'credit', 'tax_mode' => 'none', 'printed_total' => '976.80', 'lines' => [['product_uom_id' => $this->base->id, 'qty' => '5', 'unit_price' => '195.36']]]);
     expect(fn () => $this->svc->post(actorFor($store), $saved))->toThrow(DomainException::class, 'send it for approval');
     $saved = $this->svc->submit(actorFor($store), $saved);
     expect(fn () => $this->svc->post(actorFor($store), $saved))->toThrow(DomainException::class, 'manager');
@@ -127,7 +127,7 @@ it('lets the preparer or an approver correct it while it waits for approval, and
     $other = staff($this->owner, 'storeman2', 2, 'storekeeper', ScopeType::Tenant, $this->tenant->id);
     $gm = withMfa(staff($this->owner, 'gm', 5, 'branch_manager', ScopeType::Tenant, $this->tenant->id));
     $data = fn (string $qty, string $batch) => ['supplier_id' => $this->supplier->id, 'warehouse_id' => $this->hq->id, 'invoice_no' => 'PSI-20', 'invoice_date' => now()->toDateString(),
-        'settlement' => 'credit', 'lines' => [['product_uom_id' => $this->base->id, 'qty' => $qty, 'unit_price' => '195.36', 'batch_no' => $batch]]];
+        'settlement' => 'credit', 'tax_mode' => 'none', 'printed_total' => (string) (195.36 * (float) $qty), 'lines' => [['product_uom_id' => $this->base->id, 'qty' => $qty, 'unit_price' => '195.36', 'batch_no' => $batch]]];
     $doc = $this->svc->submit(actorFor($store), $this->svc->save(actorFor($store), new DirectPurchase, $data('5', 'B-1')));
 
     // The one who prepared it corrects a quantity; it stays waiting.
@@ -155,7 +155,7 @@ it('lets the preparer or an approver correct it while it waits for approval, and
 it('takes consignment in at no cost, owes the agreed cost when sold, and refuses own stock', function () {
     $cons = makeProduct($this->owner, 'CONS', 'On consignment', retail: '110.00')->fresh(['units']);
     $unit = $cons->units->firstWhere('is_base', true);
-    $doc = ($this->doc)(['settlement' => 'consignment'], ['product_uom_id' => $unit->id, 'qty' => '5', 'unit_price' => '61.16']);
+    $doc = ($this->doc)(['settlement' => 'consignment', 'printed_total' => '305.80'], ['product_uom_id' => $unit->id, 'qty' => '5', 'unit_price' => '61.16']);
     $posted = $this->svc->post($this->a, $doc);
     $product = $cons->fresh();
     expect($posted->supplier_bill_id)->toBeNull()->and($product->consignor_id)->toBe($this->supplier->id)->and($product->consignment_cost_minor)->toBe(6116)
@@ -168,7 +168,7 @@ it('takes consignment in at no cost, owes the agreed cost when sold, and refuses
 
     $own = makeProduct($this->owner, 'OWN', 'Own stock', retail: '10.00')->fresh(['units']);
     app(InventoryService::class)->adjust($this->a, $this->hq, $own, $own->units->firstWhere('is_base', true), '1', 'opening', '', null, '5.00');
-    $bad = ($this->doc)(['settlement' => 'consignment', 'invoice_no' => 'PSI-3'], ['product_uom_id' => $own->units->firstWhere('is_base', true)->id, 'qty' => '1', 'unit_price' => '5.00']);
+    $bad = ($this->doc)(['settlement' => 'consignment', 'invoice_no' => 'PSI-3', 'printed_total' => '5.00'], ['product_uom_id' => $own->units->firstWhere('is_base', true)->id, 'qty' => '1', 'unit_price' => '5.00']);
     expect(fn () => $this->svc->post($this->a, $bad))->toThrow(DomainException::class, 'stock of your own');
 });
 
@@ -234,7 +234,7 @@ it('keeps a direct purchase\'s selling price: the pricing rules do not undo it f
     $priceNow = fn () => Price::where('price_list_id', $retail->id)->where('product_uom_id', $base->id)->where('min_qty', 1)->value('amount_minor');
     app(PricingRules::class)->saveRule($this->a, new PricingRule, ['scope' => 'company', 'price_list_id' => $retail->id, 'method' => 'multiply', 'value' => '1.40', 'on_change' => 'rise_auto']);
 
-    $doc = ($this->doc)(['invoice_no' => 'PSI-586040'], ['product_uom_id' => $pack->id, 'qty' => '1', 'unit_price' => '209.00', 'batch_no' => '002',
+    $doc = ($this->doc)(['invoice_no' => 'PSI-586040', 'printed_total' => '209.00'], ['product_uom_id' => $pack->id, 'qty' => '1', 'unit_price' => '209.00', 'batch_no' => '002',
         'expires_on' => now()->addYears(2)->toDateString(), 'sell_uom_id' => $base->id, 'new_price' => '10.00', 'tax_group_id' => null]);
     $this->svc->post($this->a, $doc->fresh());
     expect($priceNow())->toBe(1000);

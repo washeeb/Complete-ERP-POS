@@ -305,7 +305,7 @@ final class PurchaseOrderService
                     .PurchaseAgreement::whereKey($agreed->purchase_agreement_id)->value('number').'; order at that price or less.');
             }
             $net = Qty::divRound($qty * $cost, 1000);
-            $t = TaxCalculator::line($net, $rates, false);
+            $t = TaxCalculator::line($net, $supplier->invoice_tax_mode === 'none' ? [] : $rates, false); // as their last invoice: no VAT charged
             $out[] = ['line_no' => $i + 1] + $base + ['qty' => Qty::format($qty), 'received_qty' => '0.000', 'unit_cost_minor' => $cost,
                 'net_minor' => $t['net'], 'tax_minor' => $t['tax'], 'total_minor' => $t['gross'], 'tax_breakdown' => $t['breakdown'],
                 'department_id' => $department, 'agreement_line_id' => $agreed?->id,

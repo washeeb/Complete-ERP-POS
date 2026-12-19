@@ -92,6 +92,9 @@ export function SupplierFormPage({ id, onTitle }: { id: string | null; onTitle: 
           <TextField label="Email" maxLength={255} {...str('email')} />
           <TextField label="TIN / VAT number" maxLength={40} {...str('tax_no')} />
           <TextField label="Payment terms (days)" type="number" min={0} max={365} {...str('payment_terms_days')} hint="0 = cash." />
+          <TextField label="Early-payment discount (%)" type="number" min={0} max={50} step="any" {...str('early_discount_pct')} hint="For example 2, if they give 2% off for paying quickly." />
+          <TextField label="…if paid within (days)" type="number" min={0} max={365} {...str('early_discount_days')} hint="Counted from the invoice date. Pay a supplier then suggests it." />
+          <Choose label="VAT on their invoices" options={c.tax_modes} {...str('invoice_tax_mode')} placeholder="Not known yet" hint="Filled in from their last invoice. Their next one starts with this." />
           <TextField label="Delivery lead time (days)" type="number" min={0} max={365} {...str('lead_time_days')} />
           <TextField label="Takes back expiring stock up to (days before expiry)" type="number" min={0} max={730} {...str('return_days_before_expiry')}
             hint="Leave empty if they take nothing back. For example 90: stock can go back until 90 days before it expires." />

@@ -220,7 +220,7 @@ class DemoRecordsCommand extends Command
         $p = $this->stocked($wh);
         $doc = app(DirectPurchases::class)->save($this->actor, new DirectPurchase, ['supplier_id' => Supplier::where('is_active', true)->orderBy('code')->value('id'),
             'warehouse_id' => $wh->id, 'invoice_no' => 'DEMO-DP-1', 'invoice_date' => now()->toDateString(), 'settlement' => 'credit',
-            'lines' => [['product_uom_id' => $p->units->firstWhere('is_base', true)->id, 'qty' => '6', 'unit_price' => '1.50', 'tax_group_id' => null]]]);
+            'tax_mode' => 'none', 'printed_total' => '9.00', 'lines' => [['product_uom_id' => $p->units->firstWhere('is_base', true)->id, 'qty' => '6', 'unit_price' => '1.50', 'tax_group_id' => null]]]);
         app(DirectPurchases::class)->submit($this->actor, $doc);
 
         return 'added (waiting for approval)';

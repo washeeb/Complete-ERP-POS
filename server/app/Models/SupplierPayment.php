@@ -19,13 +19,13 @@ class SupplierPayment extends Model
 
     protected function casts(): array
     {
-        return ['paid_on' => 'date', 'amount_minor' => 'integer', 'wht_minor' => 'integer', 'wht_rate_bp' => 'integer', 'wht_base_minor' => 'integer'];
+        return ['paid_on' => 'date', 'amount_minor' => 'integer', 'discount_minor' => 'integer', 'wht_minor' => 'integer', 'wht_rate_bp' => 'integer', 'wht_base_minor' => 'integer'];
     }
 
-    /** What actually left the bank or till: the amount less the withholding tax kept back. */
+    /** What actually left the bank or till: the amount less the withholding tax kept back and any early-payment discount. */
     public function cashMinor(): int
     {
-        return $this->amount_minor - (int) $this->wht_minor;
+        return $this->amount_minor - (int) $this->wht_minor - (int) $this->discount_minor;
     }
 
     public function supplier(): BelongsTo

@@ -15,7 +15,7 @@ use Throwable;
  */
 final class DemoMode
 {
-    public const NOTICE = 'DEMO — made-up data, made new every night. Nothing is sent to GRA, customers, banks or online stores.';
+    public const NOTICE = 'DEMO — made-up data. Nothing is sent to GRA, customers, banks or online stores.';
 
     private const SIGN_INS = 'demo_sign_ins';
 

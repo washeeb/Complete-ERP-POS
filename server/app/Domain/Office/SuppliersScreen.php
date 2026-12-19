@@ -4,6 +4,7 @@ namespace App\Domain\Office;
 
 use App\Domain\Org\ArchiveService;
 use App\Domain\Org\MergeService;
+use App\Domain\Purchasing\SupplierInvoiceMaths;
 use App\Domain\Purchasing\SupplierMessages;
 use App\Domain\Purchasing\SupplierOnboarding;
 use App\Domain\Purchasing\SupplierPortal;
@@ -183,6 +184,8 @@ final class SuppliersScreen
                 'Payment terms' => $s->payment_terms_days ? "{$s->payment_terms_days} days" : 'Cash',
                 'Delivery lead time' => $s->lead_time_days !== null ? "{$s->lead_time_days} days" : null,
                 'Takes back expiring stock' => $s->return_days_before_expiry !== null ? "Up to {$s->return_days_before_expiry} days before expiry" : 'No',
+                'VAT on their invoices' => SupplierInvoiceMaths::MODES[$s->invoice_tax_mode ?? ''] ?? null,
+                'Early-payment discount' => $s->early_discount_bp ? ($s->early_discount_bp / 100)."% within {$s->early_discount_days} days" : null,
                 'They supply' => Supplier::SUPPLY_KINDS[$s->supply_kind ?? 'goods'] ?? $s->supply_kind,
                 'Approved' => $s->approved_at ? "By {$s->approved_by_name}, {$s->approved_at->format('j M Y')}" : null,
                 'Address' => $s->address,
@@ -244,7 +247,8 @@ final class SuppliersScreen
                 'contact_name' => $s?->contact_name ?? '', 'phone' => $s?->phone ?? '', 'email' => $s?->email ?? '', 'tax_no' => $s?->tax_no ?? '',
                 'payment_terms_days' => (string) ($s?->payment_terms_days ?? 0), 'lead_time_days' => $s?->lead_time_days === null ? '' : (string) $s->lead_time_days,
                 'return_days_before_expiry' => $s?->return_days_before_expiry === null ? '' : (string) $s->return_days_before_expiry,
-                'address' => $s?->address ?? '', 'notes' => $s?->notes ?? '', 'supply_kind' => $s?->supply_kind ?? 'goods',
+                'address' => $s?->address ?? '', 'notes' => $s?->notes ?? '', 'supply_kind' => $s?->supply_kind ?? 'goods', 'invoice_tax_mode' => $s?->invoice_tax_mode ?? '',
+                'early_discount_pct' => $s?->early_discount_bp ? (string) ($s->early_discount_bp / 100) : '', 'early_discount_days' => $s?->early_discount_days ? (string) $s->early_discount_days : '',
                 'bank_name' => $s?->bank_name ?? '', 'bank_branch' => $s?->bank_branch ?? '', 'bank_account_name' => $s?->bank_account_name ?? '',
                 'bank_account_no' => $s?->bank_account_no ?? '', 'momo_number' => $s?->momo_number ?? '',
                 'products' => $s ? $s->products->map(fn ($p) => [
@@ -252,7 +256,7 @@ final class SuppliersScreen
                     'last_cost' => $p->last_cost_minor === null ? '' : Money::format($p->last_cost_minor, $cur), 'min_order_qty' => Fields::qty($p->min_order_qty),
                     'order_multiple' => Fields::qty($p->order_multiple), 'is_preferred' => (bool) $p->is_preferred])->values()->all() : [],
             ],
-            'choices' => ['industries' => self::choices($industries), 'supply_kinds' => self::choices(Supplier::SUPPLY_KINDS)],
+            'choices' => ['industries' => self::choices($industries), 'supply_kinds' => self::choices(Supplier::SUPPLY_KINDS), 'tax_modes' => self::choices(SupplierInvoiceMaths::MODES)],
             'sections' => ['industry' => count($named) > 1 || isset($industries[IndustryContext::SHARED])],
             'bank_checked' => $s?->bank_verified_at ? "By {$s->bank_verified_by_name}, {$s->bank_verified_at->format('j M Y')}" : null,
         ];
@@ -262,12 +266,16 @@ final class SuppliersScreen
     public function toDomain(array $v): array
     {
         $data = array_intersect_key($v, array_flip(['name', 'industry_id', 'contact_name', 'phone', 'email', 'tax_no', 'payment_terms_days', 'lead_time_days',
-            'return_days_before_expiry', 'address', 'notes', 'supply_kind', ...Supplier::BANK_FIELDS]));
+            'return_days_before_expiry', 'address', 'notes', 'supply_kind', 'invoice_tax_mode', ...Supplier::BANK_FIELDS]));
         $data = array_map(fn ($x) => is_string($x) && trim($x) === '' ? null : $x, $data);
         if (! $this->form(null)['sections']['industry']) {
             unset($data['industry_id']); // not asked: the service gives the person's own industry
         }
         $data['payment_terms_days'] = (int) ($data['payment_terms_days'] ?? 0);
+        if (array_key_exists('early_discount_pct', $v) || array_key_exists('early_discount_days', $v)) {
+            $data['early_discount_bp'] = filled($v['early_discount_pct'] ?? null) ? (int) round((float) $v['early_discount_pct'] * 100) : null;
+            $data['early_discount_days'] = filled($v['early_discount_days'] ?? null) ? (int) $v['early_discount_days'] : null;
+        }
         foreach (['lead_time_days', 'return_days_before_expiry'] as $k) {
             $data[$k] = $data[$k] === null ? null : (int) $data[$k];
         }

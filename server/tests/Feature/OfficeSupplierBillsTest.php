@@ -43,7 +43,7 @@ beforeEach(function () {
     $this->fm = staff($this->owner, 'kwame', 5, 'finance_manager');
     $this->rent = Account::where('code', '6200')->value('id');
     $this->values = fn (array $v = []) => $v + ['supplier_id' => $this->supplier->id, 'supplier_invoice_no' => 'NG-5501', 'branch_id' => $this->b['HQ']->id,
-        'bill_date' => now()->toDateString(), 'due_on' => '', 'note' => '', 'stock_lines' => [], 'order_lines' => [], 'expense_lines' => []];
+        'bill_date' => now()->toDateString(), 'due_on' => '', 'note' => '', 'tax_mode' => 'none', 'printed_total' => '410', 'stock_lines' => [], 'order_lines' => [], 'expense_lines' => []];
 });
 
 it('enters a bill for goods received above the order price; someone else approves it', function () {
@@ -77,7 +77,7 @@ it('charges rent straight to an account, and rejects a bill with a reason', func
     $this->postJson('/office-api/supplier-bills/add-supplier', ['name' => 'Osu Properties'])->assertForbidden(); // suppliers are added by those who manage them
     $landlord = $this->actingAs(withMfa($this->owner), 'web')->postJson('/office-api/supplier-bills/add-supplier', ['name' => 'Osu Properties'])->assertOk()->json('id');
     $this->actingAs(withMfa($this->accountant), 'web');
-    $rent = $this->postJson('/office-api/supplier-bills', ['values' => ($this->values)(['supplier_id' => $landlord, 'supplier_invoice_no' => 'R-OCT',
+    $rent = $this->postJson('/office-api/supplier-bills', ['values' => ($this->values)(['supplier_id' => $landlord, 'supplier_invoice_no' => 'R-OCT', 'printed_total' => '3000',
         'expense_lines' => [['account_id' => $this->rent, 'description' => 'October rent', 'amount' => '3000', 'tax_group_id' => '', 'department_id' => '', 'project_id' => '', 'maintenance_order_id' => '']]])])
         ->assertOk()->json('id');
     expect(SupplierBill::find($rent))->status->toBe('posted')->total_minor->toBe(300000);
@@ -99,18 +99,43 @@ it('fills the form from a scanned invoice and from one the supplier sent, and ma
     AiGateway::fake(null);
     $form = $this->getJson("/office-api/supplier-bills/form?scan={$scan}")->assertOk()->json();
     expect($form['values'])->toMatchArray(['supplier_id' => $this->supplier->id, 'supplier_invoice_no' => 'NG-77'])->and($form['scan'])->toBe($scan)->and($form['notice'])->toContain('scanned');
-    $id = $this->postJson('/office-api/supplier-bills', ['values' => $form['values'], 'scan' => $scan])->assertOk()->json('id');
+    // Nothing on the paper says how VAT is shown: the person chooses, and the figures suggest it was added on top.
+    expect($form['values']['tax_mode'])->toBe('')->and($form['values']['printed_total'])->toBe('480.00');
+    $said = $this->postJson('/office-api/supplier-bills/work-out', ['values' => $form['values']])->assertOk()->json('suggestion.mode');
+    expect($said)->toBe('added');
+    $id = $this->postJson('/office-api/supplier-bills', ['values' => ['tax_mode' => $said] + $form['values'], 'scan' => $scan])->assertOk()->json('id');
     expect(AiDocument::find($scan))->status->toBe('used')->supplier_bill_id->toBe($id);
 
     $sent = app(SupplierPortal::class)->submitInvoice($this->supplier, ['invoice_no' => 'NG-88', 'amount' => '100', 'invoice_date' => now()->toDateString()], null, null, 'Mr Mensah');
     $form = $this->getJson("/office-api/supplier-bills/form?invoice={$sent->id}")->assertOk()->json();
-    expect($form['values']['supplier_invoice_no'])->toBe('NG-88')->and($form['invoice'])->toBe($sent->id);
+    expect($form['values'])->toMatchArray(['supplier_invoice_no' => 'NG-88', 'printed_total' => '100.00', 'tax_mode' => ''])->and($form['invoice'])->toBe($sent->id);
     $this->postJson('/office-api/supplier-bills', ['values' => ['expense_lines' => [['account_id' => $this->rent, 'description' => 'Delivery', 'amount' => '100', 'tax_group_id' => '',
-        'department_id' => '', 'project_id' => '', 'maintenance_order_id' => '']]] + $form['values'], 'invoice' => $sent->id])->assertOk();
+        'department_id' => '', 'project_id' => '', 'maintenance_order_id' => '']], 'tax_mode' => 'none'] + $form['values'], 'invoice' => $sent->id])->assertOk();
     expect(SupplierInvoice::find($sent->id)->status)->toBe('entered');
 });
 
 it('lets a teller see nothing', function () {
     $teller = staff($this->owner, 'efua', 2, 'teller', ScopeType::Branch, $this->b['HQ']->id);
     $this->actingAs(withMfa($teller), 'web')->getJson('/office-api/supplier-bills')->assertForbidden();
+});
+
+it('takes a discount and free goods on a bill, holds one that differs from the paper, and corrects a posted one', function () {
+    $this->actingAs(withMfa($this->accountant), 'web');
+    $line = $this->grn->lines[0]->id;
+    $bill = fn (array $v, array $l = []) => $this->postJson('/office-api/supplier-bills', ['values' => ($this->values)($v + ['stock_lines' => [$l + ['goods_receipt_line_id' => $line, 'qty' => '5', 'unit_cost' => '40']]])]);
+    $bill(['printed_total' => ''])->assertStatus(422)->assertJsonValidationErrors('values.printed_total');
+    $held = $bill(['supplier_invoice_no' => 'D-1', 'printed_total' => '150'])->assertOk()->json('id');
+    $show = $this->getJson("/office-api/supplier-bills/{$held}")->json();
+    expect($show['status'])->toBe('pending_approval')->and($show['variance'])->toBe(0)->and($show['differences'][0])->toContain('50.00 too much');
+    $ok = $bill(['supplier_invoice_no' => 'D-2', 'printed_total' => '152', 'discount' => '5%'], ['free_qty' => '1'])->assertOk()->json('id');
+    expect($this->getJson("/office-api/supplier-bills/{$ok}")->json())->toMatchArray(['status' => 'posted', 'total' => 15200, 'discount' => 800, 'correct' => null]);
+
+    $this->actingAs(withMfa($this->fm), 'web');
+    $this->postJson("/office-api/supplier-bills/{$held}/action", ['action' => 'approve'])->assertStatus(422)->assertJsonPath('error', 'reason_needed');
+    $c = $this->getJson("/office-api/supplier-bills/{$ok}")->json('correct');
+    expect($c['paid'])->toBeFalse();
+    $after = $this->postJson("/office-api/supplier-bills/{$ok}/correct", ['values' => ['discount' => '10%', 'printed_total' => '144', 'reason' => 'The discount was 10%'] + $c['values']])->assertOk()->json();
+    $fix = SupplierBill::where('corrects_bill_id', $ok)->first();
+    expect($after['corrections'][0]['bill'])->toBe($fix->number)->and($fix->total_minor)->toBe(-800)
+        ->and($this->getJson("/office-api/supplier-bills/{$fix->id}")->json('corrects.open'))->toBe("/office/supplier-bills/{$ok}");
 });

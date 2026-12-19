@@ -291,6 +291,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('direct-purchases/units', [OfficeDirectPurchasesController::class, 'units']);
     Route::get('direct-purchases/unit', [OfficeDirectPurchasesController::class, 'unit']);
     Route::post('direct-purchases/upload', [OfficeDirectPurchasesController::class, 'upload']);
+    Route::post('direct-purchases/work-out', [OfficeDirectPurchasesController::class, 'workOut']);
     Route::post('direct-purchases/scan', [OfficeDirectPurchasesController::class, 'scan']);
     Route::post('direct-purchases/add-product', [OfficeDirectPurchasesController::class, 'addProduct']);
     Route::post('direct-purchases', [OfficeDirectPurchasesController::class, 'save']);
@@ -298,6 +299,8 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('direct-purchases/{id}/form', [OfficeDirectPurchasesController::class, 'form'])->whereUuid('id');
     Route::get('direct-purchases/{id}/page/{n}', [OfficeDirectPurchasesController::class, 'page'])->whereUuid('id')->whereNumber('n');
     Route::post('direct-purchases/{id}', [OfficeDirectPurchasesController::class, 'save'])->whereUuid('id');
+    Route::post('direct-purchases/{id}/correct', [OfficeDirectPurchasesController::class, 'correct'])->whereUuid('id');
+    Route::post('direct-purchases/{id}/correct/work-out', [OfficeDirectPurchasesController::class, 'workOutCorrection'])->whereUuid('id');
     Route::post('direct-purchases/{id}/action', [OfficeDirectPurchasesController::class, 'action'])->whereUuid('id');
     Route::get('supplier-invoices', [OfficeSupplierInvoicesController::class, 'index']);
     Route::get('supplier-invoices/options', [OfficeSupplierInvoicesController::class, 'options']);
@@ -332,9 +335,12 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('supplier-bills/form', [OfficeSupplierBillsController::class, 'form']);
     Route::get('supplier-bills/billable', [OfficeSupplierBillsController::class, 'billable']);
     Route::post('supplier-bills/add-supplier', [OfficeSupplierBillsController::class, 'addSupplier']);
+    Route::post('supplier-bills/work-out', [OfficeSupplierBillsController::class, 'workOut']);
     Route::post('supplier-bills/scan', [OfficeSupplierBillsController::class, 'scan']);
     Route::post('supplier-bills', [OfficeSupplierBillsController::class, 'save']);
     Route::get('supplier-bills/{id}', [OfficeSupplierBillsController::class, 'show'])->whereUuid('id');
+    Route::post('supplier-bills/{id}/correct', [OfficeSupplierBillsController::class, 'correct'])->whereUuid('id');
+    Route::post('supplier-bills/{id}/correct/work-out', [OfficeSupplierBillsController::class, 'workOutCorrection'])->whereUuid('id');
     Route::post('supplier-bills/{id}/action', [OfficeSupplierBillsController::class, 'action'])->whereUuid('id');
     Route::get('supplier-payments', [OfficeSupplierPaymentsController::class, 'index']);
     Route::get('supplier-payments/options', [OfficeSupplierPaymentsController::class, 'options']);

@@ -77,18 +77,23 @@ class SupplierBillRules
     {
         $lines = [];
         foreach ($data['stock_lines'] ?? [] as $l) {
-            $lines[] = ['goods_receipt_line_id' => $l['goods_receipt_line_id'], 'qty' => (string) $l['qty'], 'unit_cost_minor' => FinanceUi::toMinor($l['unit_cost'])];
+            $lines[] = ['goods_receipt_line_id' => $l['goods_receipt_line_id'], 'qty' => (string) $l['qty'], 'price_minor' => FinanceUi::toMinor($l['unit_cost']),
+                'free_qty' => $l['free_qty'] ?? null, 'discount' => $l['discount'] ?? null];
         }
         foreach ($data['order_lines'] ?? [] as $l) {
-            $lines[] = ['purchase_order_line_id' => $l['purchase_order_line_id'], 'qty' => (string) $l['qty'], 'unit_cost_minor' => FinanceUi::toMinor($l['unit_cost'])];
+            $lines[] = ['purchase_order_line_id' => $l['purchase_order_line_id'], 'qty' => (string) $l['qty'], 'price_minor' => FinanceUi::toMinor($l['unit_cost']),
+                'discount' => $l['discount'] ?? null];
         }
         foreach ($data['expense_lines'] ?? [] as $l) {
-            $lines[] = ['account_id' => $l['account_id'], 'description' => $l['description'] ?? null, 'amount_minor' => FinanceUi::toMinor($l['amount']),
+            $lines[] = ['account_id' => $l['account_id'], 'description' => $l['description'] ?? null, 'amount_minor' => FinanceUi::toMinor($l['amount']), 'discount' => $l['discount'] ?? null,
                 'tax_group_id' => $l['tax_group_id'] ?? null, 'department_id' => $l['department_id'] ?? null, 'project_id' => $l['project_id'] ?? null, 'maintenance_order_id' => $l['maintenance_order_id'] ?? null];
         }
 
+        $minor = fn (string $k) => filled($data[$k] ?? null) ? FinanceUi::toMinor((string) $data[$k]) : null;
+
         return ['supplier_invoice_no' => $data['supplier_invoice_no'], 'bill_date' => $data['bill_date'], 'due_on' => $data['due_on'] ?? null,
-            'note' => $data['note'] ?? null, 'lines' => $lines];
+            'note' => $data['note'] ?? null, 'lines' => $lines, 'tax_mode' => $data['tax_mode'] ?? 'added', 'discount' => $data['discount'] ?? null,
+            'charges_minor' => $minor('charges') ?? 0, 'printed_total_minor' => $minor('printed_total'), 'printed_tax_minor' => $minor('printed_tax')];
     }
 
     protected static bool $shouldRegisterNavigation = true;

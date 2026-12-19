@@ -21,12 +21,24 @@ class SupplierBill extends Model
     protected function casts(): array
     {
         return ['bill_date' => 'date', 'due_on' => 'date', 'posted_at' => 'datetime', 'tax_breakdown' => 'array',
-            'net_minor' => 'integer', 'tax_minor' => 'integer', 'total_minor' => 'integer', 'variance_minor' => 'integer'];
+            'net_minor' => 'integer', 'tax_minor' => 'integer', 'total_minor' => 'integer', 'variance_minor' => 'integer',
+            'discount_minor' => 'integer', 'charges_minor' => 'integer', 'printed_total_minor' => 'integer', 'printed_tax_minor' => 'integer'];
     }
 
     public function lines(): HasMany
     {
         return $this->hasMany(SupplierBillLine::class)->orderBy('line_no');
+    }
+
+    /** The bill this one puts right (a correction holds only the difference). */
+    public function corrects(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'corrects_bill_id');
+    }
+
+    public function corrections(): HasMany
+    {
+        return $this->hasMany(PurchaseCorrection::class)->orderBy('created_at')->orderBy('id');
     }
 
     public function supplier(): BelongsTo

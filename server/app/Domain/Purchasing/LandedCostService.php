@@ -13,9 +13,11 @@ use App\Models\GoodsReceipt;
 use App\Models\LandedCost;
 use App\Models\LandedCostCharge;
 use App\Models\LandedCostLine;
+use App\Models\SupplierBill;
 use App\Models\Tenant;
 use App\Security\Authorizer;
 use App\Support\Qty;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -71,10 +73,37 @@ final class LandedCostService
         }
         $shares = self::spread($total, $weights->all());
 
-        return $this->recorder->transaction(function () use ($actor, $branch, $charges, $method, $note, $total, $lines, $shares) {
+        return $this->spreadOver($actor, $branch->id, $charges, $method, $note, $lines, $shares);
+    }
+
+    /**
+     * A supplier's bill that changes what goods already received cost (a discount, free goods, a correction): into the
+     * stock still here and the cost of sales of what was sold, against "Purchase price differences" where the bill put it.
+     */
+    public function forBill(Actor $actor, SupplierBill $bill): ?LandedCost
+    {
+        $shares = $bill->lines()->where('cost_change_minor', '<>', 0)->whereNotNull('goods_receipt_line_id')->get()
+            ->groupBy('goods_receipt_line_id')->map(fn ($g) => (int) $g->sum('cost_change_minor'))->all();
+        if (array_filter($shares) === []) {
+            return null;
+        }
+        $lines = DB::table('goods_receipt_lines')->join('goods_receipts', 'goods_receipts.id', '=', 'goods_receipt_lines.goods_receipt_id')
+            ->whereIn('goods_receipt_lines.id', array_keys($shares))->get(['goods_receipt_lines.*', 'goods_receipts.warehouse_id']);
+        $what = ($bill->corrects_bill_id ? 'Correction ' : 'Discounts and free goods on ').$bill->number;
+
+        return $this->spreadOver($actor, $bill->branch_id, [['kind' => 'other', 'description' => $what, 'amount_minor' => array_sum($shares)]], 'value',
+            $bill->supplier_invoice_no, $lines, $shares, $bill->id);
+    }
+
+    /** @param  array<string, int>  $shares  goods received line => its share */
+    private function spreadOver(Actor $actor, string $branchId, array $charges, string $method, ?string $note, Collection $lines, array $shares, ?string $billId = null): LandedCost
+    {
+        $total = array_sum($shares);
+
+        return $this->recorder->transaction(function () use ($actor, $branchId, $charges, $method, $note, $total, $lines, $shares, $billId) {
             $doc = new LandedCost;
-            $doc->forceFill(['tenant_id' => $actor->tenantId, 'number' => $this->numbers->next($actor->tenantId, 'landed_cost'), 'branch_id' => $branch->id,
-                'method' => $method, 'total_minor' => $total, 'to_stock_minor' => 0, 'to_cogs_minor' => 0, 'currency_code' => Tenant::find($actor->tenantId)->currency_code,
+            $doc->forceFill(['tenant_id' => $actor->tenantId, 'number' => $this->numbers->next($actor->tenantId, 'landed_cost'), 'branch_id' => $branchId,
+                'purpose' => $billId ? 'bill' : 'freight', 'supplier_bill_id' => $billId, 'method' => $method, 'total_minor' => $total, 'to_stock_minor' => 0, 'to_cogs_minor' => 0, 'currency_code' => Tenant::find($actor->tenantId)->currency_code,
                 'note' => $note ? mb_substr(trim($note), 0, 255) : null, 'created_by' => $actor->id, 'created_by_name' => $actor->name, 'posted_at' => now()]);
             $doc->save();
             foreach ($charges as $c) {
@@ -105,7 +134,7 @@ final class LandedCostService
                     'to_cogs_minor' => $alloc - $stock, 'avg_before' => $avgBefore, 'avg_after' => $avgAfter])->save();
             }
             $doc->forceFill(['to_stock_minor' => $toStock, 'to_cogs_minor' => $total - $toStock]);
-            $saved = $this->recorder->save($actor, $doc, 'landed_cost.posted', "{$doc->number}: ".$charges[0]['description'], $branch->id);
+            $saved = $this->recorder->save($actor, $doc, 'landed_cost.posted', "{$doc->number}: ".$charges[0]['description'], $branchId);
             // The freight raised these products' cost: their selling prices follow where a pricing rule says so.
             app(PricingRules::class)->follow($actor, LandedCostLine::where('landed_cost_id', $doc->id)->distinct()->pluck('product_id')->all(), "after {$doc->number}");
 

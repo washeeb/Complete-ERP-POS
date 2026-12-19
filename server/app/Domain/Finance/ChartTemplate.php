@@ -98,6 +98,7 @@ final class ChartTemplate
         ['4800', 'Other income', 'income', '4000', false, null, 'other_income'],
         ['4810', 'Unused gift cards (expired)', 'income', '4000', false, null, 'breakage'],
         ['4820', 'Gain or loss on sale of assets', 'income', '4000', false, null, 'disposal'],
+        ['4830', 'Discounts received from suppliers', 'income', '4000', false, null, 'discount_received'],
 
         ['5000', 'Cost of sales', 'expense', null, true, null, null],
         ['5100', 'Cost of goods sold', 'expense', '5000', false, null, 'cogs'],

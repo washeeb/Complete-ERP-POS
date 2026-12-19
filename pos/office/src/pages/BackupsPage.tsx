@@ -64,7 +64,7 @@ export function BackupsPage() {
           </TableBody>
         </Table>
       </Panel>
-      <Panel title="Recent backups" about="Made every night by the scheduler; checked (decrypted, read and restored into a scratch database) every Sunday.">
+      <Panel title="Recent backups" about="Made every night, and tested every Sunday to prove it can be restored.">
         <Table size="small" aria-label="Recent backups" style={{ minWidth: 640 }}>
           <TableHeader><TableRow><TableHeaderCell>When</TableHeaderCell><TableHeaderCell>Status</TableHeaderCell><TableHeaderCell>Size</TableHeaderCell><TableHeaderCell>Copies</TableHeaderCell>
             <TableHeaderCell>Check</TableHeaderCell><TableHeaderCell /></TableRow></TableHeader>
