@@ -25,6 +25,7 @@
         .table { width: 100%; border-collapse: collapse; font-size: .92rem; }
         .table th, .table td { text-align: left; padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
         .table th { border-top: 0; color: var(--muted); font-weight: 600; font-size: .82rem; }
+        .table tfoot th { color: inherit; font-size: inherit; font-weight: 700; border-top: 1px solid var(--line); }
         .num { text-align: right !important; white-space: nowrap; }
         .scroll { overflow-x: auto; }
         .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: .8rem; border: 1px solid var(--line); }
@@ -38,6 +39,8 @@
         .unit { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
         .unit .what { flex: 1 1 12rem; }
         .unit input { width: 6rem; flex: 0 0 6rem; } .unit button { margin: 0; padding: .5rem .9rem; }
+        .item .unit { scroll-margin-top: 40vh; }
+        @media (max-width: 480px) { .unit .what { flex-basis: 100%; } .item .unit input { flex: 1 1 6rem; } }
         .pager { display: flex; gap: 12px; justify-content: space-between; align-items: center; }
         footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 12px 0 24px; }
         .code { font-size: 1.6rem; letter-spacing: .3rem; text-align: center; }

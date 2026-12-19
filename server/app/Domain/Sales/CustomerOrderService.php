@@ -180,7 +180,7 @@ final class CustomerOrderService
             $this->recorder->save($actor, $order, $problems ? 'customer_order.held' : 'customer_order.confirmed', $waived, $order->branch_id);
             if ($problems) {
                 $this->reviews->add($actor, 'credit_hold', 'customer_order', $order->id,
-                    "Order {$order->number} for {$customer->name} (".Money::display($order->total_minor, $order->currency_code).') is on credit hold: '.implode('; ', $problems),
+                    "Order {$order->number} for {$customer->name} (".Money::display($order->total_minor, $order->currency_code).') is on hold: '.implode('; ', $problems),
                     [], $order->branch_id);
             } else {
                 app(Crm::class)->orderConfirmed($actor, $order); // the deal it came from is won
@@ -195,7 +195,7 @@ final class CustomerOrderService
     {
         $this->require($actor, 'customers.credit.override', $order->warehouseModel());
         if ($order->status !== 'on_hold') {
-            throw new DomainException("{$this->label($order)} is not on credit hold.");
+            throw new DomainException("{$this->label($order)} is not on hold.");
         }
         if ($order->created_by && $order->created_by === $actor->id) {
             throw new DomainException('You entered this order, so someone else must release it.', 'own_document');

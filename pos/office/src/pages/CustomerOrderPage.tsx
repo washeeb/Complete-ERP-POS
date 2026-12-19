@@ -87,7 +87,7 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
         </h1>
         <div className={s.actions}>
           {a.confirm && <Button appearance="primary" icon={<CheckmarkCircleRegular />} onClick={() => open('confirm')}>Turn into order</Button>}
-          {a.release && <Button appearance="primary" icon={<LockOpenRegular />} onClick={() => open('release')}>Release credit hold</Button>}
+          {a.release && <Button appearance="primary" icon={<LockOpenRegular />} onClick={() => open('release')}>Release order</Button>}
           {a.deliver && <Button appearance="primary" icon={<VehicleTruckProfileRegular />} onClick={() => open('deliver')}>Deliver</Button>}
           <Button icon={<PrintRegular />} onClick={() => window.open(a.print, '_blank', 'noopener')}>Print</Button>
           {a.waybill && <Button icon={<VehicleTruckProfileRegular />} onClick={() => navigate(appPathFor(a.waybill!))}>Waybill</Button>}
@@ -98,7 +98,7 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
         </div>
       </div>
       {done && <MessageBar intent={done.intent} style={{ marginBottom: 12 }}><MessageBarBody>{done.text}</MessageBarBody></MessageBar>}
-      {o.hold_reason && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>On credit hold because: {o.hold_reason}</MessageBarBody></MessageBar>}
+      {o.hold_reason && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>On hold because: {o.hold_reason}</MessageBarBody></MessageBar>}
 
       <div className={s.tiles}>
         <Tile label="Total" value={m(o.total)} />
@@ -113,7 +113,7 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
           <Fact label="Supplied from">{o.warehouse ?? '—'}</Fact>
           <Fact label="Customer's reference">{o.customer_ref ?? '—'}</Fact>
           <Fact label="Entered by"><Person name={o.created_by} now={renamedNow(o, 'created_by')} />{o.created_at && <Text block size={200} className={s.muted}>{when(o.created_at)}</Text>}</Fact>
-          {o.released_by && <Fact label="Credit hold released by">{o.released_by}</Fact>}
+          {o.released_by && <Fact label="Released by">{o.released_by}</Fact>}
           {o.close_reason && <Fact label="Closed because">{o.close_reason}</Fact>}
         </div>
         {o.note && <Text block style={{ marginTop: 10, whiteSpace: 'pre-wrap' }}>{o.note}</Text>}
@@ -141,7 +141,7 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
       {dialog === 'confirm' && (
         <Ask title="Turn into order?" go="Turn into order" ready={!a.below_terms || (a.below_terms.can_accept && reason.trim() !== '')} onClose={() => setDialog(null)}
           run={() => run('confirm', a.below_terms ? { reason } : {})}>
-          <Text>The customer accepted. Credit customers are checked against their limit and overdue invoices; an order over the limit waits on a credit hold.</Text>
+          <Text>The customer accepted. Credit customers are checked against their limit and overdue invoices; an order over the limit waits on hold.</Text>
           {a.below_terms && (
             <div className={s.one} style={{ marginTop: 12 }}>
               <MessageBar intent="warning" layout="multiline"><MessageBarBody>{a.below_terms.why}{a.below_terms.can_accept ? '' : ' Add more to it, or ask a supervisor or manager to accept it.'}</MessageBarBody></MessageBar>
@@ -157,7 +157,7 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
         </Ask>
       )}
       {(dialog === 'release' || dialog === 'cancel') && (
-        <Ask title={dialog === 'release' ? 'Release the credit hold' : `${a.cancel}?`} go={dialog === 'release' ? 'Release' : a.cancel ?? 'Cancel'} ready={reason.trim() !== ''}
+        <Ask title={dialog === 'release' ? 'Release this order?' : `${a.cancel}?`} go={dialog === 'release' ? 'Release' : a.cancel ?? 'Cancel'} ready={reason.trim() !== ''}
           onClose={() => setDialog(null)} run={() => run(dialog, { reason })}>
           <div className={s.one}>
             {dialog === 'release' && o.hold_reason && <Text>{o.hold_reason}</Text>}

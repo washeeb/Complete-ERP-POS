@@ -281,7 +281,7 @@ Services you charge for, such as a blood pressure check, are sold at the till li
 
 **The result:** the till warns when a reading is **high**, **low** or **refer now**. These follow common screening limits, such as 140/90 for high blood pressure and 180/120 to refer now; HB below 12 g/dL is low and below 7 refer now; a reactive HIV test means counsel the person privately and refer them for a confirmatory test; a positive typhoid test, see a clinic; an invalid test, test again with a new kit. **They are a prompt to refer the person to a clinic, not a diagnosis.** Ask your pharmacist to agree them.
 
-**Industries → Pharmacy → Health checks** lists every reading by date, patient, kind and result, for people allowed to see patients. Use **Record a reading** for one taken away from a sale. Filter by patient to see their history. A reading is never changed: if one was wrong, take it again. **Why:** these are health records, so they keep what was measured, when and by whom.
+**Industries → Pharmacy → Health checks** lists every reading by date, patient, kind and result, for people allowed to see patients at a pharmacy branch. Each person sees the readings of their own branches only. *Why:* a result is private; the manager of your grocery has no need of it. Use **Record a reading** for one taken away from a sale. Filter by patient to see their history. A reading is never changed: if one was wrong, take it again. **Why:** these are health records, so they keep what was measured, when and by whom.
 
 ## 14.3a Barcode and shelf labels
 

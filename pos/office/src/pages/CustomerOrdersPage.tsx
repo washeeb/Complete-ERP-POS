@@ -58,7 +58,7 @@ export function CustomerOrdersPage() {
 
   return (
     <div className={page.page}>
-      <PageHead title="Quotes & orders" hint="Quotations and customer orders: turn a quote into an order, release a credit hold, deliver (each delivery raises its invoice)." />
+      <PageHead title="Quotes & orders" hint="Quotations and customer orders: turn a quote into an order, release one on hold, deliver (each delivery raises its invoice)." />
       <div className={s.bar}>
         <SearchBox className={s.search} placeholder="Quote, order or customer" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search quotes and orders" />
         <ItemFinder params={params} onApply={set} />
@@ -80,7 +80,7 @@ export function CustomerOrdersPage() {
       {data && <Cards items={[
         { label: 'Shown', value: data.total.toLocaleString('en-GB') },
         { label: 'Open quotations', value: data.quotes.toLocaleString('en-GB') },
-        { label: 'On credit hold', value: data.held.toLocaleString('en-GB'), tone: data.held ? 'var(--zx-bad)' : undefined },
+        { label: 'On hold', value: data.held.toLocaleString('en-GB'), tone: data.held ? 'var(--zx-bad)' : undefined },
         { label: 'Ordered, not yet delivered', value: m(data.open) },
       ]} />}
       <DataTable label="Quotes and orders" columns={columns} rows={data?.rows ?? []} sort={data?.sort ?? 'created_at'} dir={data?.dir ?? 'desc'} loading={loading}

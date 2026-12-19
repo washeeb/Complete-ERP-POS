@@ -90,7 +90,7 @@ it('puts an order over the credit limit on hold until someone else with a big en
     expect($big->status)->toBe('on_hold')->and($big->hold_reason)->toContain('over the limit')
         ->and(ReviewItem::where('type', 'credit_hold')->where('status', 'open')->exists())->toBeTrue();
 
-    expect(fn () => app(DeliveryService::class)->deliver(actorFor($this->keeper), $big))->toThrow(DomainException::class, 'credit hold');
+    expect(fn () => app(DeliveryService::class)->deliver(actorFor($this->keeper), $big))->toThrow(DomainException::class, 'is on hold');
     expect(fn () => $this->orders->release(actorFor($this->rep), $big, 'ok'))->toThrow(AccessDenied::class);
     $this->orders->release(actorFor($this->manager), $big->fresh(), 'Payment promised Friday'); // branch manager limit 20,000
 

@@ -78,7 +78,7 @@ final class DemoCustomers implements DemoLife
         $late = $customer->id === $scene->accounts[$module][0]->id && $when->diffInDays($scene->until) < 70;
         $scene->story($when, [
             [0, 10, function (stdClass $s) use ($scene, $module, $branch, $customer) {
-                $s->order = $this->orders->confirm($scene->manager($module), $this->quote($scene, $module, $branch, $customer));
+                $s->order = $this->orders->confirm($scene->manager($module), $this->quote($scene, $module, $branch, $customer), 'Regular customer, goes with the next van');
                 $scene->tally('trade orders');
             }],
             [1, 8, function (stdClass $s) use ($scene, $module, $branch, $customer, $when, $late, $k) {

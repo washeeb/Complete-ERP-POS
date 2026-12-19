@@ -48,7 +48,7 @@ final class DeliveryService
             throw new AccessDenied;
         }
         if ($order->status === 'on_hold') {
-            throw new DomainException("Order {$order->number} is on credit hold. A manager must release it before anything is delivered.", 'credit_hold');
+            throw new DomainException("Order {$order->number} is on hold. A manager must release it before anything is delivered.", 'credit_hold');
         }
         if (! $order->isDeliverable()) {
             throw new DomainException("Order {$order->number} cannot be delivered (".(CustomerOrder::STATUSES[$order->status] ?? $order->status).').', 'wrong_status');

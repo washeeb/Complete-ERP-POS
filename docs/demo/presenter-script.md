@@ -3,6 +3,10 @@
 Start with the visitor's own kind of business. Open the back office as its **manager** in one window and the till in
 another. The sign-in page lists the people and their till PINs.
 
+A name such as **Wholesale → Pick lists** is the group and the page in the menu. Managers find their own business under
+**Industries** (**Pharmacy** has its own tab), deliveries under **Sales**, and vans under **More**. Or type the page's name
+in the search box at the top.
+
 ## Before the visitor comes
 
 - [ ] Start the demo and open the back office and the till once (the first opening is the slowest).
@@ -54,14 +58,18 @@ another. The sign-in page lists the people and their till PINs.
 
 ## Retail and wholesale
 
+As the manager of the wholesale business:
+
 1. **Wholesale → Trade accounts:** each customer's tier, rep and minimum order. **Tiers & deals:** cheaper by the mixed carton.
 2. **Wholesale → Pick lists:** one list is being picked bin by bin, one is packed and waits for the van. **Back-orders:**
    what could not be found is sent with the next.
 3. **The trade portal:** on **Trade accounts**, open **Portal** for Kasoa Mini Mart and follow the address in another
-   window. Sign in with the phone number shown there; the demo shows the code on the screen. Order something.
-4. Back in the office, **To-do**: an order from the portal waits because it is below the customer's minimum. Release it.
+   window. Sign in with the phone number shown there; the demo shows the code on the screen. Search for *milo* or choose
+   *Household*, and order four cartons or more: the mixed deal comes off by itself. **Statement & payments** takes mobile money.
+4. Back in the office, **To-do → Review queue**: an order from the portal waits because it is below the customer's
+   minimum. Open it and press **Release order**.
 5. **Wholesale → Rebates:** last month's are worked out and wait for the manager's yes.
-6. **Sales → Aged receivables:** who owes, and since when. **Distribution → Van settlements:** one van's day waits.
+6. **Sales → Aged receivables:** who owes, and since when. **More → Van settlements:** one van's day waits.
 
 ## Manufacturing
 
@@ -75,10 +83,12 @@ another. The sign-in page lists the people and their till PINs.
 
 ## Deliveries (pharmacy, grocery, fashion, electronics and wholesale)
 
+All of it is in the menu **Sales**, under *Logistics*.
+
 1. **Logistics → Dispatch:** as the pharmacy's manager, deliveries still to send. As the grocery's, a rider is on the road.
 2. **Logistics → Runs:** the pharmacy's rider is back with cash. Count it in; a difference has to be explained.
 3. **Logistics → Deliveries:** open one that was delivered: who received it, when, and their code or signature.
-4. **Logistics → Vehicles:** fuel and cost per kilometre; one insurance runs out next week.
+4. **Logistics → Vehicles:** fuel and cost per kilometre; the insurance or roadworthy paper that runs out soon is marked.
 5. **In the online shop:** order for delivery, choose the area and the time. The fee is added by itself.
 
 ## For the accountant or the owner's finance person

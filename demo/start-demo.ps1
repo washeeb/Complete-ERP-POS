@@ -12,6 +12,16 @@ Push-Location $server
 $clock = $null
 try {
     if ($Rebuild) {
+        # The pages first: without this the demo opens with the buttons of the last time they were built.
+        if (Get-Command npm -ErrorAction SilentlyContinue) {
+            Push-Location (Join-Path $root 'pos')
+            try {
+                foreach ($step in 'build:office', 'build:server') {
+                    & npm run $step
+                    if ($LASTEXITCODE -ne 0) { throw "The pages could not be built ($step); the demo you had is untouched. The reason is above." }
+                }
+            } finally { Pop-Location }
+        }
         & $php artisan erp:demo-build --swap
         if ($LASTEXITCODE -ne 0) { throw 'The new demo was not made; the one you had is untouched. The reason is above.' }
     }

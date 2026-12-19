@@ -77,11 +77,21 @@ final class LogisticsScreen
         }
     }
 
+    /** Where the board begins when no branch was chosen: the first with something to send or a run under way, else the first. @param list<string> $ids */
+    private function busiest(array $ids): string
+    {
+        $busy = DeliveryJob::whereIn('branch_id', $ids)->where('status', 'waiting')->distinct()->pluck('branch_id')
+            ->merge(DeliveryRun::whereIn('branch_id', $ids)->whereIn('status', ['planned', 'out', 'back'])->distinct()->pluck('branch_id'))
+            ->merge(SalesOrder::whereIn('branch_id', $ids)->where('fulfilment', 'delivery')->whereIn('status', ['confirmed', 'ready'])->distinct()->pluck('branch_id'))->all();
+
+        return (string) (collect($ids)->first(fn ($id) => in_array($id, $busy, true)) ?? ($ids[0] ?? ''));
+    }
+
     /** @param  array<string, mixed>  $p */
     public function board(array $p): array
     {
         $branches = $this->branches('logistics.view');
-        $id = isset($branches[$p['branch'] ?? '']) ? $p['branch'] : (string) array_key_first($branches);
+        $id = isset($branches[$p['branch'] ?? '']) ? $p['branch'] : $this->busiest(array_keys($branches));
         $branch = Branch::find($id);
         if (! $branch) {
             return $this->m() + ['branch' => '', 'branches' => [], 'riders' => [], 'couriers' => [], 'vehicles' => [], 'can' => ['dispatch' => false, 'cash' => false], 'late' => 0, 'out' => 0, 'cash' => 0, 'orders' => [], 'waiting' => [], 'runs' => []];

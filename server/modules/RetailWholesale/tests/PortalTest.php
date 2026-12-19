@@ -6,10 +6,14 @@ use App\Domain\Office\TodoData;
 use App\Domain\Payments\MomoCollections;
 use App\Domain\Sales\CustomerOrderService;
 use App\Domain\Sales\DeliveryService;
+use App\Http\Middleware\OutsidePage;
 use App\Mail\PlainMessage;
+use App\Models\Barcode;
+use App\Models\Category;
 use App\Models\Customer;
 use App\Models\CustomerOrder;
 use App\Models\CustomerPayment;
+use App\Models\Industry;
 use App\Models\Message;
 use App\Models\ReviewItem;
 use App\Security\ScopeType;
@@ -183,4 +187,87 @@ it('takes a mobile money payment that records itself against the invoices chosen
     expect(CustomerPayment::count())->toBe(1);
     $this->actingAs($this->owner)->getJson('/office-api/system/momo?unused=1')->assertOk()->assertJsonCount(0, 'rows');
     $this->getJson('/office-api/system/momo')->assertJsonPath('rows.0.till', 'Trade portal')->assertJsonPath('rows.0.sale', $payment->number);
+});
+
+// Walk-through in the browser, 2026-12-19.
+
+it('says the same to somebody nobody added, also how many codes they may ask for, so it tells nobody who buys here', function () {
+    $this->actingAs($this->owner)->postJson("/office-api/wholesale/accounts/{$this->account->id}/people", ['name' => 'Ama Adom', 'phone' => '0241234567', 'email' => 'ama@adom.test'])->assertOk();
+    auth()->logout();
+    $said = fn (string $login) => collect(range(1, 4))->map(function () use ($login) {
+        $this->post("/trade/{$this->slug}/code", ['again' => 1]);
+        $r = $this->from("/trade/{$this->slug}")->post("/trade/{$this->slug}/sign-in", ['login' => $login]);
+        $error = session('trade_error');
+
+        return $error ?? preg_replace('/\s+/', ' ', strip_tags($this->get($r->headers->get('Location'))->getContent()));
+    })->map(fn ($text) => preg_replace('/(ending )\d{3}/', '$1nnn', $text))->all();
+    $known = $said('0241234567');
+    expect($known[0])->toContain('your phone ending nnn')->and($known[3])->toContain('Too many codes')->and($said('0209999999'))->toBe($known);
+    $this->post("/trade/{$this->slug}/code", ['again' => 1]);
+    $this->post("/trade/{$this->slug}/sign-in", ['login' => 'Nobody@Else.test']);
+    $this->get("/trade/{$this->slug}")->assertSee('n…@else.test');
+});
+
+it('keeps where the code went after a wrong one, and opens the portal even when the back office was asked for first', function () {
+    $this->actingAs($this->owner)->postJson("/office-api/wholesale/accounts/{$this->account->id}/people", ['name' => 'Ama Adom', 'phone' => '0241234567', 'email' => 'ama@adom.test'])->assertOk();
+    auth()->logout();
+    $this->withSession(['url.intended' => url('/office/')]); // the back office was opened in this browser
+    $this->get("/trade/{$this->slug}/account")->assertRedirect("/trade/{$this->slug}"); // where they wanted to go
+    $this->post("/trade/{$this->slug}/sign-in", ['login' => 'ama@adom.test'])->assertRedirect();
+    $this->get("/trade/{$this->slug}")->assertSee('a…@adom.test');
+    $this->post("/trade/{$this->slug}/code", ['code' => 'nope'])->assertRedirect();
+    $this->get("/trade/{$this->slug}")->assertSee('That code is not right')->assertSee('a…@adom.test');
+    $code = null;
+    Mail::assertSent(PlainMessage::class, function ($m) use (&$code) {
+        return preg_match('/code is (\d{6})/', $m->text, $x) && ($code = $x[1]);
+    });
+    $this->post("/trade/{$this->slug}/code", ['code' => $code])->assertRedirect("/trade/{$this->slug}/account");
+});
+
+it('finds by name, code or barcode, and offers only what this kind of business sells, in groups with something in them', function () {
+    $trade = Industry::findOrFail($this->hq->fresh()->industry_id);
+    $factory = Industry::where('module_key', 'grocery')->firstOrFail();
+    $milk = $this->ctn->product;
+    $groups = collect(['Dairy' => $trade, 'Bakery' => $factory, 'Empty' => $trade])->map(fn ($i, $name) => Category::forceCreate(['tenant_id' => $this->tenant->id, 'industry_id' => $i->id, 'name' => $name, 'is_active' => true]));
+    $milk->forceFill(['industry_id' => $trade->id, 'category_id' => $groups['Dairy']->id])->save();
+    $bread = makeProduct($this->owner, 'BREAD', 'Bread', '10.00', null, '9.00');
+    $bread->forceFill(['industry_id' => $factory->id, 'category_id' => $groups['Bakery']->id])->save();
+    $shared = makeProduct($this->owner, 'BAGS', 'Carrier bags', '10.00', null, '9.00');
+    $shared->forceFill(['industry_id' => null])->save();
+
+    portalSignIn($this);
+    $this->get("/trade/{$this->slug}/order")->assertOk()->assertSee('MILK')->assertSee('CARRIER BAGS')->assertDontSee('BREAD')
+        ->assertSee($groups['Dairy']->id)->assertDontSee($groups['Bakery']->id)->assertDontSee($groups['Empty']->id);
+    $barcode = Barcode::where('product_id', $milk->id)->value('code');
+    foreach (['mil', 'MILK', $barcode] as $q) {
+        $this->get("/trade/{$this->slug}/order?q={$q}")->assertOk()->assertSee('95.00')->assertDontSee('CARRIER BAGS');
+    }
+    $this->get("/trade/{$this->slug}/order?q=nothing-like-it")->assertOk()->assertSee('Nothing found');
+    $this->post("/trade/{$this->slug}/basket", ['unit_id' => $bread->units->first()->id, 'qty' => '2'])->assertSessionHas('trade_error', 'That item is not on sale now.');
+    // Back to the same item, where it says so.
+    $this->from("/trade/{$this->slug}/order?q=mil")->post("/trade/{$this->slug}/basket", ['unit_id' => $this->ctn->id, 'qty' => '2'])
+        ->assertRedirect("/trade/{$this->slug}/order?q=mil#u-{$this->ctn->id}");
+    $this->get("/trade/{$this->slug}/order")->assertSee('id="u-'.$this->ctn->id.'"', false)->assertSee('In your order');
+});
+
+it('shows the customer the same when somebody of another business is signed in to the back office in that browser', function () {
+    $dairy = Category::forceCreate(['tenant_id' => $this->tenant->id, 'industry_id' => $this->hq->fresh()->industry_id, 'name' => 'Dairy', 'is_active' => true]);
+    $this->ctn->product->forceFill(['category_id' => $dairy->id])->save();
+    $grocer = withMfa(staff($this->owner, 'adwoa', 4, 'branch_manager', ScopeType::Branch, $this->b['BA']->id));
+    $this->actingAs($grocer, 'web');
+    expect(Category::whereKey($dairy->id)->exists())->toBeFalse(); // in the back office they do not see it
+    portalSignIn($this);
+    $this->actingAs($grocer, 'web');
+
+    $this->get("/trade/{$this->slug}/order")->assertOk()->assertSee('MILK')->assertSee($dairy->id);
+    $this->post("/trade/{$this->slug}/basket", ['unit_id' => $this->ctn->id, 'qty' => '4']);
+    $this->get("/trade/{$this->slug}/basket")->assertOk()->assertSee('380.00');
+    $this->post("/trade/{$this->slug}/place")->assertRedirect();
+    expect(CustomerOrder::withoutGlobalScopes()->where('source', 'portal')->value('customer_id'))->toBe($this->shop->id);
+});
+
+it('marks every page for customers and suppliers as one', function () {
+    $pages = collect(app('router')->getRoutes()->getRoutes())->filter(fn ($r) => preg_match('#^(shop|trade|track|statement-pdf|po|w|u|help|r|q|s)/#', $r->uri()));
+    expect($pages->count())->toBeGreaterThan(30)
+        ->and($pages->reject(fn ($r) => in_array(OutsidePage::class, $r->gatherMiddleware(), true))->map->uri()->values()->all())->toBe([]);
 });

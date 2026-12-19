@@ -278,7 +278,7 @@ export function Sell({ boot, products, online, catalogVersion, queue, onPosted, 
       const r = await submitRoadEvent(online, 'order', { id, customer_id: customer.id, lines: orderLines.map((l) => ({ product_uom_id: l.unit.id, qty: (l.qtyMilli / 1000).toString() })) })
       if (routeCtx?.customerId === customer.id) await recordVisit(online, customer.id, routeCtx.routeId, 'order', { customer_order_id: id }).catch(() => undefined)
       setMessage(r.queued ? `Order for ${customer.name} saved on this phone; it is sent when there is signal.`
-        : `Order ${r.number} sent for ${customer.name}${r.status === 'on_hold' ? ' — it is on credit hold until the office releases it' : ''}.`)
+        : `Order ${r.number} sent for ${customer.name}${r.status === 'on_hold' ? ' — it is on hold until the office releases it' : ''}.`)
       setLines([])
       setOrderMode(false)
       setRouteCtx(null)

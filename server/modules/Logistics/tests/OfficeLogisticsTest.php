@@ -121,3 +121,12 @@ it('archives and restores a zone, and new addresses no longer get it meanwhile',
     $this->postJson("/office-api/logistics/zones/{$id}/archive", ['restore' => true])->assertOk();
     expect(DeliveryZone::find($id)->archived_at)->toBeNull();
 });
+
+it('opens the board on the branch with something to send', function () {
+    enableModule($this->owner, $this->b['BA'], 'logistics');
+    $this->getJson('/office-api/logistics/board')->assertOk()->assertJsonPath('branch', $this->hq->id); // an online order waits there
+    $this->order->forceFill(['status' => 'cancelled'])->save();
+    $this->postJson('/office-api/logistics/jobs', ['source_type' => 'errand', 'branch_id' => $this->b['BA']->id, 'contact_name' => 'Ama', 'address' => 'Osu'])->assertOk();
+    $this->getJson('/office-api/logistics/board')->assertJsonPath('branch', $this->b['BA']->id);
+    $this->getJson('/office-api/logistics/board?branch='.$this->hq->id)->assertJsonPath('branch', $this->hq->id); // the one chosen stays
+});
