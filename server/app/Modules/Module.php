@@ -162,6 +162,12 @@ abstract class Module
         return [];
     }
 
+    /** @return list<class-string<Hooks\TodoPart>> groups on a person's To-do (TodoData) */
+    public function todoParts(): array
+    {
+        return [];
+    }
+
     /** @return list<class-string<Hooks\DemoPart>> its sample records for erp:demo-records (DemoRecordsCommand) */
     public function demoParts(): array
     {

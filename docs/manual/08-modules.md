@@ -427,6 +427,24 @@ Each trade customer can get their statement by WhatsApp (or SMS) and e-mail, wit
 
 **Check:** give a test trade customer your own phone number and e-mail, send them their statement from their row, and open the link from the message.
 
+#### Trade portal (paid add-on)
+
+With the *Trade portal* add-on on your licence, your trade customers can order on their phone or computer, at their own prices, without calling. They also follow their orders and deliveries (with the delivery notes and invoices), see their statement and rebate progress, and pay by mobile money.
+
+1. **Open the portal for a customer:** Wholesale → Trade accounts → **Portal** on their row. Add each person who orders for them, with their phone number, e-mail or both. *Why:* only people you add can sign in; nobody can sign up by themselves.
+2. **Send them the address:** leave *Send them the address now* on when you add someone, or press **Send the address** later. You can also **Copy** the address and give it yourself.
+3. **Signing in:** the person types their phone number or e-mail and gets a six-digit code (WhatsApp, else SMS, or e-mail). There is no password. The code works once, for 10 minutes.
+4. **Where orders come from:** by default, the warehouse of the customer's home branch, else head office's. Change it under **Orders come from** in the same window.
+5. **What happens to an order:** within their minimum order and credit limit, it is confirmed at once. Otherwise it waits *on hold*, with the reason, for a manager to release it (Sales → Quotes & orders). Their rep gets a notice on the bell and their phone, and held orders on their To-do. A customer without a rep: the branch's managers are told instead. The person gets a message that the order arrived.
+6. **Mobile money:** once a payment provider is set up (System → Mobile money), customers can pay open invoices from *Statement & payments*. The request goes to their phone. Once paid, the payment is recorded on their account by itself, against the invoices they ticked. It shows under Payments received and in the payment requests list as *Trade portal*.
+7. **Check the wording** under Setup → Templates: *Trade portal sign-in code*, *Trade portal invitation* and *Trade portal order received*. With a WhatsApp provider, the WhatsApp messages need templates approved by Meta (names *signin_code*, *trade_portal_invite* and *trade_order_received*); without them the text goes by SMS.
+
+- Each phone number or e-mail opens one customer's portal only. Someone who buys for two customers needs a different number or address for each.
+- **Take off** removes a person at once; they cannot sign in again.
+- The code never appears in the message log; it shows only "······".
+
+**Check:** add yourself to a test trade customer with your own phone, open the address, sign in with the code, put an item in the order and send it. Then see it under Sales → Quotes & orders, marked as placed through the portal.
+
 <!-- /industry -->
 
 <!-- industry: services -->

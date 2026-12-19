@@ -86,5 +86,5 @@ return [
     ],
 
     // Paid options switched on by the demo licence, besides every industry module.
-    'features' => ['finance', 'hr', 'remote_access', 'integrations', 'crm', 'projects', 'service', 'iot', 'offsite_backup'],
+    'features' => ['finance', 'hr', 'remote_access', 'integrations', 'crm', 'projects', 'service', 'iot', 'offsite_backup', 'trade_portal'],
 ];

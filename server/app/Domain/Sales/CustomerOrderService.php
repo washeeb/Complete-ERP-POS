@@ -23,6 +23,8 @@ use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Money;
 use App\Support\Qty;
+use Illuminate\Support\Facades\DB;
+use LogicException;
 
 /**
  * Quotation → order. Prices come from the customer's price list (quantity tiers included) at the time the document
@@ -50,6 +52,54 @@ final class CustomerOrderService
     {
         $warehouse = Warehouse::findOrFail($data['warehouse_id'] ?? $order->warehouse_id);
         $this->require($actor, 'sales.orders.manage', $warehouse);
+
+        return $this->writeQuotation($actor, $order, $warehouse, $data);
+    }
+
+    /**
+     * An order the customer places themselves (the trade portal): priced like any other, confirmed at once when it is
+     * within their minimum and credit, otherwise on hold for a manager with the reason. The caller has checked who the
+     * person is and that they buy for this customer, and holds the transaction.
+     *
+     * @param  list<array{product_uom_id: string, qty: string}>  $lines
+     */
+    public function placeForCustomer(Actor $actor, Customer $customer, Warehouse $warehouse, array $lines, ?string $reference, ?string $note): CustomerOrder
+    {
+        if (DB::transactionLevel() === 0) {
+            throw new LogicException('placeForCustomer must run inside the caller\'s transaction.');
+        }
+        $order = $this->writeQuotation($actor, (new CustomerOrder)->forceFill(['source' => 'portal']), $warehouse,
+            ['customer_id' => $customer->id, 'lines' => $lines, 'customer_ref' => $reference, 'note' => $note]);
+        $why = ModuleParts::get()->orderTerms()?->problem($customer, $order);
+
+        return $this->confirmChecked($actor, $order, $customer, null, $why);
+    }
+
+    /**
+     * What an order would come to, saving nothing: its lines priced as they would be, the totals, and why it would wait
+     * for a manager (below the minimum, credit). For the trade portal's basket.
+     *
+     * @param  list<array{product_uom_id: string, qty: string}>  $lines
+     * @return array{lines: list<array<string, mixed>>, net_minor: int, tax_minor: int, total_minor: int, currency: string, problems: list<string>}
+     */
+    public function priceFor(Customer $customer, Warehouse $warehouse, array $lines): array
+    {
+        $listId = $customer->price_list_id ?? ModuleParts::get()->orderTerms()?->priceListId($customer, $warehouse);
+        $list = $listId ? PriceList::findOrFail($listId) : PriceList::where('is_default', true)->firstOrFail();
+        $priced = $this->priceLines($list, $lines, $customer, $warehouse);
+        $total = array_sum(array_column($priced, 'total_minor'));
+        $draft = (new CustomerOrder)->forceFill(['tenant_id' => $customer->tenant_id, 'warehouse_id' => $warehouse->id, 'currency_code' => $list->currency_code, 'total_minor' => $total]);
+        $problems = $customer->credit_limit_minor === null && ! $customer->credit_hold ? [] : $this->customers->creditProblems($customer, $total, null);
+        if ($why = ModuleParts::get()->orderTerms()?->problem($customer, $draft)) {
+            $problems[] = rtrim($why, '.');
+        }
+
+        return ['lines' => $priced, 'net_minor' => array_sum(array_column($priced, 'net_minor')), 'tax_minor' => array_sum(array_column($priced, 'tax_minor')),
+            'total_minor' => $total, 'currency' => $list->currency_code, 'problems' => $problems];
+    }
+
+    private function writeQuotation(Actor $actor, CustomerOrder $order, Warehouse $warehouse, array $data): CustomerOrder
+    {
         if ($order->exists && $order->status !== 'quotation') {
             throw new DomainException('Only a quotation can be changed. Cancel the order and quote again.');
         }
@@ -112,7 +162,17 @@ final class CustomerOrderService
             $this->require($actor, $terms->waivePermission(), $order->warehouseModel());
             $waived = mb_substr("{$why} Accepted: ".trim((string) $waive), 0, 255);
         }
+
+        return $this->confirmChecked($actor, $order, $customer, $waived);
+    }
+
+    /** Confirm, or hold for a manager when credit (or, from the portal, the minimum: $belowTerms) is not met. */
+    private function confirmChecked(Actor $actor, CustomerOrder $order, Customer $customer, ?string $waived, ?string $belowTerms = null): CustomerOrder
+    {
         $problems = $customer->credit_limit_minor === null && ! $customer->credit_hold ? [] : $this->customers->creditProblems($customer, $order->total_minor, $order->id);
+        if ($belowTerms !== null) {
+            $problems[] = rtrim($belowTerms, '.');
+        }
 
         return $this->recorder->transaction(function () use ($actor, $order, $customer, $problems, $waived) {
             $order->forceFill(['number' => $this->numbers->next($actor->tenantId, 'customer_order'), 'confirmed_at' => now(),

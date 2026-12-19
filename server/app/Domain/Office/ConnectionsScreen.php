@@ -78,7 +78,7 @@ final class ConnectionsScreen
             $q->where('status', $p['status']);
         }
         if (! empty($p['unused'])) { // money received with no sale: give it back or ring up the sale
-            $q->where('status', 'success')->whereNull('sale_id');
+            $q->where('status', 'success')->whereNull('sale_id')->whereNull('customer_id'); // a portal payment went on the customer's account
         }
         $date = fn ($v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $v) ? (string) $v : null;
         if ($from = $date($p['from'] ?? '')) {
@@ -111,8 +111,9 @@ final class ConnectionsScreen
                 'status' => $c->status, 'status_label' => MomoCharge::STATUSES[$c->status] ?? $c->status, 'tone' => self::TONE[$c->status] ?? 'warning',
                 'message' => $c->status !== 'success' ? $c->message : null, 'amount' => Money::display((int) $c->amount_minor, $c->currency_code),
                 'network' => SalePayment::MOMO_PROVIDERS[$c->network] ?? $c->network, 'phone' => $c->phone,
-                'sale' => $c->sale?->receipt_no ?? ($c->status === 'success' ? 'Paid, not on a sale' : null), 'transaction' => $c->provider_ref,
-                'branch' => $c->branch?->name, 'till' => $c->device?->name, 'cashier' => $c->requested_by_name])->all()];
+                'sale' => $c->sale?->receipt_no ?? ($c->customer_id ? ($c->payment?->number ?? ($c->status === 'success' ? 'Paid, being recorded' : null))
+                    : ($c->status === 'success' ? 'Paid, not on a sale' : null)), 'transaction' => $c->provider_ref,
+                'branch' => $c->branch?->name, 'till' => $c->customer_id ? 'Trade portal' : $c->device?->name, 'cashier' => $c->requested_by_name])->all()];
     }
 
     // -------------------------------------------------------------------------------------------- Support access

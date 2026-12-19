@@ -14,6 +14,7 @@ import { navigate } from '../../nav'
 import { ShowFilter, Status } from '../../pages/CompanyParts'
 import { day, useProcStyles } from '../../pages/ProcurementParts'
 import { ArchiveAsk, type ToArchive } from './ArchiveAsk'
+import { PortalPeopleAsk } from './PortalPeople'
 
 const BLANK: TradeAccountValues = { customer_id: '', tier_id: '', rep_id: '', minimum: '', order_note: '', backorders: true }
 
@@ -30,6 +31,7 @@ export function TradeAccountsPage() {
   const [archive, setArchive] = useState<ToArchive | null>(null)
   const [done, setDone] = useState('')
   const [send, setSend] = useState<{ id: string | null; name: string | null } | null>(null)
+  const [portal, setPortal] = useState<{ id: string; name: string } | null>(null)
   useEffect(() => {
     const t = setTimeout(() => { if (q !== str(params, 'q')) set({ q }) }, 300)
     return () => clearTimeout(t)
@@ -67,6 +69,8 @@ export function TradeAccountsPage() {
           { key: 'limit', label: 'Credit limit', end: true, render: (r) => (r.limit === null ? <Text className={s.muted}>cash</Text> : m(r.limit)) },
           { key: 'status', label: 'Status', render: (r) => <Status r={r} /> },
           { key: 'act', label: '', render: (r) => <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+            {data?.portal && !r.archived && <Button size="small" appearance="subtle" title={r.portal_people ? `${r.portal_people} ${r.portal_people === 1 ? 'person signs' : 'people sign'} in` : 'Nobody signs in yet'}
+              onClick={(e) => { e.stopPropagation(); setDone(''); setPortal({ id: r.id, name: r.name }) }}>Portal{r.portal_people ? ` (${r.portal_people})` : ''}</Button>}
             {data?.can_send && !r.archived && <Button size="small" appearance="subtle" title={r.statement_sent ? `Last sent ${when(r.statement_sent)}` : 'Not sent yet'}
               onClick={(e) => { e.stopPropagation(); setDone(''); setSend({ id: r.id, name: r.name }) }}>Statement</Button>}
             {(r.can_archive || r.can_restore) && <Button size="small" appearance="subtle" onClick={(e) => { e.stopPropagation(); setDone(''); setArchive({ ...r, what: 'accounts' }) }}>{r.archived ? 'Restore' : 'Archive'}</Button>}
@@ -89,6 +93,7 @@ export function TradeAccountsPage() {
         </Ask>
       )}
       {archive && <ArchiveAsk row={archive} onClose={() => setArchive(null)} onDone={finish} />}
+      {portal && <PortalPeopleAsk account={portal} onClose={(changed) => { setPortal(null); if (changed) setRefresh((n) => n + 1) }} />}
       {send && data && <SendAsk to={send} periods={data.periods} monthly={data.monthly} onClose={() => setSend(null)} onDone={finish} />}
     </div>
   )

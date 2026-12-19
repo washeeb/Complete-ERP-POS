@@ -8,6 +8,7 @@ use App\Models\ReviewItem;
 use App\Models\Tenant;
 use App\Models\TillApproval;
 use App\Models\User;
+use App\Modules\ModuleParts;
 use App\Office\MenuRegistry;
 use App\Office\Rules\MyApprovalsRules;
 use App\Office\Rules\TillRequestsRules;
@@ -43,6 +44,7 @@ final class TodoData
             $this->accessRequests(),
             $this->reviewQueue(),
             $this->timesheets(),
+            ...$this->moduleGroups(),
         ]));
 
         return ['currency' => $currency, 'exponent' => Money::exponent($currency), 'groups' => $groups,
@@ -173,6 +175,21 @@ final class TodoData
 
         return $count === 0 ? null : ['key' => 'time', 'label' => 'Timesheets', 'hint' => 'Hours to approve.', 'count' => $count,
             'url' => '/office/time-approvals', 'inline' => false, 'items' => []];
+    }
+
+    /** The modules' own groups (Module::todoParts()); one that fails is left out, never the whole list. */
+    private function moduleGroups(): array
+    {
+        $out = [];
+        foreach (ModuleParts::get()->todoParts() as $class) {
+            try {
+                $out[] = app($class)->group($this->user);
+            } catch (Throwable) {
+                continue;
+            }
+        }
+
+        return $out;
     }
 
     private function path(string $url): string

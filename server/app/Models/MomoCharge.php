@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-/** A payment request sent to a customer's phone from a till (Setup → Mobile money → Requests). */
+/** A payment request sent to a customer's phone from a till, or from the trade portal by the customer (Setup → Mobile money → Requests). */
 class MomoCharge extends Model
 {
     use BelongsToTenant, HasUuids;
@@ -21,7 +21,7 @@ class MomoCharge extends Model
 
     protected function casts(): array
     {
-        return ['checked_at' => 'datetime', 'paid_at' => 'datetime'];
+        return ['checked_at' => 'datetime', 'paid_at' => 'datetime', 'invoice_ids' => 'array'];
     }
 
     public function branch(): BelongsTo
@@ -32,6 +32,12 @@ class MomoCharge extends Model
     public function device(): BelongsTo
     {
         return $this->belongsTo(Device::class);
+    }
+
+    /** The customer payment a portal request became once paid. */
+    public function payment(): BelongsTo
+    {
+        return $this->belongsTo(CustomerPayment::class, 'customer_payment_id');
     }
 
     public function sale(): BelongsTo

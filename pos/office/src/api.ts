@@ -947,9 +947,11 @@ export type LogCourierList = LogPeriod & { rows: LogCourier[] }
 /** Wholesale → Trade accounts, Tiers & deals. Amounts in rows are minor units; in `values` they are what a form shows. */
 export type TradeAccountValues = { customer_id: string; tier_id: string; rep_id: string; minimum: string; order_note: string; backorders: boolean }
 export type TradeAccountRow = LogArchive & { archive_blockers: string[]; id: string; customer_id: string; name: string; code: string; phone: string | null; tier: string | null; rep: string | null; price_list: string | null
-  discount: string | null; minimum: number; ordered: number; last: string | null; balance: number; overdue: number; limit: number | null; hold: boolean; statement_sent: string | null; values: TradeAccountValues }
+  discount: string | null; minimum: number; ordered: number; last: string | null; balance: number; overdue: number; limit: number | null; hold: boolean; statement_sent: string | null; portal_people: number; values: TradeAccountValues }
 export type TradeAccountList = { currency: string; exponent: number; total: number; page: number; per: number; sort: string; dir: 'asc' | 'desc'; can_change: boolean; tiers: Option[]; reps: Option[]
-  can_send: boolean; periods: Option[]; monthly: boolean; rows: TradeAccountRow[] }
+  can_send: boolean; periods: Option[]; monthly: boolean; portal: boolean; rows: TradeAccountRow[] }
+export type TradePortalPerson = { id: string; name: string; phone: string | null; email: string | null; last: string | null; added_by: string | null }
+export type TradePortalInfo = { link: string; can_change: boolean; payments: boolean; warehouse_id: string; supplied_from: string | null; warehouses: Option[]; people: TradePortalPerson[] }
 export type TradeTierValues = { name: string; price_list_id: string; discount: string; minimum: string }
 export type TradeTierRow = LogArchive & { archive_blockers: string[]; id: string; name: string; price_list: string | null; accounts: number; values: TradeTierValues }
 export type TradeDealValues = { name: string; count_in: string; steps: { from: string; percent: string }[]; products: Option[]; category_ids: string[]; tier_ids: string[]; starts_on: string; ends_on: string }
@@ -2160,6 +2162,13 @@ export const api = {
     call<{ message: string }>(`/office-api/wholesale/rebates/${id}`, { method: 'POST', body: JSON.stringify(body) }),
   rebateSchemeArchive: (id: string, restore: boolean, reason: string) =>
     call<{ message: string }>(`/office-api/wholesale/rebate-schemes/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
+  tradePortal: (accountId: string) => call<TradePortalInfo>(`/office-api/wholesale/accounts/${accountId}/portal`),
+  saveTradePortal: (accountId: string, warehouseId: string) =>
+    call<{ message: string }>(`/office-api/wholesale/accounts/${accountId}/portal`, { method: 'POST', body: JSON.stringify({ warehouse_id: warehouseId || null }) }),
+  saveTradePortalPerson: (accountId: string, personId: string | null, body: { name: string; phone: string; email: string; invite: boolean }) =>
+    call<{ id: string; message: string }>(`/office-api/wholesale/accounts/${accountId}/people${personId ? `/${personId}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
+  tradePortalPersonAction: (accountId: string, personId: string, action: 'invite' | 'remove') =>
+    call<{ message: string }>(`/office-api/wholesale/accounts/${accountId}/people/${personId}/${action}`, { method: 'POST' }),
   sendStatements: (period: string, accountId: string | null) =>
     call<{ message: string }>('/office-api/wholesale/statements', { method: 'POST', body: JSON.stringify({ period, account_id: accountId }) }),
   tradeArchive: (what: 'accounts' | 'tiers' | 'deals', id: string, restore: boolean, reason: string) =>

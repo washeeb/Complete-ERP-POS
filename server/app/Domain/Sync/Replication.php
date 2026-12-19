@@ -71,7 +71,7 @@ final class Replication
             'tables' => ['customer' => 'customers', 'customer_ledger_batch' => null, 'loyalty_batch' => null, 'stored_value' => 'stored_values', 'stored_value_batch' => null, 'patient_profile' => 'patient_profiles',
                 'reservation' => 'reservations', 'deposit_movement' => 'deposit_movements',
                 'service_pass' => 'service_passes', 'service_pass_use' => 'service_pass_uses', 'membership' => 'memberships',
-                'sales_route' => 'routes', 'rep_target' => 'rep_targets', 'trade_account' => 'trade_accounts']],
+                'sales_route' => 'routes', 'rep_target' => 'rep_targets', 'trade_account' => 'trade_accounts', 'trade_portal_contact' => 'trade_portal_contacts']],
         'receivables' => ['label' => 'Quotations, customer orders, deliveries, invoices, payments, credit notes', 'direction' => 'both',
             'tables' => ['customer_order' => 'customer_orders', 'delivery' => 'deliveries', 'invoice' => 'invoices', 'credit_note' => 'credit_notes',
                 'customer_payment' => 'customer_payments', 'customer_refund' => 'customer_refunds', 'trade_rebate' => 'trade_rebates']],

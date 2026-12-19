@@ -69,6 +69,30 @@ final class ReceivablesService
         if ($day->isAfter(now()->endOfDay())) {
             throw new DomainException('A payment cannot be dated in the future.');
         }
+
+        return $this->writePayment($actor, $customer, $branch, $method, $amountMinor, $reference, $day, $invoiceIds, $provider, $note, $shiftId);
+    }
+
+    /**
+     * A mobile money payment the provider itself confirmed (the customer paid from the trade portal): recorded without a
+     * person, settling the invoices the customer chose (else the oldest). The caller holds the transaction.
+     *
+     * @param  list<string>|null  $invoiceIds
+     */
+    public function recordConfirmedPayment(Actor $actor, Customer $customer, Branch $branch, string $network, int $amountMinor, string $reference, ?array $invoiceIds, string $note): CustomerPayment
+    {
+        $this->inTransaction();
+        if (! array_key_exists($network, SalePayment::MOMO_PROVIDERS) || $amountMinor <= 0 || trim($reference) === '') {
+            throw new LogicException('A confirmed payment needs its network, amount and reference.');
+        }
+        $open = $invoiceIds ? array_values(array_intersect($invoiceIds, array_column($this->ledger->openItems($customer->id), 'doc_id'))) : [];
+
+        return $this->writePayment($actor, $customer, $branch, 'momo', $amountMinor, $reference, Carbon::today(), $open ?: null, $network, $note, null);
+    }
+
+    private function writePayment(Actor $actor, Customer $customer, Branch $branch, string $method, int $amountMinor, ?string $reference, Carbon $day,
+        ?array $invoiceIds, ?string $provider, ?string $note, ?string $shiftId): CustomerPayment
+    {
         $currency = Tenant::find($customer->tenant_id)->currency_code;
 
         return $this->recorder->transaction(function () use ($actor, $customer, $branch, $method, $amountMinor, $reference, $day, $invoiceIds, $provider, $note, $currency, $shiftId) {
@@ -270,7 +294,7 @@ final class ReceivablesService
     private function inTransaction(): void
     {
         if (DB::transactionLevel() === 0) {
-            throw new LogicException('Credit notes are written inside the caller\'s transaction.');
+            throw new LogicException('Part credits and confirmed payments are written inside the caller\'s transaction.');
         }
     }
 
