@@ -33,7 +33,7 @@ final class ServicesDemoLife implements DemoLife
                     $this->appointment($scene, $branch, $when->addDay(), $slot, $n * 3 + $k + $i);
                 }
             });
-            $scene->on($scene->ago(0, 8), function () use ($scene, $branch, $i) { // the days ahead
+            $scene->on($scene->today(8), function () use ($scene, $branch, $i) { // the days ahead
                 for ($d = 2; $d <= 6; $d++) {
                     foreach (array_slice(self::SLOTS, $d % 2, 3) as $k => $slot) {
                         $this->book($scene, $branch, CarbonImmutable::now()->addDays($d), $slot, $d * 4 + $k + $i);
