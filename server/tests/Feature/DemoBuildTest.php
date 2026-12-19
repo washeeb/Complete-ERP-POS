@@ -3,6 +3,7 @@
 use App\Domain\Banking\BankingService;
 use App\Domain\Demo\DemoBuilder;
 use App\Domain\Finance\GlCheck;
+use App\Domain\Inventory\StockLedger;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Payments\MomoCollections;
 use App\Domain\Support\DocumentNumbers;
@@ -67,7 +68,7 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
     expect(Branch::where('is_hq', true)->value('code'))->toBe('HQ');
 
     $on = BranchModule::whereIn('status', ['enabled', 'reserved'])->pluck('module_key')->unique()->all();
-    foreach (['storefront', 'distribution', ...array_keys(config('demo.industries'))] as $key) {
+    foreach (['storefront', 'distribution', 'logistics', ...array_keys(config('demo.industries'))] as $key) {
         expect($on)->toContain($key);
     }
     expect(BranchModule::where('module_key', 'pharmacy')->value('status'))->toBe('enabled'); // released modules are switched on
@@ -81,7 +82,8 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
     // Owner, a manager per industry, a till person per branch, accountant and HR; all with the demo password.
     $branches = Branch::where('is_hq', false)->count();
     $vans = collect(config('demo.industries'))->flatMap(fn ($i) => $i['branches'])->whereNotNull('van')->count();
-    expect(count($result['logins']))->toBe(1 + count(config('demo.industries')) + $branches * 2 + $vans + 2) // two people share each branch's till
+    $riders = collect(config('demo.industries'))->flatMap(fn ($i) => $i['branches'])->whereNotNull('rider')->count();
+    expect(count($result['logins']))->toBe(1 + count(config('demo.industries')) + $branches * 2 + $vans + $riders + 2) // two people share each branch's till
         ->and(User::count())->toBe(count($result['logins']));
     $till = User::where('username', 'till.phosu')->firstOrFail();
     expect(Hash::check('2411', $till->pin_hash))->toBeTrue()
@@ -126,12 +128,19 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
         ->and(DB::table('sales')->min('occurred_at'))->toBeGreaterThan(DB::table('role_assignments')->max('starts_at')); // nobody sells before being hired
 
     // Part 5: what else goes on, from every business's add-ons; nothing was refused by the rules.
-    expect($result['trading'])->not->toContain('Left out');
+    expect(strstr($result['trading'], 'Left out') ?: '')->toBe('');
     foreach (['customer_orders', 'sales_orders', 'online_prescriptions', 'tickets', 'maintenance_assets', 'iot_readings', 'work_orders', 'repair_jobs', 'alterations', 'appointments', 'reservations',
-        'patient_profiles', 'routes', 'crm_campaigns'] as $table) {
+        'patient_profiles', 'routes', 'crm_campaigns', 'delivery_jobs', 'delivery_runs', 'trade_accounts', 'trade_portal_contacts'] as $table) {
         expect(DB::table($table)->count())->toBeGreaterThan(0, $table);
     }
     expect(DB::table('messages')->whereIn('status', ['sent', 'delivered', 'queued'])->count())->toBe(0); // no one's phone rings
+
+    // What is left for the presenter: goods on the road, cash to count, a list to pick and one to send, a portal order on hold.
+    expect(DB::table('delivery_jobs')->distinct()->pluck('status')->all())->toContain('waiting', 'planned', 'out', 'delivered')
+        ->and(DB::table('delivery_runs')->distinct()->pluck('status')->all())->toContain('back', 'out', 'planned')
+        ->and(DB::table('pick_lists')->distinct()->pluck('status')->sort()->values()->all())->toBe(['done', 'packing', 'picking'])
+        ->and(DB::table('customer_orders')->where('source', 'portal')->distinct()->pluck('status')->sort()->values()->all())->toBe(['confirmed', 'on_hold'])
+        ->and(DB::table('customer_orders')->where('status', 'partially_delivered')->exists())->toBeTrue();
 
     // Payment requests are played out at the till; the bell holds the last days' notices only.
     expect(app(MomoCollections::class)->mode($result['tenant']->id))->toBe('prompt')
@@ -143,10 +152,12 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
 });
 
 it('keeps the demo\'s books and people for seven weeks: payroll, bills, the bank and month-end agree to the pesewa', function () {
-    // One branch of two businesses (one sells by serial number, one from recipes) is enough for the office's work.
+    // One branch of three businesses (one sells by serial number, one from recipes, one wholesale from bins) is enough for the office's work.
     buildForReal();
     $one = fn (string $module, string $code) => ['branches' => collect(config("demo.industries.{$module}.branches"))->where('code', $code)->values()->all()] + config("demo.industries.{$module}");
-    config(['demo.enabled' => true, 'demo.industries' => ['restaurant' => $one('restaurant', 'RSAHO'), 'electronics' => $one('electronics', 'ELTML')]]);
+    $shop = $one('electronics', 'ELTML');
+    $shop['branches'][0]['rider'] = ['name' => 'Desmond Okine', 'vehicle' => 'Blue motorbike', 'kind' => 'motorbike', 'reg' => 'M-24-GR 3307']; // cash at the door is in the books too
+    config(['demo.enabled' => true, 'demo.industries' => ['restaurant' => $one('restaurant', 'RSAHO'), 'electronics' => $shop, 'retail_wholesale' => $one('retail_wholesale', 'RWMAK')]]);
     // Always seen from the same day, seven weeks in: a whole November, so payroll, the bank statement and month-end all happen.
     $today = CarbonImmutable::parse('2026-12-18 19:30', 'UTC');
     CarbonImmutable::setTestNow($today);
@@ -175,10 +186,16 @@ it('keeps the demo\'s books and people for seven weeks: payroll, bills, the bank
         ->and(DB::table('stock_levels')->where('on_hand', '<', 0)->count())->toBe(0);
 
     // Part 5: the repair bench, table bookings, trade accounts and a project ran beside it, and agree with the books above.
-    expect($result['trading'])->not->toContain('Left out')
+    expect(strstr($result['trading'], 'Left out') ?: '')->toBe('')
+        ->and(DB::table('delivery_runs')->where('status', 'closed')->whereNotNull('settled_at')->exists())->toBeTrue()
+        ->and(DB::table('fuel_logs')->count())->toBeGreaterThanOrEqual(6) // each Monday
+        ->and(DB::table('trade_rebates')->where('status', 'issued')->exists())->toBeTrue()
+        ->and(DB::table('trade_rebates')->where('status', 'proposed')->exists())->toBeTrue() // November's, for the manager
+        ->and(DB::table('trade_accounts')->whereNotNull('statement_sent_at')->exists())->toBeTrue()
+        ->and(app(StockLedger::class)->check())->toBe([]) // the bins hold what the store holds
         ->and(DB::table('repair_jobs')->where('status', 'collected')->count())->toBeGreaterThan(5)
         ->and(DB::table('reservations')->where('starts_at', '>', $today)->count())->toBeGreaterThan(5)
-        ->and(DB::table('projects')->count())->toBe(1)
+        ->and(DB::table('projects')->count())->toBe(2)
         ->and(DB::table('sales')->where('kind', 'return')->count())->toBeGreaterThan(3)
         ->and(DB::table('crm_deals')->where('status', 'won')->count())->toBeGreaterThan(0)
         ->and(DB::table('messages')->where('status', 'practice')->count())->toBeGreaterThan(0)

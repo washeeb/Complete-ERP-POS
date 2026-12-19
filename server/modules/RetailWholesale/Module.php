@@ -8,6 +8,7 @@ use Modules\RetailWholesale\Console\RebatesCommand;
 use Modules\RetailWholesale\Console\StatementsCommand;
 use Modules\RetailWholesale\Domain\PortalOrdersTodo;
 use Modules\RetailWholesale\Domain\RebateNotes;
+use Modules\RetailWholesale\Domain\RetailWholesaleDemoLife;
 use Modules\RetailWholesale\Domain\TierInUse;
 use Modules\RetailWholesale\Domain\TradeAccountMerge;
 use Modules\RetailWholesale\Domain\TradeTerms;
@@ -39,6 +40,11 @@ final class Module extends BaseModule
     public function syncChildren(): array
     {
         return [PickList::class => ['lines', 'pick_list_lines']];
+    }
+
+    public function demoLives(): array
+    {
+        return [RetailWholesaleDemoLife::class];
     }
 
     public function orderTerms(): ?string

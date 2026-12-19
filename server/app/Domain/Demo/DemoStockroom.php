@@ -74,9 +74,9 @@ final class DemoStockroom implements DemoLife
         $manager = $scene->manager($module);
         $count = $this->counts->start($manager, $store, blind: false, productIds: array_map(fn (Product $p) => $p->id, $scene->plenty($module, $store, 10, 3)), note: 'Monthly shelf count');
         foreach ($count->lines()->with('product.units')->get() as $i => $line) {
-            $short = ($i === 2 && $n % 3 !== 1) || ($i === 5 && ! $approve);
+            $short = (($i === 2 && $n % 3 !== 1) || ($i === 5 && ! $approve)) && (float) $line->expected_qty >= 1;
             $line = $this->counts->record($manager, $count, $line->product, $line->product->units->firstWhere('is_base', true),
-                rtrim(rtrim(number_format((float) $line->expected_qty - ($short ? 1 : 0), 3, '.', ''), '0'), '.'));
+                rtrim(rtrim(number_format((float) $line->expected_qty - ($short ? 1 : 0), 3, '.', ''), '0'), '.'), $line->bin_id);
             if ($short) {
                 $this->counts->explain($manager, $count, $line, $n % 2 ? 'damaged' : 'unrecorded_sale', $n % 2 ? 'Found torn at the back of the shelf' : null);
             }

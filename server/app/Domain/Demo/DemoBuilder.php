@@ -171,6 +171,13 @@ final class DemoBuilder
                     $this->access->setPin($actor, $rep, $pin);
                     $logins[] = ['who' => "{$rep->name} ({$role->name}, {$branch->name}, van {$b['van']['route']})", 'username' => $rep->username, 'pin' => $pin, 'where' => 'Van till'];
                 }
+                if (isset($b['rider'])) {
+                    $pin = (string) (2900 + $n * 10 + $i + 1);
+                    $role = Role::where('key', 'delivery_rider')->firstOrFail();
+                    $rider = $this->person($actor, $b['rider']['name'], 'rider.'.strtolower($b['code']), SecurityLevel::Staff, $role, ScopeType::Branch, $branch->id, $password);
+                    $this->access->setPin($actor, $rider, $pin);
+                    $logins[] = ['who' => "{$rider->name} ({$role->name}, {$branch->name})", 'username' => $rider->username, 'pin' => $pin, 'where' => 'Rider phone'];
+                }
             }
             $manager = $this->person($actor, $ind['manager'], 'mgr.'.str_replace('_', '', $module), SecurityLevel::Manager, $managerRole,
                 ScopeType::Industry, $industry->id, $password);
