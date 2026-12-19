@@ -70,6 +70,15 @@ final class DemoScene
         return $this->until->startOfDay()->subDays($days)->setTime($hour, $minute);
     }
 
+    /**
+     * Today at that time, or now if that is still to come: what is "under way today" is there whenever the demo is built
+     * (a build before 9 o'clock used to leave out today's work orders and the campaign draft).
+     */
+    public function today(int $hour, int $minute = 0): CarbonImmutable
+    {
+        return $this->ago(0, $hour, $minute)->min($this->until);
+    }
+
     /** It happens then, unless that is before the opening day or still to come. */
     public function on(CarbonImmutable $when, Closure $do): void
     {

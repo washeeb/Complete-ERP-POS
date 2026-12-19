@@ -69,7 +69,7 @@ final class DemoCrm implements DemoLife
                 $scene->tally('campaigns');
             });
         }
-        $scene->on($scene->ago(0, 9), fn () => $this->crm->saveCampaign($scene->owner, new CrmCampaign, ['name' => 'New Year stock-up', 'channel' => 'sms',
+        $scene->on($scene->today(9), fn () => $this->crm->saveCampaign($scene->owner, new CrmCampaign, ['name' => 'New Year stock-up', 'channel' => 'sms',
             'body' => 'Start the year right: free delivery on orders above GHS 500 until 10 January.', 'audience' => ['min_spent_minor' => 20000],
             'send_at' => $scene->ago(0, 9)->addDays(10)->toDateTimeString()])); // a draft to show and send
     }

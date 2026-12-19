@@ -35,7 +35,7 @@ final class DemoStockroom implements DemoLife
             if (count($branches) > 1 && ! in_array($module, ['services', 'manufacturing'], true)) { // the factories send each other what they make (Manufacturing)
                 $scene->every(14, 11, fn (CarbonImmutable $when, int $n) => $this->transfer($scene, $module, $branches[$n % count($branches)], $branches[($n + 1) % count($branches)], $when), $b + 3);
                 if ($b === 3 || count($scene->businesses) < 3) {
-                    $scene->on($scene->ago(0, 9), fn () => $this->transfer($scene, $module, $branches[0], $branches[1], $scene->ago(0, 9))); // on the road now
+                    $scene->on($scene->today(9), fn () => $this->transfer($scene, $module, $branches[0], $branches[1], $scene->today(9))); // on the road now
                 }
             }
             foreach ($branches as $i => $branch) {

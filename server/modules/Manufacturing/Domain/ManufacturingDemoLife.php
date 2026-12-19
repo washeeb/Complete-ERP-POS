@@ -49,12 +49,12 @@ final class ManufacturingDemoLife implements DemoLife
         if (count($branches) > 1) {
             $scene->weekly([2, 6], 12, fn () => $this->share($scene, $branches, $made));
         }
-        $scene->on($scene->ago(0, 8, 30), function () use ($scene, $made) { // on the line now
+        $scene->on($scene->today(8, 30), function () use ($scene, $made) { // on the line now
             [$product, $home, , $batch] = $made[0];
             $order = $this->order($scene, $product, $home, $batch, 'For tomorrow\'s bread round');
             $this->orders->reportOutput($scene->manager('manufacturing'), $order, (string) intdiv($batch, 2));
         });
-        $scene->on($scene->ago(0, 8, 45), function () use ($scene, $made) { // planned
+        $scene->on($scene->today(8, 45), function () use ($scene, $made) { // planned
             [$product, $home, , $batch] = $made[3];
             $this->orders->create($scene->manager('manufacturing'), ['warehouse_id' => $scene->store($home)->id, 'product_id' => $product->id, 'qty' => (string) $batch,
                 'due_on' => CarbonImmutable::now()->addDays(2)->toDateString(), 'note' => 'Christmas orders']);
