@@ -330,6 +330,16 @@ try {
         await line1.getByText(/^Margin \d+%/).waitFor({ timeout: 10000 }).catch(() => problems.push('direct purchase form: no margin shown beside the new price'))
         await line1.scrollIntoViewIfNeeded()
         await page.screenshot({ path: out('direct-purchase-form') })
+        // "Excl. VAT" prices, 5% off and no VAT added on the paper: the form says so, and agrees once that is chosen.
+        const totals = page.getByRole('region', { name: 'Totals on the invoice' })
+        await totals.getByRole('radio', { name: /^VAT added on top/ }).check()
+        await totals.getByRole('textbox', { name: /^Discount on the whole invoice/ }).fill('5%')
+        await totals.getByRole('spinbutton', { name: /^Invoice total as printed/ }).fill('190')
+        await totals.getByText('This looks like “No VAT charged”').waitFor({ timeout: 10000 }).catch(() => problems.push('direct purchase form: no suggestion of how VAT is shown'))
+        await totals.scrollIntoViewIfNeeded()
+        await page.screenshot({ path: out('direct-purchase-totals') })
+        await totals.getByRole('button', { name: 'Use it' }).click({ timeout: 5000 }).catch(() => problems.push('direct purchase form: the VAT suggestion cannot be used'))
+        await totals.getByText('Agrees with the invoice.').waitFor({ timeout: 10000 }).catch(() => problems.push('direct purchase form: matching figures are not shown as agreeing'))
         await cancelForm() // nothing is saved
       }
 
@@ -410,6 +420,16 @@ try {
         await page.waitForURL(/\/office\/supplier-bills\/[0-9a-f-]{36}$/, { timeout: 15000 }).catch(() => problems.push(`${look} ${w}: a supplier bill did not open`))
         await page.getByRole('region', { name: 'Lines' }).waitFor({ timeout: 15000 }).catch(() => problems.push(`${look} ${w}: a supplier bill shows no lines`))
         await page.screenshot({ path: out(`supplier-bill-${look}-${w}`), fullPage: true })
+        const correct = page.getByRole('button', { name: 'Correct', exact: true })
+        if (look === 'top' && await correct.isVisible().catch(() => false)) { // drawn and left: nothing is posted
+          await correct.click()
+          const d = page.getByRole('dialog')
+          await d.getByRole('group', { name: 'What it comes to' }).waitFor({ timeout: 15000 }).catch(() => problems.push(`${look} ${w}: Correct does not work the bill out`))
+          if (await d.getByRole('button', { name: 'Post the correction' }).isEnabled()) problems.push(`${look} ${w}: Correct can be posted without a reason`)
+          await page.screenshot({ path: out(`correct-bill-${look}-${w}`) })
+          await d.getByRole('button', { name: 'Back' }).click()
+          await d.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => undefined)
+        }
         await page.goBack()
       }
       if (look === 'top' && w === 1366) {

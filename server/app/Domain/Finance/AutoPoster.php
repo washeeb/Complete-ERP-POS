@@ -558,12 +558,13 @@ final class AutoPoster
 
     private function landed_costs(Actor $actor, int $batch): int
     {
-        $rows = $this->rows('landed_costs', $actor->tenantId, $batch, ['s.id', 's.number', 's.branch_id', 's.total_minor', 's.to_stock_minor', 's.to_cogs_minor']);
+        $rows = $this->rows('landed_costs', $actor->tenantId, $batch, ['s.id', 's.number', 's.branch_id', 's.total_minor', 's.to_stock_minor', 's.to_cogs_minor', 's.purpose']);
         foreach ($rows as $l) {
             $this->gl->post($actor, $l->d, 'auto', "Landed cost {$l->number}", array_values(array_filter([
                 (int) $l->to_stock_minor !== 0 ? ['account' => 'inventory', 'amount' => (int) $l->to_stock_minor, 'branch_id' => $l->branch_id] : null,
                 (int) $l->to_cogs_minor !== 0 ? ['account' => 'cogs', 'amount' => (int) $l->to_cogs_minor, 'branch_id' => $l->branch_id] : null,
-                ['account' => 'landed_clearing', 'amount' => -(int) $l->total_minor, 'branch_id' => $l->branch_id],
+                // Freight was put in clearing by its own bill; a discount or correction sits in price differences.
+                ['account' => $l->purpose === 'bill' ? 'price_variance' : 'landed_clearing', 'amount' => -(int) $l->total_minor, 'branch_id' => $l->branch_id],
             ])), [['landed_cost', $l->id]], 'landed_costs', late: true);
         }
 
@@ -572,14 +573,16 @@ final class AutoPoster
 
     private function supplier_payments(Actor $actor, int $batch): int
     {
-        $rows = $this->rows('supplier_payments', $actor->tenantId, $batch, ['s.id', 's.number', 's.supplier_id', 's.branch_id', 's.account_id', 's.amount_minor', 's.wht_minor']);
+        $rows = $this->rows('supplier_payments', $actor->tenantId, $batch, ['s.id', 's.number', 's.supplier_id', 's.branch_id', 's.account_id', 's.amount_minor', 's.wht_minor', 's.discount_minor']);
         foreach ($rows as $p) {
             // The supplier's account goes down by the full amount; the bank by what was paid; the rest is owed to GRA.
             $wht = (int) $p->wht_minor;
+            $discount = (int) $p->discount_minor;
             $this->gl->post($actor, $p->d, 'auto', "Supplier payment {$p->number}", array_values(array_filter([
                 ['account' => 'payables', 'amount' => (int) $p->amount_minor, 'branch_id' => $p->branch_id, 'party_type' => 'supplier', 'party_id' => $p->supplier_id],
-                ['account' => Account::withoutGlobalScopes()->findOrFail($p->account_id), 'amount' => -((int) $p->amount_minor - $wht), 'branch_id' => $p->branch_id],
+                ['account' => Account::withoutGlobalScopes()->findOrFail($p->account_id), 'amount' => -((int) $p->amount_minor - $wht - $discount), 'branch_id' => $p->branch_id],
                 $wht > 0 ? ['account' => 'wht_payable', 'amount' => -$wht, 'branch_id' => $p->branch_id] : null,
+                $discount > 0 ? ['account' => 'discount_received', 'amount' => -$discount, 'branch_id' => $p->branch_id] : null,
             ])), [['supplier_payment', $p->id]], 'supplier_payments', late: true);
         }
 

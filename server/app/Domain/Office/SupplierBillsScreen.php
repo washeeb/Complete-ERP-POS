@@ -4,8 +4,11 @@ namespace App\Domain\Office;
 
 use App\Domain\Ai\AiGateway;
 use App\Domain\Ai\InvoiceScanner;
+use App\Domain\Payables\BillService;
 use App\Domain\Projects\Projects;
+use App\Domain\Purchasing\SupplierInvoiceMaths;
 use App\Domain\Service\ServiceDesk;
+use App\Domain\Support\Actor;
 use App\Models\AiDocument;
 use App\Models\Department;
 use App\Models\GoodsReceipt;
@@ -134,10 +137,16 @@ final class SupplierBillsScreen
             'supplier' => ['name' => $b->supplier?->name, 'open' => SuppliersScreen::canView() && $b->supplier_id ? "/office/suppliers/{$b->supplier_id}" : null],
             'invoice_no' => $b->supplier_invoice_no, 'bill_date' => $b->bill_date?->toDateString(), 'due_on' => $b->due_on?->toDateString(),
             'net' => (int) $b->net_minor, 'tax' => (int) $b->tax_minor, 'total' => (int) $b->total_minor, 'variance' => (int) $b->variance_minor,
+            'tax_mode' => SupplierInvoiceMaths::MODES[$b->tax_mode] ?? $b->tax_mode, 'discount' => (int) $b->discount_minor, 'discount_typed' => $b->discount, 'charges' => (int) $b->charges_minor,
+            'printed_total' => $b->printed_total_minor, 'printed_tax' => $b->printed_tax_minor,
+            'differences' => $b->status === 'pending_approval' ? app(BillService::class)->differences($b) : [],
+            'corrects' => $b->corrects_bill_id ? ['number' => $b->corrects?->number, 'open' => "/office/supplier-bills/{$b->corrects_bill_id}"] : null,
+            'corrections' => InvoiceTotals::corrections($b), 'correct' => InvoiceTotals::correct(Actor::user($this->user, 'web'), $b),
             'created_by' => $b->created_by_name, 'renamed' => People::renamed(['created_by' => [$b->created_by, $b->created_by_name]]), 'decided_by' => $b->approved_by_name, 'variance_reason' => $b->variance_reason, 'note' => $b->note,
             'lines' => $b->lines->map(fn ($l) => [
                 'description' => $l->account ? $l->account->label().' · '.$l->description : $l->description, 'qty' => Fields::qty($l->qty),
-                'price' => (int) $l->unit_cost_minor, 'order_price' => $l->order_cost_minor !== null && $l->order_cost_minor !== $l->unit_cost_minor ? (int) $l->order_cost_minor : null,
+                'free' => (float) $l->free_qty > 0 ? Fields::qty($l->free_qty) : null, 'discount' => (int) $l->discount_minor, 'price' => (int) ($l->price_minor ?? $l->unit_cost_minor),
+                'order_price' => $l->order_cost_minor !== null && $l->order_cost_minor !== $l->unit_cost_minor ? (int) $l->order_cost_minor : null,
                 'tax' => (int) $l->tax_minor, 'total' => (int) $l->total_minor])->values()->all(),
             'actions' => ['approve' => $decide, 'reject' => $decide],
         ];
@@ -151,7 +160,7 @@ final class SupplierBillsScreen
     {
         $doc = $scan ? AiDocument::where('status', 'read')->find($scan) : null;
         $sent = $invoice ? SupplierInvoice::where('status', 'received')->find($invoice) : null;
-        $values = ['supplier_id' => '', 'supplier_invoice_no' => '', 'branch_id' => (string) FinanceUi::hq(), 'bill_date' => now()->toDateString(), 'due_on' => '', 'note' => '',
+        $values = ['supplier_id' => '', 'supplier_invoice_no' => '', 'branch_id' => (string) FinanceUi::hq(), 'bill_date' => now()->toDateString(), 'due_on' => '', 'note' => '', ...InvoiceTotals::values(null, $this->currency()),
             'stock_lines' => [], 'order_lines' => [], 'expense_lines' => []];
         $notice = null;
         $checks = [];
@@ -165,7 +174,8 @@ final class SupplierBillsScreen
             $checks = InvoiceScanner::checks($doc);
         } elseif ($sent) {
             $values = array_merge($values, ['supplier_id' => $sent->supplier_id, 'supplier_invoice_no' => $sent->invoice_no, 'bill_date' => $sent->invoice_date->toDateString(),
-                'branch_id' => (string) ($sent->purchaseOrder?->branch_id ?? FinanceUi::hq()), 'note' => "Sent on the supplier portal by {$sent->sent_by_name}"]);
+                'branch_id' => (string) ($sent->purchaseOrder?->branch_id ?? FinanceUi::hq()), 'note' => "Sent on the supplier portal by {$sent->sent_by_name}",
+                'tax_mode' => Supplier::whereKey($sent->supplier_id)->value('invoice_tax_mode') ?? '', 'printed_total' => InvoiceTotals::plain($sent->amount_minor ?: null, $this->currency())]);
             $notice = 'From the invoice the supplier sent: add the lines from it (open it from Invoices from suppliers). When you create the bill, that invoice is marked entered.';
         }
 
@@ -173,7 +183,7 @@ final class SupplierBillsScreen
             'currency' => $this->currency(), 'values' => $values, 'notice' => $notice, 'checks' => $checks,
             'scan' => $doc?->id, 'invoice' => $sent?->id ?? ($doc ? ($doc->form['supplier_invoice_id'] ?? null) : null),
             'choices' => [
-                'suppliers' => PurchaseOrdersScreen::choices(Supplier::where('is_active', true)->orderBy('name')->pluck('name', 'id')->all()),
+                'suppliers' => InvoiceTotals::suppliers(Supplier::where('is_active', true)), 'tax_modes' => InvoiceTotals::modes(),
                 'branches' => PurchaseOrdersScreen::choices(FinanceUi::branches()),
                 'accounts' => PurchaseOrdersScreen::choices(FinanceUi::accounts(withControl: false, types: ['expense', 'asset'])),
                 'tax_groups' => PurchaseOrdersScreen::choices(TaxGroup::orderBy('code')->pluck('name', 'id')->all()),

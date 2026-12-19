@@ -52,7 +52,13 @@ final class SupplierService
         return $this->recorder->transaction(function () use ($actor, $supplier, $data, $code, $currency) {
             IndustryContext::assign($supplier, $data, user: $actor->user); // its industry, or shared on purpose (owner 2026-11-09)
             $supplier->fill(array_intersect_key($data, array_flip(['name', 'contact_name', 'phone', 'email', 'tax_no', 'address',
-                'payment_terms_days', 'lead_time_days', 'return_days_before_expiry', 'is_active', 'notes', 'supply_kind', ...Supplier::BANK_FIELDS])));
+                'payment_terms_days', 'lead_time_days', 'return_days_before_expiry', 'is_active', 'notes', 'supply_kind', 'invoice_tax_mode', 'early_discount_bp', 'early_discount_days', ...Supplier::BANK_FIELDS])));
+            if ($supplier->invoice_tax_mode !== null && ! isset(SupplierInvoiceMaths::MODES[$supplier->invoice_tax_mode])) {
+                throw new DomainException('Choose how their invoices show VAT.');
+            }
+            if (($supplier->early_discount_bp > 0) !== ($supplier->early_discount_days > 0)) {
+                throw new DomainException('An early-payment discount needs both the percentage and the number of days.');
+            }
             if (! array_key_exists($supplier->supply_kind ?? 'goods', Supplier::SUPPLY_KINDS)) {
                 throw new DomainException('Choose what they supply: goods, services or works.');
             }

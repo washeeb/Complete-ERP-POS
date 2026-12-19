@@ -6,12 +6,14 @@ use App\Domain\Payables\SupplierLedger;
 use App\Domain\Payables\WithholdingTax;
 use App\Models\Account;
 use App\Models\Supplier;
+use App\Models\SupplierBill;
 use App\Models\SupplierPayment;
 use App\Models\User;
 use App\Office\Rules\AgedPayablesRules;
 use App\Office\Rules\SupplierPaymentRules;
 use App\Support\Erp;
 use App\Support\Money;
+use App\Support\Qty;
 use App\Support\Ui\FinanceUi;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -82,7 +84,7 @@ final class SupplierPaymentsScreen
         return [
             'id' => $r->id, 'number' => $r->number, 'paid_on' => $r->paid_on?->toDateString(), 'supplier' => $r->supplier?->name,
             'supplier_open' => SuppliersScreen::canView() && $r->supplier_id ? "/office/suppliers/{$r->supplier_id}" : null,
-            'method' => $r->method, 'from' => $r->account?->name, 'reference' => $r->reference, 'amount' => (int) $r->amount_minor, 'wht' => (int) $r->wht_minor,
+            'method' => $r->method, 'from' => $r->account?->name, 'reference' => $r->reference, 'amount' => (int) $r->amount_minor, 'wht' => (int) $r->wht_minor, 'discount' => (int) $r->discount_minor,
             'certificate_no' => $r->wht_certificate_no, 'certificate' => $r->wht_minor > 0 ? route('print.wht', $r->id, false) : null,
             'paid' => $r->cashMinor(), 'by' => $r->paid_by_name,
         ];
@@ -125,22 +127,44 @@ final class SupplierPaymentsScreen
     }
 
     /** "GHS 30.00 (3 % of GHS 1,000.00 before VAT). Pay the supplier GHS 1,120.00." — as the current dialog works it out. */
-    public function whtPreview(?string $supplierId, string $amount, bool $withhold, ?string $override): string
+    public function whtPreview(?string $supplierId, string $amount, bool $withhold, ?string $override, string $off = ''): string
     {
         $supplier = $supplierId ? Supplier::find($supplierId) : null;
         if (! $supplier || ! is_numeric($amount) || (float) $amount <= 0) {
             return 'Choose the supplier and the amount.';
         }
         $gross = FinanceUi::toMinor($amount);
+        $discount = is_numeric($off) ? max(0, FinanceUi::toMinor($off)) : 0;
         if (! $withhold) {
-            return 'None kept back. Pay '.FinanceUi::money($gross).'.';
+            return 'None kept back. Pay '.FinanceUi::money($gross - $discount).'.';
         }
-        $w = app(WithholdingTax::class)->compute($supplier, $gross, app(SupplierLedger::class)->plan($supplier->id, $gross));
+        $w = app(WithholdingTax::class)->compute($supplier, $gross, app(SupplierLedger::class)->plan($supplier->id, $gross), $discount);
         $given = filled($override) && is_numeric($override);
         $wht = $given ? FinanceUi::toMinor((string) $override) : $w['wht'];
 
         return ($w['why'] && ! $given ? $w['why'].' ' : FinanceUi::money($wht).($w['rate_bp'] ? ' ('.($w['rate_bp'] / 100).' % of '.FinanceUi::money($w['base']).' before VAT)' : '').'. ')
-            .'Pay the supplier '.FinanceUi::money($gross - $wht).'.';
+            .'Pay the supplier '.FinanceUi::money($gross - $wht - $discount).'.';
+    }
+
+    /**
+     * The supplier's early-payment discount on what this amount settles, if it is paid in time.
+     *
+     * @return array{amount: string, why: string}|null
+     */
+    public function earlyDiscount(?string $supplierId, string $amount, ?string $paidOn): ?array
+    {
+        $s = $supplierId ? Supplier::find($supplierId) : null;
+        if (! $s?->early_discount_bp || ! is_numeric($amount) || (float) $amount <= 0) {
+            return null;
+        }
+        $day = Carbon::parse($paidOn ?: now())->startOfDay();
+        $plan = collect(app(SupplierLedger::class)->plan($s->id, FinanceUi::toMinor($amount)))->where('to_type', 'supplier_bill');
+        $bills = SupplierBill::whereIn('id', $plan->pluck('to_id'))->get()->keyBy('id');
+        $inTime = $plan->filter(fn ($p) => $bills->get($p['to_id'])?->bill_date->copy()->addDays($s->early_discount_days)->gte($day));
+        $off = Qty::divRound((int) $inTime->sum('amount_minor') * $s->early_discount_bp, 10000);
+
+        return $off > 0 ? ['amount' => InvoiceTotals::plain($off, $this->currency()),
+            'why' => ($s->early_discount_bp / 100)."% for paying within {$s->early_discount_days} days, on ".$inTime->map(fn ($p) => $bills[$p['to_id']]->supplier_invoice_no)->implode(', ').'.'] : null;
     }
 
     /** Aged payables: what is owed to each supplier, by how late (days past due), the largest first. */

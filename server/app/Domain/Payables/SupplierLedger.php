@@ -57,12 +57,12 @@ final class SupplierLedger
         SQL, [$supplierId]), fn ($r) => (int) $r->open_minor > 0));
     }
 
-    /** Payments not yet matched to a bill (overpayments). */
+    /** Payments and corrections in our favour not yet matched to a bill (a payment put right counts against them). */
     public function unallocated(string $supplierId): int
     {
         return (int) DB::selectOne(<<<'SQL'
             SELECT COALESCE(SUM(-l.amount_minor - COALESCE((SELECT SUM(a.amount_minor) FROM payable_allocations a WHERE a.from_type = l.doc_type AND a.from_id = l.doc_id), 0)), 0) AS free
-            FROM supplier_ledger l WHERE l.supplier_id = ? AND l.type = 'payment'
+            FROM supplier_ledger l WHERE l.supplier_id = ? AND (l.type = 'payment' OR (l.type = 'bill' AND l.amount_minor < 0))
         SQL, [$supplierId])->free;
     }
 

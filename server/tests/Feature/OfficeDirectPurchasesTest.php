@@ -31,7 +31,7 @@ beforeEach(function () {
     $this->base = $this->med->units->firstWhere('is_base', true);
     $this->cash = Account::where('type', 'asset')->where('is_header', false)->whereNull('control')->first();
     $this->values = fn (array $v = [], array $line = []) => ['values' => $v + ['supplier_id' => $this->supplier->id, 'invoice_no' => 'PSI-1', 'invoice_date' => now()->toDateString(),
-        'warehouse_id' => $this->hq->id, 'prices_include_tax' => false, 'printed_total' => '', 'attachments' => [], 'settlement' => 'paid', 'method' => 'cash',
+        'warehouse_id' => $this->hq->id, 'tax_mode' => 'none', 'discount' => '', 'charges' => '', 'printed_tax' => '', 'printed_total' => '976.80', 'attachments' => [], 'settlement' => 'paid', 'method' => 'cash',
         'account_id' => $this->cash->id, 'reference' => '', 'due_on' => '', 'price_list_id' => '', 'note' => '',
         'lines' => [$line + ['product_uom_id' => $this->base->id, 'qty' => '5', 'unit_price' => '195.36', 'tax_group_id' => '', 'batch_no' => '', 'expires_on' => '',
             'supplier_sku' => '', 'sell_uom_id' => '', 'new_price' => '']]]];
@@ -53,20 +53,21 @@ it('enters an invoice with its page, shows the checks, posts it and lists it', f
 
     $show = $this->getJson("/office-api/direct-purchases/{$id}")->assertOk()->json();
     expect($show['status'])->toBe('draft')->and($show['pages'])->toBe(1)->and($show['warnings'][0])->toContain('the invoice says')
-        ->and($show['lines'][0])->toMatchArray(['unit_price' => 19536, 'new_price' => 32000])->and($show['actions']['post'])->not->toBeNull();
+        ->and($show['lines'][0])->toMatchArray(['unit_price' => 19536, 'new_price' => 32000])->and($show['actions']['post'])->toBeNull()
+        ->and($show['actions']['submit'])->toBeTrue()->and($show['actions']['why_not'])->toContain('does not agree');
     $this->get("/office-api/direct-purchases/{$id}/page/1")->assertOk();
     $this->get("/office-api/direct-purchases/{$id}/page/2")->assertNotFound();
 
     $edit = $this->getJson("/office-api/direct-purchases/{$id}/form")->assertOk()->json('values');
     expect($edit['lines'][0])->toMatchArray(['product_uom_id' => $this->base->id, 'unit_price' => '195.36', 'new_price' => '320.00'])->and($edit['attachments'])->toBe($paths);
-    $this->postJson("/office-api/direct-purchases/{$id}", ['values' => ['printed_total' => ''] + $edit])->assertOk(); // its own page is kept
+    $this->postJson("/office-api/direct-purchases/{$id}", ['values' => ['printed_total' => '976.80'] + $edit])->assertOk(); // its own page is kept
 
     $posted = $this->postJson("/office-api/direct-purchases/{$id}/action", ['action' => 'post'])->assertOk()->json();
     expect($posted['status'])->toBe('posted')->and($posted['goods_receipt']['open'])->toStartWith('/office/goods-received/')->and($posted['payment'])->not->toBeNull()
         ->and($posted['actions']['edit'])->toBeFalse()->and(($this->onHand)())->toBe('5.000');
 
     $list = $this->getJson('/office-api/direct-purchases?q=PSI-1&settlement=paid')->assertOk()->json();
-    expect($list['total'])->toBe(1)->and($list['posted'])->toBe(117216)->and($list['rows'][0]['status'])->toBe('posted');
+    expect($list['total'])->toBe(1)->and($list['posted'])->toBe(97680)->and($list['rows'][0]['status'])->toBe('posted');
     $csv = $this->get('/office-api/export/direct-purchases?format=csv');
     $csv->assertOk();
     expect($csv->streamedContent())->toContain('PSI-1');
@@ -120,4 +121,46 @@ it('lets a teller see nothing', function () {
     $teller = staff($this->owner, 'efua', 3, 'cashier', ScopeType::Branch, $this->b['HQ']->id);
     $this->actingAs($teller, 'web')->getJson('/office-api/direct-purchases')->assertForbidden();
     expect(DirectPurchase::count())->toBe(0);
+});
+
+it('works the invoice out as it is typed, suggests how VAT is shown, and takes free goods and discounts', function () {
+    $this->actingAs($this->owner, 'web');
+    $out = fn (array $v, array $l = []) => $this->postJson('/office-api/direct-purchases/work-out', ($this->values)($v, $l))->assertOk()->json();
+    // Prices "excl. VAT", 5% off, and nothing added on the paper: no VAT was charged.
+    $r = $out(['tax_mode' => 'added', 'discount' => '5%', 'printed_total' => '927.96']);
+    expect($r['suggestion'])->toMatchArray(['mode' => 'none', 'label' => 'No VAT charged'])->and($r['problems'][0])->toContain('too much');
+    $r = $out(['tax_mode' => 'none', 'discount' => '5%', 'printed_total' => '927.96'], ['free_qty' => '1']);
+    expect($r['suggestion'])->toBeNull()->and($r['problems'])->toBe([])->and($r['missing'])->toBeNull()->and($r['totals'])->toMatchArray(['total' => 92796, 'discount' => 4884, 'tax' => 0])
+        ->and($r['line_costs']['0'] ?? $r['line_costs'][0])->toBe(15466); // 927.96 over 6 pieces
+    expect($out(['tax_mode' => '', 'lines' => []])['totals'])->toBeNull();
+    $this->postJson('/office-api/direct-purchases/work-out', ($this->values)(['discount' => 'five']))->assertStatus(422);
+    $this->postJson('/office-api/direct-purchases', ($this->values)(['tax_mode' => '']))->assertStatus(422)->assertJsonValidationErrors('values.tax_mode');
+
+    $id = $this->postJson('/office-api/direct-purchases', ($this->values)(['discount' => '5%', 'printed_total' => '927.96'], ['free_qty' => '1']))->assertOk()->json('id');
+    $show = $this->postJson("/office-api/direct-purchases/{$id}/action", ['action' => 'post'])->assertOk()->json();
+    expect($show)->toMatchArray(['total' => 92796, 'discount' => 4884, 'tax_mode' => 'No VAT charged', 'corrections' => []])->and($show['lines'][0]['free'])->toBe('1')->and(($this->onHand)())->toBe('6.000');
+    expect(collect($this->getJson('/office-api/direct-purchases/form')->json('choices.suppliers'))->firstWhere('id', $this->supplier->id)['tax_mode'])->toBe('none');
+});
+
+it('finds posted purchases that differ from the paper, and corrects one', function () {
+    $this->actingAs($this->owner, 'web');
+    $id = $this->postJson('/office-api/direct-purchases', ($this->values)())->json('id');
+    $this->postJson("/office-api/direct-purchases/{$id}/action", ['action' => 'post'])->assertOk();
+    DB::table('direct_purchases')->where('id', $id)->update(['printed_total_minor' => 92796]); // as older versions let through
+    $list = $this->getJson('/office-api/direct-purchases?check=total')->assertOk()->json();
+    expect($list['check'])->toBe(['total' => 1, 'vat' => 0])->and($list['rows'])->toHaveCount(1)->and($this->getJson('/office-api/direct-purchases?check=vat')->json('total'))->toBe(0);
+
+    $c = $this->getJson("/office-api/direct-purchases/{$id}")->json('correct');
+    expect($c['values'])->toMatchArray(['tax_mode' => 'none', 'printed_total' => '976.80', 'paid' => '976.80'])->and($c['lines'])->toHaveCount(1);
+    $v = ['discount' => '5%', 'printed_total' => '927.96', 'paid' => '927.96', 'reason' => 'The 5% discount was left out'] + $c['values'];
+    expect($this->postJson("/office-api/direct-purchases/{$id}/correct/work-out", ['values' => $v])->assertOk()->json('problems'))->toBe([]);
+    $after = $this->postJson("/office-api/direct-purchases/{$id}/correct", ['values' => $v])->assertOk()->json();
+    expect($after['total'])->toBe(97680)->and($after['corrections'])->toHaveCount(1)->and(collect($after['corrections'][0]['changes'])->firstWhere('label', 'Discount')['to'])->toContain('48.84')
+        ->and($after['correct']['values']['discount'])->toBe('5%');
+    $list = $this->getJson('/office-api/direct-purchases')->json();
+    expect($list['check']['total'])->toBe(0)->and($list['posted'])->toBe(92796)->and($list['rows'][0])->toMatchArray(['total' => 92796, 'corrected' => true]);
+
+    $store = staff($this->owner, 'storeman', 2, 'storekeeper', ScopeType::Tenant, $this->tenant->id);
+    $this->actingAs($store, 'web')->postJson("/office-api/direct-purchases/{$id}/correct", ['values' => $v])->assertForbidden();
+    expect($this->getJson("/office-api/direct-purchases/{$id}")->json('correct'))->toBeNull();
 });

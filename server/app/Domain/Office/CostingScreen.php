@@ -107,7 +107,7 @@ final class CostingScreen
         return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'can_spread' => self::canSpread(),
             'rows' => $q->orderByDesc('landed_costs.posted_at')->forPage($page, $per)->get()->map(fn (LandedCost $r) => ['id' => $r->id, 'number' => $r->number,
                 'date' => $r->posted_at?->toDateString(), 'charges' => $r->charges->pluck('description')->implode('; '),
-                'method' => $r->method === 'value' ? 'By value' : 'By quantity', 'total' => (int) $r->total_minor, 'to_stock' => (int) $r->to_stock_minor,
+                'method' => $r->purpose === 'bill' ? 'From a supplier bill' : ($r->method === 'value' ? 'By value' : 'By quantity'), 'total' => (int) $r->total_minor, 'to_stock' => (int) $r->to_stock_minor,
                 'to_cogs' => (int) $r->to_cogs_minor, 'by' => $r->created_by_name])->all()];
     }
 

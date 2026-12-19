@@ -40,10 +40,11 @@ final class WithholdingTax
     /**
      * What to keep back from a payment that settles $plan (from SupplierLedger::plan) out of $grossMinor.
      *
+     * @param  int  $discountMinor  let off for paying early: it is not paid, so nothing is kept back on it
      * @param  list<array{to_type: string, to_id: string, amount_minor: int}>  $plan
      * @return array{wht: int, base: int, rate_bp: int, why: ?string} why: the reason nothing is kept back
      */
-    public function compute(Supplier $s, int $grossMinor, array $plan): array
+    public function compute(Supplier $s, int $grossMinor, array $plan, int $discountMinor = 0): array
     {
         $none = fn (string $why) => ['wht' => 0, 'base' => 0, 'rate_bp' => 0, 'why' => $why];
         if (! $this->enabled($s->tenant_id)) {
@@ -62,6 +63,7 @@ final class WithholdingTax
             $placed += (int) $p['amount_minor'];
         }
         $base += max(0, $grossMinor - $placed);
+        $base = $discountMinor > 0 && $grossMinor > 0 ? Qty::divRound($base * ($grossMinor - $discountMinor), $grossMinor) : $base;
         $threshold = (int) $this->settings->get('payables.wht_threshold_minor', $s->tenant_id);
         if ($base < $threshold) {
             return $none('Below the withholding tax threshold.');

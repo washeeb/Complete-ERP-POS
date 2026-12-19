@@ -1,4 +1,4 @@
-import { Badge, Button, Dropdown, makeStyles, Option, SearchBox, Text, tokens } from '@fluentui/react-components'
+import { Badge, Button, Dropdown, makeStyles, MessageBar, MessageBarActions, MessageBarBody, Option, SearchBox, Text, tokens } from '@fluentui/react-components'
 import { DocumentAddRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type DpOptions, type DpRow } from '../api'
@@ -19,6 +19,7 @@ const useStyles = makeStyles({
 })
 
 const TONE: Record<string, 'success' | 'warning' | 'subtle' | 'informative'> = { posted: 'success', submitted: 'warning', cancelled: 'subtle', draft: 'informative' }
+const CHECKS: Record<string, string> = { '': 'All purchases', total: 'Differs from the printed total', vat: 'VAT claimed, none printed' }
 const day = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
 
 /**
@@ -47,7 +48,7 @@ export function DirectPurchasesPage() {
     { key: 'supplier', label: 'Supplier', render: (r) => r.supplier ?? '—' },
     { key: 'invoice', label: 'Invoice', render: (r) => r.invoice_no },
     { key: 'settlement', label: 'Payment', render: (r) => label(options?.settlements, r.settlement) },
-    { key: 'total', label: 'Total', sort: 'total_minor', end: true, render: (r) => m(r.total) },
+    { key: 'total', label: 'Total', sort: 'total_minor', end: true, render: (r) => <>{m(r.total)}{r.corrected && <Text block size={200} className={s.muted}>corrected</Text>}</> },
     { key: 'status', label: 'Status', render: (r) => <Badge appearance="tint" color={TONE[r.status] ?? 'informative'}>{label(options?.statuses, r.status)}</Badge> },
     { key: 'by', label: 'By', render: (r) => r.by ?? '—' },
   ]
@@ -66,11 +67,20 @@ export function DirectPurchasesPage() {
           onOptionSelect={(_, d) => set({ settlement: d.optionValue ?? '' })} style={{ minWidth: 190 }}>
           <Option value="">Any payment</Option>{(options?.settlements ?? []).map((o) => <Option key={o.id} value={o.id}>{o.label}</Option>)}
         </Dropdown>
+        <Dropdown aria-label="To check" value={CHECKS[str(params, 'check')] ?? 'All'} selectedOptions={[str(params, 'check')]} onOptionSelect={(_, d) => set({ check: d.optionValue ?? '' })} style={{ minWidth: 190 }}>
+          {Object.entries(CHECKS).map(([id, text]) => <Option key={id || 'all'} value={id}>{text}</Option>)}
+        </Dropdown>
         <ExportMenu list="direct-purchases" query={serialize(params)} total={data?.total ?? null} />
         <span className={s.grow} />
         {options?.can_create && <Button appearance="primary" icon={<DocumentAddRegular />} onClick={() => navigate('/office/direct-purchases/new')}>Enter a supplier invoice</Button>}
       </div>
       {error && <Text style={{ color: tokens.colorPaletteRedForeground1 }}>{error}</Text>}
+      {data && data.check.total > 0 && str(params, 'check') !== 'total' && (
+        <MessageBar intent="warning" layout="multiline" style={{ marginBottom: 12 }}>
+          <MessageBarBody>{data.check.total === 1 ? 'One posted purchase has' : `${data.check.total} posted purchases have`} a total that is not the one printed on the invoice: VAT, a discount or a price may be wrong.</MessageBarBody>
+          <MessageBarActions><Button size="small" onClick={() => set({ check: 'total' })}>Show them</Button></MessageBarActions>
+        </MessageBar>
+      )}
       {data && <Cards items={[
         { label: 'Shown', value: data.total.toLocaleString('en-GB') },
         { label: 'Posted', value: m(data.posted) },

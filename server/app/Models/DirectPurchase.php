@@ -23,12 +23,18 @@ class DirectPurchase extends Model
     protected function casts(): array
     {
         return ['invoice_date' => 'date', 'due_on' => 'date', 'prices_include_tax' => 'boolean', 'attachments' => 'array', 'net_minor' => 'integer', 'tax_minor' => 'integer',
-            'total_minor' => 'integer', 'printed_total_minor' => 'integer', 'submitted_at' => 'datetime', 'posted_at' => 'datetime'];
+            'total_minor' => 'integer', 'printed_total_minor' => 'integer', 'printed_tax_minor' => 'integer', 'discount_minor' => 'integer', 'charges_minor' => 'integer', 'submitted_at' => 'datetime', 'posted_at' => 'datetime'];
     }
 
     public function lines(): HasMany
     {
         return $this->hasMany(DirectPurchaseLine::class)->orderBy('line_no');
+    }
+
+    /** What was put right after posting (the purchase itself is never edited). */
+    public function corrections(): HasMany
+    {
+        return $this->hasMany(PurchaseCorrection::class)->orderBy('created_at')->orderBy('id');
     }
 
     public function supplier(): BelongsTo

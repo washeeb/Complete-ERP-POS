@@ -439,13 +439,13 @@ final class ListExport
     {
         $screen = new SupplierPaymentsScreen($this->user);
 
-        return ['Supplier payments', ['Number', 'Date', 'Supplier', 'Method', 'Paid from', 'Reference', 'Settles', 'Withholding tax', 'Certificate', 'Paid out', 'Recorded by'],
-            [6, 7, 9], $screen->sorted($p),
+        return ['Supplier payments', ['Number', 'Date', 'Supplier', 'Method', 'Paid from', 'Reference', 'Settles', 'Early-payment discount', 'Withholding tax', 'Certificate', 'Paid out', 'Recorded by'],
+            [6, 7, 8, 10], $screen->sorted($p),
             function (SupplierPayment $s) use ($screen) {
                 $r = $screen->rowOf($s);
 
                 return [$r['number'], $r['paid_on'] ?? '', $r['supplier'] ?? '', SupplierPayment::METHODS[$r['method']] ?? $r['method'], $r['from'] ?? '', $r['reference'] ?? '',
-                    $this->money($r['amount']), $r['wht'] ? $this->money($r['wht']) : '', $r['certificate_no'] ?? '', $this->money($r['paid']), $r['by'] ?? ''];
+                    $this->money($r['amount']), $r['discount'] ? $this->money($r['discount']) : '', $r['wht'] ? $this->money($r['wht']) : '', $r['certificate_no'] ?? '', $this->money($r['paid']), $r['by'] ?? ''];
             }];
     }
 

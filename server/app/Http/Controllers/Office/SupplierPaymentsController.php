@@ -50,15 +50,17 @@ class SupplierPaymentsController extends Controller
         return response()->json((new SupplierPaymentsScreen($request->user()))->aging());
     }
 
-    /** The withholding tax for the amount typed, before paying. */
+    /** The withholding tax and the early-payment discount for the amount typed, before paying. */
     public function preview(Request $request): JsonResponse
     {
         $this->panel();
         abort_unless(SupplierPaymentsScreen::canPay(), 403);
-        $d = $request->validate(['supplier' => ['nullable', 'uuid'], 'amount' => ['nullable', 'string', 'max:20'], 'withhold' => ['boolean'], 'wht' => ['nullable', 'string', 'max:20']]);
+        $d = $request->validate(['supplier' => ['nullable', 'uuid'], 'amount' => ['nullable', 'string', 'max:20'], 'withhold' => ['boolean'], 'wht' => ['nullable', 'string', 'max:20'],
+            'discount' => ['nullable', 'string', 'max:20'], 'paid_on' => ['nullable', 'date']]);
+        $screen = new SupplierPaymentsScreen($request->user());
 
-        return response()->json(['text' => (new SupplierPaymentsScreen($request->user()))->whtPreview($d['supplier'] ?? null, (string) ($d['amount'] ?? ''),
-            (bool) ($d['withhold'] ?? true), $d['wht'] ?? null)]);
+        return response()->json(['early' => $screen->earlyDiscount($d['supplier'] ?? null, (string) ($d['amount'] ?? ''), $d['paid_on'] ?? null), 'text' => $screen->whtPreview($d['supplier'] ?? null, (string) ($d['amount'] ?? ''),
+            (bool) ($d['withhold'] ?? true), $d['wht'] ?? null, (string) ($d['discount'] ?? ''))]);
     }
 
     public function pay(Request $request, SupplierPaymentService $payments): JsonResponse
@@ -67,14 +69,14 @@ class SupplierPaymentsController extends Controller
         abort_unless(SupplierPaymentsScreen::canPay(), 403, 'You cannot pay suppliers.');
         $d = $request->validate([
             'supplier_id' => ['required', 'uuid'], 'account_id' => ['required', 'uuid'], 'method' => ['required', Rule::in(array_keys(SupplierPayment::METHODS))],
-            'amount' => ['required', 'numeric', 'gt:0'], 'withhold' => ['boolean'], 'wht' => ['nullable', 'numeric', 'min:0'], 'reference' => ['nullable', 'string', 'max:80'],
+            'amount' => ['required', 'numeric', 'gt:0'], 'withhold' => ['boolean'], 'wht' => ['nullable', 'numeric', 'min:0'], 'discount' => ['nullable', 'numeric', 'min:0'], 'reference' => ['nullable', 'string', 'max:80'],
             'paid_on' => ['required', 'date', 'before_or_equal:today'], 'branch_id' => ['required', 'uuid'], 'note' => ['nullable', 'string', 'max:255'],
         ], ['supplier_id.required' => 'Choose the supplier.', 'amount.gt' => 'Enter the amount.', 'paid_on.before_or_equal' => 'The date cannot be in the future.']);
         $actor = Actor::user($request->user(), 'web');
         try {
             $p = DB::transaction(fn () => $payments->pay($actor, Supplier::findOrFail($d['supplier_id']), Branch::findOrFail($d['branch_id']), Account::findOrFail($d['account_id']),
                 $d['method'], FinanceUi::toMinor((string) $d['amount']), $d['reference'] ?? null, $d['paid_on'], null, $d['note'] ?? null, (bool) ($d['withhold'] ?? true),
-                filled($d['wht'] ?? null) ? FinanceUi::toMinor((string) $d['wht']) : null));
+                filled($d['wht'] ?? null) ? FinanceUi::toMinor((string) $d['wht']) : null, discountMinor: filled($d['discount'] ?? null) ? FinanceUi::toMinor((string) $d['discount']) : 0));
         } catch (ReconfirmNeeded $e) {
             return response()->json(['error' => 'reconfirm', 'detail' => $e->getMessage(), 'url' => '/office/confirm-its-you'], 428);
         } catch (AccessDenied $e) {

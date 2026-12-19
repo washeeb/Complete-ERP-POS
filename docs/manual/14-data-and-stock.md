@@ -195,24 +195,43 @@ Goods often arrive with an invoice and no purchase order, such as a wholesaler's
 
 **Step by step:**
 1. Click **Enter a supplier invoice**. If AI is switched on, click **Scan the invoice** and add a photo of **every page**. It fills the form; check every line against the paper. Handwriting on the invoice is ignored.
-2. **The invoice:** supplier, invoice number, date, store. Switch on *Prices on the invoice include VAT and levies* only if they do: most supplier invoices show prices before VAT. Type the **invoice total as printed**, so a mistyped line shows up.
+2. **The invoice:** supplier, invoice number, date, store.
 3. Add the **photo or PDF of every page**, so the paper is kept with the record.
 4. **How is it paid?**
    - *Paid on delivery*: how, from which account, and the MoMo or transfer reference.
    - *On credit*: it shows in what you owe the supplier. Leave *Due on* empty to use their payment terms.
    - *Consignment*: see below.
 5. **Products**, one line per invoice line: the product and the unit you bought it in, quantity, unit price as printed, batch and expiry date, and the supplier's code. Tax follows the product; change it on a line if the invoice differs.
+   - **Discount** on that product: an amount, or a percentage such as *5%*. **Free goods:** the bonus units that came on top, for example *2* when you bought 10 and got 12. Both lower what one unit cost you, and the line shows the real cost.
    - A new product? Click **+** beside the product, and give it the unit it sells in and the pack size, e.g. sold in tablets, 60 in a box.
    - **New selling price:** type it to change the price, and choose the unit it is for (box or tablet). The line shows the margin and how many times the cost it is. Leave it empty to keep today's price.
-6. Click **Create**. Nothing has changed yet. The page shows the totals and anything to check: a total that differs from the invoice, goods that expire soon, or a thin margin.
-7. **Post**, or **Send for approval** when it is above the limit. A manager (not the person who entered it) then posts it, and it shows on their dashboard. **Why:** receiving goods with no order is an easy way to hide missing stock or fake a purchase, so larger ones get a second look. Set the limit in **Setup → Settings → Purchasing** (default GHS 500).
-8. **Found a mistake before it is posted?** (a wrong quantity, price, batch or expiry, often shown when posting) Open the purchase and press **Edit**. While it waits for approval, the person who entered or sent it, or an approver for that store, can correct it; it stays waiting for approval, so there is no need to send it again. **Why:** nothing has happened in the stock or the books until it is posted, so a correction costs nothing, and the audit log records who changed what. Once posted, a purchase is final: correct it with a return to the supplier or a stock adjustment.
+6. **Totals on the invoice**, copied from the bottom of the paper:
+   - **VAT on this invoice.** Look at the bottom of the invoice, not at the column headings:
+     - *No VAT charged*: the total is just the lines, less any discount. A heading that says "Excl. VAT" does not mean VAT was charged.
+     - *VAT added on top of the prices*: a VAT amount is added to the lines.
+     - *VAT already in the prices*: the invoice says how much of its total is VAT. Type that amount.
+   - **Discount on the whole invoice** (an amount or a percentage), and **Delivery and other charges** if they are on the same invoice.
+   - **Invoice total as printed**: what the supplier asks for.
+   - The form works it out as you type. When another VAT choice gives the printed total, it says so: press **Use it**. The choice is remembered for that supplier's next invoice.
+
+   **Why:** VAT that is not on the invoice cannot be claimed back, and a discount left out makes you pay too much and makes the goods look dearer than they were.
+7. Click **Create**. Nothing has changed yet. The page shows the totals and anything to check: goods that expire soon, or a thin margin. **An invoice can be posted only when the lines agree with the printed total** (a few pesewas of rounding are allowed). If the paper itself is wrong, send it for approval: someone who did not enter it can post it, with a written reason.
+8. **Post**, or **Send for approval** when it is above the limit. A manager (not the person who entered it) then posts it, and it shows on their dashboard. **Why:** receiving goods with no order is an easy way to hide missing stock or fake a purchase, so larger ones get a second look. Set the limit in **Setup → Settings → Purchasing** (default GHS 500).
+9. **Found a mistake before it is posted?** (a wrong quantity, price, batch or expiry, often shown when posting) Open the purchase and press **Edit**. While it waits for approval, the person who entered or sent it, or an approver for that store, can correct it; it stays waiting for approval, so there is no need to send it again. **Why:** nothing has happened in the stock or the books until it is posted, so a correction costs nothing, and the audit log records who changed what. Once it is posted, use **Correct** (below).
 
 The same invoice number from the same supplier is refused, so an invoice cannot be entered or paid twice. Expired batches are refused.
 
 **After posting:** **Print labels** gives shelf labels for the products. **The invoice** shows the pages. The goods received note, bill and payment are all listed on the document, and appear under Purchasing and Payables as usual.
 
-**Mistakes:** a posted purchase cannot be edited. Goods sent back go through **Purchasing → Returns to suppliers**, and a wrong selling price is changed on the product.
+**Mistakes found after posting: Correct.** Open the purchase (or, for goods on an order, the supplier bill) and press **Correct**. It is for people who approve purchases or bills.
+1. Change what was entered wrongly: the VAT choice, the discounts, the charges, a unit price, the printed total, or **What was really paid** (check the MoMo or bank message).
+2. Write what was wrong, and press **Post the correction**.
+
+The purchase keeps its first figures. The system posts only the difference: to the supplier's account, the payment, VAT, and the cost of the goods (on the shelf, or in *Cost of sales* for what is already sold). The page then shows who corrected what, when and why. If you really paid more than the right total, the rest stays as credit with the supplier. Someone cannot raise what is owed on their own entry. **Why:** nothing disappears, so your accountant can follow every step.
+
+**Find old ones to correct:** on **Purchasing → Direct purchases**, the filter beside *Any payment* shows those that **differ from the printed total**, and those with **VAT claimed, none printed**. A notice appears while any differ. **After this update, go through that list once** with the papers in hand. If VAT was already claimed on a VAT return, tell your accountant before correcting it.
+
+**Other mistakes:** a wrong quantity cannot be corrected this way. Goods sent back go through **Purchasing → Returns to suppliers**, and a wrong selling price is changed on the product.
 
 **Consignment (pay when sold):** the goods stay the supplier's. They come in at no cost, and each sale owes the supplier the cost on the invoice. **Purchasing → Consignment to pay** shows what is owed; **Settle** raises a bill to approve and pay as usual. A product is either your own or consigned, never both, because one average cost cannot cover goods you paid for and goods you did not. If you hold stock of your own, the form refuses it: sell that first, or enter this as a purchase.
 

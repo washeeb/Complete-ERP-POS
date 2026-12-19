@@ -294,11 +294,23 @@ export type SupplierProductLine = {
 export type SupplierValues = {
   name: string; industry_id: string; contact_name: string; phone: string; email: string; tax_no: string; payment_terms_days: string; lead_time_days: string
   return_days_before_expiry: string; address: string; notes: string; supply_kind: string; bank_name: string; bank_branch: string; bank_account_name: string
-  bank_account_no: string; momo_number: string; products: SupplierProductLine[]
+  bank_account_no: string; momo_number: string; invoice_tax_mode: string; early_discount_pct: string; early_discount_days: string; products: SupplierProductLine[]
 }
+/** "Totals on the invoice": the same on a direct purchase, a supplier bill and Correct. */
+export type InvoiceTotalsValues = { tax_mode: string; discount: string; charges: string; printed_tax: string; printed_total: string }
+export type WorkedOut = {
+  exponent: number; totals: { subtotal: number; discount: number; charges: number; net: number; tax: number; total: number } | null
+  problems: string[]; missing: string | null; suggestion: { mode: string; label: string; why: string } | null; line_costs: Record<string, number>
+}
+export type CorrectValues = InvoiceTotalsValues & { paid: string; reason: string; lines: Record<string, { price: string; discount: string }> }
+export type CorrectForm = { values: CorrectValues; lines: { id: string; what: string; qty: string; free: string | null }[]; modes: Option[]; paid: boolean }
+export type CorrectionRow = {
+  id: string; on: string; by: string | null; reason: string; bill: string | null; payment: string | null; changes: { label: string; from: string; to: string }[]
+}
+export type SupplierChoice = Option & { tax_mode: string | null }
 export type SupplierForm = {
   id: string | null; code: string | null; name: string | null; currency: string; values: SupplierValues
-  choices: { industries: Option[]; supply_kinds: Option[] }; sections: { industry: boolean }; bank_checked: string | null
+  choices: { industries: Option[]; supply_kinds: Option[]; tax_modes: Option[] }; sections: { industry: boolean }; bank_checked: string | null
 }
 export type SupplierAction = 'approve' | 'block' | 'unblock' | 'verify_bank' | 'portal' | 'opening' | 'archive' | 'restore'
 export type SupplierActionResult = { supplier: SupplierDetail; link?: string; open?: string | null; sent?: boolean }
@@ -352,31 +364,32 @@ export type GrnDetail = {
   product_ids: string[]
   actions: { print: string; accept: boolean; refuse: boolean; reverse: boolean; labels: boolean; waybill: { label: string; open: string } | null }
 }
-export type DpRow = { id: string; number: string; invoice_date: string | null; supplier: string | null; invoice_no: string; settlement: string; currency: string; total: number; status: string; by: string | null }
-export type DpList = { currency: string; exponent: number; total: number; posted: number; waiting: number; drafts: number; page: number; per: number; sort: string; dir: 'asc' | 'desc'; rows: DpRow[] }
+export type DpRow = { id: string; number: string; invoice_date: string | null; supplier: string | null; invoice_no: string; settlement: string; currency: string; total: number; corrected: boolean; status: string; by: string | null }
+export type DpList = { currency: string; exponent: number; total: number; posted: number; waiting: number; drafts: number; check: { total: number; vat: number }; page: number; per: number; sort: string; dir: 'asc' | 'desc'; rows: DpRow[] }
 export type DpOptions = { statuses: Option[]; settlements: Option[]; per: number[]; can_create: boolean }
 export type DpDetail = {
   currency: string; exponent: number; id: string; number: string; status: string; status_label: string
   supplier: { name: string | null; open: string | null }; invoice_no: string; invoice_date: string | null; due_on: string | null
-  settlement: string; settlement_label: string; net: number; tax: number; total: number; printed_total: number | null; prices_include_tax: boolean
+  settlement: string; settlement_label: string; net: number; tax: number; total: number; printed_total: number | null; printed_tax: number | null; tax_mode: string
+  discount: number; discount_typed: string | null; charges: number; mismatch_reason: string | null; corrections: CorrectionRow[]; correct: CorrectForm | null
   warehouse: string | null; method: string | null; reference: string | null; created_by: string | null; posted_by: string | null; reason: string | null; note: string | null
   goods_receipt: { number: string | null; open: string | null } | null; bill: string | null; payment: string | null; warnings: string[]
-  lines: { product: string | null; qty: string; unit_price: number; batch: string | null; expires_on: string | null; net: number; tax: number; new_price: number | null; sell_unit: string | null; margin: number | null }[]
+  lines: { product: string | null; qty: string; free: string | null; unit_price: number; discount: number; cost: number; batch: string | null; expires_on: string | null; net: number; tax: number; new_price: number | null; sell_unit: string | null; margin: number | null }[]
   pages: number; product_ids: string[]
-  actions: { edit: boolean; correcting: boolean; submit: boolean; post: { what: string } | null; why_not: string | null; cancel: boolean; labels: boolean }
+  actions: { edit: boolean; correcting: boolean; submit: boolean; post: { what: string; needs_reason: boolean } | null; why_not: string | null; cancel: boolean; labels: boolean }
 }
 export type DpSellUnit = { id: string; label: string; factor: number }
 export type DpLine = {
   product_uom_id: string; label: string | null; read_as: string | null; batched: boolean; factor: number; sell_units: DpSellUnit[]
-  qty: string; unit_price: string; tax_group_id: string; batch_no: string; expires_on: string; supplier_sku: string; sell_uom_id: string; new_price: string
+  qty: string; unit_price: string; free_qty: string; discount: string; tax_group_id: string; batch_no: string; expires_on: string; supplier_sku: string; sell_uom_id: string; new_price: string
 }
-export type DpValues = {
-  supplier_id: string; invoice_no: string; invoice_date: string; warehouse_id: string; prices_include_tax: boolean; printed_total: string; attachments: string[]
+export type DpValues = InvoiceTotalsValues & {
+  supplier_id: string; invoice_no: string; invoice_date: string; warehouse_id: string; attachments: string[]
   settlement: string; method: string; account_id: string; reference: string; due_on: string; price_list_id: string; note: string; lines: DpLine[]
 }
 export type DpForm = {
   id: string | null; number: string | null; currency: string; correcting: boolean; values: DpValues
-  choices: { suppliers: Option[]; warehouses: Option[]; settlements: Option[]; methods: Option[]; accounts: Option[]; tax_groups: Option[]; price_lists: Option[]; uoms: Option[]; industries: Option[] | null }
+  choices: { suppliers: SupplierChoice[]; tax_modes: Option[]; warehouses: Option[]; settlements: Option[]; methods: Option[]; accounts: Option[]; tax_groups: Option[]; price_lists: Option[]; uoms: Option[]; industries: Option[] | null }
   short_dated_months: number; can_add_product: boolean; ai_unavailable: string | null
 }
 export type SiRow = {
@@ -418,25 +431,27 @@ export type SbOptions = { statuses: Option[]; suppliers: Option[]; per: number[]
 export type SbDetail = {
   currency: string; exponent: number; id: string; number: string; status: string; status_label: string; supplier: { name: string | null; open: string | null }
   invoice_no: string; bill_date: string | null; due_on: string | null; net: number; tax: number; total: number; variance: number
+  tax_mode: string; discount: number; discount_typed: string | null; charges: number; printed_total: number | null; printed_tax: number | null; differences: string[]
+  corrects: { number: string | null; open: string } | null; corrections: CorrectionRow[]; correct: CorrectForm | null
   created_by: string | null; decided_by: string | null; variance_reason: string | null; note: string | null
-  lines: { description: string; qty: string; price: number; order_price: number | null; tax: number; total: number }[]
+  lines: { description: string; qty: string; free: string | null; discount: number; price: number; order_price: number | null; tax: number; total: number }[]
   actions: { approve: boolean; reject: boolean }
 }
-export type SbStockLine = { goods_receipt_line_id: string; qty: string; unit_cost: string }
-export type SbOrderLine = { purchase_order_line_id: string; qty: string; unit_cost: string }
-export type SbExpenseLine = { account_id: string; description: string; amount: string; tax_group_id: string; department_id: string; project_id: string; maintenance_order_id: string }
-export type SbValues = {
+export type SbStockLine = { goods_receipt_line_id: string; qty: string; unit_cost: string; free_qty: string; discount: string }
+export type SbOrderLine = { purchase_order_line_id: string; qty: string; unit_cost: string; discount: string }
+export type SbExpenseLine = { account_id: string; description: string; amount: string; discount: string; tax_group_id: string; department_id: string; project_id: string; maintenance_order_id: string }
+export type SbValues = InvoiceTotalsValues & {
   supplier_id: string; supplier_invoice_no: string; branch_id: string; bill_date: string; due_on: string; note: string
   stock_lines: SbStockLine[]; order_lines: SbOrderLine[]; expense_lines: SbExpenseLine[]
 }
 export type SbForm = {
   currency: string; values: SbValues; notice: string | null; checks: string[]; scan: string | null; invoice: string | null; can_add_supplier: boolean
-  choices: { suppliers: Option[]; branches: Option[]; accounts: Option[]; tax_groups: Option[]; departments: Option[]; projects: Option[] | null; work_orders: Option[] | null }
+  choices: { suppliers: SupplierChoice[]; tax_modes: Option[]; branches: Option[]; accounts: Option[]; tax_groups: Option[]; departments: Option[]; projects: Option[] | null; work_orders: Option[] | null }
 }
 export type SbBillable = { grns: Option[]; stock: { id: string; label: string; qty: string; cost: string; grn: string | null }[]; orders: { id: string; label: string; qty: string; cost: string }[] }
 export type SpRow = {
   id: string; number: string; paid_on: string | null; supplier: string | null; supplier_open: string | null; method: string; from: string | null; reference: string | null
-  amount: number; wht: number; certificate_no: string | null; certificate: string | null; paid: number; by: string | null
+  amount: number; discount: number; wht: number; certificate_no: string | null; certificate: string | null; paid: number; by: string | null
 }
 export type SpList = { currency: string; exponent: number; total: number; settled: number; wht: number; page: number; per: number; sort: string; dir: 'asc' | 'desc'; rows: SpRow[] }
 export type PayForm = { suppliers: Option[]; accounts: Option[]; account: string; methods: Option[]; branches: Option[]; branch: string; wht: boolean }
@@ -1659,6 +1674,11 @@ export const api = {
     call<{ id: string }>(id ? `/office-api/direct-purchases/${id}` : '/office-api/direct-purchases', { method: 'POST', body: JSON.stringify({ values }) }),
   directPurchaseAction: (id: string, action: 'submit' | 'post' | 'cancel', reason?: string) =>
     call<DpDetail>(`/office-api/direct-purchases/${id}/action`, { method: 'POST', body: JSON.stringify({ action, reason }) }),
+  dpWorkOut: (values: DpValues) => call<WorkedOut>('/office-api/direct-purchases/work-out', { method: 'POST', body: JSON.stringify({ values }) }),
+  correctWorkOut: (what: 'direct-purchases' | 'supplier-bills', id: string, values: CorrectValues) =>
+    call<WorkedOut>(`/office-api/${what}/${id}/correct/work-out`, { method: 'POST', body: JSON.stringify({ values }) }),
+  correctDirectPurchase: (id: string, values: CorrectValues) => call<DpDetail>(`/office-api/direct-purchases/${id}/correct`, { method: 'POST', body: JSON.stringify({ values }) }),
+  correctSupplierBill: (id: string, values: CorrectValues) => call<SbDetail>(`/office-api/supplier-bills/${id}/correct`, { method: 'POST', body: JSON.stringify({ values }) }),
   dpPageUrl: (id: string, n: number) => `/office-api/direct-purchases/${id}/page/${n}`,
   /** Invoice pages: kept privately; "scan" also reads them with the AI and returns the filled form. Sent as a form, not JSON. */
   dpFiles: async <T,>(what: 'upload' | 'scan', files: File[]) => {
@@ -1725,6 +1745,7 @@ export const api = {
     call<{ id: string; label: string; existed: boolean }>('/office-api/supplier-bills/add-supplier', { method: 'POST', body: JSON.stringify(body) }),
   saveSupplierBill: (values: SbValues, scan: string | null, invoice: string | null) =>
     call<{ id: string }>('/office-api/supplier-bills', { method: 'POST', body: JSON.stringify({ values, scan, invoice }) }),
+  sbWorkOut: (values: SbValues) => call<WorkedOut>('/office-api/supplier-bills/work-out', { method: 'POST', body: JSON.stringify({ values }) }),
   supplierBillAction: (id: string, action: 'approve' | 'reject', reason?: string) =>
     call<SbDetail>(`/office-api/supplier-bills/${id}/action`, { method: 'POST', body: JSON.stringify({ action, reason }) }),
   /** Scan an invoice: the AI reads it into a draft bill (sent as a form, the file). */
@@ -1741,8 +1762,8 @@ export const api = {
   supplierPayments: (query: string, signal?: AbortSignal) => call<SpList>(`/office-api/supplier-payments?${query}`, { signal }),
   supplierPaymentsOptions: () => call<SpOptions>('/office-api/supplier-payments/options'),
   agedPayables: () => call<Aging>('/office-api/aged-payables'),
-  payPreview: (supplier: string, amount: string, withhold: boolean, wht: string) =>
-    call<{ text: string }>(`/office-api/supplier-payments/preview?${new URLSearchParams({ supplier, amount, withhold: withhold ? '1' : '0', wht })}`),
+  payPreview: (supplier: string, amount: string, withhold: boolean, wht: string, discount: string, paidOn: string) =>
+    call<{ text: string; early: { amount: string; why: string } | null }>(`/office-api/supplier-payments/preview?${new URLSearchParams({ supplier, amount, withhold: withhold ? '1' : '0', wht, discount, paid_on: paidOn })}`),
   /** Pay a supplier; ApiError code "reconfirm" (with its url) = confirm it is you first, then pay again. */
   paySupplier: (body: Record<string, unknown>) => call<{ payment: SpRow }>('/office-api/supplier-payments', { method: 'POST', body: JSON.stringify(body) }),
   withholdingTax: (month: string) => call<WhtMonth>(`/office-api/withholding-tax?month=${encodeURIComponent(month)}`),

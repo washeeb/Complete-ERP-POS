@@ -52,7 +52,8 @@ it('enters a bill from goods received, pays it, and shows what is owed', functio
     app(PurchaseOrderService::class)->approve(actorFor(staff($this->owner, 'gm', 5, 'general_manager')), $po->fresh());
     $grn = app(GoodsReceiptService::class)->receive(actorFor($this->owner), $po->fresh('lines'), ['lines' => [['purchase_order_line_id' => $po->lines()->first()->id, 'qty' => '5']]]);
     $id = $this->postJson('/office-api/supplier-bills', ['values' => ['supplier_id' => $supplier->id, 'supplier_invoice_no' => 'NG-77', 'branch_id' => $this->branches['HQ']->id,
-        'bill_date' => now()->toDateString(), 'stock_lines' => [['goods_receipt_line_id' => $grn->lines()->sole()->id, 'qty' => '5', 'unit_cost' => '40.00']]]])->assertOk()->json('id');
+        'bill_date' => now()->toDateString(), 'stock_lines' => [['goods_receipt_line_id' => $grn->lines()->sole()->id, 'qty' => '5', 'unit_cost' => '40.00']],
+        'tax_mode' => 'added', 'printed_total' => '240.00']])->assertOk()->json('id');
     $bill = SupplierBill::sole();
     expect($bill->id)->toBe($id)->and($bill->status)->toBe('posted')->and($bill->total_minor)->toBe(24000);
     expect(json_encode($this->getJson("/office-api/supplier-bills/{$id}")->assertOk()->json()))->toContain('NG-77');

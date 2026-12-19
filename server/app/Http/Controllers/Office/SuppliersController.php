@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Office\SuppliersScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Payables\SupplierPaymentService;
+use App\Domain\Purchasing\SupplierInvoiceMaths;
 use App\Domain\Purchasing\SupplierOnboarding;
 use App\Domain\Purchasing\SupplierPortal;
 use App\Domain\Purchasing\SupplierService;
@@ -81,6 +82,8 @@ class SuppliersController extends Controller
             'values.lead_time_days' => ['nullable', 'integer', 'min:0', 'max:365'], 'values.return_days_before_expiry' => ['nullable', 'integer', 'min:0', 'max:730'],
             'values.address' => ['nullable', 'string', 'max:2000'], 'values.notes' => ['nullable', 'string', 'max:5000'],
             'values.supply_kind' => ['required', Rule::in(array_keys(Supplier::SUPPLY_KINDS))],
+            'values.invoice_tax_mode' => ['nullable', Rule::in(array_keys(SupplierInvoiceMaths::MODES))], 'values.early_discount_pct' => ['nullable', 'numeric', 'min:0', 'max:50'],
+            'values.early_discount_days' => ['nullable', 'integer', 'min:0', 'max:365'],
             'values.bank_name' => ['nullable', 'string', 'max:80'], 'values.bank_branch' => ['nullable', 'string', 'max:80'], 'values.bank_account_name' => ['nullable', 'string', 'max:120'],
             'values.bank_account_no' => ['nullable', 'string', 'max:40'], 'values.momo_number' => ['nullable', 'string', 'max:20'],
             'values.products' => ['nullable', 'array', 'max:500'], 'values.products.*.product_uom_id' => ['required', 'uuid'],

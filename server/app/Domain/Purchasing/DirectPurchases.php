@@ -5,7 +5,6 @@ namespace App\Domain\Purchasing;
 use App\Domain\Payables\BillService;
 use App\Domain\Payables\SupplierPaymentService;
 use App\Domain\Pricing\PricingRules;
-use App\Domain\Pricing\TaxCalculator;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DocumentNumbers;
@@ -22,7 +21,6 @@ use App\Models\Supplier;
 use App\Models\SupplierBill;
 use App\Models\SupplierPayment;
 use App\Models\SupplierProduct;
-use App\Models\TaxGroup;
 use App\Models\Tenant;
 use App\Models\Warehouse;
 use App\Security\Authorizer;
@@ -42,22 +40,22 @@ use Illuminate\Support\Facades\DB;
  *  - consignment: goods received at no cost (they stay the supplier's); each sale owes the agreed cost per unit, and
  *    that is billed when settled. A product is either own stock or consigned, so stock of our own refuses it.
  *
- * Small invoices post directly; above Settings → Purchasing they go to a manager, who may not approve their own. A
- * mistake after posting is put right the way a delivery is: a return to the supplier, or a corrected selling price.
+ * VAT, discounts, free goods and delivery are taken as the paper shows them (SupplierInvoiceMaths), and the result must
+ * agree with the printed total. Small invoices that agree post directly; above Settings → Purchasing, or where the
+ * figures differ, they go to a manager, who may not approve their own and says why a difference is accepted. After
+ * posting, prices, VAT, discounts and what was paid are put right with PurchaseCorrections; quantities go back as a
+ * return to the supplier.
  */
 final class DirectPurchases
 {
-    /** A difference with the printed total within this is tax rounding. */
-    private const ROUNDING_MINOR = 10;
-
     public function __construct(private readonly Recorder $recorder, private readonly Authorizer $authz, private readonly DocumentNumbers $numbers,
         private readonly GoodsReceiptService $receipts, private readonly BillService $bills, private readonly SupplierPaymentService $payments,
         private readonly Settings $settings, private readonly PricingRules $pricing) {}
 
     /**
-     * @param  array{supplier_id: string, warehouse_id: string, invoice_no: string, invoice_date: string, due_on?: ?string, settlement: string, prices_include_tax?: bool,
-     *     printed_total?: string|float|null, price_list_id?: ?string, account_id?: ?string, method?: ?string, reference?: ?string, note?: ?string, attachments?: list<string>,
-     *     lines: list<array{product_uom_id: string, qty: string|float, unit_price: string|float, tax_group_id?: ?string, batch_no?: ?string, expires_on?: ?string,
+     * @param  array{supplier_id: string, warehouse_id: string, invoice_no: string, invoice_date: string, due_on?: ?string, settlement: string, tax_mode?: string, prices_include_tax?: bool,
+     *     discount?: ?string, charges?: string|float|null, printed_tax?: string|float|null, printed_total?: string|float|null, price_list_id?: ?string, account_id?: ?string, method?: ?string, reference?: ?string, note?: ?string, attachments?: list<string>,
+     *     lines: list<array{product_uom_id: string, qty: string|float, unit_price: string|float, free_qty?: string|float|null, discount?: ?string, tax_group_id?: ?string, batch_no?: ?string, expires_on?: ?string,
      *     supplier_sku?: ?string, sell_uom_id?: ?string, new_price?: string|float|null}>}  $d
      */
     public function save(Actor $actor, DirectPurchase $doc, array $d): DirectPurchase
@@ -91,7 +89,7 @@ final class DirectPurchases
         }
         $this->refuseDuplicate($supplier, $invoice, $doc);
         $currency = Tenant::find($actor->tenantId)->currency_code;
-        $inclusive = (bool) ($d['prices_include_tax'] ?? false);
+        $mode = self::taxMode($d);
         $account = null;
         if ($settlement === 'paid') {
             $account = Account::find($d['account_id'] ?? null) ?? throw new DomainException('Choose the account it was paid from.');
@@ -102,14 +100,18 @@ final class DirectPurchases
         $list = ($d['price_list_id'] ?? null) ? PriceList::find($d['price_list_id']) : PriceList::where('is_default', true)->first();
         $lines = [];
         foreach (array_values($d['lines'] ?? []) as $i => $l) {
-            $lines[] = $this->line($l, $i + 1, $inclusive, $currency);
+            $lines[] = $this->line($l, $i + 1, $currency);
         }
         if ($lines === []) {
             throw new DomainException('Add the products on the invoice.');
         }
-        $printed = isset($d['printed_total']) && $d['printed_total'] !== '' ? Money::toMinor((string) $d['printed_total'], $currency) : null;
+        $discount = trim((string) ($d['discount'] ?? '')) ?: null;
+        $sum = SupplierInvoiceMaths::work(array_column($lines, 'calc'), $mode, $discount, SupplierInvoiceMaths::money($d['charges'] ?? null, $currency) ?? 0, $currency);
+        $lines = array_map(fn ($l, $w) => $this->priced($l, $w), $lines, $sum['lines']);
+        $printed = SupplierInvoiceMaths::money($d['printed_total'] ?? null, $currency);
+        $printedTax = SupplierInvoiceMaths::money($d['printed_tax'] ?? null, $currency);
 
-        return $this->recorder->transaction(function () use ($actor, $doc, $d, $warehouse, $supplier, $settlement, $invoice, $date, $inclusive, $account, $list, $lines, $printed, $currency, $correcting) {
+        return $this->recorder->transaction(function () use ($actor, $doc, $d, $warehouse, $supplier, $settlement, $invoice, $date, $mode, $discount, $sum, $account, $list, $lines, $printed, $printedTax, $currency, $correcting) {
             $new = ! $doc->exists;
             if ($new) {
                 $doc->forceFill(['tenant_id' => $actor->tenantId, 'number' => $this->numbers->next($actor->tenantId, 'direct_purchase'), 'status' => 'draft',
@@ -117,10 +119,11 @@ final class DirectPurchases
             }
             $doc->forceFill(['settlement' => $settlement, 'supplier_id' => $supplier->id, 'branch_id' => $warehouse->branch_id, 'warehouse_id' => $warehouse->id,
                 'invoice_no' => $invoice, 'invoice_date' => $date->toDateString(), 'due_on' => $settlement === 'credit' && ! empty($d['due_on']) ? Carbon::parse($d['due_on'])->toDateString() : null,
-                'prices_include_tax' => $inclusive, 'price_list_id' => $list?->id, 'printed_total_minor' => $printed, 'account_id' => $account?->id,
+                'tax_mode' => $mode, 'prices_include_tax' => $mode === 'included', 'discount' => $discount, 'discount_minor' => $sum['discount'], 'charges_minor' => $sum['charges'],
+                'price_list_id' => $list?->id, 'printed_total_minor' => $printed, 'printed_tax_minor' => $printedTax, 'account_id' => $account?->id,
                 'method' => $settlement === 'paid' ? $d['method'] : null, 'reference' => $settlement === 'paid' ? (mb_substr(trim((string) ($d['reference'] ?? '')), 0, 80) ?: null) : null,
                 'attachments' => array_values($d['attachments'] ?? []), 'note' => trim((string) ($d['note'] ?? '')) ?: null,
-                'net_minor' => array_sum(array_column($lines, 'net_minor')), 'tax_minor' => array_sum(array_column($lines, 'tax_minor')), 'total_minor' => array_sum(array_column($lines, 'total_minor'))]);
+                'net_minor' => $sum['net'], 'tax_minor' => $sum['tax'], 'total_minor' => $sum['total']]);
             $this->recorder->save($actor, $doc, match (true) {
                 $new => 'direct_purchase.created',
                 $correcting => 'direct_purchase.corrected',
@@ -135,8 +138,52 @@ final class DirectPurchases
         });
     }
 
-    /** @return array<string, mixed> a line, worked out */
-    private function line(array $l, int $no, bool $inclusive, string $currency): array
+    /** How the invoice shows VAT; a caller that knows only "prices include tax" (an older form) means one of the other two. */
+    private static function taxMode(array $d): string
+    {
+        $mode = array_key_exists('tax_mode', $d) ? (string) $d['tax_mode'] : (($d['prices_include_tax'] ?? false) ? 'included' : 'added');
+        if (! isset(SupplierInvoiceMaths::MODES[$mode])) {
+            throw new DomainException('Choose how the invoice shows VAT: not charged, added on top, or already in the prices.', 'tax_mode');
+        }
+
+        return $mode;
+    }
+
+    /**
+     * The invoice as it is typed, worked out all three ways (see SupplierInvoiceMaths::preview). Lines without a product,
+     * quantity or price yet are left out.
+     *
+     * @return array{worked: ?array, problems: list<string>, missing: ?string, suggestion: ?array, line_costs: array<int, int>}
+     */
+    public function preview(array $d, string $currency): array
+    {
+        $calc = [];
+        foreach (array_values($d['lines'] ?? []) as $i => $l) {
+            $product = ($l['product_uom_id'] ?? null) ? ProductUom::with('product')->find($l['product_uom_id'])?->product : null;
+            $qty = is_numeric($l['qty'] ?? null) ? Qty::toMilli((string) $l['qty']) : 0;
+            if ($product && $qty > 0 && is_numeric($l['unit_price'] ?? null)) {
+                $free = is_numeric($l['free_qty'] ?? null) ? max(0, Qty::toMilli((string) $l['free_qty'])) : 0;
+                $calc[$i] = ['name' => $product->name, 'qty' => $qty, 'free' => $free, 'price' => Money::toMinor((string) $l['unit_price'], $currency), 'discount' => $l['discount'] ?? null,
+                    'rates' => SupplierInvoiceMaths::rates(($l['tax_group_id'] ?? null) ?: $product->tax_group_id)];
+            }
+        }
+        if ($calc === []) {
+            return ['worked' => null, 'problems' => [], 'missing' => null, 'suggestion' => null, 'line_costs' => []];
+        }
+        $p = SupplierInvoiceMaths::preview(array_values($calc), (string) ($d['tax_mode'] ?? ''), $d['discount'] ?? null, SupplierInvoiceMaths::money($d['charges'] ?? null, $currency) ?? 0, $currency,
+            SupplierInvoiceMaths::money($d['printed_total'] ?? null, $currency), SupplierInvoiceMaths::money($d['printed_tax'] ?? null, $currency));
+        $costs = [];
+        foreach (array_keys($calc) as $n => $i) {
+            if ($p['worked']) {
+                $costs[$i] = Qty::divRound($p['worked']['lines'][$n]['net'] * 1000, $calc[$i]['qty'] + $calc[$i]['free']);
+            }
+        }
+
+        return $p + ['line_costs' => $costs];
+    }
+
+    /** @return array<string, mixed> a line checked, with what SupplierInvoiceMaths needs under "calc" */
+    private function line(array $l, int $no, string $currency): array
     {
         $unit = ProductUom::with('uom')->find($l['product_uom_id'] ?? null) ?? throw new DomainException("Line {$no}: choose the product and unit.");
         $product = Product::findOrFail($unit->product_id);
@@ -151,10 +198,12 @@ final class DirectPurchases
         if ($price < 0) {
             throw new DomainException("{$product->name}: the price cannot be negative.");
         }
+        $free = Qty::toMilli((string) (($l['free_qty'] ?? null) ?: '0'));
+        if ($free < 0) {
+            throw new DomainException("{$product->name}: the free quantity cannot be negative.");
+        }
         $groupId = ($l['tax_group_id'] ?? null) ?: $product->tax_group_id;
-        $rates = $groupId ? TaxGroup::with('rates')->find($groupId)?->rates->where('is_active', true)
-            ->map(fn ($r) => ['code' => $r->code, 'name' => $r->name, 'rate_bp' => $r->rate_bp])->values()->all() ?? [] : [];
-        $t = TaxCalculator::line(Qty::divRound($qty * $price, 1000), $rates, $inclusive);
+        $discount = trim((string) ($l['discount'] ?? '')) ?: null;
         $batch = trim((string) ($l['batch_no'] ?? ''));
         $expires = ($l['expires_on'] ?? null) ? Carbon::parse($l['expires_on'])->toDateString() : null;
         if ($product->track_batches && ($batch === '' || ! $expires)) {
@@ -169,10 +218,20 @@ final class DirectPurchases
         }
         $sell = ($l['sell_uom_id'] ?? null) ? ProductUom::where('product_id', $product->id)->find($l['sell_uom_id']) : null;
 
-        return ['line_no' => $no, 'product_id' => $product->id, 'product_uom_id' => $unit->id, 'qty' => Qty::format($qty), 'unit_price_minor' => $price, 'tax_group_id' => $groupId,
-            'unit_cost_minor' => Qty::divRound($t['net'] * 1000, $qty), 'net_minor' => $t['net'], 'tax_minor' => $t['tax'], 'total_minor' => $t['gross'], 'tax_breakdown' => $t['breakdown'],
+        return ['calc' => ['name' => $product->name, 'qty' => $qty, 'price' => $price, 'discount' => $discount, 'rates' => SupplierInvoiceMaths::rates($groupId)],
+            'line_no' => $no, 'product_id' => $product->id, 'product_uom_id' => $unit->id, 'qty' => Qty::format($qty), 'free_qty' => Qty::format($free), 'unit_price_minor' => $price,
+            'discount' => $discount, 'tax_group_id' => $groupId,
             'batch_no' => $batch !== '' ? mb_substr($batch, 0, 60) : null, 'expires_on' => $expires, 'supplier_sku' => mb_substr(trim((string) ($l['supplier_sku'] ?? '')), 0, 60) ?: null,
             'sell_uom_id' => $newPrice !== null ? ($sell?->id ?? $unit->id) : null, 'new_price_minor' => $newPrice];
+    }
+
+    /** The line with its share of the invoice: the cost per unit is what was paid, spread over the free goods too. */
+    private function priced(array $l, array $w): array
+    {
+        unset($l['calc']);
+
+        return $l + ['unit_cost_minor' => Qty::divRound($w['net'] * 1000, Qty::toMilli($l['qty']) + Qty::toMilli($l['free_qty'])), 'discount_minor' => $w['discount'],
+            'net_minor' => $w['net'], 'tax_minor' => $w['tax'], 'total_minor' => $w['total'], 'tax_breakdown' => $w['breakdown']];
     }
 
     /** The same invoice number from the same supplier twice would pay it twice. */
@@ -208,15 +267,31 @@ final class DirectPurchases
         return $this->recorder->save($actor, $doc, 'direct_purchase.cancelled', $reason, $doc->branch_id);
     }
 
-    /** Above the limit, someone who may approve and did not prepare it. A reason why not, or null. */
+    /** @return list<string> where the purchase differs from the paper */
+    public function differences(DirectPurchase $doc): array
+    {
+        return SupplierInvoiceMaths::differences($doc->tax_mode, $doc->total_minor, $doc->tax_minor, $doc->lines()->count(), $doc->printed_total_minor, $doc->printed_tax_minor, $doc->currency_code);
+    }
+
+    /** Something to copy from the paper first (nobody can let that through), or null. */
+    public function missing(DirectPurchase $doc): ?string
+    {
+        return SupplierInvoiceMaths::missing($doc->tax_mode, $doc->printed_total_minor, $doc->printed_tax_minor);
+    }
+
+    /** Above the limit, or figures that differ from the paper: someone who may approve and did not prepare it. A reason why not, or null. */
     public function whyNotPost(Actor $actor, DirectPurchase $doc): ?string
     {
+        if ($missing = $this->missing($doc)) {
+            return $missing;
+        }
         $limit = (int) $this->settings->get('purchasing.direct_approval_minor', $doc->tenant_id);
-        if ($doc->total_minor <= $limit) {
+        $differs = $this->differences($doc) !== [];
+        if ($doc->total_minor <= $limit && ! $differs) {
             return null;
         }
         if ($doc->status === 'draft') {
-            return 'Above the limit: send it for approval.';
+            return $differs ? 'It does not agree with the invoice: correct it, or send it for approval if the paper itself is wrong.' : 'Above the limit: send it for approval.';
         }
         if (! $actor->user || ! $this->authz->allows($actor->user, 'purchasing.direct.approve', $doc->warehouse)) {
             return 'A manager must approve this.';
@@ -231,10 +306,7 @@ final class DirectPurchases
     /** What is worth a second look before posting: list of warnings. */
     public function warnings(DirectPurchase $doc): array
     {
-        $out = [];
-        if ($doc->printed_total_minor !== null && abs($doc->printed_total_minor - $doc->total_minor) > self::ROUNDING_MINOR) {
-            $out[] = 'The lines add up to '.Money::display($doc->total_minor, $doc->currency_code).' but the invoice says '.Money::display($doc->printed_total_minor, $doc->currency_code).'.';
-        }
+        $out = $this->differences($doc);
         $months = (int) $this->settings->get('purchasing.short_dated_months', $doc->tenant_id);
         $minMargin = (int) $this->settings->get('purchasing.direct_min_margin_pct', $doc->tenant_id);
         $soon = now()->addMonths($months)->toDateString();
@@ -265,7 +337,8 @@ final class DirectPurchases
         return (int) round(($l->new_price_minor - $cost) * 100 / $l->new_price_minor);
     }
 
-    public function post(Actor $actor, DirectPurchase $doc): DirectPurchase
+    /** @param  ?string  $reason  why figures that differ from the paper are accepted (an approver only) */
+    public function post(Actor $actor, DirectPurchase $doc, ?string $reason = null): DirectPurchase
     {
         $this->require($actor, 'purchasing.direct', $doc->warehouse);
         if (! $doc->isOpen()) {
@@ -274,11 +347,16 @@ final class DirectPurchases
         if ($why = $this->whyNotPost($actor, $doc)) {
             throw new DomainException($why, 'approval_needed');
         }
+        $reason = trim((string) $reason) ?: null;
 
-        return $this->recorder->transaction(function () use ($actor, $doc) {
+        return $this->recorder->transaction(function () use ($actor, $doc, $reason) {
             $doc = DirectPurchase::with('supplier', 'branch', 'lines.product')->lockForUpdate()->findOrFail($doc->id);
             if (! $doc->isOpen()) {
                 throw new DomainException("{$doc->number} is finished.");
+            }
+            $differs = $this->differences($doc) !== [];
+            if ($differs && $reason === null) {
+                throw new DomainException('Say why it is accepted although it differs from the invoice.', 'reason_needed');
             }
             $this->refuseDuplicate($doc->supplier, $doc->invoice_no, $doc);
             $consignment = $doc->settlement === 'consignment';
@@ -288,15 +366,16 @@ final class DirectPurchases
                 }
             }
             $grn = $this->receipts->receive($actor, null, ['warehouse_id' => $doc->warehouse_id, 'supplier_id' => $doc->supplier_id, 'supplier_ref' => $doc->invoice_no,
-                'note' => "{$doc->number}", 'lines' => $doc->lines->map(fn (DirectPurchaseLine $l) => ['product_uom_id' => $l->product_uom_id, 'qty' => (string) $l->qty,
+                'note' => "{$doc->number}", 'lines' => $doc->lines->map(fn (DirectPurchaseLine $l) => ['product_uom_id' => $l->product_uom_id, 'qty' => self::arrived($l),
                     'unit_cost_minor' => $consignment ? 0 : $l->unit_cost_minor, 'batch_no' => $l->batch_no, 'expires_on' => $l->expires_on?->toDateString()])->all()], authorised: true);
             $links = ['goods_receipt_id' => $grn->id];
             if (! $consignment) {
                 $received = DB::table('goods_receipt_lines')->where('goods_receipt_id', $grn->id)->orderBy('line_no')->pluck('id');
                 $bill = $this->bills->create($actor, $doc->supplier, $doc->branch, ['supplier_invoice_no' => $doc->invoice_no, 'bill_date' => $doc->invoice_date->toDateString(),
                     'due_on' => $doc->settlement === 'paid' ? $doc->invoice_date->toDateString() : $doc->due_on?->toDateString(), 'note' => $doc->number,
-                    'lines' => $doc->lines->values()->map(fn (DirectPurchaseLine $l, $i) => ['goods_receipt_line_id' => $received[$i], 'qty' => (string) $l->qty,
-                        'unit_cost_minor' => $l->unit_cost_minor, 'rates' => $this->rates($l)])->all()], authorised: true);
+                    'tax_mode' => $doc->tax_mode, 'discount' => $doc->discount, 'charges_minor' => $doc->charges_minor, 'printed_total_minor' => $doc->printed_total_minor, 'printed_tax_minor' => $doc->printed_tax_minor,
+                    'lines' => $doc->lines->values()->map(fn (DirectPurchaseLine $l, $i) => ['goods_receipt_line_id' => $received[$i], 'qty' => self::arrived($l), 'free_qty' => (string) $l->free_qty,
+                        'price_minor' => $l->unit_price_minor, 'discount' => $l->discount, 'tax_group_id' => $l->tax_group_id, 'rates' => $this->rates($l)])->all()], authorised: true);
                 $links['supplier_bill_id'] = $bill->id;
                 if ($doc->settlement === 'paid') {
                     $links['supplier_payment_id'] = $this->payments->pay($actor, $doc->supplier, $doc->branch, Account::findOrFail($doc->account_id), $doc->method, $bill->total_minor,
@@ -307,15 +386,31 @@ final class DirectPurchases
                 $this->remember($doc, $l);
                 $this->newPrice($actor, $doc, $l);
             }
-            $doc->forceFill($links + ['status' => 'posted', 'posted_by' => $actor->id, 'posted_by_name' => $actor->name, 'posted_at' => now()]);
+            $this->rememberTaxMode($actor, $doc->supplier, $doc->tax_mode);
+            $doc->forceFill($links + ['mismatch_reason' => $differs ? mb_substr($reason, 0, 255) : null, 'status' => 'posted', 'posted_by' => $actor->id, 'posted_by_name' => $actor->name, 'posted_at' => now()]);
 
             return $this->recorder->save($actor, $doc, 'direct_purchase.posted', "{$doc->invoice_no}: {$doc->total_minor}", $doc->branch_id);
         });
     }
 
+    /** The rates the line was worked out with (kept from saving, should a rate change before it is posted). */
     private function rates(DirectPurchaseLine $l): array
     {
         return array_map(fn ($b) => ['code' => $b['code'], 'name' => $b['name'], 'rate_bp' => (int) $b['rate_bp']], $l->tax_breakdown ?? []);
+    }
+
+    /** What came in: the quantity paid for and the free goods. */
+    private static function arrived(DirectPurchaseLine $l): string
+    {
+        return Qty::format(Qty::toMilli((string) $l->qty) + Qty::toMilli((string) $l->free_qty));
+    }
+
+    /** Their next invoice starts with the same choice (suppliers change only at head office). */
+    private function rememberTaxMode(Actor $actor, Supplier $supplier, string $mode): void
+    {
+        if ($supplier->invoice_tax_mode !== $mode && config('erp.node.role') !== 'branch') {
+            $this->recorder->save($actor, $supplier->forceFill(['invoice_tax_mode' => $mode]), 'supplier.invoice_vat_remembered');
+        }
     }
 
     /**
