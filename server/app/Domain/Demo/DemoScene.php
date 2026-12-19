@@ -79,6 +79,14 @@ final class DemoScene
         return $this->ago(0, $hour, $minute)->min($this->until);
     }
 
+    /** The newest working day that is over: yesterday, or Saturday when yesterday was a Sunday. What is left unfinished is left there. */
+    public function lastWorkday(): CarbonImmutable
+    {
+        $day = $this->ago(1, 0);
+
+        return $day->isSunday() ? $day->subDay() : $day;
+    }
+
     /** It happens then, unless that is before the opening day or still to come. */
     public function on(CarbonImmutable $when, Closure $do): void
     {

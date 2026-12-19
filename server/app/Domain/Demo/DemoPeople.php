@@ -110,6 +110,9 @@ final class DemoPeople
                 if ($rep = User::where('username', 'rep.'.strtolower($branch->code))->first()) {
                     $hire($rep->name, $branch, 'Van Sales Rep', 'SHOP', 2200, $rep);
                 }
+                if ($rider = User::where('username', 'rider.'.strtolower($branch->code))->first()) {
+                    $hire($rider->name, $branch, 'Delivery Rider', 'OPS', 1700, $rider);
+                }
                 foreach (self::SUPPORT[$module] as [$title, $department, $pay]) {
                     $hire(self::FIRST[$k % count(self::FIRST)].' '.self::LAST[($k * 5 + 3) % count(self::LAST)], $branch, $title, $department, $pay);
                     $k++;

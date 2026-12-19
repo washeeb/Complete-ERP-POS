@@ -54,8 +54,14 @@ another. The sign-in page lists the people and their till PINs.
 
 ## Retail and wholesale
 
-1. **Sales → Quotes & orders:** open quotations for trade customers, then **Aged receivables:** who owes, and since when.
-2. **Distribution → Van settlements:** one van's day is waiting to be settled. Then **Rep performance**.
+1. **Wholesale → Trade accounts:** each customer's tier, rep and minimum order. **Tiers & deals:** cheaper by the mixed carton.
+2. **Wholesale → Pick lists:** one list is being picked bin by bin, one is packed and waits for the van. **Back-orders:**
+   what could not be found is sent with the next.
+3. **The trade portal:** on **Trade accounts**, open **Portal** for Kasoa Mini Mart and follow the address in another
+   window. Sign in with the phone number shown there; the demo shows the code on the screen. Order something.
+4. Back in the office, **To-do**: an order from the portal waits because it is below the customer's minimum. Release it.
+5. **Wholesale → Rebates:** last month's are worked out and wait for the manager's yes.
+6. **Sales → Aged receivables:** who owes, and since when. **Distribution → Van settlements:** one van's day waits.
 
 ## Manufacturing
 
@@ -66,6 +72,14 @@ another. The sign-in page lists the people and their till PINs.
 
 1. **Services → Staff calendar** and **Appointments.**
 2. **Services → Memberships** and **Prepaid passes**, then **Commissions.**
+
+## Deliveries (pharmacy, grocery, fashion, electronics and wholesale)
+
+1. **Logistics → Dispatch:** as the pharmacy's manager, deliveries still to send. As the grocery's, a rider is on the road.
+2. **Logistics → Runs:** the pharmacy's rider is back with cash. Count it in; a difference has to be explained.
+3. **Logistics → Deliveries:** open one that was delivered: who received it, when, and their code or signature.
+4. **Logistics → Vehicles:** fuel and cost per kilometre; one insurance runs out next week.
+5. **In the online shop:** order for delivery, choose the area and the time. The fee is added by itself.
 
 ## For the accountant or the owner's finance person
 
@@ -79,4 +93,3 @@ is left to match), **Month-end.** As HR: **People → Payroll** and **Leave.**
   switching off the Wi-Fi on the till.
 - **"Are these real payroll rates?"** The calculation is real. The rates must be confirmed by the client's accountant
   before the first payroll.
-- **Logistics** is not in the demo: it is not finished.

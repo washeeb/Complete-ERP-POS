@@ -26,16 +26,17 @@ return [
     'company' => 'ZionEX Demo Group',
     'head_office' => ['code' => 'HQ', 'name' => 'Head Office', 'town' => 'Accra', 'address' => 'Ring Road Central, Accra', 'phone' => '0302 000 100'],
 
-    // One business per industry (its code starts its SKUs: PHARM-000001). Add-ons run inside an industry's branches. A module not released yet (Logistics) is left
-    // out; an industry whose module is not released (Retail & Wholesale: its features are in Core) is reserved for it.
+    // One business per industry (its code starts its SKUs: PHARM-000001). Add-ons run inside an industry's branches.
     // Two people share each branch's first till: 'staff' in the morning, 'relief' from two o'clock.
     // Where 'van' is set a rep (PIN 28xx) sells from that branch's van along a route on Tuesdays and Fridays.
+    // Where 'rider' is set they (PIN 29xx) bring orders home; a business with logistics and no rider sends an outside courier.
     // Where 'straight' is set they work straight days instead, one day on and one off: 'agreed' = a 10-hour day their salary
     // covers, 'overtime' = paid for the time beyond the company's 8 hours.
     'industries' => [
-        'pharmacy' => ['name' => 'Demo Pharmacy', 'code' => 'PHARM', 'addons' => ['storefront'], 'manager' => 'Esi Boateng', 'till_role' => 'pharmacist',
+        'pharmacy' => ['name' => 'Demo Pharmacy', 'code' => 'PHARM', 'addons' => ['storefront', 'logistics'], 'manager' => 'Esi Boateng', 'till_role' => 'pharmacist',
             'branches' => [
-                ['code' => 'PHOSU', 'name' => 'Demo Pharmacy Osu', 'town' => 'Accra', 'address' => 'Oxford Street, Osu', 'tills' => 2, 'staff' => 'Kojo Asante', 'relief' => 'Lydia Amponsah'],
+                ['code' => 'PHOSU', 'name' => 'Demo Pharmacy Osu', 'town' => 'Accra', 'address' => 'Oxford Street, Osu', 'tills' => 2, 'staff' => 'Kojo Asante', 'relief' => 'Lydia Amponsah',
+                    'rider' => ['name' => 'Godwin Aryee', 'vehicle' => 'Red motorbike', 'kind' => 'motorbike', 'reg' => 'M-24-GR 1180']],
                 ['code' => 'PHADUM', 'name' => 'Demo Pharmacy Adum', 'town' => 'Kumasi', 'address' => 'Prempeh II Street, Adum', 'tills' => 1, 'staff' => 'Akosua Owusu', 'relief' => 'Samuel Ofori'],
             ]],
         'restaurant' => ['name' => 'Demo Restaurant', 'code' => 'RESTO', 'addons' => [], 'manager' => 'Kwabena Darko', 'till_role' => 'waiter',
@@ -43,25 +44,28 @@ return [
                 ['code' => 'RSLEG', 'name' => 'Demo Restaurant East Legon', 'town' => 'Accra', 'address' => 'Lagos Avenue, East Legon', 'tills' => 2, 'staff' => 'Abena Frimpong', 'relief' => 'Priscilla Aidoo'],
                 ['code' => 'RSAHO', 'name' => 'Demo Restaurant Ahodwo', 'town' => 'Kumasi', 'address' => 'Ahodwo Roundabout', 'tills' => 2, 'staff' => 'Yaw Mensah', 'relief' => 'Daniel Kusi', 'straight' => 'overtime'],
             ]],
-        'grocery' => ['name' => 'Demo Grocery', 'code' => 'GROCER', 'addons' => ['storefront'], 'manager' => 'Adwoa Sarpong', 'till_role' => 'teller',
+        'grocery' => ['name' => 'Demo Grocery', 'code' => 'GROCER', 'addons' => ['storefront', 'logistics'], 'manager' => 'Adwoa Sarpong', 'till_role' => 'teller',
             'branches' => [
-                ['code' => 'GRSPX', 'name' => 'Demo Grocery Spintex', 'town' => 'Accra', 'address' => 'Spintex Road', 'tills' => 3, 'staff' => 'Efua Quaye', 'relief' => 'Grace Nkansah'],
+                ['code' => 'GRSPX', 'name' => 'Demo Grocery Spintex', 'town' => 'Accra', 'address' => 'Spintex Road', 'tills' => 3, 'staff' => 'Efua Quaye', 'relief' => 'Grace Nkansah',
+                    'rider' => ['name' => 'Rashid Iddrisu', 'vehicle' => 'Green motorbike', 'kind' => 'motorbike', 'reg' => 'M-25-GR 2291']],
                 ['code' => 'GRTKD', 'name' => 'Demo Grocery Takoradi', 'town' => 'Takoradi', 'address' => 'Market Circle', 'tills' => 2, 'staff' => 'Kofi Annan-Baidoo', 'relief' => 'Isaac Blay'],
             ]],
-        'fashion' => ['name' => 'Demo Fashion', 'code' => 'FASHN', 'addons' => ['storefront'], 'manager' => 'Nana Ama Ofori', 'till_role' => 'teller',
+        'fashion' => ['name' => 'Demo Fashion', 'code' => 'FASHN', 'addons' => ['storefront', 'logistics'], 'manager' => 'Nana Ama Ofori', 'till_role' => 'teller',
             'branches' => [
                 ['code' => 'FAMALL', 'name' => 'Demo Fashion Accra Mall', 'town' => 'Accra', 'address' => 'Accra Mall, Spintex Road', 'tills' => 1, 'staff' => 'Selasi Agbeko', 'relief' => 'Beatrice Ocran', 'straight' => 'agreed'],
                 ['code' => 'FAKCM', 'name' => 'Demo Fashion Kumasi City Mall', 'town' => 'Kumasi', 'address' => 'Kumasi City Mall, Asokwa', 'tills' => 1, 'staff' => 'Afia Badu', 'relief' => 'Michael Antwi'],
             ]],
-        'electronics' => ['name' => 'Demo Electronics', 'code' => 'ELECTR', 'addons' => ['storefront'], 'manager' => 'Yaw Owusu-Ansah', 'till_role' => 'teller',
+        'electronics' => ['name' => 'Demo Electronics', 'code' => 'ELECTR', 'addons' => ['storefront', 'logistics'], 'manager' => 'Yaw Owusu-Ansah', 'till_role' => 'teller',
             'branches' => [
-                ['code' => 'ELCIR', 'name' => 'Demo Electronics Circle', 'town' => 'Accra', 'address' => 'Kwame Nkrumah Circle', 'tills' => 1, 'staff' => 'Kwame Addo', 'relief' => 'Vida Serwaa'],
+                ['code' => 'ELCIR', 'name' => 'Demo Electronics Circle', 'town' => 'Accra', 'address' => 'Kwame Nkrumah Circle', 'tills' => 1, 'staff' => 'Kwame Addo', 'relief' => 'Vida Serwaa',
+                    'rider' => ['name' => 'Desmond Okine', 'vehicle' => 'Blue motorbike', 'kind' => 'motorbike', 'reg' => 'M-24-GR 3307']],
                 ['code' => 'ELTML', 'name' => 'Demo Electronics Tamale', 'town' => 'Tamale', 'address' => 'Bolgatanga Road', 'tills' => 1, 'staff' => 'Fuseini Abdulai', 'relief' => 'Rahinatu Issah', 'straight' => 'agreed'],
             ]],
-        'retail_wholesale' => ['name' => 'Demo Retail & Wholesale', 'code' => 'TRADE', 'addons' => ['distribution'], 'manager' => 'Kofi Agyeman', 'till_role' => 'teller',
+        'retail_wholesale' => ['name' => 'Demo Retail & Wholesale', 'code' => 'TRADE', 'addons' => ['distribution', 'logistics'], 'manager' => 'Kofi Agyeman', 'till_role' => 'teller',
             'branches' => [
                 ['code' => 'RWMAK', 'name' => 'Demo Wholesale Makola', 'town' => 'Accra', 'address' => 'Makola Market', 'tills' => 2, 'staff' => 'Mercy Tetteh', 'relief' => 'Emmanuel Larbi',
-                    'van' => ['rep' => 'Prince Ablorh', 'route' => 'Accra Central', 'reg' => 'GN 1024-25']],
+                    'van' => ['rep' => 'Prince Ablorh', 'route' => 'Accra Central', 'reg' => 'GN 1024-25'],
+                    'rider' => ['name' => 'Bright Agyei', 'vehicle' => 'Cargo tricycle', 'kind' => 'tricycle', 'reg' => 'M-25-GN 4415']],
                 ['code' => 'RWKEJ', 'name' => 'Demo Wholesale Kejetia', 'town' => 'Kumasi', 'address' => 'Kejetia Market', 'tills' => 1, 'staff' => 'Kwaku Bonsu', 'relief' => 'Hannah Opoku'],
                 ['code' => 'RWTEM', 'name' => 'Demo Retail Tema', 'town' => 'Tema', 'address' => 'Community 1, Tema', 'tills' => 1, 'staff' => 'Gifty Ankrah', 'relief' => 'Richard Mahama'],
             ]],

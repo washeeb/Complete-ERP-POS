@@ -7,6 +7,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Modules\Logistics\Console\VehiclePapersCommand;
 use Modules\Logistics\Domain\CustomerMessages;
 use Modules\Logistics\Domain\HomeDelivery;
+use Modules\Logistics\Domain\LogisticsDemoLife;
 use Modules\Logistics\Domain\OnARun;
 use Modules\Logistics\Domain\RiderParts\DeliveryFailed;
 use Modules\Logistics\Domain\RiderParts\FuelAdded;
@@ -36,6 +37,11 @@ final class Module extends BaseModule
             ['label' => 'Runs', 'group' => 'Logistics', 'sort' => 3, 'order' => 187, 'icon' => 'o-clipboard-document-check', 'path' => '/office/logistics/runs', 'admin' => '/admin/logistics-runs', 'class' => DeliveryRunRules::class, 'badge' => false, 'create' => false, 'model' => 'delivery run'],
             ['label' => 'Vehicles', 'group' => 'Logistics', 'sort' => 5, 'order' => 188, 'icon' => 'o-truck', 'path' => '/office/logistics/vehicles', 'admin' => '/admin/logistics-vehicles', 'class' => DeliveryVehicleRules::class, 'badge' => false, 'create' => false, 'model' => 'vehicle'],
         ];
+    }
+
+    public function demoLives(): array
+    {
+        return [LogisticsDemoLife::class];
     }
 
     public function deviceKinds(): array
