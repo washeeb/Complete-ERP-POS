@@ -29,7 +29,7 @@ final class RestaurantDemoLife implements DemoLife
                     $this->booking($scene, $branch, $tables[($n * 2 + $k + $i) % count($tables)], $when->addDay()->setTime($hour, 30), $n * 2 + $k + $i);
                 }
             });
-            $scene->on($scene->ago(0, 9), function () use ($scene, $branch, $tables) { // the days ahead
+            $scene->on($scene->today(9), function () use ($scene, $branch, $tables) { // the days ahead
                 for ($d = 2; $d <= 5; $d++) {
                     foreach ([13, 19, 20] as $k => $hour) {
                         $this->book($scene, $branch, $tables[($d * 3 + $k) % count($tables)], CarbonImmutable::now()->addDays($d)->setTime($hour, 0), $d * 3 + $k);

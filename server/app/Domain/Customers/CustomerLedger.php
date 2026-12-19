@@ -81,15 +81,58 @@ final class CustomerLedger
         SQL, [$customerId]), fn ($r) => (int) $r->open_minor > 0));
     }
 
-    /** Unapplied money (payments and credit notes not yet matched to an invoice). */
-    public function unallocatedCredits(string $customerId): array
+    /**
+     * Unapplied money (payments and credit notes not yet matched to an invoice). Held credit (kept for the customer's
+     * next invoices) is left out unless asked for: it is still the customer's money, but older debts may not take it.
+     */
+    public function unallocatedCredits(string $customerId, bool $withHeld = false, bool $onlyHeld = false): array
     {
         return DB::select(<<<'SQL'
             SELECT l.doc_type, l.doc_id, -l.amount_minor - COALESCE((SELECT SUM(a.amount_minor) FROM receivable_allocations a WHERE a.from_type = l.doc_type AND a.from_id = l.doc_id), 0) AS free_minor
             FROM customer_ledger l
+            LEFT JOIN credit_notes n ON l.doc_type = 'credit_note' AND n.id = l.doc_id
             WHERE l.customer_id = ? AND l.type IN ('payment', 'credit_note', 'pos_return')
+              AND (? OR COALESCE(n.held, false) = false) AND (NOT ? OR COALESCE(n.held, false) = true)
             ORDER BY l.occurred_at
-        SQL, [$customerId]);
+        SQL, [$customerId, $withHeld || $onlyHeld, $onlyHeld]);
+    }
+
+    /** Use held credit (kept for the next invoices, such as a rebate taken as goods) against this new invoice. */
+    public function applyHeld(Actor $actor, Customer $customer, string $invoiceId): int
+    {
+        $rows = [];
+        foreach ($this->unallocatedCredits($customer->id, onlyHeld: true) as $credit) {
+            foreach ($this->plan($customer->id, max(0, (int) $credit->free_minor), [$invoiceId]) as $a) {
+                array_push($rows, ...$this->allocate($actor, $customer, [['from_type' => $credit->doc_type, 'from_id' => $credit->doc_id] + $a], publish: false));
+            }
+        }
+        if ($rows) {
+            $this->outbox->publishRaw($actor, 'customer_ledger_batch', $rows[0]['id'], 1, 'customer_ledger.credit_applied', ['entries' => [], 'allocations' => $rows]);
+        }
+
+        return array_sum(array_column($rows, 'amount_minor'));
+    }
+
+    /**
+     * Record that credit settles a debit (from a payment or credit note to an invoice, or to a refund paying it back).
+     * Inside the caller's transaction; returns the rows written.
+     *
+     * @param  list<array{from_type: string, from_id: string, to_type: string, to_id: string, amount_minor: int}>  $allocations
+     */
+    public function allocate(Actor $actor, Customer $customer, array $allocations, bool $publish = true): array
+    {
+        $now = now()->format('Y-m-d H:i:s.u');
+        $rows = array_map(fn ($a) => ['id' => (string) Str::uuid7(), 'tenant_id' => $customer->tenant_id, 'customer_id' => $customer->id, 'from_type' => $a['from_type'],
+            'from_id' => $a['from_id'], 'to_type' => $a['to_type'], 'to_id' => $a['to_id'], 'amount_minor' => $a['amount_minor'],
+            'origin_node' => (string) config('erp.node.id'), 'created_at' => $now], array_values(array_filter($allocations, fn ($a) => $a['amount_minor'] > 0)));
+        if ($rows) {
+            $this->apply([], $rows);
+            if ($publish) {
+                $this->outbox->publishRaw($actor, 'customer_ledger_batch', $rows[0]['id'], 1, 'customer_ledger.credit_applied', ['entries' => [], 'allocations' => $rows]);
+            }
+        }
+
+        return $rows;
     }
 
     /** Use money already on the account (overpayments, credit notes on paid invoices) against open items, oldest first. */
@@ -161,7 +204,7 @@ final class CustomerLedger
                 $b['total'] += (int) $i->open_minor;
             }
             // Money received but not matched to anything reduces the total (shown as current credit).
-            $free = array_sum(array_map(fn ($c) => max(0, (int) $c->free_minor), $this->unallocatedCredits($id)));
+            $free = array_sum(array_map(fn ($c) => max(0, (int) $c->free_minor), $this->unallocatedCredits($id, withHeld: true)));
             $b['current'] -= $free;
             $b['total'] -= $free;
             if ($b['total'] !== 0 || $b['d1_30'] || $b['d31_60'] || $b['d61_90'] || $b['d90_plus']) {

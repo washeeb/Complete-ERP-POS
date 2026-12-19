@@ -2,6 +2,7 @@
 
 use Illuminate\Support\Facades\Route;
 use Modules\RetailWholesale\Http\PickController;
+use Modules\RetailWholesale\Http\RebateController;
 use Modules\RetailWholesale\Http\TradeController;
 
 // Included by routes/web.php inside the back office API group (/office-api: signed in, two-step sign-in), so its middleware applies.
@@ -19,3 +20,9 @@ Route::post('wholesale/pick-lists', [PickController::class, 'create']);
 Route::get('wholesale/pick-lists/{id}', [PickController::class, 'show'])->whereUuid('id');
 Route::post('wholesale/pick-lists/{id}', [PickController::class, 'action'])->whereUuid('id');
 Route::get('wholesale/backorders', [PickController::class, 'backorders']);
+Route::get('wholesale/rebates', [RebateController::class, 'index']);
+Route::post('wholesale/rebates/{id}', [RebateController::class, 'action'])->whereUuid('id');
+Route::get('wholesale/rebate-schemes', [RebateController::class, 'schemes']);
+Route::post('wholesale/rebate-schemes/{id?}', [RebateController::class, 'schemeSave'])->whereUuid('id');
+Route::post('wholesale/rebate-schemes/{id}/work-out', [RebateController::class, 'workOut'])->whereUuid('id');
+Route::post('wholesale/rebate-schemes/{id}/archive', [RebateController::class, 'archive'])->whereUuid('id');

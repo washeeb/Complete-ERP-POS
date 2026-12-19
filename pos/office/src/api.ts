@@ -254,7 +254,7 @@ export type InvoiceDetail = {
   tax_breakdown: { name: string; amount: number }[]
   lines: { sku: string; name: string; qty: string; unit_price: number; total: number }[]
   settled: { kind: string; number: string | null; on: string; amount: number }[]
-  credit_notes: { number: string; on: string | null; reason: string; goods_returned: boolean; by: string; total: number }[]
+  credit_notes: { number: string; on: string | null; reason: string; goods_returned: boolean; kind: 'credit' | 'rebate'; by: string; total: number }[]
   actions: { print: string; credit: { warehouses: Option[] } | null }
 }
 export type SupplierRow = {
@@ -967,6 +967,17 @@ export type PickListDetail = { id: string; number: string; status: string; statu
 export type BackorderRow = { id: string; order_id: string; order: string; customer: string | null; customer_open: string | null; item: string; unit: string; ordered: string
   delivered: string; waiting: string; since: string | null; in_stock: string; can_go: 'all' | 'some' | 'none' }
 export type BackorderList = { stores: Option[]; store: string | null; total: number; page: number; per: number; rows: BackorderRow[] }
+/** Wholesale → Rebates (part 3a). Amounts are minor units. */
+export type RebateRow = { id: string; number: string | null; customer: string; customer_id: string; scheme: string; period: string; base: number; rate: string; amount: number
+  total: number; vat: 'lower' | 'outside'; status: 'proposed' | 'issued' | 'cancelled'; status_label: string; payout: string | null; goods_left: number | null; invoices: number
+  issued: { by: string; on: string } | null; cancel_reason: string | null; credit_notes: { number: string; invoice: string | null; total: number; open: string | null }[]
+  refund: { number: string; method: string; reference: string | null } | null; worked_out: string | null }
+export type RebateList = { currency: string; exponent: number; total: number; page: number; per: number; status: string; counts: Record<string, number>; can_change: boolean; can_pay: boolean
+  payouts: Option[]; methods: Option[]; networks: Option[]; scheme_choices: Option[]; rows: RebateRow[] }
+export type RebateSchemeValues = { name: string; period: string; vat: string; steps: { from: string; percent: string }[]; products: Option[]; category_ids: string[]; tier_ids: string[]; starts_on: string; ends_on: string }
+export type RebateSchemeRow = LogArchive & { archive_blockers: string[]; id: string; name: string; period: string; vat: 'lower' | 'outside'; steps: string; for: string; covers: string
+  ended: Option[]; state: 'running' | 'later' | 'ended'; values: RebateSchemeValues }
+export type RebateSchemeList = { currency: string; exponent: number; can_change: boolean; periods: Option[]; vat: Option[]; tier_choices: Option[]; categories: Option[]; schemes: RebateSchemeRow[] }
 export type TradeTermsList = { currency: string; exponent: number; can_change: boolean; count_in: Option[]; categories: Option[]; price_lists: Option[]; tier_choices: Option[]; tiers: TradeTierRow[]; deals: TradeDealRow[] }
 export type LogSlotValues = { branch_id: string; days: string[]; starts_at: string; ends_at: string; cutoff_minutes: string; capacity: string; is_active: boolean }
 export type LogZoneList = { can_create: boolean; branches: Option[]; currency: string; exponent: number; days: Option[]; fee_ready: boolean
@@ -2139,6 +2150,15 @@ export const api = {
   saveTradeTier: (id: string | null, body: TradeTierValues) => call<{ id: string; message: string }>(`/office-api/wholesale/tiers${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
   saveTradeDeal: (id: string | null, { products, ...v }: TradeDealValues) =>
     call<{ id: string; message: string }>(`/office-api/wholesale/deals${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify({ ...v, product_ids: products.map((p) => p.id) }) }),
+  rebates: (query: string, signal?: AbortSignal) => call<RebateList>(`/office-api/wholesale/rebates?${query}`, { signal }),
+  rebateSchemes: (query: string, signal?: AbortSignal) => call<RebateSchemeList>(`/office-api/wholesale/rebate-schemes?${query}`, { signal }),
+  saveRebateScheme: (id: string | null, { products, ...v }: RebateSchemeValues) =>
+    call<{ id: string; message: string }>(`/office-api/wholesale/rebate-schemes${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify({ ...v, product_ids: products.map((p) => p.id) }) }),
+  workOutRebates: (id: string, period: string) => call<{ message: string }>(`/office-api/wholesale/rebate-schemes/${id}/work-out`, { method: 'POST', body: JSON.stringify({ period }) }),
+  rebateAction: (id: string, body: { action: 'issue' | 'cancel'; payout?: string; method?: string; provider?: string; reference?: string; reason?: string }) =>
+    call<{ message: string }>(`/office-api/wholesale/rebates/${id}`, { method: 'POST', body: JSON.stringify(body) }),
+  rebateSchemeArchive: (id: string, restore: boolean, reason: string) =>
+    call<{ message: string }>(`/office-api/wholesale/rebate-schemes/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
   tradeArchive: (what: 'accounts' | 'tiers' | 'deals', id: string, restore: boolean, reason: string) =>
     call<{ message: string }>(`/office-api/wholesale/${what}/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
   vans: (query: string, signal?: AbortSignal) => call<VanList>(`/office-api/distribution/vans?${query}`, { signal }),

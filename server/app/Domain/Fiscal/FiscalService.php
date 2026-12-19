@@ -65,8 +65,8 @@ final class FiscalService
     public function recordInvoice(Invoice|CreditNote $doc): ?FiscalSubmission
     {
         $mode = $this->mode($doc->tenant_id);
-        if ($mode === 'off') {
-            return null;
+        if ($mode === 'off' || ($doc instanceof CreditNote && ! $doc->invoice_id)) {
+            return null; // credit on the account outside VAT: no invoice to credit at GRA
         }
 
         return $this->record($doc->tenant_id, $doc instanceof Invoice ? 'invoice' : 'credit_note', $doc->id, $doc->number, $doc->branch_id,

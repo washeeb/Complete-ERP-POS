@@ -45,6 +45,7 @@ final class InvoiceService
             }
             $this->receivables->post($actor, $customer, 'invoice', $invoice->total_minor, $invoice->currency_code, 'invoice', $invoice->id, $invoice->number,
                 $invoice->due_on, $invoice->branch_id);
+            $this->receivables->applyHeld($actor, $customer, $invoice->id); // credit kept for the next invoices (a rebate taken as goods) first
             $this->receivables->applyCredits($actor, $customer);
             $this->recorder->audit->record($actor, 'invoice.posted', $invoice, ['total_minor' => [null, $invoice->total_minor], 'due_on' => [null, $invoice->due_on->toDateString()]],
                 null, $invoice->branch_id);

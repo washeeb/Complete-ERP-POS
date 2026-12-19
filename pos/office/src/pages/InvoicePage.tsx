@@ -132,7 +132,7 @@ export function InvoicePage({ id, onTitle }: { id: string; onTitle: (t: string) 
           {inv.credit_notes.map((n) => (
             <Text block key={n.number} style={{ marginBottom: 6 }}>
               <Text weight="semibold">{n.number}</Text> · {day(n.on)} · {m(n.total)} · {n.reason}
-              <Text className={s.muted}> — {n.goods_returned ? 'goods came back' : 'written off'}, by {n.by}</Text>
+              <Text className={s.muted}> — {n.kind === 'rebate' ? 'a rebate' : n.goods_returned ? 'goods came back' : 'written off'}, by {n.by}</Text>
             </Text>
           ))}
         </Panel>

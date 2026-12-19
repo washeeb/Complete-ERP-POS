@@ -391,6 +391,28 @@ When several orders leave the store each day, one person walks the store once fo
 
 **Check:** confirm two orders for more cartons than you have, make one pick list for both, and see the older order filled first. Pick, pack one carton and deliver: the delivery notes and invoices appear, and the shorter order shows on **Back-orders**.
 
+#### Volume rebates
+
+A rebate gives a trade customer a percentage back on everything they bought in a month, quarter or year, once they reach a step. For example, *from GHS 50,000 a quarter, 1%; from GHS 100,000, 2%*.
+
+1. **Ask your accountant how rebates treat VAT** before the first one. *Why:* a rebate can lower VAT (it cuts the price of what was sold) or sit outside VAT (credit on the account). Each scheme follows what you choose, and it cannot be changed once rebates are issued on it.
+2. **A scheme:** Wholesale → **Rebates** → **New scheme**. Give it a name (printed on the credit note), how often it is worked out, the VAT choice and the steps. The highest step reached counts for everything bought before tax in the period. Leave products, categories and tiers empty to count everything for every trade customer.
+3. **Each night** after a period ends, the rebates are worked out by themselves. The morning after, they wait under **To check**, with a number on the menu. *Why:* the system does the sums, and a person decides.
+4. **Issue** each one and choose how the customer gets it:
+   - **Credit on their account:** it settles what they owe, oldest first, or waits for their next invoices.
+   - **Paid out:** cash, mobile money, bank transfer or cheque, recorded at once with its reference. You must be allowed to give credit notes, and confirm it is you.
+   - **Goods on their next orders:** it is kept for their next invoices only, so older debts do not take it.
+5. With **Lowers VAT**, the rebate comes off each of the period's invoices as a small credit note with its VAT. These go to GRA like any credit note. With **Outside VAT**, it is one credit with no tax and nothing goes to GRA.
+
+- Credit notes on an invoice in the period count against what was bought. If an invoice is credited after the rebate was worked out, the rebate is worked out again when you issue it.
+- **Cancel** a rebate the customer should not get, with a reason; working the period out again leaves it cancelled. An issued rebate stays as it is.
+- **Work out** on a scheme works out a past period again, for example after correcting invoices.
+- In the books, rebates have their own account, *Rebates allowed to customers*, under income. It is shown as a minus against sales.
+
+**Who may do what:** people who can see trade accounts see rebates; managers set up schemes and issue or cancel rebates. Paying one out also needs the right to give credit notes.
+
+**Check:** make a scheme with a small first step, deliver a test order for more than it, and press **Work out** for that period once it has ended. Issue the rebate as credit: the invoice shows a credit note marked *a rebate*, and the customer's balance goes down.
+
 <!-- /industry -->
 
 <!-- industry: services -->

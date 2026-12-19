@@ -12,7 +12,7 @@ use LogicException;
 final class DocumentNumbers
 {
     public const PREFIXES = ['purchase_order' => 'PO', 'goods_receipt' => 'GRN', 'stock_transfer' => 'TRF', 'stock_count' => 'CNT',
-        'customer' => 'CUS', 'supplier' => 'SUP', 'quotation' => 'QT', 'customer_order' => 'SO', 'delivery' => 'DN', 'invoice' => 'INV', 'credit_note' => 'CRN', 'customer_payment' => 'RCT',
+        'customer' => 'CUS', 'supplier' => 'SUP', 'quotation' => 'QT', 'customer_order' => 'SO', 'delivery' => 'DN', 'invoice' => 'INV', 'credit_note' => 'CRN', 'customer_payment' => 'RCT', 'customer_refund' => 'RFD', 'trade_rebate' => 'RB',
         'journal' => 'JE', 'nhis_claim' => 'NHC', 'supplier_bill' => 'BILL', 'supplier_payment' => 'SPAY', 'wht_certificate' => 'WHT', 'landed_cost' => 'LC', 'rfq' => 'RFQ', 'purchase_agreement' => 'AGR',
         'money_transfer' => 'MT', 'expense_claim' => 'EXP', 'fixed_asset' => 'FA',
         'employee' => 'EMP', 'employee_loan' => 'LN', 'payroll_run' => 'PAYR',

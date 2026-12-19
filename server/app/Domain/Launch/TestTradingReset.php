@@ -41,7 +41,7 @@ final class TestTradingReset
         'iot_readings', 'iot_days', 'iot_alarms', 'iot_checks',
         'rfqs', 'rfq_lines', 'rfq_suppliers', 'rfq_quote_lines', 'supplier_invoices',
         // Selling on account, orders and online orders
-        'customer_orders', 'customer_order_lines', 'deliveries', 'delivery_lines', 'invoices', 'invoice_lines', 'credit_notes', 'customer_payments', 'customer_ledger',
+        'customer_orders', 'customer_order_lines', 'deliveries', 'delivery_lines', 'invoices', 'invoice_lines', 'trade_rebates', 'credit_notes', 'customer_payments', 'customer_refunds', 'customer_ledger',
         'customer_balances', 'receivable_allocations', 'sales_orders', 'sales_order_lines',
         // Loyalty, gift cards, passes
         'loyalty_ledger', 'loyalty_balances', 'stored_values', 'stored_value_ledger', 'stored_value_balances', 'service_passes', 'service_pass_uses', 'memberships',
@@ -56,7 +56,7 @@ final class TestTradingReset
     private const PARENTS = ['stock_movement_serials' => ['stock_movement_id', 'stock_movements']];
 
     /** Document numbers that start again (customers, staff, assets and the like keep counting: those records stay). */
-    public const RESTART_NUMBERS = ['PO', 'GRN', 'TRF', 'CNT', 'QT', 'SO', 'DN', 'INV', 'CRN', 'RCT', 'JE', 'BILL', 'SPAY', 'MT', 'RX', 'ORD', 'RES', 'JOB', 'ALT',
+    public const RESTART_NUMBERS = ['PO', 'GRN', 'TRF', 'CNT', 'QT', 'SO', 'DN', 'INV', 'CRN', 'RCT', 'RFD', 'RB', 'JE', 'BILL', 'SPAY', 'MT', 'RX', 'ORD', 'RES', 'JOB', 'ALT',
         'APT', 'PASS', 'ADJ', 'RTS', 'WB', 'VS', 'WO', 'QC', 'CH', 'SRQ', 'EXP', 'PRQ', 'DLV', 'RUN', 'PK'];
 
     /** The database's foreign keys, read once per run (not static: a later run or test sees the schema it has). */
