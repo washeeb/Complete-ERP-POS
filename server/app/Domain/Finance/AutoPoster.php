@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 final class AutoPoster
 {
     public const KINDS = [
-        'sales' => 'Till sales and returns', 'stock' => 'Stock movements (at cost)', 'invoices' => 'Customer invoices', 'credit_notes' => 'Credit notes',
+        'sales' => 'Till sales and returns', 'stock' => 'Stock movements (at cost)', 'invoices' => 'Customer invoices', 'credit_notes' => 'Credit notes and rebates', 'customer_refunds' => 'Credit paid back to customers',
         'customer_payments' => 'Customer payments', 'customer_openings' => 'Customer opening balances', 'online_orders' => 'Online orders',
         'shifts' => 'Till cash over / short', 'cash' => 'Till vaults, cash handovers and cash differences', 'loyalty' => 'Loyalty points', 'stored_value' => 'Gift cards and store credit',
         'supplier_bills' => 'Supplier bills', 'supplier_payments' => 'Supplier payments', 'landed_costs' => 'Landed costs (freight, duty)', 'supplier_openings' => 'Supplier opening balances',
@@ -128,6 +128,7 @@ final class AutoPoster
             'invoices' => [$this->unpostedQuery('invoices', 'invoice', $tenantId), 's.issued_on'],
             'credit_notes' => [$this->unpostedQuery('credit_notes', 'credit_note', $tenantId), $d('s.created_at')],
             'customer_payments' => [$this->unpostedQuery('customer_payments', 'customer_payment', $tenantId), 's.received_on'],
+            'customer_refunds' => [$this->unpostedQuery('customer_refunds', 'customer_refund', $tenantId), 's.paid_on'],
             'customer_openings' => [$this->unpostedQuery('customer_ledger', 'customer_ledger', $tenantId)->where('s.type', 'opening'), $d('s.occurred_at')],
             'online_orders' => [$this->unpostedQuery('sales_orders', 'sales_order', $tenantId)->where('s.status', 'fulfilled'), $d('s.fulfilled_at')],
             // A shift on a vault is settled by the cash chain (kind "cash"): the cashier's count, not the teller's, decides.
@@ -350,13 +351,20 @@ final class AutoPoster
 
     private function credit_notes(Actor $actor, int $batch): int
     {
-        $rows = $this->rows('credit_notes', $actor->tenantId, $batch, ['s.id', 's.number', 's.branch_id', 's.customer_id', 's.net_minor', 's.total_minor', 's.invoice_id']);
+        $rows = $this->rows('credit_notes', $actor->tenantId, $batch, ['s.id', 's.number', 's.branch_id', 's.customer_id', 's.net_minor', 's.tax_minor', 's.total_minor', 's.invoice_id', 's.kind']);
         foreach ($rows as $c) {
-            $inv = DB::table('invoices')->where('id', $c->invoice_id)->first(['number', 'tax_breakdown']);
-            $this->gl->post($actor, $c->d, 'auto', "Credit note {$c->number} on {$inv->number}", [
+            $inv = $c->invoice_id ? DB::table('invoices')->where('id', $c->invoice_id)->first(['number', 'tax_minor', 'tax_breakdown']) : null;
+            // Part of an invoice (a rebate, or what earlier rebates left): its tax in the invoice's proportion.
+            $ratio = $inv && (int) $inv->tax_minor ? (int) $c->tax_minor / (int) $inv->tax_minor : 0;
+            $tax = array_map(fn ($t) => ['amount_minor' => (int) round($t['amount_minor'] * $ratio)] + $t, $inv ? (json_decode($inv->tax_breakdown ?? '[]', true) ?: []) : []);
+            $gap = (int) $c->tax_minor - array_sum(array_column($tax, 'amount_minor')); // rounding stays on the first tax
+            if ($gap && $tax) {
+                $tax[0]['amount_minor'] += $gap;
+            }
+            $this->gl->post($actor, $c->d, 'auto', ($c->kind === 'rebate' ? 'Rebate' : 'Credit note')." {$c->number}".($inv ? " on {$inv->number}" : ''), [
                 ['account' => 'receivables', 'amount' => -(int) $c->total_minor, 'branch_id' => $c->branch_id, 'party_type' => 'customer', 'party_id' => $c->customer_id],
-                ['account' => 'sales_invoice', 'amount' => (int) $c->net_minor, 'branch_id' => $c->branch_id],
-                ...$this->taxLines($inv->tax_breakdown, 1, $c->branch_id),
+                ['account' => $c->kind === 'rebate' ? 'sales_rebates' : 'sales_invoice', 'amount' => (int) $c->net_minor, 'branch_id' => $c->branch_id],
+                ...$this->taxLines($tax, 1, $c->branch_id),
             ], [['credit_note', $c->id]], 'credit_notes', late: true);
         }
 
@@ -372,6 +380,19 @@ final class AutoPoster
                 ['account' => $key, 'amount' => (int) $p->amount_minor, 'branch_id' => $p->branch_id],
                 ['account' => 'receivables', 'amount' => -(int) $p->amount_minor, 'branch_id' => $p->branch_id, 'party_type' => 'customer', 'party_id' => $p->customer_id],
             ], [['customer_payment', $p->id]], 'customer_payments', late: true);
+        }
+
+        return count($rows);
+    }
+
+    private function customer_refunds(Actor $actor, int $batch): int
+    {
+        $rows = $this->rows('customer_refunds', $actor->tenantId, $batch, ['s.id', 's.number', 's.branch_id', 's.customer_id', 's.method', 's.amount_minor']);
+        foreach ($rows as $r) {
+            $this->gl->post($actor, $r->d, 'auto', "Credit paid back {$r->number}", [
+                ['account' => 'receivables', 'amount' => (int) $r->amount_minor, 'branch_id' => $r->branch_id, 'party_type' => 'customer', 'party_id' => $r->customer_id],
+                ['account' => self::METHOD[$r->method] ?? 'bank', 'amount' => -(int) $r->amount_minor, 'branch_id' => $r->branch_id],
+            ], [['customer_refund', $r->id]], 'customer_refunds', late: true);
         }
 
         return count($rows);

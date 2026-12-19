@@ -19,7 +19,7 @@
             <tr><td>{{ $from->format('j M Y') }}</td><td colspan="4">Balance brought forward</td><td class="num">{{ $m($statement['opening']) }}</td></tr>
             @foreach ($statement['entries'] as $e)
                 <tr><td>{{ \Illuminate\Support\Carbon::parse($e->occurred_at)->format('j M Y') }}</td>
-                    <td>{{ ['invoice' => 'Invoice', 'pos_sale' => 'Till sale', 'payment' => 'Payment', 'credit_note' => 'Credit note', 'opening' => 'Opening balance'][$e->type] ?? $e->type }} {{ $e->doc_number }}</td>
+                    <td>{{ ['invoice' => 'Invoice', 'pos_sale' => 'Till sale', 'payment' => 'Payment', 'credit_note' => 'Credit note', 'refund' => 'Paid back', 'opening' => 'Opening balance'][$e->type] ?? $e->type }} {{ $e->doc_number }}</td>
                     <td>{{ $e->due_on ? \Illuminate\Support\Carbon::parse($e->due_on)->format('j M Y') : '' }}</td>
                     <td class="num">{{ $e->amount_minor > 0 ? $m((int) $e->amount_minor) : '' }}</td>
                     <td class="num">{{ $e->amount_minor < 0 ? $m(-(int) $e->amount_minor) : '' }}</td>

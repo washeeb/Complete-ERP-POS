@@ -216,7 +216,7 @@ final class FinancialReports
                 WHERE i.tenant_id = ? AND jsonb_array_length(COALESCE(l.tax_breakdown, '[]'::jsonb)) = 0 AND i.issued_on BETWEEN ? AND ?
                   AND (?::uuid[] IS NULL OR i.branch_id = ANY(?::uuid[]))
                 UNION ALL
-                SELECT -l.net_minor FROM invoice_lines l JOIN credit_notes c ON c.invoice_id = l.invoice_id JOIN invoices ci ON ci.id = c.invoice_id
+                SELECT -l.net_minor * c.net_minor / NULLIF(ci.net_minor, 0) FROM invoice_lines l JOIN credit_notes c ON c.invoice_id = l.invoice_id JOIN invoices ci ON ci.id = c.invoice_id
                 WHERE c.tenant_id = ? AND jsonb_array_length(COALESCE(l.tax_breakdown, '[]'::jsonb)) = 0
                   AND ((c.created_at AT TIME ZONE 'UTC') AT TIME ZONE '{$tz}')::date BETWEEN ? AND ?
                   AND (?::uuid[] IS NULL OR ci.branch_id = ANY(?::uuid[]))

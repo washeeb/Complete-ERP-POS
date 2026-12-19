@@ -167,7 +167,7 @@ final class InvoicesScreen
                 'unit_price' => (int) $l->unit_price_minor, 'total' => (int) $l->total_minor])->all(),
             'settled' => $settled,
             'credit_notes' => CreditNote::where('invoice_id', $i->id)->orderBy('created_at')->get()->map(fn (CreditNote $n) => [
-                'number' => $n->number, 'on' => $n->created_at?->toDateString(), 'reason' => $n->reason, 'goods_returned' => (bool) $n->goods_returned,
+                'number' => $n->number, 'on' => $n->created_at?->toDateString(), 'reason' => $n->reason, 'goods_returned' => (bool) $n->goods_returned, 'kind' => $n->kind,
                 'by' => $n->approved_by_name, 'total' => (int) $n->total_minor])->all(),
             'actions' => [
                 'print' => route('print.invoice', $i->id, false),

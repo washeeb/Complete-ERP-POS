@@ -8,6 +8,7 @@ export const routes: ModuleRoutes = {
     { key: 'ws-picking', path: /^\/office\/wholesale\/picking\/?$/, admin: () => '/admin/pick-lists', title: 'Pick lists' },
     { key: 'ws-pick-list', path: new RegExp(`^/office/wholesale/pick-lists/(${UUID})/?$`), admin: (id) => `/admin/pick-lists/${id}` },
     { key: 'ws-backorders', path: /^\/office\/wholesale\/backorders\/?$/, admin: () => '/admin/back-orders', title: 'Back-orders' },
+    { key: 'ws-rebates', path: /^\/office\/wholesale\/rebates\/?$/, admin: () => '/admin/rebates', title: 'Rebates' },
   ],
   rebuilt: [],
 }

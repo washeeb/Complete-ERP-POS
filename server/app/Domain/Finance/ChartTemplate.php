@@ -94,6 +94,7 @@ final class ChartTemplate
         ['4110', 'Sales – wholesale (invoices)', 'income', '4000', false, null, 'sales_invoice'],
         ['4120', 'Sales – online store', 'income', '4000', false, null, 'sales_online'],
         ['4130', 'Project and service income', 'income', '4000', false, null, 'sales_projects'],
+        ['4150', 'Rebates allowed to customers', 'income', '4000', false, null, 'sales_rebates'], // less sales (IFRS 15), shown as a minus
         ['4800', 'Other income', 'income', '4000', false, null, 'other_income'],
         ['4810', 'Unused gift cards (expired)', 'income', '4000', false, null, 'breakage'],
         ['4820', 'Gain or loss on sale of assets', 'income', '4000', false, null, 'disposal'],
