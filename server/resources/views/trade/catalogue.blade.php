@@ -24,11 +24,12 @@
             <div class="item">
                 <strong>{{ $p['name'] }}</strong> <span class="muted">{{ $p['sku'] }}@if ($p['category']) · {{ $p['category'] }}@endif</span>
                 @foreach ($p['units'] as $u)
-                    <form method="post" action="{{ route('trade.put', $slug) }}" class="unit">
+                    <form method="post" action="{{ route('trade.put', $slug) }}" class="unit" id="u-{{ $u['unit_id'] }}">
                         @csrf<input type="hidden" name="unit_id" value="{{ $u['unit_id'] }}">
                         <span class="what">{{ $u['unit'] }}: <strong>{{ $m($u['price_minor']) }}</strong>
                             @if ($u['list_minor'])<s class="muted">{{ $m($u['list_minor']) }}</s> <span class="muted">{{ $u['note'] }}</span>@endif
-                            <br><span class="muted">@if ($u['in_stock'] === null) Available @elseif ($u['in_stock'] > 0) {{ number_format($u['in_stock']) }} in stock @else <span class="warn">Out of stock: you can still order; we deliver when it arrives</span> @endif</span></span>
+                            <br><span class="muted">@if ($u['in_stock'] === null) Available @elseif ($u['in_stock'] > 0) {{ number_format($u['in_stock']) }} in stock @else <span class="warn">Out of stock: you can still order; we deliver when it arrives</span> @endif</span>
+                            @if (isset($cart[$u['unit_id']]))<br><span class="ok">In your order</span>@endif</span>
                         <input name="qty" inputmode="decimal" aria-label="How many {{ $u['code'] }} of {{ $p['name'] }}" value="{{ isset($cart[$u['unit_id']]) ? rtrim(rtrim($cart[$u['unit_id']], '0'), '.') : '' }}" placeholder="0">
                         <button type="submit">{{ isset($cart[$u['unit_id']]) ? 'Change' : 'Add' }}</button>
                     </form>

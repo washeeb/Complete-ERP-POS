@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\TaxGroup;
 use App\Security\ScopeType;
+use Illuminate\Support\Facades\DB;
 use Modules\Pharmacy\Domain\HealthReadings;
 use Modules\Pharmacy\Models\HealthReading;
 
@@ -37,6 +38,7 @@ it('keeps a reading on the patient, refuses nonsense, and is only for those who 
 });
 
 it('sets up a fee service, records and lists readings on the page', function () {
+    enableModule($this->owner, $this->branches['HQ'], 'pharmacy');
     $this->actingAs(withMfa($this->owner), 'web');
     $this->getJson('/office-api/health-checks')->assertOk();
     $this->postJson('/office-api/health-checks/service', ['name' => 'Blood pressure check', 'price' => '5.00', 'reading_kind' => 'bp', 'tax_group_id' => TaxGroup::query()->value('id')])
@@ -71,4 +73,30 @@ it('records HB, HIV and typhoid tests and wound dressings, and keeps an HIV resu
     expect($audit['result'])->toBe(['[redacted]', '[recorded]'])->and($audit['flag'])->toBe(['[redacted]', '[recorded]'])->and($audit['note'])->toBe(['[redacted]', '[recorded]'])
         ->and(json_encode($audit))->not->toContain('reactive')->and($audit['kind'][1])->toBe('hiv');
     expect(AuditEvent::where('subject_id', $hb->id)->sole()->changes['flag'][1])->toBe('low'); // other checks are logged as before
+});
+
+it('is for people of a pharmacy, who see and record the readings of their own branches only', function () {
+    $this->branches['BA']->forceFill(['industry_id' => null])->save(); // two pharmacies and a grocery
+    $grocery = tap($this->branches['BA']->replicate()->forceFill(['code' => 'GR', 'name' => 'Grocery branch']))->save();
+    enableModule($this->owner, $this->branches['HQ'], 'pharmacy');
+    DB::table('branch_modules')->where('branch_id', $this->branches['BA']->id)->where('module_key', '!=', 'core')->delete();
+    enableModule($this->owner, $this->branches['BA'], 'pharmacy');
+    enableModule($this->owner, $grocery, 'core');
+    enableModule($this->owner, $grocery, 'grocery');
+    $this->svc->record($this->a, ['kind' => 'hiv', 'branch_id' => $this->branch, 'result' => 'reactive']);
+
+    $grocer = staff($this->owner, 'adwoa', 4, 'branch_manager', ScopeType::Branch, $grocery->id);
+    $this->actingAs(withMfa($grocer), 'web');
+    $this->getJson('/office-api/health-checks')->assertForbidden();
+    expect(json_encode($this->getJson('/office-api/menu')->assertOk()->json()))->not->toContain('Health checks')->toContain('Markdowns');
+
+    $nurse = staff($this->owner, 'esi', 2, 'nurse', ScopeType::Branch, $this->branches['BA']->id);
+    $this->svc->record(actorFor($nurse), ['kind' => 'weight', 'branch_id' => $this->branches['BA']->id, 'value' => 70]);
+    expect(fn () => $this->svc->record(actorFor($nurse), ['kind' => 'weight', 'branch_id' => $this->branch, 'value' => 70]))->toThrow(AccessDenied::class);
+    $manager = staff($this->owner, 'kojo', 4, 'branch_manager', ScopeType::Branch, $this->branches['BA']->id);
+    $this->actingAs(withMfa($manager), 'web');
+    expect($this->getJson('/office-api/health-checks')->assertOk()->json('rows.*.branch'))->toBe(['BA'])
+        ->and($this->getJson('/office-api/health-checks/form')->assertOk()->json('branches.*.id'))->toBe([$this->branches['BA']->id]);
+    $this->actingAs(withMfa($this->owner), 'web');
+    expect($this->getJson('/office-api/health-checks')->assertOk()->json('total'))->toBe(2);
 });

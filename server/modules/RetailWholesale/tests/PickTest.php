@@ -13,6 +13,7 @@ use App\Models\Customer;
 use App\Models\CustomerOrder;
 use App\Models\Delivery;
 use App\Models\Invoice;
+use App\Models\Warehouse;
 use App\Security\ScopeType;
 use Illuminate\Support\Facades\DB;
 use Modules\RetailWholesale\Domain\PickService;
@@ -159,4 +160,22 @@ it('runs from the back office pages, prints, and lists back-orders with what is 
     withMfa($teller);
     $this->actingAs($teller, 'web')->getJson('/office-api/wholesale/picking')->assertForbidden();
     expect(PickList::count())->toBe(1);
+});
+
+it('opens on the store with something to pick, and offers no vans or quarantine', function () {
+    $this->b['BA']->forceFill(['industry_id' => null])->save(); // a second wholesale branch
+    enableModule($this->owner, $this->b['BA'], 'retail_wholesale');
+    $this->actingAs($this->owner, 'web');
+    $away = $this->b['BA']->warehouses()->sellable()->first();
+    $page = $this->getJson('/office-api/wholesale/picking')->assertOk()->json();
+    $real = Warehouse::sellable()->pluck('id')->sort()->values()->all();
+    expect(collect($page['stores'])->pluck('id')->sort()->values()->all())->toBe($real);
+    foreach ([$this->wh, $away] as $store) { // wherever the work is, that is where it opens
+        CustomerOrder::query()->delete();
+        app(InventoryService::class)->adjust($this->me, $away, $this->milk, $this->ctn, '2', 'adjustment', 'found', null, '80.00');
+        $customer = ($this->customer)('Shop '.$store->code);
+        $this->orders->confirm($this->me, $this->orders->saveQuotation($this->me, new CustomerOrder, ['customer_id' => $customer->id, 'warehouse_id' => $store->id,
+            'lines' => [['product_uom_id' => $this->ctn->id, 'qty' => '1']]]));
+        $this->getJson('/office-api/wholesale/picking')->assertJsonPath('store', $store->id);
+    }
 });

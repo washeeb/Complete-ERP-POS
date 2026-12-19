@@ -847,7 +847,7 @@
                 ]
             },
             {
-                "label": "Industries",
+                "label": "Grocery",
                 "sections": [
                     {
                         "label": "Grocery",
@@ -865,22 +865,6 @@
                                         "label": "Scale items",
                                         "url": "/office/scale-items",
                                         "icon": "o-scale",
-                                        "badge": null
-                                    }
-                                ]
-                            }
-                        ]
-                    },
-                    {
-                        "label": "Pharmacy",
-                        "groups": [
-                            {
-                                "label": null,
-                                "items": [
-                                    {
-                                        "label": "Health checks",
-                                        "url": "/office/health-checks",
-                                        "icon": "o-heart",
                                         "badge": null
                                     }
                                 ]
@@ -2058,7 +2042,7 @@
                 ]
             },
             {
-                "label": "Industries",
+                "label": "Grocery",
                 "sections": [
                     {
                         "label": "Grocery",
@@ -2076,22 +2060,6 @@
                                         "label": "Scale items",
                                         "url": "/office/scale-items",
                                         "icon": "o-scale",
-                                        "badge": null
-                                    }
-                                ]
-                            }
-                        ]
-                    },
-                    {
-                        "label": "Pharmacy",
-                        "groups": [
-                            {
-                                "label": null,
-                                "items": [
-                                    {
-                                        "label": "Health checks",
-                                        "url": "/office/health-checks",
-                                        "icon": "o-heart",
                                         "badge": null
                                     }
                                 ]
@@ -3422,7 +3390,7 @@
                 ]
             },
             {
-                "label": "Industries",
+                "label": "Grocery",
                 "sections": [
                     {
                         "label": "Grocery",
@@ -3434,22 +3402,6 @@
                                         "label": "Scale items",
                                         "url": "/office/scale-items",
                                         "icon": "o-scale",
-                                        "badge": null
-                                    }
-                                ]
-                            }
-                        ]
-                    },
-                    {
-                        "label": "Pharmacy",
-                        "groups": [
-                            {
-                                "label": null,
-                                "items": [
-                                    {
-                                        "label": "Health checks",
-                                        "url": "/office/health-checks",
-                                        "icon": "o-heart",
                                         "badge": null
                                     }
                                 ]
@@ -4752,7 +4704,7 @@
                 ]
             },
             {
-                "label": "Industries",
+                "label": "Grocery",
                 "sections": [
                     {
                         "label": "Grocery",
@@ -4764,22 +4716,6 @@
                                         "label": "Scale items",
                                         "url": "/office/scale-items",
                                         "icon": "o-scale",
-                                        "badge": null
-                                    }
-                                ]
-                            }
-                        ]
-                    },
-                    {
-                        "label": "Pharmacy",
-                        "groups": [
-                            {
-                                "label": null,
-                                "items": [
-                                    {
-                                        "label": "Health checks",
-                                        "url": "/office/health-checks",
-                                        "icon": "o-heart",
                                         "badge": null
                                     }
                                 ]

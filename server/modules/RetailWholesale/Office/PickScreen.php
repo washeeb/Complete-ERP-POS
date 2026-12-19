@@ -37,9 +37,9 @@ final class PickScreen
     public static function stores(): array
     {
         $modules = app(ModuleService::class);
-        $branches = Warehouse::whereIn('id', array_keys(Fields::warehouses('sales.deliver')))->pluck('branch_id', 'id');
+        $branches = Warehouse::sellable()->whereIn('id', array_keys(Fields::warehouses('sales.deliver')))->pluck('branch_id', 'id'); // not vans or quarantine: nobody picks there
 
-        return array_filter(Fields::warehouses('sales.deliver'), fn ($label, $id) => $modules->isEnabled($branches[$id], 'retail_wholesale'), ARRAY_FILTER_USE_BOTH);
+        return array_filter(Fields::warehouses('sales.deliver'), fn ($label, $id) => isset($branches[$id]) && $modules->isEnabled($branches[$id], 'retail_wholesale'), ARRAY_FILTER_USE_BOTH);
     }
 
     public static function lists(): Builder
@@ -51,7 +51,7 @@ final class PickScreen
     public function page(array $p): array
     {
         $stores = self::stores();
-        $store = isset($stores[$p['store'] ?? '']) ? $p['store'] : array_key_first($stores);
+        $store = isset($stores[$p['store'] ?? '']) ? $p['store'] : $this->busiest(array_keys($stores));
         $show = in_array($p['show'] ?? '', ['open', 'done', 'cancelled', 'all'], true) ? $p['show'] : 'open';
         $per = in_array((int) ($p['per'] ?? 0), self::PER_PAGE, true) ? (int) $p['per'] : 25;
         $page = max(1, (int) ($p['page'] ?? 1));
@@ -66,6 +66,15 @@ final class PickScreen
                 'tone' => self::TONE[$l->status], 'orders' => $l->lines()->distinct()->count('customer_order_id'), 'lines' => (int) $l->lines_count,
                 'packages' => count($l->packages ?? []), 'created_by' => $l->created_by_name, 'created_at' => $l->created_at?->toIso8601String(),
                 'done_at' => $l->done_at?->toIso8601String()])->all()];
+    }
+
+    /** Where to begin when no store was chosen: the first with an open list or an order waiting, else the first. @param list<string> $ids */
+    private function busiest(array $ids): ?string
+    {
+        $busy = PickList::whereIn('warehouse_id', $ids)->whereIn('status', PickList::OPEN)->distinct()->pluck('warehouse_id')
+            ->merge(CustomerOrder::whereIn('warehouse_id', $ids)->whereIn('status', ['confirmed', 'partially_delivered'])->distinct()->pluck('warehouse_id'))->all();
+
+        return collect($ids)->first(fn ($id) => in_array($id, $busy, true)) ?? ($ids[0] ?? null);
     }
 
     /** Orders that can be picked in this store, oldest first, with how much of each is in stock now. */

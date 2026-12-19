@@ -68,7 +68,7 @@ final class ProductForm
             'id' => $p?->id, 'sku' => $p?->sku, 'name' => $p?->name, 'currency' => $currency, 'values' => $values,
             'sections' => [
                 'industry' => $industries, 'medicine' => $mod('pharmacy'), 'serials' => $mod('electronics'), 'containers' => $mod('distribution'),
-                'consignment' => $mod('fashion'), 'health' => Erp::canAnywhere('pharmacy.patients'), 'services' => $mod('services'), 'restaurant' => $mod('restaurant'),
+                'consignment' => $mod('fashion'), 'health' => $mod('pharmacy') && Erp::canAnywhere('pharmacy.patients'), 'services' => $mod('services'), 'restaurant' => $mod('restaurant'),
                 'prices' => $prices,
             ],
             'base_unit_locked' => $moved,

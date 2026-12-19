@@ -14,7 +14,7 @@ class CustomerOrder extends Model
 {
     use BelongsToTenant, HasOriginNode, HasUuids;
 
-    public const STATUSES = ['quotation' => 'Quotation', 'on_hold' => 'On credit hold', 'confirmed' => 'Confirmed', 'partially_delivered' => 'Partly delivered', 'delivered' => 'Delivered', 'lost' => 'Quotation lost', 'cancelled' => 'Cancelled'];
+    public const STATUSES = ['quotation' => 'Quotation', 'on_hold' => 'On hold', 'confirmed' => 'Confirmed', 'partially_delivered' => 'Partly delivered', 'delivered' => 'Delivered', 'lost' => 'Quotation lost', 'cancelled' => 'Cancelled'];
 
     protected $guarded = [];
 

@@ -140,7 +140,8 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
         ->and(DB::table('delivery_runs')->distinct()->pluck('status')->all())->toContain('back', 'out', 'planned')
         ->and(DB::table('pick_lists')->distinct()->pluck('status')->sort()->values()->all())->toBe(['done', 'packing', 'picking'])
         ->and(DB::table('customer_orders')->where('source', 'portal')->distinct()->pluck('status')->sort()->values()->all())->toBe(['confirmed', 'on_hold'])
-        ->and(DB::table('customer_orders')->where('status', 'partially_delivered')->exists())->toBeTrue();
+        ->and(DB::table('customer_orders')->where('status', 'partially_delivered')->exists())->toBeTrue()
+        ->and(DB::table('customer_orders')->where('status', 'on_hold')->count())->toBeLessThan(10); // the manager decides on them; they do not pile up
 
     // Payment requests are played out at the till; the bell holds the last days' notices only.
     expect(app(MomoCollections::class)->mode($result['tenant']->id))->toBe('prompt')

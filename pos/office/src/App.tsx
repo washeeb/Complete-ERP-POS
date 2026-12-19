@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { watchIdle } from './idle'
 import { api, type Me, type Menu, type Prefs } from './api'
 import { navigate, useRoute } from './nav'
-import { rememberPage } from './recent'
+import { recentOf, rememberPage } from './recent'
 import type { ModulePageProps, ModulePages } from './moduleKit'
 import { AgedPayablesPage } from './pages/AgedPayablesPage'
 import { HomePage } from './pages/HomePage'
@@ -269,7 +269,7 @@ export function App() {
 
   const load = useCallback(() => {
     setError('')
-    Promise.all([api.me(), api.menu()]).then(([m, n]) => { setMe(m); setMenu(n) })
+    Promise.all([api.me(), api.menu()]).then(([m, n]) => { recentOf(m.user.id); setMe(m); setMenu(n) })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }, [])
   useEffect(load, [load])
