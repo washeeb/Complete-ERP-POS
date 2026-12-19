@@ -11,6 +11,7 @@ Route::get('wholesale/accounts', [TradeController::class, 'accounts']);
 Route::get('wholesale/customers', [TradeController::class, 'customers']);
 Route::get('wholesale/products', [TradeController::class, 'products']);
 Route::post('wholesale/accounts', [TradeController::class, 'accountSave']);
+Route::post('wholesale/statements', [TradeController::class, 'statements']);
 Route::get('wholesale/terms', [TradeController::class, 'terms']);
 Route::post('wholesale/tiers/{id?}', [TradeController::class, 'tierSave'])->whereUuid('id');
 Route::post('wholesale/deals/{id?}', [TradeController::class, 'dealSave'])->whereUuid('id');

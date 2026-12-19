@@ -1,5 +1,5 @@
 import { Button, Link, MessageBar, MessageBarBody, SearchBox, Text } from '@fluentui/react-components'
-import { AddRegular } from '@fluentui/react-icons'
+import { AddRegular, SendRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type TradeAccountRow, type TradeAccountValues } from '../../api'
 import { Ask } from '../../form/Ask'
@@ -7,7 +7,7 @@ import { Choose, TextField, Toggle, useFieldStyles } from '../../form/Fields'
 import { SearchPicker } from '../../form/SearchPicker'
 import { money } from '../../home/format'
 import { DataTable, Pager } from '../../list/DataTable'
-import { PageHead, usePageStyles } from '../../list/ListParts'
+import { PageHead, usePageStyles, when } from '../../list/ListParts'
 import { serialize, str, useQueryParams } from '../../list/query'
 import { useList } from '../../list/useList'
 import { navigate } from '../../nav'
@@ -29,11 +29,12 @@ export function TradeAccountsPage() {
   const [edit, setEdit] = useState<{ fresh: boolean; name: string | null; v: TradeAccountValues } | null>(null)
   const [archive, setArchive] = useState<ToArchive | null>(null)
   const [done, setDone] = useState('')
+  const [send, setSend] = useState<{ id: string | null; name: string | null } | null>(null)
   useEffect(() => {
     const t = setTimeout(() => { if (q !== str(params, 'q')) set({ q }) }, 300)
     return () => clearTimeout(t)
   }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
-  const finish = (x: { message: string }) => { setEdit(null); setArchive(null); setDone(x.message); setRefresh((n) => n + 1) }
+  const finish = (x: { message: string }) => { setEdit(null); setArchive(null); setSend(null); setDone(x.message); setRefresh((n) => n + 1) }
   const put = (k: keyof TradeAccountValues) => (x: string | boolean) => setEdit((e) => e && { ...e, v: { ...e.v, [k]: x } })
   const m = (v: number) => money(v, data!.currency, data!.exponent)
   return (
@@ -45,6 +46,7 @@ export function TradeAccountsPage() {
         {data && data.tiers.length > 0 && <Choose label="Tier" options={data.tiers} value={str(params, 'tier')} onChange={(v) => set({ tier: v })} placeholder="All" />}
         {data && <Choose label="Rep" options={[{ id: 'none', label: 'Nobody yet' }, ...data.reps]} value={str(params, 'rep')} onChange={(v) => set({ rep: v })} placeholder="All" />}
         <span className={s.grow} />
+        {data?.can_send && <Button icon={<SendRegular />} onClick={() => { setDone(''); setSend({ id: null, name: null }) }}>Send statements</Button>}
         {data?.can_change && <Button appearance="primary" icon={<AddRegular />} onClick={() => { setDone(''); setEdit({ fresh: true, name: null, v: BLANK }) }}>New trade account</Button>}
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
@@ -64,8 +66,11 @@ export function TradeAccountsPage() {
             {r.hold && <Text size={200} block align="end" style={{ color: 'var(--zx-bad)' }}>on credit hold</Text>}</> },
           { key: 'limit', label: 'Credit limit', end: true, render: (r) => (r.limit === null ? <Text className={s.muted}>cash</Text> : m(r.limit)) },
           { key: 'status', label: 'Status', render: (r) => <Status r={r} /> },
-          { key: 'act', label: '', render: (r) => (r.can_archive || r.can_restore) && (
-            <Button size="small" appearance="subtle" onClick={(e) => { e.stopPropagation(); setDone(''); setArchive({ ...r, what: 'accounts' }) }}>{r.archived ? 'Restore' : 'Archive'}</Button>) },
+          { key: 'act', label: '', render: (r) => <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
+            {data?.can_send && !r.archived && <Button size="small" appearance="subtle" title={r.statement_sent ? `Last sent ${when(r.statement_sent)}` : 'Not sent yet'}
+              onClick={(e) => { e.stopPropagation(); setDone(''); setSend({ id: r.id, name: r.name }) }}>Statement</Button>}
+            {(r.can_archive || r.can_restore) && <Button size="small" appearance="subtle" onClick={(e) => { e.stopPropagation(); setDone(''); setArchive({ ...r, what: 'accounts' }) }}>{r.archived ? 'Restore' : 'Archive'}</Button>}
+          </div> },
         ]} />
       {data && data.total > 0 && <Pager page={data.page} per={data.per} total={data.total} options={[10, 25, 50, 100]} onPage={(p) => set({ page: String(p) })} onPer={(p) => set({ per: String(p) })} />}
       {edit && data && (
@@ -84,6 +89,26 @@ export function TradeAccountsPage() {
         </Ask>
       )}
       {archive && <ArchiveAsk row={archive} onClose={() => setArchive(null)} onDone={finish} />}
+      {send && data && <SendAsk to={send} periods={data.periods} monthly={data.monthly} onClose={() => setSend(null)} onDone={finish} />}
     </div>
+  )
+}
+
+/** "Send statements now": to one trade customer, or to every trade customer with a balance. */
+function SendAsk({ to, periods, monthly, onClose, onDone }: { to: { id: string | null; name: string | null }; periods: { id: string; label: string }[]; monthly: boolean
+  onClose: () => void; onDone: (x: { message: string }) => void }) {
+  const s = useProcStyles()
+  const [period, setPeriod] = useState(to.id ? 'this' : 'last')
+  return (
+    <Ask title={to.name ? `Send ${to.name} their statement` : 'Send statements'} go="Send" ready={period !== ''} onClose={onClose} run={() => api.sendStatements(period, to.id).then(onDone)}>
+      <div className={s.one}>
+        <Text>{to.name ? 'By WhatsApp or SMS to their phone and by e-mail, as your message wording allows, with a link to the statement.'
+          : 'To every trade customer who owes something or has credit at the end of the period, by WhatsApp or SMS and e-mail, with a link to their statement.'}
+          {' '}It shows what they owe, what is overdue and how close they are to their next rebate.</Text>
+        <Choose label="Statement for" required options={periods} value={period} onChange={setPeriod} />
+        {!to.id && <Text size={200} className={s.muted}>{monthly ? 'Last month\'s statements also go by themselves in the first days of each month (Setup → Settings → Wholesale).'
+          : 'Statements do not go by themselves each month; switch that on in Setup → Settings → Wholesale.'}</Text>}
+      </div>
+    </Ask>
   )
 }

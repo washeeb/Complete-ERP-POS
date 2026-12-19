@@ -586,6 +586,11 @@ final class Settings
             'label' => 'Show a booked table as reserved from (minutes before)',
             'help' => 'On the till’s floor view; a booking more than 15 minutes late is shown as late so the table can be released.',
         ],
+        'wholesale.monthly_statements' => [
+            'type' => 'bool', 'default' => true, 'group' => 'Wholesale',
+            'label' => 'Send trade customers their statement each month',
+            'help' => 'On the 1st (or the first morning after), every trade customer with a balance gets last month\'s statement by WhatsApp or SMS and e-mail, with a link to the PDF, what is overdue and how close they are to their next rebate step. Staff can also send statements from Wholesale → Trade accounts at any time.',
+        ],
         'logistics.fee_sku' => [
             'type' => 'string', 'default' => 'DELIVERY', 'max' => 40, 'group' => 'Logistics',
             'label' => 'Delivery-fee product (SKU)',

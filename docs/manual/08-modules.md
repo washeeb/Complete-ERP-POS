@@ -413,6 +413,20 @@ A rebate gives a trade customer a percentage back on everything they bought in a
 
 **Check:** make a scheme with a small first step, deliver a test order for more than it, and press **Work out** for that period once it has ended. Issue the rebate as credit: the invoice shows a credit note marked *a rebate*, and the customer's balance goes down.
 
+#### Statements for trade customers
+
+Each trade customer can get their statement by WhatsApp (or SMS) and e-mail, with a link to it as a PDF. The statement shows what they owe, what is overdue and how close they are to their next rebate step.
+
+1. **Give each trade customer a phone number and an e-mail address** on their customer page. *Why:* the statement goes to these; a customer with neither is listed as not sent.
+2. **Check the wording** under Setup → Templates → *Customer statement*. You can switch a channel off there. With a WhatsApp provider, the WhatsApp message needs a template approved by Meta first (name *statement_ready*); without one, the text goes by SMS.
+3. **Each month by itself:** on the 1st (or the first morning after, up to the 10th), every trade customer with a balance gets last month's statement, once. Switch this off under Setup → Settings → Wholesale if you would rather send them yourself.
+4. **Send statements now:** Wholesale → Trade accounts → **Send statements** sends last month's (or this month's so far) to everyone with a balance. **Statement** on a row sends one customer theirs.
+
+- The link works for 30 days without signing in, and only for that customer and period.
+- Who may send: managers of trade accounts, and people who collect payments and can see what customers owe.
+
+**Check:** give a test trade customer your own phone number and e-mail, send them their statement from their row, and open the link from the message.
+
 <!-- /industry -->
 
 <!-- industry: services -->

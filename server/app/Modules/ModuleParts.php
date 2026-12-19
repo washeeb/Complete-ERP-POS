@@ -259,6 +259,12 @@ final class ModuleParts
         return array_merge([], ...array_map(fn (Module $m) => $m->customerParts(), array_values($this->all())));
     }
 
+    /** @return list<class-string<Hooks\StatementPart>> */
+    public function statementParts(): array
+    {
+        return array_merge([], ...array_map(fn (Module $m) => $m->statementParts(), array_values($this->all())));
+    }
+
     /** @return list<class-string<Hooks\DemoPart>> */
     public function demoParts(): array
     {

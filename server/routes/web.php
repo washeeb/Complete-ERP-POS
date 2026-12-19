@@ -3,6 +3,7 @@
 use App\Domain\Access\AccessService;
 use App\Domain\Access\SignInGuard;
 use App\Domain\Crm\Crm;
+use App\Domain\Customers\StatementSender;
 use App\Domain\Purchasing\OrderSender;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -100,6 +101,7 @@ use App\Http\Controllers\WhatsappMediaController;
 use App\Http\Middleware\OfficeMfa;
 use App\Http\Middleware\SignOutWhenIdle;
 use App\Http\Middleware\TrackComputer;
+use App\Models\Customer;
 use App\Models\PurchaseAgreement;
 use App\Models\PurchaseOrder;
 use App\Models\User;
@@ -107,7 +109,9 @@ use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Security\Passkeys\PasskeyLoginController;
 use App\Support\Progress;
+use App\Support\TenantContext;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
@@ -910,6 +914,18 @@ Route::get('po/{po}', function (string $po) {
 
     return Storage::disk('local')->download($path, PurchaseOrder::withoutGlobalScopes()->whereKey($po)->value('number').'.pdf');
 })->name('purchase-order.pdf')->whereUuid('po')->middleware(['signed', 'throttle:30,1,po-pdf']);
+
+// A customer opens the statement sent to them: no sign-in, a signed link for 30 days, that customer and period only.
+Route::get('statement-pdf/{customer}', function (Request $request, string $customer) {
+    $c = Customer::withoutGlobalScopes()->find($customer);
+    abort_unless($c && $request->query('from') && $request->query('to'), 404);
+    $from = Carbon::parse((string) $request->query('from'));
+    $to = Carbon::parse((string) $request->query('to'));
+    app(TenantContext::class)->set($c->tenant_id);
+
+    return response(app(StatementSender::class)->pdf($c, $from, $to), 200, ['Content-Type' => 'application/pdf',
+        'Content-Disposition' => 'inline; filename="Statement '.$c->code.' '.$to->format('Y-m').'.pdf"']);
+})->name('statement.pdf')->whereUuid('customer')->middleware(['signed', 'throttle:30,1,statement-pdf']);
 
 // Someone stops campaign e-mails from the link in one (CRM): no sign-in, a signed link. The page asks first, so mail
 // "This wasn't me" (owner decision 2026-11-13): from the new-computer notice or e-mail. The link shows the page; the

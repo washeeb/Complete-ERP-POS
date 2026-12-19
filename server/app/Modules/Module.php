@@ -156,6 +156,12 @@ abstract class Module
         return [];
     }
 
+    /** @return list<class-string<Hooks\StatementPart>> lines under a customer's statement (StatementSender) */
+    public function statementParts(): array
+    {
+        return [];
+    }
+
     /** @return list<class-string<Hooks\DemoPart>> its sample records for erp:demo-records (DemoRecordsCommand) */
     public function demoParts(): array
     {

@@ -5,6 +5,8 @@ namespace Modules\RetailWholesale;
 use App\Modules\Module as BaseModule;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\RetailWholesale\Console\RebatesCommand;
+use Modules\RetailWholesale\Console\StatementsCommand;
+use Modules\RetailWholesale\Domain\RebateNotes;
 use Modules\RetailWholesale\Domain\TierInUse;
 use Modules\RetailWholesale\Domain\TradeAccountMerge;
 use Modules\RetailWholesale\Domain\TradeTerms;
@@ -19,7 +21,7 @@ use Modules\RetailWholesale\Office\Rules\RebateRules;
 use Modules\RetailWholesale\Office\Rules\TradeAccountRules;
 use Modules\RetailWholesale\Office\Rules\TradeTermsRules;
 
-/** Retail & Wholesale: trade tiers and accounts, mixed-carton deals and minimum orders; pick lists, packing and back-orders; volume rebates. */
+/** Retail & Wholesale: trade tiers and accounts, mixed-carton deals and minimum orders; pick lists, packing and back-orders; volume rebates; monthly statements. */
 final class Module extends BaseModule
 {
     public function menu(): array
@@ -58,11 +60,17 @@ final class Module extends BaseModule
 
     public function commands(): array
     {
-        return [RebatesCommand::class];
+        return [RebatesCommand::class, StatementsCommand::class];
     }
 
     public function schedule(Schedule $schedule): void
     {
         $schedule->command('erp:rebates')->dailyAt('02:40')->withoutOverlapping(30); // periods that ended: ready for a manager each morning
+        $schedule->command('erp:trade-statements')->dailyAt('07:10')->withoutOverlapping(60); // last month's statements, once each, in the first days of a month
+    }
+
+    public function statementParts(): array
+    {
+        return [RebateNotes::class];
     }
 }

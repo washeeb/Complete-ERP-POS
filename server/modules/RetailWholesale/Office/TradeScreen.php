@@ -11,11 +11,14 @@ use App\Models\CustomerOrder;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\User;
+use App\Security\Authorizer;
 use App\Security\SecurityLevel;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
+use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\RetailWholesale\Domain\TradeStatements;
 use Modules\RetailWholesale\Domain\TradeTerms;
 use Modules\RetailWholesale\Models\TradeAccount;
 use Modules\RetailWholesale\Models\TradeDeal;
@@ -73,6 +76,8 @@ final class TradeScreen
 
         return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'sort' => $sort, 'dir' => $dir, 'can_change' => self::canChange(),
             'tiers' => $this->tierChoices(), 'reps' => $this->reps(),
+            'can_send' => TradeStatements::mayUse($this->user, app(Authorizer::class)), 'periods' => array_map(fn ($k, $l) => ['id' => $k, 'label' => $l], array_keys(TradeStatements::PERIODS), TradeStatements::PERIODS),
+            'monthly' => (bool) app(Settings::class)->get('wholesale.monthly_statements', $this->user->tenant_id),
             'rows' => $rows->map(function (TradeAccount $a) use ($ledger, $archive) {
                 $c = $a->customer;
                 $tier = $a->activeTier();
@@ -81,6 +86,7 @@ final class TradeScreen
                     'price_list' => $c->priceList?->name ?? $tier?->priceList?->name, 'discount' => $tier && $tier->discount_bp ? TradeTerms::percent($tier->discount_bp) : null,
                     'minimum' => $a->minimum(), 'ordered' => (int) $a->ordered, 'last' => $a->last_order ? substr((string) $a->last_order, 0, 10) : null, 'balance' => (int) $a->balance,
                     'overdue' => (int) $a->balance > 0 ? $ledger->overdueMinor($c->id) : 0, 'limit' => $c->credit_limit_minor, 'hold' => (bool) $c->credit_hold,
+                    'statement_sent' => $a->statement_sent_at?->toIso8601String(),
                     'values' => ['customer_id' => $c->id, 'tier_id' => $a->tier_id ?? '', 'rep_id' => $a->rep_id ?? '', 'minimum' => $this->amount($a->min_order_minor), 'order_note' => $a->order_note ?? '', 'backorders' => $a->backorders]]
                     + $archive->archiveOf($a);
             })->all()];
