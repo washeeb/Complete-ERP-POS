@@ -2307,3 +2307,360 @@ Done (branch platform-bundle):
 Owner to do once: create a fine-grained GitHub token (repository washeeb/zionex-platform only, Contents: read-only)
 and save it in this repository as the Actions secret `PLATFORM_READ_TOKEN`. Then Actions → Platform update → Run
 workflow should say "Up to date."
+
+# Licence server: releases and Zoe plans (2026-12-12)
+
+- New synced entity `release` (`vendor_releases`: product, number, released_on, notes, is_published), model
+  `App\Models\Vendor\VendorRelease`, `latest($product)` = newest published by version_compare.
+- `vendor_plans.product` (default `zionex`), synced and validated against `config/editions.php` products.
+- `LicenseSync::meta()` adds `product_features` (`VendorLicensing::PRODUCT_FEATURES`, Zoe's extras, kept in step with
+  Zoe's `config/zoe.php`).
+- Check-in: the report may carry `product`; `CheckinServer::answer` adds `latest` = {version, released_on, notes} or null
+  (signed with the rest). Older Suite copies ignore it.
+- Pairs with SES Licensing 1.3.0 (its PR 7: Zoe keys, plan product, Releases screen) and Zoe 12a-1 (its check-in reads
+  `latest`). Neither is deployed: the licence server VPS is not bought yet.
+
+# 2026-12-12 — The Suite on the Platform's backup engine
+
+- Platform 0.7.1 (PR 349, opened by hand: GitHub refuses PRs from Actions while the repository setting "Allow GitHub
+  Actions to create and approve pull requests" is off; the weekly job pushes its branch either way).
+- `App\Domain\Backup\BackupService` keeps its public methods (`run`, `verify`, `drill`, `verifyLatest`, `restore`,
+  `localDir`) and the destinations, but makes, reads, drills and restores through `ZionEX\Platform\Backup\BackupArchive`
+  and `PgTools`; the engine's `BackupException` becomes the Suite's `DomainException`. `BackupCrypto` is removed.
+- `tests/fixtures/suite-1.0-backup.synbak`: encrypted by the removed class; `HardeningTest` proves the platform opens it.
+- Same-second backups get `-2`, `-3` (the bug CI found in Zoe).
+
+# SyncLytics message credit, part B1: the licence server (2026-12-13)
+
+Branch `message-credit`. Off by default (`MESSAGE_CREDIT=false`); needs SyncLytics' provider accounts in the licence
+server's `.env` (see `.env.example`, guide 6.3).
+
+- Tables: `vendor_message_credits` (synced entity `credit`, add-only) and `vendor_message_sends` (server only).
+  `vendor_licenses.message_token` (encrypted) and `message_sender` (synced, editable).
+- `MessageCredit`:
+  - `add`: a paid invoice of the licence's customer, once per invoice and channel; otherwise a note is required. Credit
+    is never taken below zero.
+  - `grant`: adds `messages: {token, sms, whatsapp, sender}` to the signed check-in answer of an active licence that
+    has credit.
+  - `authorise` and `send`: `POST /api/license/messages/send` and `/balance`. A batch of up to 100 is refused whole
+    when the credit is short; only messages that went are charged (SMS by parts, WhatsApp per message).
+  - Sending uses `Gateways::sms` and `Gateways::whatsapp` with SyncLytics' keys from config. WhatsApp uses template
+    params [client name, text].
+- Sync `meta.message_credit`: `{enabled, balances}` for the app.
+- Tests: three new tests in `LicenseSyncTest` (28/28).
+
+Next:
+- **B2 Zoe:** a "SyncLytics credit" choice for SMS and WhatsApp that keeps the check-in grant and calls the relay.
+- **B3 SES Licensing:** add credit to a licence, set the approved sender, show balances.
+- Bundle sizes, prices and SyncLytics' provider are the owner's to decide.
+
+# Closing count in the till reports, and readable lists (2026-12-17)
+
+Done (branch `closing-count`):
+- `CashControl::breakdown()` turns note-by-note counts into rows; used by `ShiftRules::reportContent` (new sheet),
+  `DayCloseService::cashCounts()` (Close the day: `closes`, `notes`, `notes_total`, `not_by_notes`) and nowhere else.
+- Report builder dataset `shift_closes` (`ReportEngine`): tokens `SHIFT_COUNTED` / `SHIFT_OS` take the latest
+  correction, then the manager's recount, then the teller's count; `TENANT_TZ` for the opened time.
+- Blind rule everywhere: a shift with `vault_id` and no `checked_at` shows no notes, no per-till figures, and is left
+  out of the dataset.
+- Till: setting `pos.close_slip` (bootstrap `close_slip`), `pos/src/closeSlip.ts` (sections + ESC/POS),
+  `screens/CloseSlip.tsx` (prints once, "again" button). Nothing about the connection on the slip.
+- Layout: `pos/office/src/global.css` (and the Platform's `styles.css`, Platform 0.9.1): tables
+  `table-layout: auto`, badges and buttons nowrap, dialog actions wrap. `keepMoneyTogether` in `home/format.ts`, used by
+  `DataTable` string cells, the review queue, entry checks and expense claims.
+
+Checks: server 1260/1260 (new: ClosingCountTest 5, OfficeVaultCountTest +1); pos 126 + 70; check:layout passed.
+Platform 0.9.1 tagged (owner OK) and brought in here. Next: bring 0.9.1 into Zoe.
+
+# Sales demo, part 1 (2026-12-17)
+
+Plan (owner 2026-12-17; memory client-demo-plan): 1 skeleton (this) · 2 product ranges per industry (a `DemoRange`-style
+hook in each module, walls kept) · 3 six months of trading · 4 books and people · 5 paid features (CRM, projects,
+service desk, sensors, storefront orders, van routes, production) · 6 demo safety (banner, outgoing messages and real
+payments muted, sign-in hints, nightly rebuild with dates rolled forward, hosted copy on a new SyncLytics server,
+presenter's script).
+
+Done: `config/demo.php` (layout and names), `App\Domain\Demo\DemoBuilder` (guards + build), `erp:demo-build`
+(`--fresh`, `--licence`, `--key`; default key `../.local-secrets/license-dev.json` on the PC), `DemoBuildTest`.
+PC copy: database `erp_demo` (the dev user cannot create databases: the owner creates it once), launch entry "demo"
+on port 8030 with its own cookie and Redis prefix (launch.json stays uncommitted).
+Not released and so left out: Logistics (empty placeholder); Retail & Wholesale is reserved (its features are in Core).
+
+# Message bundles decided (2026-12-17)
+
+- Provider Arkesel (fallback mNotify); bundle sizes and prices are in `docs/decisions/2026-12-17-message-bundles.md`
+  and in guide 6.3.
+- `.env.example` now gives `MESSAGE_CREDIT_SMS_PROVIDER=arkesel`. `MESSAGE_CREDIT` stays false.
+- Still waiting on the VPS, SyncLytics' Arkesel account and keys, the approved SyncLytics sender name, and Meta's
+  approval of the `client_message` template. Check Meta's Ghana rate card then.
+
+# Slate surfaces and Platform 0.9.0 in the Suite (2026-12-17)
+
+Branch `slate-surfaces`.
+- Platform files 0.9.0, brought in with `.github/scripts/platform-update.sh 0.9.0`: the Composer zip and the npm tgz
+  files. If `node_modules/@washeeb/*` still shows 0.7.1 after the update, delete those two folders and run
+  `npm install` again; npm kept the old contents.
+- `pos/office/src/theme.ts` now re-exports the Platform's theme (same exports). `theme.test.ts` keeps the Suite's
+  contrast checks and adds a slate one.
+- Slate colours before Fluent loads: `pos/office/index.html` and `pos/index.html` (#F8FAFC / #0F172A). The till's
+  fallback variables in `pos/src/App.css` and the customer screen (`customerScreen.css`) use the same palette.
+- `App\Domain\Backup\Destinations` is a thin wrapper over `ZionEX\Platform\Backup\Destinations`. It keeps
+  `PAID`/`ADDON`/`allowed()` and turns `BackupException` into `DomainException`.
+- Checks: pos 124 + 69 tests; `check:layout` passed (2 looks × 4 sizes × 14 pages); backup tests 9/9. Guide
+  screenshots retaken and the PDF rebuilt.
+
+# Sales demo, part 4: books and people (2026-12-18)
+
+Done: `App\Domain\Demo\DemoBooks` (finance), `DemoPeople` (HR) and `DemoClock` (the clock and repeatable dice), called
+from `DemoTrading`'s day loop: people → books → restock → tills → nightly posting (`AutoPoster`, as `erp:gl-post` does
+live). `finish()` imports this month's statement unmatched and writes the budgets. The build reports anything left out.
+Calendar: 1st bills · 3rd statement · 4/11/18/24 claims · 10th close · 14th PAYE and SSNIT · 25/27/28 payroll ·
+28th VAT · Mondays banking and restock · Fridays suppliers. A month closes only when it ended over a month ago.
+Sign-ins: `till.<branch>` (PIN 24xx, mornings) and `relief.<branch>` (PIN 26xx, afternoons);
+branches with `straight` in `config/demo.php` (RSAHO, FAMALL, ELTML) work straight days, one on and one off.
+Tests: `DemoBuildTest` builds the whole group for 3 days, and one branch each of two businesses for 7 weeks from a fixed date.
+Pace: no slow query; a sale is about 90 small queries through the real till service, so six months is about an hour.
+The payroll profile is left "not verified": an accountant must check the PAYE and SSNIT rates before a real payroll.
+Next: part 5, the paid features (the factory's finished goods are bought in until production runs make them).
+
+# Sales demo, part 5: the paid features (2026-12-18)
+
+Hook: `App\Modules\Hooks\DemoLife` (`Module::demoLives()`), called once on the opening day with a `DemoScene`, which holds the
+people, customers and an agenda. Use `on`, `every`, `weekly`, `story` (dated steps that share state) and `atTill` (the next
+open shift of that branch). What falls before the opening day or after now does not happen, so work is left open by itself.
+Shared parts: `DemoCustomers`, `DemoStockroom`, `DemoOnline`, `DemoCrm`, `DemoProjects`, `DemoCare`, in `App\Domain\Demo`.
+Industry parts: `modules/<Name>/Domain/<Name>DemoLife.php`. `DemoCounter` rings up every sale.
+A step the rules refuse is counted under "Left out" in the build's summary; the test fails when there is one.
+Sign-ins: managers approve at the till with PIN 2701–2708 (order of `config/demo.php`); van reps `rep.<branch>`, PIN 28xx.
+The factories make their own goods (`DemoScene::makes`), so those are no longer bought in.
+Messages: `Messenger` never sends when `demo.enabled`; they are kept as "practice".
+Prescriptions online: hook `App\Modules\Hooks\OnlineOrderCheck` (`Module::onlineOrderChecks()`), implemented by Pharmacy's
+`OnlinePrescriptions`, table `online_prescriptions`; `OnlineOrderService::accept`.
+Left open for the presenter: an online order with a prescription to check, freezer alarm, a count and a van settlement to post, a transfer on the road, quotations,
+follow-up calls, tickets, a production run on the line, a campaign draft, the latest NHIS claim.
+Bell notices are queued, and the demo copy has no queue worker: none show yet. Part 6: queued work runs at once in the demo, with
+notices of the last day only (never six months of unread ones).
+Next: part 6 (banner, nightly reset, mute payments and webhooks, warm screens, hosted copy, presenter's script).
+
+# Sales demo, part 2: ranges (2026-12-18)
+
+Done: hook `App\Modules\Hooks\DemoRange` (`Module::demoRanges()`, `ModuleParts::demoRanges()`), one per industry module
+(`modules/*/Domain/*DemoRange.php`), `App\Domain\Demo\GeneralRange` for Retail & Wholesale (its module has no code yet),
+`DemoRanges` (catalogue + prices + cartons + EAN-13 in the 20–29 in-store range + recipes) and `DemoStock` (opening
+stock per branch, batches with one product in six near expiry, IMEI-like serials). Business codes in config/demo.php.
+Owner authenticator: secret in `server/storage/app/demo-owner-authenticator.txt` (kept across `--fresh`), QR page
+`demo-owner-authenticator.html` beside it; never printed.
+PC copy: launch entry "demo" now runs `php -S` with `server/storage/app/demo-router.php` (artisan serve dropped the
+demo's environment and served the development database; nothing was changed there). Rebuild: about a minute.
+Next: part 3, six months of trading.
+
+# Sales demo, part 6: ready to present (2026-12-18)
+
+`App\Domain\Demo\DemoMode` (on every start of a demo copy): blocks outside calls except `demo.allow_hosts`, mail to memory, queue
+runs at once, the notice on every screen, sign-ins for the sign-in page. `Tenant::isPractice()` is true for the demo.
+`DemoSwap`: the demo in use lives in schema `demo_live`, the next one is built in `demo_next` and renamed; `public` keeps the
+extension (and the first demo, until the first swap). `DemoPairings` carries tills paired after the build to the new demo.
+`MomoProviders` plays payment requests out (a number ending in 00 is refused). `erp:demo-live` keeps the sensors reporting.
+`routes/console.php`: a demo copy runs only its own short schedule, with `erp:demo-build --swap` at 01:00.
+PC: `demo/start-demo.ps1`. Guides: `docs/demo/hosting.md`, `docs/demo/presenter-script.md`.
+Next: the hosted copy (needs a SyncLytics server); then the Logistics and Retail & Wholesale modules.
+Found while walking through the demo and fixed for every client: the quarantine store (`Warehouse::sellable()`, `mainFirst()`;
+see `docs/decisions/2026-12-18-quarantine-store.md`) and the till's height under a notice (`.app:has(> .sell)` in `pos/src/App.css`).
+Tips and voided dishes (`RestaurantDemoLife`) show in a demo built after this change.
+
+# Sales demo, part 3: trading (2026-12-18)
+
+Done: `App\Domain\Demo\DemoTrading` (called by `DemoBuilder` after the ranges). The whole build runs with the clock
+set to the group's opening day (`--days` + 1 ago); trading walks from there to the real now, which `DemoBuilder`
+reads before freezing the clock. One enrolled device on each branch's first till; shifts closed with
+`counted_denoms`; today's shifts stay open. Restock: `DirectPurchases` (credit) and `GoodsReceiptService` (serials).
+Pace: about 60 s for setup and ranges, then about 17 s a trading day for all 17 branches (6 months ≈ 55 min);
+`--days=7` for a quick look. Test: 3 days at density 0.2.
+Next: part 4, books and people.
+
+# Logistics, part 1: deliveries, runs and the riders' cash (2026-12-18)
+
+Module `server/modules/Logistics` (stage available, 0.1.0). Tables `delivery_zones`, `delivery_runs`, `delivery_jobs`.
+`DeliveryService` (zones, create, deliver, fail, retry, cancel, show code) and `RunService` (plan, change, start, cancel, settle).
+An online order is completed through `OnlineOrderService::handOver()`, which `fulfil()` uses too: stock and sale once.
+Cash: payment method `rider` posts to account 1117 (`cash_riders`); settling moves it to `cash_office`.
+Screens: `pos/office/src/modules/Logistics` (Dispatch, Deliveries, one delivery, Runs, Delivery zones).
+
+Next: part 2, the rider's phone app (new device kind, works offline, photo, signature and place); part 3, zone fees and time
+slots in the online shop, the tracking link and SMS/WhatsApp with the code; part 4, vehicles, fuel, papers, couriers, route
+planning and reports. Then into the sales demo. Until part 3 nobody is sent their code: the office reads it out (Show the code).
+
+# Logistics, part 2: the rider's phone (2026-12-18)
+
+A module can now add a kind of device (`app/Modules/Hooks/DeviceKind.php`, `Module::deviceKinds()`); Logistics adds the rider's phone.
+Server: `RiderPhone` (who may sign in), `RiderWork` (the day, start, deliver, fail), `RiderParts` (the same work from the phone's
+queue), `RiderController`, `routes/rider.php`. Phone: `pos/src/riderWork.ts`, `pos/src/screens/Rider.tsx`.
+
+Next: part 3 (zone fees, delivery times, tracking page, messages), then part 4 (vehicles, fuel, papers, couriers, route planning).
+
+# Logistics, part 3: shop delivery, tracking and messages (2026-12-18)
+
+Shared: `app/Modules/Hooks/ShopDelivery.php` (`Module::shopDelivery()`), used by `StorefrontController`; route group `public`.
+Module: `HomeDelivery` (zones, fees, times), `Tracking` + `TrackingController` (`/track/{token}`), `CustomerMessages` (relay),
+`DeliverySlot`. Setting `logistics.fee_sku`; templates `delivery_out`, `delivery_done`, `delivery_failed`.
+The fee needs a "Delivery" product that does not track stock; the zones page warns when it is missing.
+
+Next: part 4 (vehicles, papers, fuel, servicing, cost per km, outside couriers, route planning, reports), then Retail & Wholesale.
+
+# Logistics, part 4: vehicles, couriers and stop order (2026-12-18)
+
+Tables `delivery_vehicles`, `vehicle_papers`, `fuel_logs`, `delivery_couriers`; `delivery_runs` gained `courier_id`,
+`courier_charge_minor` and `vehicle_id`, and `rider_id` may be empty (a courier has no sign-in).
+`FleetService` (vehicles, papers, fuel, cost, reminders), `RoutePlanner` (stop order), `FleetScreen` + `FleetController`
+(office), `RiderParts/FuelAdded` (queue event `rider_fuel`), `erp:vehicle-papers` (daily 06:20).
+Seeing vehicles and couriers needs `logistics.dispatch`; changing them needs `logistics.setup`.
+
+Logistics is complete. Next: Retail & Wholesale, then both modules into the sales demo.
+
+# Page-rules snapshot: no hidden errors (2026-12-18)
+
+`tests/Feature/OfficeRulesTest.php` asks each question in its own savepoint, finds each page's sample record by the table's
+real key, and fails when any answer is an error. `tests/fixtures/office-rules.json` was re-frozen: 0 errors (was 43),
+15 record answers added. Re-freeze after a deliberate rule change with `OFFICE_RULES_FREEZE=1`, as before.
+
+# Straight-day staff (2026-12-18)
+
+`employees.standard_day_hours` (null = payroll rules) and `overtime_paid` (default true). `Employee::dayHours($rules)` is
+the one place that picks the hours; `PayrollService`, `PayrollCalculator` and `HrScreen::timesheets` use it. Nobody's pay
+changes until someone sets them. The till's Straight day label (`pos.auto_shifts`, `pos.straight_day_hours`) is separate:
+it names a long till session and does not touch pay.
+
+# Retail & Wholesale, part 1: trade accounts and terms (2026-12-18)
+
+Tables `trade_tiers`, `trade_accounts` (one per customer), `trade_deals`; `customer_order_lines` gained `list_price_minor` and
+`terms_note`. In `modules/RetailWholesale`: `TradeService` (save, archive), `TradeTerms` (the prices), `TradeAccountMerge`,
+`TradeScreen` + `TradeController` (office pages `/office/wholesale/accounts` and `/office/wholesale/terms`).
+
+The core asks through a new module hook, `orderTerms()` (`App\Modules\Hooks\OrderTerms`): price list, discount per line, and why an
+order may not be confirmed. `CustomerOrderService` is the only caller, so deliveries and invoices needed no change.
+
+Permissions: `trade.view`, `trade.manage`, `trade.below_minimum`.
+
+All modules are built now. A test about one that is not yet calls `planModule('retail_wholesale')` (`tests/Pest.php`).
+
+Next: part 2 picking by bin, packing and back-orders · part 3 rebates and statements · part 4 the trade portal (paid licence
+option, decided by the owner; everything else comes with the edition). Then both new modules into the sales demo.
+
+# Retail & Wholesale part 2: picking, packing, back-orders (2026-12-18)
+
+- Module `server/modules/RetailWholesale`: `PickList`/`PickListLine` (migration `2027_02_03_100001_wholesale_picking`),
+  `Domain/PickService` (create → picked → pack → dispatch, cancel), `Office/PickScreen`, `Http/PickController`,
+  `Http/PickPrintController` (`print/pick-list/{id}`, `…/labels`; view `print/package-labels`), menu 191 and 192.
+- Core: `customer_order_lines.closed_qty`, `CustomerOrderLine::openMilli()`, `CustomerOrderService::closeRest/letGo`,
+  order page action `close_rest`; `DeliveryService::deliver` takes `info.bins` and lets the rest go when
+  `OrderTerms::backorders()` says no; `trade_accounts.backorders`. Numbers `PK`; replication group `warehouse`.
+- Front end: `PickingPage`, `PickListPage`, `BackordersPage`; account form switch; order page "Let the rest go".
+- Tests: `modules/RetailWholesale/tests/PickTest.php` (5). Next: part 3 (rebates and statements), then the paid portal,
+  then both modules in the demo (switch bins on in the demo wholesale store; add part deliveries for back-orders).
+
+# Sales demo: Logistics and Retail & Wholesale (2026-12-19)
+
+`Modules\Logistics\Domain\LogisticsDemoLife` and `Modules\RetailWholesale\Domain\RetailWholesaleDemoLife`, registered
+through `Module::demoLives()`. Riders: `'rider'` on a branch in `config/demo.php` (username `rider.<branch>`, PIN 29xx,
+employed by `DemoPeople`); a business with logistics and no rider uses an outside courier. `DemoOnline` asks the shop's own
+delivery hook (`ModuleParts::shopDelivery()`) for an area and time; such an order is completed by the rider, not by
+`DemoOnline`. `DemoScene::lastWorkday()`: where unfinished work is left. Makola's store uses bins, so `DemoStockroom` counts
+by bin. `DemoBuildTest` checks what is left for the presenter, and that rider cash agrees with the books.
+
+# Forgot username / password and first-sign-in password (2026-12-19)
+
+- **`App\Security\PasswordReset`:**
+  - `mode` (setting `security.password_reset`: code|admin), `find`, `sendUsername`, `start`, `checkCode`,
+    `checkSecond`, `choose`.
+  - Session key `office.reset`, holding id, hash, until, tries and step code|second|new.
+  - Refused in DemoMode.
+- **`Office\PasswordResetController`:** `POST office-auth/forgot-username`, `forgot-password`, `forgot-password/code`,
+  `forgot-password/second`, `forgot-password/new`.
+- **`users.must_change_password`** (migration `2027_02_07_100001_password_reset`, which also seeds the templates
+  `password_reset_code` and `signin_username`).
+  - `SignInController::start` stops at `{change_password}` while the flag is set. `POST office-auth/new-password` saves
+    the password, then signs the person in. `state` returns `change_password`.
+  - `AccessService::setOwnPassword(user, password, action)` refuses the same password, clears the flag and rotates the
+    remember token. Actions: `user.password_reset` / `user.password_chosen`.
+  - `createUser` / `updateUser` take `must_change_password`. It is set only when someone else sets the password, and
+    it travels with access-request approvals.
+- **UI:** `pos/office/src/auth/SignIn.tsx` (the `Forgot` and `NewPassword` parts; the links are hidden in the demo);
+  the toggle in `pages/UserForm.tsx`.
+- **Tests:** `tests/Feature/PasswordResetTest.php` (6).
+
+# Walk-through of the trade portal, Wholesale and Logistics (2026-12-19)
+
+- `App\Http\Middleware\OutsidePage` marks every page for customers and suppliers; `IndustryContext::visibleIds()` then
+  filters nothing. **Put it on every new public route** (`PortalTest` checks the known addresses).
+- The portal keeps its own "where they were going" (`trade_portal_to.<tenant>`), never `url.intended`.
+- `TradePortal::sold()` is the one answer to "what can this customer order": price list + the supplying branch's industry
+  or shared products. Catalogue, groups and basket use it.
+- `PickScreen::busiest()` and `LogisticsScreen::busiest()` choose the store or branch a page opens on.
+- `pos/office/src/recent.ts`: `recentOf(userId)` before anything is kept; storage key `zx-recent:<user id>`.
+- Demo: `start-demo.ps1 -Rebuild` builds the pages first; held wholesale orders are decided on, so they do not pile up.
+- `HealthReadingsRules::branchIds()`: the pharmacy branches whose patients a person may see (page, form and menu item).
+
+# Retail & Wholesale part 4: the trade portal (2026-12-19)
+
+- **Licence:** add-on `trade_portal` is in `VendorLicensing::FEATURES` + `ADDON_FEATURES`, the `LicensePageData` labels
+  and `config/demo.php`. SES Licensing 1.4.1 offers it (its PR 9, PR 10).
+- **Core:**
+  - `CustomerOrderService::placeForCustomer` holds the order when it is below the minimum or over credit; it never
+    throws `below_terms`. `priceFor` prices the basket without saving.
+  - `customer_orders.source` (`portal`).
+  - `ReceivablesService::recordConfirmedPayment`: in the caller's transaction, no user.
+  - `MomoCollections::requestForCustomer` / `customerStatus`. `apply()` records the payment on success when
+    `customer_id` is set.
+  - `momo_charges`: `device_id` is now nullable, plus `customer_id`, `invoice_ids` and `customer_payment_id`.
+  - The MoMo requests list skips portal charges under "unused" and shows them as *Trade portal*.
+  - New hook `Modules/Hooks/TodoPart` (`Module::todoParts()`), used by `TodoData`.
+  - Three new templates: `trade_portal_code`, `trade_portal_invite`, `trade_portal_order`. The sign-in code is
+    replaced by `······` in the message log after sending.
+- **Module:**
+  - Migration `2027_02_06_100001_trade_portal`: table `trade_portal_contacts` (replicated in the customers group) and
+    `trade_accounts.portal_warehouse_id`.
+  - `Domain/TradePortal`: sign-in, catalogue, basket, place, orders, statement, pay.
+  - `Domain/PortalPeople`: staff add and take off people.
+  - `Domain/PortalOrdersTodo`: held portal orders on the To-do of the rep, else of whoever may release.
+  - `Http/PortalController`; `routes/public.php` (`/trade/{tenant slug}/…`, named `trade.*`); views
+    `resources/views/trade/*`.
+  - Office: `GET|POST wholesale/accounts/{id}/portal`, `POST wholesale/accounts/{id}/people/{person?}`, and
+    `…/{person}/invite|remove`.
+  - Merging customers moves portal people.
+- **UI:** `pos/office/src/modules/RetailWholesale/PortalPeople.tsx`; a **Portal** button on Trade accounts rows.
+- **Tests:** `modules/RetailWholesale/tests/PortalTest.php` (3).
+- **Next:** rebuild the demo with Logistics and Retail & Wholesale (including portal people and a portal order), then
+  update the PC copy.
+
+# Retail & Wholesale part 3a: volume rebates (2026-12-19)
+
+- Module: `TradeRebateScheme`, `TradeRebate` (migration `2027_02_04_100002_wholesale_rebates`), `Domain/RebateService`
+  (saveScheme, earned, workOut, workOutDue, issue, cancel, progress), `Office/RebateScreen`, `Http/RebateController`,
+  `Office/Rules/RebateRules`, `Console/RebatesCommand` (`erp:rebates`, 02:40), menu 193, page `ws-rebates`.
+- Core (migration `2027_02_04_100001_part_credits_and_refunds`): `credit_notes.invoice_id` nullable, `kind`
+  (credit|rebate), `held`; `customer_refunds`; `ReceivablesService::creditPart/accountCredit/refund/creditable`;
+  `CustomerLedger::unallocatedCredits(withHeld, onlyHeld)/applyHeld/allocate`; `InvoiceService` uses held credit
+  first; AutoPoster posts rebates to `sales_rebates` and refunds; FiscalService skips credit notes with no invoice.
+  Numbers `RFD`, `RB`.
+- Tests: `modules/RetailWholesale/tests/RebateTest.php` (5).
+- `RebateService::progress()` is ready for part 3b (statements: monthly by e-mail/WhatsApp with rebate progress, a
+  "Send statements now" button and a setting to switch the run off). Then part 4 (paid portal), then the demo.
+
+# Retail & Wholesale part 3b: statements (2026-12-19)
+
+- **Core:**
+  - `Domain/Customers/StatementSender`: data, notes, pdf, link, send(later).
+  - Hook `Modules/Hooks/StatementPart` through `Module::statementParts()` / `ModuleParts::statementParts()`.
+  - Signed route `statement.pdf` (`/statement-pdf/{customer}?from&to`, 30 days).
+  - `PrintController::statement` uses `StatementSender::data`.
+  - Template `statement`, seeded for existing companies by the migration.
+- **Module:**
+  - Migration `2027_02_05_100001_trade_statements` adds `trade_accounts.statement_sent_for|statement_sent_at`.
+  - `Domain/TradeStatements` (sendOne, sendAll, monthly; who may send: `receivables.view` plus `trade.manage` or `receivables.collect`).
+  - `Domain/RebateNotes` (StatementPart).
+  - `Console/StatementsCommand` (`erp:trade-statements`, 07:10, days 1–10).
+  - `POST wholesale/statements`.
+  - Setting `wholesale.monthly_statements` (on; group Wholesale, shown where the module is on).
+  - UI: Send statements and row Statement on Trade accounts.
+- **Tests:** `modules/RetailWholesale/tests/StatementTest.php` (3).
+- **Next:** part 4 (the paid trade portal), then rebuild the demo with Logistics and Retail & Wholesale and update the PC copy.

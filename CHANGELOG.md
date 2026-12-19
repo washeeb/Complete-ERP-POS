@@ -2,6 +2,248 @@
 
 ## [Unreleased]
 ### Added
+- **The licence server names the newest version in check-ins.** SyncLytics lists each released version per product in
+  the SES Licensing app (**Releases**); once published and synced, the check-in answer carries the newest one, so a
+  ZionEX Zoe copy can say "a new version is out". Plans carry a product (ZionEX or ZionEX Zoe), and the sync tells the
+  app Zoe's paid extras so it can issue Zoe keys.
+- **SyncLytics SMS and WhatsApp credit on the licence server (off until set up).** Besides their own provider account,
+  clients can buy SMS and WhatsApp credit from SyncLytics. Credit is added in the SES Licensing app once the bundle's
+  invoice is paid. A client's installation then sends through SyncLytics' provider accounts and is charged per SMS
+  part or per WhatsApp message. Switched on with `MESSAGE_CREDIT=true` once SyncLytics has its provider accounts.
+- **The closing money count in the till reports** (owner 2026-12-17, free). The notes and coins counted at a shift's
+  close are on its shift report (screen, PDF, Excel), beside the manager's recount of a vault. **Close the day** lists
+  each till's close and adds the day's notes and coins up for the bank bag. The report builder has **Till shift
+  closes** (expected, counted, over / short, shortages and overs by teller, till or day). A vault still waiting for
+  the manager's blind count stays out of all three until it is counted.
+- **End-of-shift slip on the till** (setting *Print a slip when a shift closes*, off until switched on): sales by
+  payment method, notes and coins, expected and over / short, the MoMo and card checks, and signature lines.
+- **Sales demo, part 1 of 6** (SyncLytics only, never on a client's installation): `php artisan erp:demo-build` builds
+  "ZionEX Demo Group" in a database set aside for it (`ERP_DEMO=true`): eight businesses (Pharmacy, Restaurant,
+  Grocery, Fashion, Electronics, Retail & Wholesale, Manufacturing, Services), each with two or three branches and its
+  own books, the Online Storefront and Sales & Distribution add-ons, a licence with every module and paid option
+  (CRM, Projects, Service desk, Sensors, Integrations, Remote access, Off-site backups), and sign-ins for the owner, a
+  manager per business, a till person per branch (with PIN), an accountant and HR. Names: `config/demo.php`.
+  `--fresh` wipes the demo database and builds it again.
+- **Sales demo, part 4 of 6: the books and the people** (SyncLytics only). Beside the six months of trading,
+  `erp:demo-build` now keeps the office's work day by day:
+  - **Money:** opening balances, weekly banking of cash, MoMo and card takings, card charges, rent, electricity and
+    internet bills, supplier payments on Fridays, petty cash and expense claims, equipment with depreciation, budgets
+    for every branch, VAT paid over each month.
+  - **Bank:** a statement imported each month and matched line by line; month-end closed.
+  - **People:** 78 employees in four departments, hours clocked at the till, leave, salary advances and a staff loan,
+    monthly payroll with PAYE, SSNIT and pensions, prepared by HR, approved and paid by the owner.
+  - **Left open for the presenter:** the newest bank statement to match, the last month to close, three leave requests
+    and the newest expense claims to answer, and one shop whose supplier is overdue.
+- **Sales demo:** two people share each branch's till, mornings and afternoons, each counting their own drawer;
+  at three branches they work straight days in turn (two covered by the salary, one paid as overtime).
+- **Prescriptions in the online shop** (every pharmacy, free). Prescription-only medicines are marked *Prescription needed*;
+  the customer sends a photo or PDF with the order, and a pharmacist checks it before the order is accepted. The same holds
+  for orders from WhatsApp and connected web shops. Online sales now appear in the prescription and controlled drugs registers.
+  Pharmacists can now see online orders.
+- **Sales demo, part 5: every paid feature in use.** Customers, trade accounts and orders; transfers, counts and returns;
+  four online shops; leads, deals and message campaigns; projects and timesheets; service desk, machine servicing and
+  fridge sensors; van routes; production runs; repairs; alterations; salon appointments and memberships; table bookings;
+  prescriptions and NHIS claims. Each manager has a till PIN to approve returns and discounts. The demo never sends a message.
+- **Sales demo, part 2 of 6: each business's range** (SyncLytics only). `erp:demo-build` now stocks every branch:
+  40 medicines in batches (prescription-only, controlled and NHIS-priced lines, drug interactions); a restaurant
+  menu whose recipes take ingredients off stock, with kitchen, grill and bar stations, 14 tables a branch and menu
+  choices; produce, meat and fish sold by weight with PLU codes, short-life dairy and bread; 9 clothing styles in 79
+  sizes and colours; phones, laptops and TVs by serial number with warranties; everyday trade goods by the piece and
+  carton with wholesale prices; a factory and bakery with work centres and five active bills of materials; spa and
+  salon treatments with commission, prepaid packs and memberships. One product in six has a batch close to expiry.
+  The demo owner keeps the same authenticator across rebuilds (a QR page to scan once).
+- **Sales demo, part 6: ready to present** (SyncLytics only). Every screen says it is a demo, and the sign-in page on the
+  presenter's computer lists the people. Mobile money requests are played out. Nothing leaves the demo. A new demo is made
+  every night beside the one in use and takes its place when it is finished; paired tills stay paired. A starter for the
+  presenter's computer, a guide for the hosted copy, and a 15-minute script for each kind of business.
+- **Sales demo, part 3 of 6: six months of trading** (SyncLytics only). `erp:demo-build` now runs every branch's
+  first till day by day through the till's own services, with the clock set to that day: a float in the morning,
+  sales through the day (busier at lunch and after work, on Fridays and Saturdays, around payday and in December, and
+  growing month by month), paid by cash, MTN or Telecel MoMo and card, then counted note by note at night. One
+  restaurant branch's till is often a little short, so the shortage reports and checks have a true story to tell.
+  Each Monday the business's manager buys back what ran low on credit (phones and laptops by goods receipt with
+  their serial numbers); the owner approves what is over the buying limit. The same demo comes out every night;
+  only the dates move. `--days` and `--density` make shorter builds.
+- **Logistics & Delivery, part 1** (paid add-on; on each licence). Off until switched on at a branch.
+  - **Dispatch board:** online orders still to send, deliveries from a delivery note, and errands; late ones stand out.
+    Tick them, choose the rider and the order of the stops, and send them out.
+  - **Delivery zones:** the places in each zone and the usual time. An address that names one of them gets the zone and
+    the promised time by itself.
+  - **Proof of delivery:** the customer's own code, a photo or a signature, with who received it, when and where. Five wrong
+    codes lock it. Who looks a code up is on the audit log.
+  - **Cash at the door:** it is with the rider in the books until someone else counts it in. They are not told the amount; a
+    difference needs a reason, goes to cash over or short, and appears in the review queue.
+  - A delivery that fails leaves the order open and can be sent again.
+- **Logistics & Delivery, part 2: the rider's phone.** Register the phone under Setup → Devices as a delivery rider's
+  phone; the rider signs in with their PIN and sees only their own runs.
+  - Stops in order, with call, directions, what to hand over and what to collect.
+  - Proof at the door: the customer's code, a photo or a signature, and the place.
+  - Cash or mobile money taken, with the change to give back, and the cash to hand in.
+  - Works without a signal: the work is kept on the phone and goes by itself later.
+  - A wrong code given without a signal, next to a photo or signature, is kept as delivered and goes to the review queue.
+- **Logistics & Delivery, part 3: delivery from the online shop, and the customer kept informed.**
+  - **Delivery fee per zone**, free from an amount you choose. It is charged as its own line, with its own tax.
+  - **Delivery times** customers can choose: days, hours, how long before to order, and the most deliveries each time takes.
+  - The shop's checkout offers **Collect** or **Deliver to me** once a branch has Logistics on and a zone. Payment is at the door.
+  - **Tracking page** for the customer, from a private link: how far it is, stops before theirs, what to pay, and the
+    rider's place once they are next. It never shows the address, phone number or code, and ends after 7 days.
+  - **Messages** by WhatsApp or SMS: on its way (with the code and the link), delivered, and not delivered. The last two are
+    off until you switch them on.
+- **Logistics & Delivery, part 4: vehicles, outside couriers and the order of the stops.**
+  - **Vehicles** with their insurance, roadworthy certificate and permits. Whoever sets up deliveries is told 30 days before
+    one ends and again when it has ended.
+  - **Fuel**, added in the office or on the rider's phone, also without a signal. Fuel from someone's own pocket becomes an
+    expense claim by itself.
+  - **Cost per kilometre** and litres per 100 km, from fuel, papers and servicing. Servicing comes from the service desk when
+    the vehicle is linked to its equipment record there; servicing planned by kilometres then comes due by itself.
+  - **Outside couriers** with a charge for each delivery, and what their bill for a period should come to.
+  - **Suggest the order** of a run's stops, from the places of earlier deliveries. No map service to pay for.
+  - A warning when a run is planned with a vehicle whose papers have ended.
+- **Straight-day staff** (free, every client). Each employee can have their own **Standard hours a day** (empty = the
+  company's) and an **Overtime is paid** switch, for someone whose salary already covers a long day. Overtime and the
+  hourly rate follow their own hours; timesheets show the extra hours, marked *(not paid)* when they are not.
+- **Retail & Wholesale, part 1: trade accounts, tiers and mixed deals.** The module was a placeholder until now.
+  - **Trade accounts:** which customers buy on trade terms, who looks after them, what they ordered in 90 days and what they owe.
+  - **Tiers** (for example Retailer, Wholesaler, Distributor), each with a price list, a discount and a minimum order.
+  - **Mixed deals:** buy 10 cartons in any mix and each gets 5% off, 20 and each gets 8%. A line gets the tier's discount or
+    the best deal, whichever is more, never both.
+  - Quotations, orders, deliveries and invoices use the agreed price, and show the normal price and the reason beside it.
+  - **Minimum order:** a smaller quotation becomes an order only when someone with the permission accepts it and says why.
+- **Retail & Wholesale, part 2: pick lists, packing and back-orders.** Wholesale → *Pick lists* gathers several confirmed
+  orders into one walk through the store, shelf by shelf in walking order, oldest order first. Stock on an open pick list
+  is held for it. Staff write what they found, pack each order into cartons, pallets, bags or crates (A4 labels: customer,
+  order, "Carton 2 of 3", contents), and deliver: each order gets its own delivery note and invoice, with the stock taken
+  from the shelves it was picked from. Printable pick sheet.
+- **Back-orders:** Wholesale → *Back-orders* lists what customers are still waiting for after a part delivery, and says
+  when it can go. A trade account can say the customer takes no back-orders: the rest is then let go at the first delivery.
+- **Let the rest go** on a partly delivered order (any industry): the order is complete with what was delivered; credit,
+  planning and back-orders no longer count the rest.
+- **The sales demo now shows Logistics and Retail & Wholesale.**
+  - **Deliveries:** pharmacy, grocery, fashion, electronics and wholesale bring orders home, with four riders (and an
+    outside courier for fashion), areas with fees, delivery times, vehicles with papers and fuel, codes and signatures
+    at the door, and cash counted in. The last working day is left unfinished on purpose, so there is something to
+    send, something on the road and cash to count.
+  - **Wholesale:** tiers, reps, mixed-carton deals, a store with bins, carton orders picked, packed and sent, short
+    goods as back-orders, monthly and quarterly rebates, monthly statements, and two customers on the trade portal.
+- The presenter script has the steps for both.
+- **Forgot your username / Forgot your password** on the back-office sign-in page (free).
+  - **Username:** sent to the e-mail and phone on the account.
+  - **Password:** a 6-digit code goes to the phone (WhatsApp, else SMS) and e-mail. People with an authenticator app
+    enter its code too; owners must. Then they choose a new password. The person gets an e-mail that it changed. When
+    an owner does it, the other owners and IT Admins are told (bell, phone, e-mail).
+  - The page answers the same whether an account exists or not. The code is blanked in the message log. It is off in
+    the sales demo.
+  - **Setting** Setup → Settings → Security → *Forgotten passwords*: a code (default), or *they ask; someone who
+    manages users sets a new password* (those people are told).
+- **Choose your own password at the first sign-in:** a password someone else sets works once. The person then chooses
+  their own. This is a toggle on the user form, on by default.
+- New message wording: *Code to choose a new password* and *Your username*.
+- **Retail & Wholesale, part 4: the trade portal (paid add-on `trade_portal`).** Trade customers order online at their
+  own prices (price list, tier and mixed deals), from the stock there is.
+  - **Signing in:** people added by staff sign in with a six-digit code sent to their phone (WhatsApp, else SMS) or
+    e-mail. There are no passwords.
+  - **Orders:** an order within the customer's minimum and credit is confirmed at once; otherwise it waits on hold for
+    a manager. Their rep is told (bell, phone and To-do), else the branch's managers. The person gets a message that
+    the order arrived.
+  - **What they can see:** their orders and deliveries, with the delivery notes, invoices and printed order. Any order
+    can be placed again.
+  - **Statement and payments:** their balance, what is overdue, rebate progress and rebates given, and the statement
+    PDF. They can pay by mobile money through the company's own Paystack or Hubtel account; the payment goes on their
+    account by itself.
+  - **Back office:** **Portal** on each row of Wholesale → Trade accounts shows the portal's address, where orders come
+    from, and who may sign in (add, send the address, take off).
+- New message wording: *Trade portal sign-in code*, *Trade portal invitation* and *Trade portal order received*.
+- Modules can add their own group to To-do.
+- **Retail & Wholesale, part 3a: volume rebates.** Wholesale → *Rebates*: schemes give a trade customer a percentage
+  back on everything bought before tax in a month, quarter or year once they reach a step. Rebates are worked out
+  each night after a period ends and wait for a manager, who issues each one as credit on the account, money paid out
+  (cash, MoMo, bank, cheque) or credit kept for goods on the next orders, or cancels it with a reason. Each scheme
+  either lowers VAT (a part-credit note on each of the period's invoices, sent to GRA E-VAT) or sits outside VAT (one
+  credit with no tax), as the company's accountant advises.
+- **Part credit notes** (any industry): a credit note can now cover part of an invoice, with its tax in the invoice's
+  proportion, or no invoice at all. A later full credit note credits only what is left.
+- **Paying credit back** (any industry): credit on a customer's account can be paid back, with its own number (RFD)
+  and a line in the books.
+- **Credit kept for the next invoices:** such credit is used on the customer's next invoices, not their older debts.
+- New account *Rebates allowed to customers* (4150, under income), added to existing charts.
+- **Retail & Wholesale, part 3b: statements for trade customers.** Statements go by WhatsApp or SMS and e-mail, with a
+  link to the PDF that works for 30 days without signing in. Each shows the balance, what is overdue and how close the
+  customer is to their next rebate step.
+  - They go by themselves in the first days of each month to every trade customer with a balance, once each. A setting
+    (Setup → Settings → Wholesale) switches this off.
+  - **Send statements** on Trade accounts sends them now; **Statement** on a row sends one.
+- Printed statements (any industry) can carry lines from an industry module; wholesale adds rebate progress.
+- New message wording *Customer statement* (SMS, WhatsApp template `statement_ready`, e-mail).
+### Changed
+- **Backups are now made by the ZionEX Platform's backup engine**, shared with ZionEX Zoe. Nothing changes for users:
+  the same encrypted file format (every backup already made still opens, proved by a test), the same System → Backups
+  page, commands, destinations (USB drive, S3, Google Drive; off-site copies are still the paid add-on) and messages.
+- **SyncLytics SMS and WhatsApp credit: bundles and provider decided.** SMS goes through Arkesel (fallback mNotify),
+  in bundles of 500, 2,000, 5,000 and 20,000. WhatsApp comes in bundles of 100, 500 and 2,000 messages. Credit
+  never runs out. Still off until the licence server is up.
+- **Calmer colours in light and dark.** The back office, the till and the customer screen now use the ZionEX slate
+  surfaces: a soft blue-grey page with white cards in light mode, and deep slate (never pure black) in dark mode. The
+  company's own colour is unchanged and is still checked so its text and buttons stay readable.
+- **ZionEX Platform 0.9.0** (was 0.7.1). Backup copies (folder, S3-compatible storage, Google Drive, SFTP) now run on
+  the Platform's engine. Settings, messages and paid add-on rules are as before.
+- The setup wizard no longer suggests an industry for head office. Head office belongs to no industry unless you choose one.
+### Fixed
+- **Two backups started in the same second** (one asked for while the nightly one was ending) no longer clash: the
+  second is named `…-2.synbak` instead of failing.
+- **Lists and dialogs read properly.** Columns size to their content, so a long summary is no longer squeezed. Badges
+  and buttons keep their words on one line, and dialog buttons that don't fit move to a second row. An amount never
+  splits from its "GH₵". The review queue's dialog puts *Open the sale* and *Count the stock* on the left and *Close*
+  and *Resolve* on the right, and says when a product was renamed after it was flagged.
+- **Bank reconciliation for an earlier date** (every client). An item in one month's books that the bank showed in the
+  next month made the earlier month's reconciliation show a difference as soon as it was matched. It is now counted as
+  outstanding at that month end for good, so a reconciled month stays reconciled.
+- **Sales demo:** orders to suppliers follow what each branch sells (stock went below zero on fast sellers); goods
+  received by serial number are billed; electronics, wholesale and factory goods have real costs and margins.
+- **Damaged goods returned at a branch with a long code** (every client). The quarantine store's code was too long to save,
+  so the return failed; a new store of such a branch had the same fault. Codes are now shortened to fit.
+- **Online shops in a company with several businesses** (every client). A shop listed, and sent to a connected web shop,
+  the products of all the company's businesses. It now sells its own business's products and the shared ones.
+- **Rating a ticket** (every client with the service desk). Choosing the stars from the link in the message showed the
+  customer an error page, although the rating was kept; it now says thank you and is recorded.
+- **Sales demo:** shop tills used the cash-office "Cashier" role, which cannot ring sales; they are Tellers now.
+- An online order with a service on it, such as a fee, was marked as short of stock and sent to the review queue.
+- **Damaged goods no longer used by mistake** (every client). After a branch's first damaged return, its quarantine store
+  came first in lists. A branch's first WhatsApp order, orders made from a won deal or through the API, and kitchen waste
+  then took goods from it. *What to order* opened on it, buyers were told to restock it, and its damaged goods could be
+  suggested for another shop. It is now listed last and never used unless someone chooses it.
+- **Till: "Connected" no longer covers the Pay button** when a notice (a licence message, the demo's) shows at the top:
+  the selling screen now fits in the height that is left. On a phone the buttons at the top wrap instead of running off
+  the side.
+- **Page-rules test:** 43 of its saved answers were database errors rather than real answers, so it could not have noticed a
+  change in who may open about 30 back-office pages (stock requests and transfers, suppliers, users, vans, work orders and
+  others). They are now real answers, and 15 record checks (who may change, view or delete a tax group, unit, user or van)
+  that were silently skipped are checked too. Tests only: nothing changes for clients.
+- Clearing test trading before go-live also clears pick lists.
+- **Trade portal, found by walking through it as a customer:**
+  - Searching no longer ends in an error, and a scanned or typed barcode finds the item.
+  - Customers see and order only what your wholesale business sells, in groups that have something in them. Products of
+    your other businesses (a bakery, a factory) no longer show.
+  - After signing in, the customer always lands in the portal, also when the back office was opened in that browser.
+  - After a wrong code, the page still says where the code went.
+  - A number or e-mail nobody added gets the same answer as a customer's, so nobody can find out who buys from you.
+  - Adding an item keeps you at that item, marked *In your order*. On a phone, the quantity and its button stay together.
+- **Pages for customers and suppliers are the same for everybody.** In a browser where staff of another business were
+  signed in to the back office, the portal, the online shop and links from messages could leave out groups and deals.
+- **Recent pages** belong to the person: on a shared computer nobody sees what someone else opened.
+- **Pick lists** and **Dispatch** open on the branch with work waiting. Vans and quarantine are no longer offered for
+  picking.
+- **Orders on hold** are called that, not *on credit hold*: many wait because they are below the customer's minimum
+  order. The button is now **Release order**.
+- **Health checks are for people of a pharmacy.** A branch manager of another business could open the page and read every
+  patient's results. It now needs a pharmacy branch, and shows and takes readings of the person's own branches only.
+- A nurse or manager of one branch can now record a reading; before, only people with the right for the whole company could.
+### Security
+- The customer's delivery code is no longer readable in the audit log.
+- The live-updates server (Laravel Reverb) goes from 1.12.0 to 1.15.0, which closes four published weaknesses. One of them
+  (rated high) could stop live updates on installs that run several live-updates servers together.
+### Note
+- Where Retail & Wholesale was *reserved* for a branch, switch it on in Setup → Modules when you want to use it.
+### Added
 - **Setup → Settings → AI → Ask a busy AI service again** (on by default): switch the automatic retry and lighter model off to see the busy message at once.
 - Ask your business shows what it is doing (*… is reading the sales figures*), draws a chart of each table (bars, or a line by day/week/month; **Show the table** for the figures), saves a table for Excel (CSV), copies an answer, and offers two or three questions to **Ask next**.
 - **A busy AI service is asked again by itself.** When Google Gemini, another cloud service or Claude answers that it is busy ("high demand", overloaded), the ERP waits 2 and then 5 seconds and asks again (sooner when the service says when). With Gemini, a lighter model (*gemini-3.5-flash-lite*) answers if the chosen one stays busy; the AI usage log names the model that answered. Limits and refused keys are not retried. Error messages name the service properly ("Google Gemini", not "gemini").
