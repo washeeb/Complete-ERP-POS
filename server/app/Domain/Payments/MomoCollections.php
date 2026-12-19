@@ -3,10 +3,13 @@
 namespace App\Domain\Payments;
 
 use App\Domain\Messaging\Phone;
+use App\Domain\Sales\ReceivablesService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\Recorder;
+use App\Models\Branch;
+use App\Models\Customer;
 use App\Models\Device;
 use App\Models\MomoCharge;
 use App\Models\MomoGateway;
@@ -76,6 +79,53 @@ final class MomoCollections
         [$status, $txn, $message] = $this->providers->start($g, $c, route('momo.webhook', ['token' => $g->webhook_token]),
             (string) (config('mail.from.address') ?: 'payments@example.com'), $tenant->name.' till payment');
         $this->apply($c, $status, $txn, $message);
+
+        return $c->fresh();
+    }
+
+    /**
+     * A customer paying what they owe from the trade portal: the request goes to their phone, and once the provider says
+     * it is paid the payment is recorded on their account by itself (see apply), against the invoices they chose.
+     *
+     * @param  list<string>  $invoiceIds
+     */
+    public function requestForCustomer(Customer $customer, Branch $branch, string $byName, string $network, string $phone, int $amountMinor, array $invoiceIds): MomoCharge
+    {
+        $g = $this->gateway($customer->tenant_id) ?? throw new DomainException('Paying by mobile money here is not set up. Pay as you usually do.', 'momo_not_setup');
+        if (! array_key_exists($network, SalePayment::MOMO_PROVIDERS)) {
+            throw new DomainException('Choose your mobile money network.');
+        }
+        if (! Phone::looksValid($phone)) {
+            throw new DomainException('Enter your mobile money number, e.g. 024 123 4567.');
+        }
+        if ($amountMinor < 100 || $amountMinor > 1_000_000_00) {
+            throw new DomainException('Mobile money payments are from 1.00.');
+        }
+        $tenant = Tenant::findOrFail($customer->tenant_id);
+        $c = (new MomoCharge)->forceFill(['id' => (string) Str::uuid7(), 'tenant_id' => $customer->tenant_id, 'branch_id' => $branch->id, 'device_id' => null,
+            'customer_id' => $customer->id, 'invoice_ids' => array_values($invoiceIds) ?: null,
+            'gateway' => $g->provider, 'network' => $network, 'phone' => mb_substr(Phone::international($phone), 0, 20), 'amount_minor' => $amountMinor,
+            'currency_code' => $tenant->currency_code ?: 'GHS', 'reference' => 'TP'.strtoupper(Str::random(14)), 'status' => 'pending',
+            'requested_by_name' => mb_substr($byName, 0, 120)]);
+        $c->save();
+        [$status, $txn, $message] = $this->providers->start($g, $c, route('momo.webhook', ['token' => $g->webhook_token]),
+            (string) (config('mail.from.address') ?: 'payments@example.com'), $tenant->name.' account payment');
+        $this->apply($c, $status, $txn, $message);
+
+        return $c->fresh();
+    }
+
+    /** A portal payment's state for the customer's page, asked of the provider at most every 5 seconds while it waits. */
+    public function customerStatus(Customer $customer, string $id): MomoCharge
+    {
+        $c = MomoCharge::withoutGlobalScopes()->where('tenant_id', $customer->tenant_id)->where('customer_id', $customer->id)->findOrFail($id);
+        if (in_array($c->status, ['pending', 'otp'], true)) {
+            $this->refresh($c, force: $c->created_at->lt(now()->subSeconds(MomoCharge::WAIT_SECONDS)));
+            $c = $c->fresh();
+            if (in_array($c->status, ['pending', 'otp'], true) && $c->created_at->lt(now()->subSeconds(MomoCharge::WAIT_SECONDS))) {
+                $this->apply($c, 'expired', null, 'You did not approve in time. Try again.');
+            }
+        }
 
         return $c->fresh();
     }
@@ -235,6 +285,18 @@ final class MomoCollections
             }
             $row->forceFill(['status' => $status, 'provider_ref' => $txn ?? $row->provider_ref, 'message' => $message !== null ? mb_substr($message, 0, 255) : $row->message,
                 'checked_at' => now(), 'paid_at' => $status === 'success' ? now() : null])->save();
+            if ($status === 'success' && $row->customer_id && ! $row->customer_payment_id) {
+                $this->recordForCustomer($row); // paid from the portal: on the customer's account at once, also when paid late
+            }
         });
+    }
+
+    private function recordForCustomer(MomoCharge $c): void
+    {
+        $customer = Customer::withoutGlobalScopes()->findOrFail($c->customer_id);
+        $actor = Actor::system($c->tenant_id, 'Mobile money ('.$c->requested_by_name.', trade portal)', 'portal');
+        $payment = app(ReceivablesService::class)->recordConfirmedPayment($actor, $customer, Branch::withoutGlobalScopes()->findOrFail($c->branch_id), $c->network,
+            $c->amount_minor, (string) ($c->provider_ref ?: $c->reference), $c->invoice_ids, "Paid from the trade portal by {$c->requested_by_name} ({$c->phone}).");
+        $c->forceFill(['customer_payment_id' => $payment->id])->save();
     }
 }

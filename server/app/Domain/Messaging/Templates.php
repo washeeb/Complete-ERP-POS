@@ -77,6 +77,21 @@ final class Templates
             'whatsapp' => [null, '{company}: your statement for {period}. Balance {balance}.{overdue}{notes} Open it here: {link}', true, 'statement_ready'],
             'email' => ['Your statement from {company}, {period}', "Dear {customer},\n\nYour statement for {period} is ready: {link}\n\nBalance: {balance}.{overdue}{notes}\n\nThank you for your business.\n{company}", true, null],
         ]],
+        'trade_portal_code' => ['Trade portal sign-in code', '{code} {company} {minutes}', [
+            'sms' => [null, '{code} is your {company} trade portal code. It works for {minutes} minutes. Do not share it.', true, null],
+            'whatsapp' => [null, '{code} is your sign-in code for {company}. It works for {minutes} minutes. Do not share it.', true, 'signin_code'],
+            'email' => ['Your {company} trade portal code', "Your sign-in code is {code}.\n\nIt works once, for {minutes} minutes. If you did not ask for it, you can ignore this message.\n\n{company}", true, null],
+        ]],
+        'trade_portal_invite' => ['Trade portal invitation', '{company} {name} {customer} {link}', [
+            'sms' => [null, '{company}: order for {customer} online at your prices, follow deliveries and pay. Sign in with your phone: {link}', true, null],
+            'whatsapp' => [null, 'Hello {name}, you can now order for {customer} online from {company}: your prices, deliveries, statement and payments. Sign in with this number: {link}', true, 'trade_portal_invite'],
+            'email' => ['Order from {company} online', "Hello {name},\n\nYou can now order for {customer} online: at your prices, with your deliveries, statement and payments in one place.\n\nOpen {link} and sign in with this e-mail address: we send you a code each time, no password needed.\n\n{company}", true, null],
+        ]],
+        'trade_portal_order' => ['Trade portal order received', '{company} {customer} {number} {total} {status} {link}', [
+            'sms' => [null, '{company}: we have your order {number} for {total}. {status} {link}', true, null],
+            'whatsapp' => [null, '{company}: we have your order {number} for {total}. {status} Follow it here: {link}', true, 'trade_order_received'],
+            'email' => ['Your order {number} with {company}', "Dear {customer},\n\nWe have your order {number} for {total}.\n\n{status}\n\nFollow it here: {link}\n\nThank you.\n{company}", true, null],
+        ]],
         'rfq_invite' => ['Request for quotation to a supplier', '{company} {supplier} {number} {title} {lines} {closes} {note} {link}', [
             'email' => ['Request for quotation {number} from {company}', "Dear {supplier},\n\nPlease quote your best prices for {title} (items: {lines}), before VAT, with your delivery time and credit terms.\n\nOpen this link to see the list and enter your prices: {link}\n\nQuotes close on {closes}. Quotes are sealed: no one sees them before then.\n\n{note}\n\nThank you.\n{company}", true, null],
             'whatsapp' => [null, '{company}: request for quotation {number}, {title} (items: {lines}). Enter your prices here before {closes}: {link}', true, 'rfq_invite'],

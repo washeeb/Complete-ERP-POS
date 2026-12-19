@@ -10,7 +10,9 @@ use App\Models\Customer;
 use App\Models\CustomerOrder;
 use App\Models\PriceList;
 use App\Models\Product;
+use App\Models\Tenant;
 use App\Models\User;
+use App\Models\Warehouse;
 use App\Security\Authorizer;
 use App\Security\SecurityLevel;
 use App\Support\Erp;
@@ -18,10 +20,12 @@ use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Builder;
+use Modules\RetailWholesale\Domain\TradePortal;
 use Modules\RetailWholesale\Domain\TradeStatements;
 use Modules\RetailWholesale\Domain\TradeTerms;
 use Modules\RetailWholesale\Models\TradeAccount;
 use Modules\RetailWholesale\Models\TradeDeal;
+use Modules\RetailWholesale\Models\TradePortalContact;
 use Modules\RetailWholesale\Models\TradeTier;
 
 /** What Wholesale's pages show. Customers are those of the industries the person works in (Customer's own scope). */
@@ -73,12 +77,14 @@ final class TradeScreen
             ->orderByRaw(self::SORTS[$sort]." {$dir} NULLS LAST")->orderBy('trade_accounts.id')->forPage($page, $per)->get();
         $ledger = app(CustomerLedger::class);
         $archive = new CompanyScreen($this->user);
+        $people = TradePortal::licensed() ? TradePortalContact::whereIn('customer_id', $rows->pluck('customer_id'))->whereNull('archived_at')
+            ->selectRaw('customer_id, COUNT(*) AS n')->groupBy('customer_id')->pluck('n', 'customer_id')->all() : [];
 
-        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'sort' => $sort, 'dir' => $dir, 'can_change' => self::canChange(),
+        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'sort' => $sort, 'dir' => $dir, 'can_change' => self::canChange(), 'portal' => TradePortal::licensed(),
             'tiers' => $this->tierChoices(), 'reps' => $this->reps(),
             'can_send' => TradeStatements::mayUse($this->user, app(Authorizer::class)), 'periods' => array_map(fn ($k, $l) => ['id' => $k, 'label' => $l], array_keys(TradeStatements::PERIODS), TradeStatements::PERIODS),
             'monthly' => (bool) app(Settings::class)->get('wholesale.monthly_statements', $this->user->tenant_id),
-            'rows' => $rows->map(function (TradeAccount $a) use ($ledger, $archive) {
+            'rows' => $rows->map(function (TradeAccount $a) use ($ledger, $archive, $people) {
                 $c = $a->customer;
                 $tier = $a->activeTier();
 
@@ -86,10 +92,25 @@ final class TradeScreen
                     'price_list' => $c->priceList?->name ?? $tier?->priceList?->name, 'discount' => $tier && $tier->discount_bp ? TradeTerms::percent($tier->discount_bp) : null,
                     'minimum' => $a->minimum(), 'ordered' => (int) $a->ordered, 'last' => $a->last_order ? substr((string) $a->last_order, 0, 10) : null, 'balance' => (int) $a->balance,
                     'overdue' => (int) $a->balance > 0 ? $ledger->overdueMinor($c->id) : 0, 'limit' => $c->credit_limit_minor, 'hold' => (bool) $c->credit_hold,
-                    'statement_sent' => $a->statement_sent_at?->toIso8601String(),
+                    'statement_sent' => $a->statement_sent_at?->toIso8601String(), 'portal_people' => (int) ($people[$a->customer_id] ?? 0),
                     'values' => ['customer_id' => $c->id, 'tier_id' => $a->tier_id ?? '', 'rep_id' => $a->rep_id ?? '', 'minimum' => $this->amount($a->min_order_minor), 'order_note' => $a->order_note ?? '', 'backorders' => $a->backorders]]
                     + $archive->archiveOf($a);
             })->all()];
+    }
+
+    /** The trade portal for one account: its address, where orders come from, and who may sign in. */
+    public function portal(TradeAccount $a): array
+    {
+        $tenant = Tenant::findOrFail($this->user->tenant_id);
+        $portal = app(TradePortal::class);
+        $customer = $a->customer;
+        $from = $customer ? $portal->warehouse($a, $customer) : null;
+
+        return ['link' => TradePortal::link($tenant), 'can_change' => self::canChange(), 'payments' => TradePortal::paymentsOn($tenant->id),
+            'warehouse_id' => $a->portal_warehouse_id ?? '', 'supplied_from' => $from?->name,
+            'warehouses' => Warehouse::query()->whereNull('archived_at')->sellable()->orderBy('name')->get(['id', 'name'])->map(fn ($w) => ['id' => $w->id, 'label' => $w->name])->all(),
+            'people' => TradePortalContact::where('customer_id', $a->customer_id)->whereNull('archived_at')->orderBy('name')->get()->map(fn (TradePortalContact $c) => [
+                'id' => $c->id, 'name' => $c->name, 'phone' => $c->phone, 'email' => $c->email, 'last' => $c->last_signed_in_at?->toIso8601String(), 'added_by' => $c->added_by_name])->all()];
     }
 
     /** @param  array<string, mixed>  $p */

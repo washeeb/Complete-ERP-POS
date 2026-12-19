@@ -11,9 +11,12 @@ use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Modules\RetailWholesale\Domain\PortalPeople;
+use Modules\RetailWholesale\Domain\TradePortal;
 use Modules\RetailWholesale\Domain\TradeService;
 use Modules\RetailWholesale\Domain\TradeStatements;
 use Modules\RetailWholesale\Models\TradeDeal;
+use Modules\RetailWholesale\Models\TradePortalContact;
 use Modules\RetailWholesale\Models\TradeTier;
 use Modules\RetailWholesale\Office\TradeScreen;
 
@@ -90,6 +93,54 @@ class TradeController extends Controller
 
         return $this->act(fn (Actor $actor) => ['id' => $this->trade->saveDeal($actor, $deal, $d + ['product_ids' => [], 'category_ids' => [], 'tier_ids' => [], 'starts_on' => null, 'ends_on' => null])->id,
             'message' => 'Saved. New quotations use this deal.']);
+    }
+
+    /** The trade portal for one account (paid add-on): its address, where orders come from, who may sign in. */
+    public function portal(Request $request, string $id): JsonResponse
+    {
+        $screen = $this->screen($request);
+        $this->allowed(TradePortal::licensed());
+
+        return response()->json($screen->portal($screen->accounts()->with('customer')->findOrFail($id)));
+    }
+
+    public function portalSave(Request $request, string $id, PortalPeople $people): JsonResponse
+    {
+        $screen = $this->screen($request, true);
+        $account = $screen->accounts()->findOrFail($id);
+        $d = $request->validate(['warehouse_id' => ['nullable', 'uuid']]);
+
+        return $this->act(fn (Actor $actor) => ['id' => $people->warehouse($actor, $account, $d['warehouse_id'] ?? null)->id, 'message' => 'Saved.']);
+    }
+
+    public function personSave(Request $request, string $id, PortalPeople $people, ?string $person = null): JsonResponse
+    {
+        $screen = $this->screen($request, true);
+        $account = $screen->accounts()->findOrFail($id);
+        $d = $request->validate(['name' => ['required', 'string', 'max:120'], 'phone' => ['nullable', 'string', 'max:20'], 'email' => ['nullable', 'string', 'max:160'], 'invite' => ['sometimes', 'boolean']],
+            ['name.*' => 'Enter the person\'s name (at most 120 letters).']);
+        $contact = $person ? TradePortalContact::where('customer_id', $account->customer_id)->whereNull('archived_at')->findOrFail($person) : null;
+
+        return $this->act(fn (Actor $actor) => ['id' => $people->save($actor, $account, $contact, $d['name'], $d['phone'] ?? null, $d['email'] ?? null, (bool) ($d['invite'] ?? false))->id,
+            'message' => ($d['invite'] ?? false) ? 'Saved, and the portal\'s address sent to them.' : 'Saved. They can sign in now.']);
+    }
+
+    public function personAction(Request $request, string $id, string $person, string $action, PortalPeople $people): JsonResponse
+    {
+        $screen = $this->screen($request, true);
+        $account = $screen->accounts()->findOrFail($id);
+        $contact = TradePortalContact::where('customer_id', $account->customer_id)->whereNull('archived_at')->findOrFail($person);
+
+        return $this->act(function (Actor $actor) use ($people, $contact, $action) {
+            if ($action === 'invite') {
+                $people->invite($actor, $contact);
+
+                return ['message' => "The portal's address was sent to {$contact->name}."];
+            }
+            $people->remove($actor, $contact);
+
+            return ['message' => "{$contact->name} can no longer sign in."];
+        });
     }
 
     /** accounts, tiers or deals: archive with a reason, or restore */

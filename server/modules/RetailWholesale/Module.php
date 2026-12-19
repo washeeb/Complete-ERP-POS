@@ -6,6 +6,7 @@ use App\Modules\Module as BaseModule;
 use Illuminate\Console\Scheduling\Schedule;
 use Modules\RetailWholesale\Console\RebatesCommand;
 use Modules\RetailWholesale\Console\StatementsCommand;
+use Modules\RetailWholesale\Domain\PortalOrdersTodo;
 use Modules\RetailWholesale\Domain\RebateNotes;
 use Modules\RetailWholesale\Domain\TierInUse;
 use Modules\RetailWholesale\Domain\TradeAccountMerge;
@@ -21,7 +22,7 @@ use Modules\RetailWholesale\Office\Rules\RebateRules;
 use Modules\RetailWholesale\Office\Rules\TradeAccountRules;
 use Modules\RetailWholesale\Office\Rules\TradeTermsRules;
 
-/** Retail & Wholesale: trade tiers and accounts, mixed-carton deals and minimum orders; pick lists, packing and back-orders; volume rebates; monthly statements. */
+/** Retail & Wholesale: trade tiers and accounts, mixed-carton deals and minimum orders; pick lists, packing and back-orders; volume rebates; monthly statements; the trade portal (paid add-on trade_portal). */
 final class Module extends BaseModule
 {
     public function menu(): array
@@ -72,5 +73,10 @@ final class Module extends BaseModule
     public function statementParts(): array
     {
         return [RebateNotes::class];
+    }
+
+    public function todoParts(): array
+    {
+        return [PortalOrdersTodo::class];
     }
 }
