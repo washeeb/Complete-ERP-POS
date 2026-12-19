@@ -26,6 +26,9 @@ final class IndustryContext
     /** Form and file value for a product every industry sells, chosen on purpose. */
     public const SHARED = 'shared';
 
+    /** Request mark of a page for customers or suppliers (OutsidePage): never narrowed to the signed-in person's industry. */
+    public const OUTSIDE = 'erp.outside_page';
+
     private const KEY = 'erp.industry';
 
     /** The chosen industry's id, or the person's only one; null for all industries. */
@@ -128,6 +131,9 @@ final class IndustryContext
      */
     public static function visibleIds(): ?array
     {
+        if (request()->attributes->get(self::OUTSIDE)) {
+            return null;
+        }
         $device = request()->attributes->get('device');
         if ($device) {
             $key = 'erp.industry.device';

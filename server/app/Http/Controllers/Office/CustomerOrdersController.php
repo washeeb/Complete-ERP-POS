@@ -144,7 +144,7 @@ class CustomerOrdersController extends Controller
             $svc = app(CustomerOrderService::class);
             $message = match ($a) {
                 'confirm' => ($x = $svc->confirm($actor, $o, $d['reason'] ?? null))->status === 'on_hold'
-                    ? "{$x->number} is on credit hold: {$x->hold_reason}" : "Order {$x->number} confirmed.",
+                    ? "{$x->number} is on hold: {$x->hold_reason}" : "Order {$x->number} confirmed.",
                 'release' => ($svc->release($actor, $o, $d['reason']) ? 'Released.' : ''),
                 'cancel' => ($svc->cancel($actor, $o, $d['reason']) ? 'Done.' : ''),
                 'close_rest' => ($svc->closeRest($actor, $o, $d['reason']) ? 'The rest is let go. The order is complete with what was delivered.' : ''),

@@ -105,7 +105,8 @@ final class HealthReadings
     /** Taken in the back office, away from a sale. */
     public function record(Actor $actor, array $d): HealthReading
     {
-        if (! $actor->user || ! $this->authz->allows($actor->user, 'pharmacy.patients')) {
+        $branches = $actor->user ? $this->authz->branchIds($actor->user, 'pharmacy.patients') : [];
+        if ($branches !== null && ! in_array($d['branch_id'] ?? null, $branches, true)) { // theirs to record at this branch
             throw new AccessDenied;
         }
 

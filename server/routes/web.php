@@ -100,6 +100,7 @@ use App\Http\Controllers\SupportScreenshotController;
 use App\Http\Controllers\WaybillConfirmController;
 use App\Http\Controllers\WhatsappMediaController;
 use App\Http\Middleware\OfficeMfa;
+use App\Http\Middleware\OutsidePage;
 use App\Http\Middleware\SignOutWhenIdle;
 use App\Http\Middleware\TrackComputer;
 use App\Models\Customer;
@@ -859,7 +860,7 @@ Route::prefix('passkeys')->middleware('throttle:10,1,passkeys')->group(function 
 });
 
 // Built-in online shop (one per storefront channel; 404 unless the channel is active).
-Route::prefix('shop/{slug}')->where(['slug' => '[a-z0-9-]+'])->group(function () {
+Route::prefix('shop/{slug}')->middleware(OutsidePage::class)->where(['slug' => '[a-z0-9-]+'])->group(function () {
     Route::get('/', [StorefrontController::class, 'index'])->name('shop.index');
     Route::post('cart', [StorefrontController::class, 'add'])->name('shop.add')->middleware('throttle:60,1,shop-cart');
     Route::get('cart', [StorefrontController::class, 'cartView'])->name('shop.cart');
@@ -869,7 +870,7 @@ Route::prefix('shop/{slug}')->where(['slug' => '[a-z0-9-]+'])->group(function ()
 });
 
 // The modules' pages for customers, opened from a private link in a message (modules/*/routes/public.php); nobody signs in.
-Route::middleware('throttle:60,1,public-links')->group(fn () => ModuleParts::get()->routes('public'));
+Route::middleware([OutsidePage::class, 'throttle:60,1,public-links'])->group(fn () => ModuleParts::get()->routes('public'));
 
 // A4 documents (print or save as PDF from the browser). Signed-in back-office users only; permission-checked per document.
 Route::prefix('print')->middleware(['auth', 'license:output'])->name('print.')->group(function () {
@@ -911,8 +912,8 @@ Route::get('expense-receipt/{claim}', ExpenseReceiptController::class)->middlewa
 Route::get('disposal-certificate/{adjustment}', [PrintController::class, 'disposalCertificate'])->middleware(['auth', 'license:output'])->name('disposal.certificate')->whereUuid('adjustment');
 
 // The receiver of a waybill confirms delivery from the QR code: no sign-in, the waybill's secret link only.
-Route::get('w/{token}', [WaybillConfirmController::class, 'show'])->name('waybill.confirm')->middleware('throttle:30,1,waybill');
-Route::post('w/{token}', [WaybillConfirmController::class, 'confirm'])->middleware('throttle:10,1,waybill-confirm');
+Route::get('w/{token}', [WaybillConfirmController::class, 'show'])->name('waybill.confirm')->middleware([OutsidePage::class, 'throttle:30,1,waybill']);
+Route::post('w/{token}', [WaybillConfirmController::class, 'confirm'])->middleware([OutsidePage::class, 'throttle:10,1,waybill-confirm']);
 
 // A supplier downloads the purchase order sent to them by WhatsApp: no sign-in, a signed link for 30 days, that PDF only.
 Route::get('po/{po}', function (string $po) {
@@ -920,7 +921,7 @@ Route::get('po/{po}', function (string $po) {
     abort_unless($path, 404);
 
     return Storage::disk('local')->download($path, PurchaseOrder::withoutGlobalScopes()->whereKey($po)->value('number').'.pdf');
-})->name('purchase-order.pdf')->whereUuid('po')->middleware(['signed', 'throttle:30,1,po-pdf']);
+})->name('purchase-order.pdf')->whereUuid('po')->middleware([OutsidePage::class, 'signed', 'throttle:30,1,po-pdf']);
 
 // A customer opens the statement sent to them: no sign-in, a signed link for 30 days, that customer and period only.
 Route::get('statement-pdf/{customer}', function (Request $request, string $customer) {
@@ -932,7 +933,7 @@ Route::get('statement-pdf/{customer}', function (Request $request, string $custo
 
     return response(app(StatementSender::class)->pdf($c, $from, $to), 200, ['Content-Type' => 'application/pdf',
         'Content-Disposition' => 'inline; filename="Statement '.$c->code.' '.$to->format('Y-m').'.pdf"']);
-})->name('statement.pdf')->whereUuid('customer')->middleware(['signed', 'throttle:30,1,statement-pdf']);
+})->name('statement.pdf')->whereUuid('customer')->middleware([OutsidePage::class, 'signed', 'throttle:30,1,statement-pdf']);
 
 // Someone stops campaign e-mails from the link in one (CRM): no sign-in, a signed link. The page asks first, so mail
 // "This wasn't me" (owner decision 2026-11-13): from the new-computer notice or e-mail. The link shows the page; the
@@ -948,24 +949,24 @@ Route::post('account/not-me/{user}/{computer}', function (Request $request, stri
 
 // scanners opening links do not unsubscribe people; the button posts.
 Route::get('u/{kind}/{id}/{channel}', fn (string $kind, string $id, string $channel) => view('crm-unsubscribe', ['done' => false, 'company' => null]))
-    ->name('crm.unsubscribe')->where(['kind' => 'customer|lead', 'channel' => 'email|sms|whatsapp'])->whereUuid('id')->middleware(['signed', 'throttle:30,1,unsubscribe']);
+    ->name('crm.unsubscribe')->where(['kind' => 'customer|lead', 'channel' => 'email|sms|whatsapp'])->whereUuid('id')->middleware([OutsidePage::class, 'signed', 'throttle:30,1,unsubscribe']);
 Route::post('u/{kind}/{id}/{channel}', fn (string $kind, string $id, string $channel) => view('crm-unsubscribe', ['done' => true,
     'company' => app(Crm::class)->unsubscribe($kind, $id, $channel)]))
-    ->where(['kind' => 'customer|lead', 'channel' => 'email|sms|whatsapp'])->whereUuid('id')->middleware(['signed', 'throttle:10,1,unsubscribe-answer']);
+    ->where(['kind' => 'customer|lead', 'channel' => 'email|sms|whatsapp'])->whereUuid('id')->middleware([OutsidePage::class, 'signed', 'throttle:10,1,unsubscribe-answer']);
 
 // Service desk (paid add-on): customers report a problem on the company's web form; "How did we do?" after a ticket is
 // resolved (signed link; the page asks first).
-Route::get('help/{company}', [ServiceDeskPublicController::class, 'form'])->where('company', '[a-z0-9-]+')->middleware('throttle:30,1,help')->name('service.help');
-Route::post('help/{company}', [ServiceDeskPublicController::class, 'submit'])->where('company', '[a-z0-9-]+')->middleware('throttle:5,1,help-submit');
-Route::get('r/{ticket}', [ServiceDeskPublicController::class, 'rateForm'])->whereUuid('ticket')->middleware(['signed', 'throttle:30,1,rate'])->name('ticket.rate');
-Route::post('r/{ticket}', [ServiceDeskPublicController::class, 'rate'])->whereUuid('ticket')->middleware(['signed', 'throttle:10,1,rate-submit']);
+Route::get('help/{company}', [ServiceDeskPublicController::class, 'form'])->where('company', '[a-z0-9-]+')->middleware([OutsidePage::class, 'throttle:30,1,help'])->name('service.help');
+Route::post('help/{company}', [ServiceDeskPublicController::class, 'submit'])->where('company', '[a-z0-9-]+')->middleware([OutsidePage::class, 'throttle:5,1,help-submit']);
+Route::get('r/{ticket}', [ServiceDeskPublicController::class, 'rateForm'])->whereUuid('ticket')->middleware([OutsidePage::class, 'signed', 'throttle:30,1,rate'])->name('ticket.rate');
+Route::post('r/{ticket}', [ServiceDeskPublicController::class, 'rate'])->whereUuid('ticket')->middleware([OutsidePage::class, 'signed', 'throttle:10,1,rate-submit']);
 
 // A supplier quotes on a request for quotation from the link sent to them: no sign-in, that request only.
-Route::get('q/{token}', [RfqQuoteController::class, 'show'])->name('rfq.quote')->middleware('throttle:30,1,rfq');
-Route::post('q/{token}', [RfqQuoteController::class, 'quote'])->middleware('throttle:10,1,rfq-submit');
+Route::get('q/{token}', [RfqQuoteController::class, 'show'])->name('rfq.quote')->middleware([OutsidePage::class, 'throttle:30,1,rfq']);
+Route::post('q/{token}', [RfqQuoteController::class, 'quote'])->middleware([OutsidePage::class, 'throttle:10,1,rfq-submit']);
 
 // The supplier portal: the supplier's own page from their secret link (orders, invoices, payments). 404 while it is off.
-Route::prefix('s/{token}')->middleware('throttle:30,1,supplier-portal')->group(function () {
+Route::prefix('s/{token}')->middleware([OutsidePage::class, 'throttle:30,1,supplier-portal'])->group(function () {
     Route::get('/', [SupplierPortalController::class, 'home'])->name('supplier.portal');
     Route::get('order/{po}', [SupplierPortalController::class, 'order'])->name('supplier.portal.order')->whereUuid('po');
     Route::get('order/{po}/pdf', [SupplierPortalController::class, 'orderPdf'])->name('supplier.portal.order-pdf')->whereUuid('po');

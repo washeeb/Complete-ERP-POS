@@ -29,7 +29,7 @@ class ReviewItem extends Model
         'delivery_code' => 'Wrong delivery code given without a signal (kept with its photo or signature)',
         'rider_cash' => 'Rider handed in a different amount than was collected',
         'grn_held' => 'Delivery above the over-delivery tolerance',
-        'credit_hold' => 'Customer order on credit hold',
+        'credit_hold' => 'Customer order on hold',
         'credit_over_limit' => 'Credit sale over the customer’s limit',
         'customer_conflict' => 'Customer edited in two places',
         'discount_over_limit' => 'Discount above the cashier’s limit (offline)',

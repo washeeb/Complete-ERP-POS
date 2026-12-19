@@ -6,7 +6,6 @@ use App\Domain\Customers\CustomerLedger;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\PrintController;
-use App\Models\Category;
 use App\Models\Customer;
 use App\Models\MomoCharge;
 use App\Models\SalePayment;
@@ -39,6 +38,8 @@ class PortalController extends Controller
             return redirect()->route('trade.catalogue', $slug);
         }
 
+        session()->keep(['trade_sent_to', 'trade_shown']); // still there after a wrong code
+
         return view('trade.sign-in', $this->page($tenant, null) + ['waiting' => $this->portal->waitingForCode($tenant->id), 'sentTo' => session('trade_sent_to'),
             'shown' => session('trade_shown')]);
     }
@@ -49,12 +50,9 @@ class PortalController extends Controller
         $login = trim((string) $request->validate(['login' => ['required', 'string', 'max:160']], ['login.required' => 'Enter your phone number or e-mail address.'])['login']);
         $contact = $this->portal->contactFor($tenant->id, $login);
         // The same answer whether or not the number is known, so the page cannot be used to find out who buys here.
-        $sent = $contact ? $this->portal->sendCode($contact, $login) : ['to' => 'you', 'shown' => null];
+        $sent = $contact ? $this->portal->sendCode($contact, $login) : $this->portal->pretendCode($tenant->id, $login);
         if ($sent === null) {
             return back()->with('trade_error', 'Too many codes were sent. Wait 10 minutes and try again.');
-        }
-        if (! $contact) {
-            session()->put('trade_portal_code.'.$tenant->id, [null, null, now()->addMinutes(TradePortal::CODE_MINUTES)->getTimestamp(), 0]);
         }
 
         return redirect()->route('trade.home', $slug)->with(['trade_sent_to' => $sent['to'], 'trade_shown' => $sent['shown']]);
@@ -70,11 +68,14 @@ class PortalController extends Controller
         }
         $code = (string) $request->validate(['code' => ['required', 'string', 'max:12']], ['code.required' => 'Enter the six-digit code.'])['code'];
         if (! $this->portal->verify($tenant->id, $code)) {
+            session()->keep(['trade_sent_to', 'trade_shown']);
+
             return redirect()->route('trade.home', $slug)->with('trade_error', $this->portal->waitingForCode($tenant->id)
                 ? 'That code is not right. Check it and try again.' : 'That code has run out or was tried too often. Ask for a new one.');
         }
 
-        return redirect()->intended(route('trade.catalogue', $slug));
+        // Its own note of where they were going: the back office in the same browser keeps one too (url.intended).
+        return redirect()->to((string) session()->pull("trade_portal_to.{$tenant->id}", route('trade.catalogue', $slug)));
     }
 
     public function signOut(string $slug): RedirectResponse
@@ -95,7 +96,7 @@ class PortalController extends Controller
         $category = is_string($category) && preg_match('/^[0-9a-f-]{36}$/', $category) ? $category : null;
 
         return view('trade.catalogue', $this->page($tenant, $c) + ['list' => $this->portal->catalogue($c, $q, $category, (int) $request->query('page', 1)),
-            'q' => $q, 'category' => $category, 'categories' => Category::where('is_active', true)->orderBy('name')->get(['id', 'name']),
+            'q' => $q, 'category' => $category, 'categories' => $this->portal->categories($c),
             'cart' => $this->portal->cart($tenant->id), 'deals' => $this->deals($c)]);
     }
 
@@ -113,7 +114,8 @@ class PortalController extends Controller
             return back()->with('trade_error', $e->getMessage());
         }
 
-        return back()->with('trade_done', (float) ($data['qty'] ?? 0) > 0 ? 'In your order.' : 'Taken out of your order.');
+        // Back to the same item, not to the top of a long list.
+        return back()->withFragment('u-'.$data['unit_id'])->with('trade_done', (float) ($data['qty'] ?? 0) > 0 ? 'In your order.' : 'Taken out of your order.');
     }
 
     public function basket(string $slug): View|RedirectResponse
@@ -285,7 +287,9 @@ class PortalController extends Controller
 
     private function toSignIn(string $slug): RedirectResponse
     {
-        session()->put('url.intended', request()->fullUrl());
+        if (request()->isMethod('GET')) { // a form that was being sent cannot be opened again
+            session()->put('trade_portal_to.'.app(TenantContext::class)->id(), request()->fullUrl());
+        }
 
         return redirect()->route('trade.home', $slug)->with('trade_error', 'Sign in to carry on.');
     }

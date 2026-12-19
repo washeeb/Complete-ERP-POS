@@ -47,7 +47,8 @@ final class HealthChecksScreen
     /** @param  array<string, mixed>  $p  from, to, kind, flags (comma-separated), patient, page, per */
     public function readings(array $p): array
     {
-        $q = HealthReading::query()->with('customer', 'branch');
+        $ids = Erp::branchIds('pharmacy.patients'); // null = every branch
+        $q = HealthReading::query()->with('customer', 'branch')->when($ids !== null, fn ($x) => $x->whereIn('branch_id', $ids));
         $date = fn ($v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $v) ? (string) $v : null;
         if ($from = $date($p['from'] ?? '')) {
             $q->where('taken_at', '>=', $from.' 00:00:00');
@@ -83,7 +84,10 @@ final class HealthChecksScreen
     /** What Record a reading and Add a fee service offer. */
     public function readingForm(): array
     {
-        return ['branches' => self::choices(FinanceUi::branches()), 'branch' => (string) FinanceUi::hq(), 'kinds' => self::choices(HealthReading::KINDS),
+        $branches = array_intersect_key(FinanceUi::branches(), array_flip(HealthReadingsRules::branchIds()));
+        $hq = (string) FinanceUi::hq();
+
+        return ['branches' => self::choices($branches), 'branch' => isset($branches[$hq]) ? $hq : (string) array_key_first($branches), 'kinds' => self::choices(HealthReading::KINDS),
             'results' => collect(HealthReading::RESULTS)->map(fn ($r) => self::choices($r))->all(), 'currency' => $this->currency(),
             'exponent' => Money::exponent($this->currency()),
             'tax_groups' => self::canAddService() ? self::choices(TaxGroup::orderBy('name')->pluck('name', 'id')->all()) : []];

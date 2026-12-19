@@ -17,7 +17,9 @@ use App\Domain\Sales\CustomerOrderService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\AuditLog;
 use App\Domain\Support\DomainException;
+use App\Models\Barcode;
 use App\Models\Branch;
+use App\Models\Category;
 use App\Models\Customer;
 use App\Models\CustomerOrder;
 use App\Models\Delivery;
@@ -34,6 +36,7 @@ use App\Notifications\BellNotice;
 use App\Support\Money;
 use App\Support\OfficeUrl;
 use App\Support\Qty;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -134,8 +137,31 @@ final class TradePortal
         }
         DB::transaction(fn () => app(AuditLog::class)->record($this->actor($c), 'trade_portal.code_sent', $c, ['to' => [null, $byEmail ? 'e-mail' : 'phone']]));
 
-        return ['to' => $byEmail ? self::maskEmail((string) $c->email) : 'your phone ending '.substr(preg_replace('/\D/', '', (string) $c->phone), -3),
-            'shown' => Tenant::isPractice($c->tenant_id) ? $code : null];
+        return ['to' => self::sentTo($login), 'shown' => Tenant::isPractice($c->tenant_id) ? $code : null];
+    }
+
+    /**
+     * Somebody nobody added asks for a code: nothing is sent, and they read exactly what a customer would (where it
+     * went, and the same limit on codes), so the page cannot be used to find out who buys here.
+     *
+     * @return array{to: string, shown: null}|null null when too many were asked for
+     */
+    public function pretendCode(string $tenantId, string $login): ?array
+    {
+        $key = "trade-portal-code:{$tenantId}:".sha1(mb_strtolower(preg_replace('/\s+/', '', $login)));
+        if (RateLimiter::tooManyAttempts($key, 3)) {
+            return null;
+        }
+        RateLimiter::hit($key, self::CODE_MINUTES * 60);
+        session()->put($this->codeKey($tenantId), [null, null, now()->addMinutes(self::CODE_MINUTES)->getTimestamp(), 0]);
+
+        return ['to' => self::sentTo($login), 'shown' => null];
+    }
+
+    /** Where a code goes, told from what the person typed and never from what is on file. */
+    private static function sentTo(string $login): string
+    {
+        return str_contains($login, '@') ? self::maskEmail(mb_strtolower(trim($login))) : 'your phone ending '.substr(preg_replace('/\D/', '', $login), -3);
     }
 
     /** The code typed: signs the person in when right. Five wrong tries end the code. */
@@ -228,10 +254,10 @@ final class TradePortal
         if (! $list) {
             return ['rows' => [], 'total' => 0, 'page' => 1, 'pages' => 1];
         }
-        $priced = DB::table('prices')->where('price_list_id', $list->id)->select('product_id');
-        $query = Product::where('is_active', true)->whereIn('id', $priced)->with('category')
+        $query = $this->sold($list, $warehouse)->with('category')
             ->when($categoryId, fn ($x) => $x->where('category_id', $categoryId))
-            ->when(trim($q) !== '', fn ($x) => $x->where(fn ($y) => $y->where('name', 'ilike', '%'.trim($q).'%')->orWhere('sku', 'ilike', '%'.trim($q).'%')->orWhere('barcode', trim($q))));
+            ->when(trim($q) !== '', fn ($x) => $x->where(fn ($y) => $y->where('name', 'ilike', '%'.trim($q).'%')->orWhere('sku', 'ilike', '%'.trim($q).'%')
+                ->orWhereIn('id', Barcode::where('code', trim($q))->select('product_id'))));
         $total = (clone $query)->count();
         $per = 30;
         $pages = max(1, (int) ceil($total / $per));
@@ -262,6 +288,24 @@ final class TradePortal
         return ['rows' => $rows, 'total' => $total, 'page' => $page, 'pages' => $pages, 'currency' => $list->currency_code, 'includes_tax' => (bool) $list->prices_include_tax];
     }
 
+    /** What this store sells from a price list: its own kind of business and what every business shares, not its sister companies' goods. */
+    private function sold(PriceList $list, Warehouse $warehouse): Builder
+    {
+        $industry = Branch::withoutGlobalScopes()->whereKey($warehouse->branch_id)->value('industry_id');
+
+        return Product::where('is_active', true)->whereIn('id', DB::table('prices')->where('price_list_id', $list->id)->select('product_id'))
+            ->when($industry, fn ($x) => $x->where(fn ($y) => $y->whereNull('industry_id')->orWhere('industry_id', $industry)));
+    }
+
+    /** @return Collection<int, Category> the groups there is something to order from */
+    public function categories(TradePortalContact $c): Collection
+    {
+        $warehouse = $this->warehouse($this->account($c), $c->customer);
+        $list = $this->priceList($c->customer, $warehouse);
+
+        return $list ? Category::where('is_active', true)->whereIn('id', $this->sold($list, $warehouse)->select('category_id'))->orderBy('name')->get(['id', 'name']) : collect();
+    }
+
     /** @return array<string, string> unit id => quantity, as the person left it */
     public function cart(string $tenantId): array
     {
@@ -270,7 +314,9 @@ final class TradePortal
 
     public function putInCart(TradePortalContact $c, string $unitId, string $qty): void
     {
-        $unit = ProductUom::whereKey($unitId)->whereHas('product', fn ($p) => $p->where('is_active', true))->first()
+        $warehouse = $this->warehouse($this->account($c), $c->customer) ?? throw new DomainException('Ordering is not open for you yet. Call us.');
+        $list = $this->priceList($c->customer, $warehouse);
+        $unit = ($list ? ProductUom::whereKey($unitId)->whereIn('product_id', $this->sold($list, $warehouse)->select('id'))->first() : null)
             ?? throw new DomainException('That item is not on sale now.');
         $milli = Qty::toMilli(trim($qty) === '' ? '0' : $qty);
         if ($milli < 0 || $milli > 1_000_000_000) {

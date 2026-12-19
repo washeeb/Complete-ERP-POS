@@ -140,8 +140,10 @@ final class RetailWholesaleDemoLife implements DemoLife
         $manager = $this->scene->manager(self::MODULE);
         $quote = $this->orders->saveQuotation($manager, new CustomerOrder, ['customer_id' => $customer->id, 'warehouse_id' => $this->store->id, 'customer_ref' => 'PO-'.(5000 + $n), 'lines' => $this->cartons(3)]);
         $this->scene->tally('carton orders');
+        $order = $this->orders->confirm($manager, $quote, 'Small top-up for a regular customer');
 
-        return $this->orders->confirm($manager, $quote, 'Small top-up for a regular customer');
+        // Over their limit: the owner rings them and lets it go, so held orders do not pile up and hold every later one.
+        return $order->status === 'on_hold' ? $this->orders->release($this->scene->owner, $order, 'They pay for the last delivery when this one arrives') : $order;
     }
 
     /** @return list<array{product_uom_id: string, qty: string}> */
