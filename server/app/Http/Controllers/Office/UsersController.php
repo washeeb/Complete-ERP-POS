@@ -209,6 +209,7 @@ class UsersController extends Controller
             'signin_method' => ['required', Rule::in(array_keys(User::SIGNIN_METHODS))],
             'security_level' => ['required', 'integer', 'min:1', $u && $u->id === $request->user()->id ? 'max:7' : "max:{$max}"],
             'password' => [$create ? 'required' : 'nullable', 'string', Password::min(12)],
+            'must_change_password' => ['boolean'],
             'reason' => ['nullable', 'string', 'max:255'],
         ], ['username.regex' => 'Letters, numbers, dots, dashes and underscores only.', 'security_level.max' => 'You cannot give a level above your own.',
             'password.required' => 'Give a password (at least 12 characters).']);

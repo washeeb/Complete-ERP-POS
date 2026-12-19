@@ -51,6 +51,7 @@ use App\Http\Controllers\Office\MessagingController as OfficeMessagingController
 use App\Http\Controllers\Office\NotificationsController as OfficeNotificationsController;
 use App\Http\Controllers\Office\OfficeController;
 use App\Http\Controllers\Office\OnlineController as OfficeOnlineController;
+use App\Http\Controllers\Office\PasswordResetController as OfficePasswordResetController;
 use App\Http\Controllers\Office\PricingController as OfficePricingController;
 use App\Http\Controllers\Office\ProcurementController as OfficeProcurementController;
 use App\Http\Controllers\Office\ProductsController as OfficeProductsController;
@@ -136,6 +137,12 @@ Route::prefix('office-auth')->middleware(['throttle:30,1,office-auth', TrackComp
     Route::post('verify', [OfficeSignInController::class, 'verify']);
     Route::post('choose', [OfficeSignInController::class, 'choose']);
     Route::post('cancel', [OfficeSignInController::class, 'cancel']);
+    Route::post('new-password', [OfficeSignInController::class, 'newPassword']);
+    Route::post('forgot-username', [OfficePasswordResetController::class, 'username']);
+    Route::post('forgot-password', [OfficePasswordResetController::class, 'start']);
+    Route::post('forgot-password/code', [OfficePasswordResetController::class, 'code']);
+    Route::post('forgot-password/second', [OfficePasswordResetController::class, 'second']);
+    Route::post('forgot-password/new', [OfficePasswordResetController::class, 'choose']);
 });
 Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackComputer::class, SignOutWhenIdle::class])->group(function () {
     Route::post('sign-out', [OfficeSignInController::class, 'signOut']);

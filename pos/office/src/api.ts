@@ -1070,7 +1070,9 @@ export type NotificationItem = { id: string; title: string; body: string | null;
 export type AuthChallenge = { provider: string; providers: { id: string; label: string }[]; recoverable: boolean; name: string }
 export type AuthState = { company: string; color: string; logo: string | null; logo_dark: string | null; tagline: string | null; signed_in: boolean
   challenge: AuthChallenge | null; passkey_message: string | null; powered_by: Frame['powered_by']
-  demo: { password: string; people: { who: string; username: string; pin: string | null; where: string }[] } | null }
+  demo: { password: string; people: { who: string; username: string; pin: string | null; where: string }[] } | null
+  change_password: { name: string } | null }
+export type ResetStep = { step: 'code' | 'asked' | 'second' | 'new' | 'done'; message?: string; login?: string }
 export type ReconfirmState = { confirmed: boolean; minutes: number; app: boolean; passkey: boolean; password: boolean; sent_to: string | null }
 export type ProfilePrefs = { home: string; rows: number; theme: string; date: string; density: string; office_look: string }
 export type ProfileData = { name: string; email: string; photo: string | null; has_photo: boolean; look: string; looks: (Option & { detail: string })[]
@@ -2536,10 +2538,18 @@ export const api = {
   // Signing in (part 41): open signed out.
   authState: () => call<AuthState>('/office-auth/state'),
   authSignIn: (body: { login: string; password: string; remember: boolean }) =>
-    call<{ signed_in?: boolean; open?: string; challenge?: AuthChallenge }>('/office-auth/sign-in', { method: 'POST', body: JSON.stringify(body) }),
-  authVerify: (body: { code?: string; recovery_code?: string }) => call<{ signed_in: boolean; open: string }>('/office-auth/verify', { method: 'POST', body: JSON.stringify(body) }),
+    call<{ signed_in?: boolean; open?: string; challenge?: AuthChallenge; change_password?: { name: string } }>('/office-auth/sign-in', { method: 'POST', body: JSON.stringify(body) }),
+  authVerify: (body: { code?: string; recovery_code?: string }) => call<{ signed_in?: boolean; open?: string; change_password?: { name: string } }>('/office-auth/verify', { method: 'POST', body: JSON.stringify(body) }),
   authChoose: (provider: string, email = false) =>
     call<{ challenge: AuthChallenge; sent_to: string | null }>('/office-auth/choose', { method: 'POST', body: JSON.stringify({ provider, email }) }),
   authCancel: () => call<{ ok: boolean }>('/office-auth/cancel', { method: 'POST', body: '{}' }),
+  authNewPassword: (password: string, confirmation: string) =>
+    call<{ signed_in: boolean; open: string }>('/office-auth/new-password', { method: 'POST', body: JSON.stringify({ password, password_confirmation: confirmation }) }),
+  forgotUsername: (login: string) => call<{ message: string }>('/office-auth/forgot-username', { method: 'POST', body: JSON.stringify({ login }) }),
+  forgotPassword: (login: string) => call<ResetStep>('/office-auth/forgot-password', { method: 'POST', body: JSON.stringify({ login }) }),
+  resetCode: (code: string) => call<ResetStep>('/office-auth/forgot-password/code', { method: 'POST', body: JSON.stringify({ code }) }),
+  resetSecond: (body: { code?: string; recovery_code?: string }) => call<ResetStep>('/office-auth/forgot-password/second', { method: 'POST', body: JSON.stringify(body) }),
+  resetChoose: (password: string, confirmation: string) =>
+    call<ResetStep>('/office-auth/forgot-password/new', { method: 'POST', body: JSON.stringify({ password, password_confirmation: confirmation }) }),
   twoFactorSetupState: () => call<{ name: string; enabled: boolean; required: boolean; home: string }>('/office-api/two-factor-setup'),
 }

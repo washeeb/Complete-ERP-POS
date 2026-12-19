@@ -33,6 +33,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use SensitiveParameter;
 
 /** Users, roles and grants. Every rule here exists to stop privilege escalation. */
 final class AccessService
@@ -82,11 +84,12 @@ final class AccessService
             'created_by' => $actor->id,
             'phone' => filled($data['phone'] ?? null) ? trim($data['phone']) : null,
             'signin_method' => $data['signin_method'] ?? 'default',
+            'must_change_password' => (bool) ($data['must_change_password'] ?? false), // they choose their own at the first sign-in
         ]);
         $this->assertSignIn($user);
         $this->assertUnique($user);
         $this->viaApproval($actor, 'user.create', ['password' => Hash::isHashed((string) $data['password']) ? $data['password'] : Hash::make($data['password'])]
-            + array_intersect_key($data, array_flip(['name', 'username', 'email', 'security_level', 'phone', 'signin_method'])),
+            + array_intersect_key($data, array_flip(['name', 'username', 'email', 'security_level', 'phone', 'signin_method', 'must_change_password'])),
             "Add the user {$user->name} ({$user->username}, level L{$level}).");
         $this->assertLevelGrantable($actor, $level);
         app(LicenseManager::class)->assertWithin('users', User::licensedCount(), 'active users');
@@ -107,7 +110,7 @@ final class AccessService
         $changed = self::sensitiveChanges($user, $data);
         if ($changed) {
             $this->viaApproval($actor, 'user.update', ['data' => (! empty($data['password']) && ! Hash::isHashed((string) $data['password']) ? ['password' => Hash::make($data['password'])] : [])
-                + array_intersect_key($data, array_flip(['name', 'username', 'email', 'security_level', 'is_active', 'phone', 'signin_method', 'password'])), 'reason' => $reason],
+                + array_intersect_key($data, array_flip(['name', 'username', 'email', 'security_level', 'is_active', 'phone', 'signin_method', 'password', 'must_change_password'])), 'reason' => $reason],
                 "Change {$user->name}: ".implode(', ', $changed).'.', $user);
         }
         if ($user->id !== $actor->id) {
@@ -130,6 +133,8 @@ final class AccessService
         $user->forceFill(array_intersect_key($data, array_flip(['phone', 'signin_method'])));
         if (! empty($data['password'])) {
             $user->password = $data['password'];
+            // Someone else's new password: they choose their own when they next sign in (unless the form said not to).
+            $user->must_change_password = $user->id !== $actor->id && (bool) ($data['must_change_password'] ?? false);
         }
         $this->assertSignIn($user);
         $this->assertUnique($user);
@@ -147,6 +152,22 @@ final class AccessService
     }
 
     /** Self-service profile edits (name, email, password). The screen asks for the current password first. */
+    /**
+     * A person sets their own password without being signed in: after "Forgot your password?" (user.password_reset) or
+     * at the first sign-in after someone else set it (user.password_chosen). Kept-signed-in browsers stop working.
+     */
+    public function setOwnPassword(User $user, #[SensitiveParameter] string $password, string $action): User
+    {
+        if (Hash::check($password, (string) $user->password)) {
+            throw new DomainException('Choose a password different from the one you had.');
+        }
+        $user->password = $password;
+        $user->must_change_password = false;
+        $user->setRememberToken(Str::random(60));
+
+        return $this->recorder->save(Actor::user($user, 'web'), $user, $action);
+    }
+
     public function updateOwnProfile(Actor $actor, User $user, array $data): User
     {
         if ($actor->id === null || $actor->id !== $user->id) {
