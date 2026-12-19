@@ -66,7 +66,7 @@ final class Replication
         'warehouse' => ['label' => 'Bins, transfers, stock requests, counts and reorder levels', 'direction' => 'both',
             'tables' => ['bin' => 'bins', 'stock_transfer' => 'stock_transfers', 'stock_request' => 'stock_requests', 'stock_count' => 'stock_counts', 'reorder_rule' => 'reorder_rules',
                 'stock_adjustment' => 'stock_adjustments', 'supplier_return' => 'supplier_returns', 'waybill' => 'waybills', 'van_settlement' => 'van_settlements',
-                'delivery_zone' => 'delivery_zones', 'delivery_slot' => 'delivery_slots', 'delivery_vehicle' => 'delivery_vehicles', 'vehicle_paper' => 'vehicle_papers', 'fuel_log' => 'fuel_logs', 'delivery_courier' => 'delivery_couriers', 'delivery_run' => 'delivery_runs', 'delivery_job' => 'delivery_jobs']],
+                'delivery_zone' => 'delivery_zones', 'delivery_slot' => 'delivery_slots', 'delivery_vehicle' => 'delivery_vehicles', 'vehicle_paper' => 'vehicle_papers', 'fuel_log' => 'fuel_logs', 'delivery_courier' => 'delivery_couriers', 'delivery_run' => 'delivery_runs', 'delivery_job' => 'delivery_jobs', 'pick_list' => 'pick_lists']],
         'customers' => ['label' => 'Customers and what they owe', 'direction' => 'both',
             'tables' => ['customer' => 'customers', 'customer_ledger_batch' => null, 'loyalty_batch' => null, 'stored_value' => 'stored_values', 'stored_value_batch' => null, 'patient_profile' => 'patient_profiles',
                 'reservation' => 'reservations', 'deposit_movement' => 'deposit_movements',

@@ -2,7 +2,7 @@ import {
   Badge, Button, Input, Link, makeStyles, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
 import {
-  CheckmarkCircleRegular, DismissCircleRegular, DocumentTextRegular, EditRegular, LockOpenRegular, PrintRegular, VehicleTruckProfileRegular,
+  ArrowExitRegular, CheckmarkCircleRegular, DismissCircleRegular, DocumentTextRegular, EditRegular, LockOpenRegular, PrintRegular, VehicleTruckProfileRegular,
 } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { api, type CoDetail } from '../api'
@@ -35,7 +35,7 @@ const useStyles = makeStyles({
 
 const END = { style: { justifyContent: 'flex-end' } }
 const day = (d: string | null) => (d ? new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—')
-type Dialog = 'confirm' | 'release' | 'deliver' | 'cancel' | null
+type Dialog = 'confirm' | 'release' | 'deliver' | 'close_rest' | 'cancel' | null
 
 /**
  * One quote or order (part 15): the customer, the store it is supplied from, the lines (ordered and delivered), who
@@ -70,7 +70,7 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
     setTo({ delivered_to: '', vehicle: '' })
     setDialog(d)
   }
-  const run = (action: 'confirm' | 'release' | 'deliver' | 'cancel', body: Record<string, unknown> = {}) => api.customerOrderAction(o.id, action, body).then((r) => {
+  const run = (action: 'confirm' | 'release' | 'deliver' | 'close_rest' | 'cancel', body: Record<string, unknown> = {}) => api.customerOrderAction(o.id, action, body).then((r) => {
     setO(r.order)
     onTitle(r.order.order ?? r.order.quote)
     setDialog(null)
@@ -93,6 +93,7 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
           {a.waybill && <Button icon={<VehicleTruckProfileRegular />} onClick={() => navigate(appPathFor(a.waybill!))}>Waybill</Button>}
           {a.invoices && <Button icon={<DocumentTextRegular />} onClick={() => navigate(appPathFor(a.invoices!))}>Invoices</Button>}
           {a.edit && <Button icon={<EditRegular />} onClick={() => navigate(`/office/customer-orders/${o.id}/edit`)}>Edit</Button>}
+          {a.close_rest && <Button icon={<ArrowExitRegular />} onClick={() => open('close_rest')}>Let the rest go</Button>}
           {a.cancel && <Button icon={<DismissCircleRegular />} onClick={() => open('cancel')}>{a.cancel}</Button>}
         </div>
       </div>
@@ -128,7 +129,8 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
             {o.lines.map((l, i) => (
               <TableRow key={i}>
                 <TableCell>{l.name}<Text block size={200} className={s.muted}>{l.sku}{l.terms && ` · ${l.terms}`}</Text></TableCell>
-                <TableCell className={s.end}>{l.ordered}</TableCell><TableCell className={s.end}>{l.delivered}</TableCell>
+                <TableCell className={s.end}>{l.ordered}</TableCell>
+                <TableCell className={s.end}>{l.delivered}{l.closed && <Text block align="end" size={200} className={s.muted}>{l.closed} let go</Text>}</TableCell>
                 <TableCell className={s.end}>{m(l.price)}{l.list_price !== null && <Text block align="end" size={200} className={s.muted}>was {m(l.list_price)}</Text>}</TableCell><TableCell className={s.end}>{m(l.total)}</TableCell>
               </TableRow>
             ))}
@@ -146,6 +148,12 @@ export function CustomerOrderPage({ id, onTitle }: { id: string; onTitle: (t: st
               {a.below_terms.can_accept && <TextField label="Why accept it anyway" required maxLength={120} value={reason} onChange={setReason} placeholder="e.g. their first order" />}
             </div>
           )}
+        </Ask>
+      )}
+      {dialog === 'close_rest' && (
+        <Ask title="Let the rest go?" go="Let the rest go" ready={reason.trim() !== ''} onClose={() => setDialog(null)} run={() => run('close_rest', { reason })}>
+          <Text block style={{ marginBottom: 8 }}>What is not delivered yet is no longer owed: the order is complete with what was delivered, and it leaves the back-orders. What was delivered stays invoiced.</Text>
+          <TextField label="Reason" required maxLength={255} value={reason} onChange={setReason} placeholder="e.g. the customer no longer wants it" />
         </Ask>
       )}
       {(dialog === 'release' || dialog === 'cancel') && (

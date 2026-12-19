@@ -54,7 +54,7 @@ final class TradeService
         if ($account->archived_at) {
             throw new DomainException("{$customer->name} had a trade account before. Restore it instead.");
         }
-        $account->fill(array_intersect_key($d, array_flip(['tier_id', 'rep_id', 'min_order_minor', 'order_note'])));
+        $account->fill(array_intersect_key($d, array_flip(['tier_id', 'rep_id', 'min_order_minor', 'order_note', 'backorders'])));
         if ($account->tier_id && $account->isDirty('tier_id') && ! TradeTier::whereKey($account->tier_id)->whereNull('archived_at')->exists()) {
             throw new DomainException('Choose a tier from the list.');
         }

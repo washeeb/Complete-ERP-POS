@@ -34,4 +34,7 @@ interface OrderTerms
 
     /** The permission that lets someone accept it anyway, with a reason. */
     public function waivePermission(): string;
+
+    /** False when the customer takes no back-orders: what a delivery leaves undelivered is let go instead of waiting. */
+    public function backorders(Customer $customer, Warehouse $warehouse): bool;
 }

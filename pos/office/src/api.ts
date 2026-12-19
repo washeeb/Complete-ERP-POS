@@ -631,8 +631,8 @@ export type CoDetail = {
   customer: { name: string | null; open: string | null }; warehouse: string | null; net: number; tax: number; total: number
   customer_ref: string | null; valid_until: string | null; created_by: string | null; created_at: string | null; released_by: string | null
   hold_reason: string | null; close_reason: string | null; note: string | null
-  lines: { sku: string; name: string; ordered: string; delivered: string; price: number; list_price: number | null; terms: string | null; total: number }[]
-  actions: { print: string; edit: boolean; confirm: boolean; below_terms: { why: string; can_accept: boolean } | null; release: boolean; deliver: { lines: CoDeliverLine[] } | null; waybill: string | null; invoices: string | null; cancel: string | null }
+  lines: { sku: string; name: string; ordered: string; delivered: string; closed: string | null; price: number; list_price: number | null; terms: string | null; total: number }[]
+  actions: { print: string; edit: boolean; confirm: boolean; below_terms: { why: string; can_accept: boolean } | null; release: boolean; deliver: { lines: CoDeliverLine[] } | null; waybill: string | null; invoices: string | null; close_rest: boolean; cancel: string | null }
 }
 export type CoLine = { product_uom_id: string; qty: string; label: string | null }
 export type CoValues = { customer_id: string; customer_label: string | null; warehouse_id: string; valid_until: string; customer_ref: string; note: string; lines: CoLine[] }
@@ -945,7 +945,7 @@ export type LogCourierValues = { branch_id: string; name: string; phone: string;
 export type LogCourier = LogArchive & { id: string; name: string; branch: string; supplier: string | null; runs: number; sent: number; delivered: number; charges: number; values: LogCourierValues }
 export type LogCourierList = LogPeriod & { rows: LogCourier[] }
 /** Wholesale → Trade accounts, Tiers & deals. Amounts in rows are minor units; in `values` they are what a form shows. */
-export type TradeAccountValues = { customer_id: string; tier_id: string; rep_id: string; minimum: string; order_note: string }
+export type TradeAccountValues = { customer_id: string; tier_id: string; rep_id: string; minimum: string; order_note: string; backorders: boolean }
 export type TradeAccountRow = LogArchive & { archive_blockers: string[]; id: string; customer_id: string; name: string; code: string; phone: string | null; tier: string | null; rep: string | null; price_list: string | null
   discount: string | null; minimum: number; ordered: number; last: string | null; balance: number; overdue: number; limit: number | null; hold: boolean; values: TradeAccountValues }
 export type TradeAccountList = { currency: string; exponent: number; total: number; page: number; per: number; sort: string; dir: 'asc' | 'desc'; can_change: boolean; tiers: Option[]; reps: Option[]; rows: TradeAccountRow[] }
@@ -953,6 +953,20 @@ export type TradeTierValues = { name: string; price_list_id: string; discount: s
 export type TradeTierRow = LogArchive & { archive_blockers: string[]; id: string; name: string; price_list: string | null; accounts: number; values: TradeTierValues }
 export type TradeDealValues = { name: string; count_in: string; steps: { from: string; percent: string }[]; products: Option[]; category_ids: string[]; tier_ids: string[]; starts_on: string; ends_on: string }
 export type TradeDealRow = LogArchive & { archive_blockers: string[]; id: string; name: string; for: string; covers: string; state: 'running' | 'later' | 'ended'; values: TradeDealValues }
+/** Wholesale → Pick lists and Back-orders (part 2). Quantities are display strings in the line's unit. */
+export type PickWaiting = { id: string; order: string; customer: string | null; since: string | null; lines: number; backorder: boolean; value: number; currency: string; exponent: number; stock: 'all' | 'some' | 'none' }
+export type PickListRow = { id: string; number: string; status: string; status_label: string; tone: string; orders: number; lines: number; packages: number; created_by: string; created_at: string | null; done_at: string | null }
+export type PickingPageData = { stores: Option[]; store: string | null; show: string; total: number; page: number; per: number; waiting: PickWaiting[]; lists: PickListRow[] }
+export type PickPackage = { no?: number; kind: string; order_id: string; weight: string; lines: Record<string, string> }
+export type PickListDetail = { id: string; number: string; status: string; status_label: string; tone: string; store: string; uses_bins: boolean; note: string | null
+  created_by: string; created_at: string | null; picked_by: string | null; picked_at: string | null; done_by: string | null; done_at: string | null; cancel_reason: string | null
+  kinds: Option[]; deliveries: { number: string; open: string | null }[]
+  lines: { id: string; bin: string | null; sku: string; name: string; unit: string; qty: string; picked: string | null; order: string | null; customer: string | null }[]
+  orders: { id: string; order: string | null; customer: string | null; open: string; lines: { id: string; item: string; unit: string; picked: string }[] }[]
+  packages: PickPackage[]; actions: { pick: boolean; pack: boolean; dispatch: boolean; cancel: boolean; print: string; labels: string | null } }
+export type BackorderRow = { id: string; order_id: string; order: string; customer: string | null; customer_open: string | null; item: string; unit: string; ordered: string
+  delivered: string; waiting: string; since: string | null; in_stock: string; can_go: 'all' | 'some' | 'none' }
+export type BackorderList = { stores: Option[]; store: string | null; total: number; page: number; per: number; rows: BackorderRow[] }
 export type TradeTermsList = { currency: string; exponent: number; can_change: boolean; count_in: Option[]; categories: Option[]; price_lists: Option[]; tier_choices: Option[]; tiers: TradeTierRow[]; deals: TradeDealRow[] }
 export type LogSlotValues = { branch_id: string; days: string[]; starts_at: string; ends_at: string; cutoff_minutes: string; capacity: string; is_active: boolean }
 export type LogZoneList = { can_create: boolean; branches: Option[]; currency: string; exponent: number; days: Option[]; fee_ready: boolean
@@ -1881,7 +1895,7 @@ export const api = {
   coAddCustomer: (body: { name: string; phone?: string; email?: string }) => call<{ id: string; label: string; existed: boolean }>('/office-api/customer-orders/add-customer', { method: 'POST', body: JSON.stringify(body) }),
   saveCustomerOrder: (id: string | null, body: Omit<CoValues, 'customer_label' | 'lines'> & { lines: { product_uom_id: string; qty: string }[] }) =>
     call<{ id: string }>(id ? `/office-api/customer-orders/${id}` : '/office-api/customer-orders', { method: 'POST', body: JSON.stringify(body) }),
-  customerOrderAction: (id: string, action: 'confirm' | 'release' | 'deliver' | 'cancel', body: Record<string, unknown> = {}) =>
+  customerOrderAction: (id: string, action: 'confirm' | 'release' | 'deliver' | 'close_rest' | 'cancel', body: Record<string, unknown> = {}) =>
     call<{ message: string; held: boolean; order: CoDetail }>(`/office-api/customer-orders/${id}/action`, { method: 'POST', body: JSON.stringify({ action, ...body }) }),
   customerPayments: (query: string, signal?: AbortSignal) => call<CpList>(`/office-api/customer-payments?${query}`, { signal }),
   customerPaymentsOptions: () => call<CpOptions>('/office-api/customer-payments/options'),
@@ -2115,6 +2129,12 @@ export const api = {
   tradeCustomers: (q: string, signal?: AbortSignal) => call<{ results: CustomerOption[] }>(`/office-api/wholesale/customers?q=${encodeURIComponent(q)}`, { signal }),
   tradeProducts: (q: string, signal?: AbortSignal) => call<{ results: Option[] }>(`/office-api/wholesale/products?q=${encodeURIComponent(q)}`, { signal }),
   saveTradeAccount: (body: TradeAccountValues) => call<{ id: string; message: string }>('/office-api/wholesale/accounts', { method: 'POST', body: JSON.stringify(body) }),
+  picking: (query: string, signal?: AbortSignal) => call<PickingPageData>(`/office-api/wholesale/picking?${query}`, { signal }),
+  makePickList: (store: string, orders: string[], note: string) => call<{ id: string; message: string }>('/office-api/wholesale/pick-lists', { method: 'POST', body: JSON.stringify({ store, orders, note }) }),
+  pickList: (id: string) => call<PickListDetail>(`/office-api/wholesale/pick-lists/${id}`),
+  pickListAction: (id: string, action: 'picked' | 'pack' | 'dispatch' | 'cancel', body: Record<string, unknown> = {}) =>
+    call<{ message: string; list: PickListDetail }>(`/office-api/wholesale/pick-lists/${id}`, { method: 'POST', body: JSON.stringify({ action, ...body }) }),
+  backorders: (query: string, signal?: AbortSignal) => call<BackorderList>(`/office-api/wholesale/backorders?${query}`, { signal }),
   tradeTerms: (query: string, signal?: AbortSignal) => call<TradeTermsList>(`/office-api/wholesale/terms?${query}`, { signal }),
   saveTradeTier: (id: string | null, body: TradeTierValues) => call<{ id: string; message: string }>(`/office-api/wholesale/tiers${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
   saveTradeDeal: (id: string | null, { products, ...v }: TradeDealValues) =>

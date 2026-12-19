@@ -3,7 +3,7 @@ import { AddRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type TradeAccountRow, type TradeAccountValues } from '../../api'
 import { Ask } from '../../form/Ask'
-import { Choose, TextField, useFieldStyles } from '../../form/Fields'
+import { Choose, TextField, Toggle, useFieldStyles } from '../../form/Fields'
 import { SearchPicker } from '../../form/SearchPicker'
 import { money } from '../../home/format'
 import { DataTable, Pager } from '../../list/DataTable'
@@ -15,7 +15,7 @@ import { ShowFilter, Status } from '../../pages/CompanyParts'
 import { day, useProcStyles } from '../../pages/ProcurementParts'
 import { ArchiveAsk, type ToArchive } from './ArchiveAsk'
 
-const BLANK: TradeAccountValues = { customer_id: '', tier_id: '', rep_id: '', minimum: '', order_note: '' }
+const BLANK: TradeAccountValues = { customer_id: '', tier_id: '', rep_id: '', minimum: '', order_note: '', backorders: true }
 
 /** Wholesale → Trade accounts: who buys on trade terms, on which tier, who looks after them, and how they are doing. */
 export function TradeAccountsPage() {
@@ -34,7 +34,7 @@ export function TradeAccountsPage() {
     return () => clearTimeout(t)
   }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
   const finish = (x: { message: string }) => { setEdit(null); setArchive(null); setDone(x.message); setRefresh((n) => n + 1) }
-  const put = (k: keyof TradeAccountValues) => (x: string) => setEdit((e) => e && { ...e, v: { ...e.v, [k]: x } })
+  const put = (k: keyof TradeAccountValues) => (x: string | boolean) => setEdit((e) => e && { ...e, v: { ...e.v, [k]: x } })
   const m = (v: number) => money(v, data!.currency, data!.exponent)
   return (
     <div className={page.page}>
@@ -76,6 +76,8 @@ export function TradeAccountsPage() {
             <Choose label="Tier" hint="Sets their prices, unless they have a price list of their own." options={data.tiers} value={edit.v.tier_id} onChange={put('tier_id')} />
             <Choose label="Rep" hint="Who looks after them." options={data.reps} value={edit.v.rep_id} onChange={put('rep_id')} />
             <TextField label={`Minimum order (${data.currency})`} hint="Empty: the tier's. 0: none." value={edit.v.minimum} onChange={put('minimum')} />
+            <Toggle label="Takes back-orders" hint={edit.v.backorders ? 'What cannot be delivered now waits for the next delivery.' : 'What cannot be delivered now is let go.'}
+              value={edit.v.backorders} onChange={put('backorders')} />
             <TextField className={f.spanAll} label="Note for their orders" hint="Filled in on each new quotation." maxLength={255} placeholder="Deliver before 10, back gate" value={edit.v.order_note} onChange={put('order_note')} />
           </div>
           <Text block size={200} className={s.muted} style={{ marginTop: 10 }}>Their credit limit, payment days and own price list are on the customer's page.</Text>

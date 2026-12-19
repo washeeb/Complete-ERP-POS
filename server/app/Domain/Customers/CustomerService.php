@@ -154,7 +154,7 @@ final class CustomerService
         $undelivered = (int) DB::table('customer_order_lines')->join('customer_orders', 'customer_orders.id', '=', 'customer_order_lines.customer_order_id')
             ->where('customer_orders.customer_id', $customer->id)->whereIn('customer_orders.status', ['on_hold', 'confirmed', 'partially_delivered'])
             ->when($exceptOrderId, fn ($q) => $q->where('customer_orders.id', '<>', $exceptOrderId))
-            ->sum(DB::raw('ROUND(customer_order_lines.total_minor * GREATEST(customer_order_lines.qty - customer_order_lines.delivered_qty, 0) / NULLIF(customer_order_lines.qty, 0))'));
+            ->sum(DB::raw('ROUND(customer_order_lines.total_minor * GREATEST(customer_order_lines.qty - customer_order_lines.delivered_qty - customer_order_lines.closed_qty, 0) / NULLIF(customer_order_lines.qty, 0))'));
 
         return $customer->balanceMinor() + $undelivered;
     }

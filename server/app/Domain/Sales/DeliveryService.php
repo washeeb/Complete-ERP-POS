@@ -17,6 +17,7 @@ use App\Models\DeliveryLine;
 use App\Models\Invoice;
 use App\Models\Product;
 use App\Models\ProductUom;
+use App\Modules\ModuleParts;
 use App\Security\Authorizer;
 use App\Support\Qty;
 
@@ -37,6 +38,7 @@ final class DeliveryService
 
     /**
      * @param  array<string, string>|null  $quantities  order line id => qty to deliver now (in the line unit); null = everything outstanding
+     * @param  array{delivered_to?: ?string, vehicle?: ?string, note?: ?string, bins?: array<string, array<string, int>>}  $info  bins: order line id => [bin id => thousandths of the line unit]
      * @return array{delivery: Delivery, invoice: Invoice}
      */
     public function deliver(Actor $actor, CustomerOrder $order, ?array $quantities = null, array $info = []): array
@@ -58,7 +60,7 @@ final class DeliveryService
             $now = now();
             $picked = [];
             foreach ($order->lines()->get() as $l) {
-                $open = Qty::toMilli((string) $l->qty) - Qty::toMilli((string) $l->delivered_qty);
+                $open = $l->openMilli();
                 $want = $quantities === null ? $open : Qty::toMilli((string) ($quantities[$l->id] ?? '0'));
                 if ($want < 0) {
                     throw new DomainException('Quantities cannot be negative.');
@@ -85,7 +87,16 @@ final class DeliveryService
             foreach ($picked as $i => [$l, $qty]) {
                 DeliveryLine::create(['delivery_id' => $delivery->id, 'line_no' => $i + 1, 'customer_order_line_id' => $l->id, 'product_id' => $l->product_id,
                     'product_uom_id' => $l->product_uom_id, 'sku' => $l->sku, 'name' => $l->name, 'uom_code' => $l->uom_code, 'factor' => $l->factor, 'qty' => Qty::format($qty)]);
-                $entries[] = ['product' => Product::findOrFail($l->product_id), 'unit' => ProductUom::findOrFail($l->product_uom_id), 'qty_milli' => -$qty];
+                $product = Product::findOrFail($l->product_id);
+                $unit = ProductUom::findOrFail($l->product_uom_id);
+                // Bins the goods were picked from (bin id => thousandths of the line unit); otherwise the store's pick order.
+                $fromBins = $info['bins'][$l->id] ?? [];
+                if ($fromBins !== [] && array_sum($fromBins) !== $qty) {
+                    throw new DomainException("{$l->name}: the bins picked from do not add up to what is delivered.");
+                }
+                foreach ($fromBins ?: [null => $qty] as $binId => $binQty) {
+                    $entries[] = ['product' => $product, 'unit' => $unit, 'qty_milli' => -$binQty] + ($binId ? ['bin_id' => (string) $binId] : []);
+                }
                 $l->delivered_qty = Qty::format(Qty::toMilli((string) $l->delivered_qty) + $qty);
                 $l->save();
                 $invoiceLines[] = $this->invoiceLine($l, $qty, $order->prices_include_tax);
@@ -94,9 +105,12 @@ final class DeliveryService
 
             $invoice = $this->invoice($actor, $order, $customer, $delivery, $invoiceLines);
 
-            $order->status = $order->lines()->get()->every(fn (CustomerOrderLine $x) => Qty::toMilli((string) $x->delivered_qty) >= Qty::toMilli((string) $x->qty))
-                ? 'delivered' : 'partially_delivered';
+            $order->status = $order->lines()->get()->every(fn (CustomerOrderLine $x) => $x->openMilli() === 0) ? 'delivered' : 'partially_delivered';
             $this->recorder->save($actor, $order->load('lines'), 'customer_order.delivered', branchId: $order->branch_id);
+            // A customer who takes no back-orders is not kept waiting for the rest: it is let go.
+            if ($order->status === 'partially_delivered' && ($terms = ModuleParts::get()->orderTerms()) && ! $terms->backorders($customer, $warehouse)) {
+                $order = app(CustomerOrderService::class)->letGo($actor, $order, 'The customer takes no back-orders');
+            }
             $this->recorder->audit->record($actor, 'delivery.posted', $delivery, ['invoice' => [null, $invoice->number], 'lines' => [null, count($picked)]], null, $order->branch_id);
             $this->recorder->outbox->publish($actor, $delivery->load('lines'), 'delivery.posted');
 

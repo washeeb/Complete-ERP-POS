@@ -126,13 +126,13 @@ class CustomerOrdersController extends Controller
         });
     }
 
-    /** The current page's buttons: confirm, release, deliver, cancel. */
+    /** The current page's buttons: confirm, release, deliver, close the rest, cancel. */
     public function action(Request $request, string $id): JsonResponse
     {
         $screen = $this->screen($request);
-        $a = $request->validate(['action' => ['required', Rule::in(['confirm', 'release', 'deliver', 'cancel'])]])['action'];
+        $a = $request->validate(['action' => ['required', Rule::in(['confirm', 'release', 'deliver', 'close_rest', 'cancel'])]])['action'];
         $d = $request->validate(match ($a) {
-            'release', 'cancel' => ['reason' => ['required', 'string', 'max:255']],
+            'release', 'cancel', 'close_rest' => ['reason' => ['required', 'string', 'max:255']],
             'deliver' => ['qtys' => ['required', 'array'], 'qtys.*' => ['nullable', 'numeric', 'min:0'], 'delivered_to' => ['nullable', 'string', 'max:255'],
                 'vehicle' => ['nullable', 'string', 'max:40']],
             'confirm' => ['reason' => ['nullable', 'string', 'max:120']],
@@ -147,11 +147,13 @@ class CustomerOrdersController extends Controller
                     ? "{$x->number} is on credit hold: {$x->hold_reason}" : "Order {$x->number} confirmed.",
                 'release' => ($svc->release($actor, $o, $d['reason']) ? 'Released.' : ''),
                 'cancel' => ($svc->cancel($actor, $o, $d['reason']) ? 'Done.' : ''),
+                'close_rest' => ($svc->closeRest($actor, $o, $d['reason']) ? 'The rest is let go. The order is complete with what was delivered.' : ''),
                 'deliver' => (function () use ($actor, $o, $d) {
                     $r = app(DeliveryService::class)->deliver($actor, $o, array_map(fn ($q) => (string) ($q ?? '0'), $d['qtys']),
                         ['delivered_to' => $d['delivered_to'] ?? null, 'vehicle' => $d['vehicle'] ?? null]);
 
-                    return "{$r['delivery']->number} delivered. Invoice {$r['invoice']->number}: ".Money::display($r['invoice']->total_minor, $r['invoice']->currency_code).'.';
+                    return "{$r['delivery']->number} delivered. Invoice {$r['invoice']->number}: ".Money::display($r['invoice']->total_minor, $r['invoice']->currency_code).'.'
+                        .($o->lines()->where('closed_qty', '>', 0)->exists() ? ' The rest was let go: the customer takes no back-orders.' : '');
                 })(),
             };
             $fresh = $o->fresh();

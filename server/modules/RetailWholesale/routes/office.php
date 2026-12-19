@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Modules\RetailWholesale\Http\PickController;
 use Modules\RetailWholesale\Http\TradeController;
 
 // Included by routes/web.php inside the back office API group (/office-api: signed in, two-step sign-in), so its middleware applies.
@@ -13,3 +14,8 @@ Route::get('wholesale/terms', [TradeController::class, 'terms']);
 Route::post('wholesale/tiers/{id?}', [TradeController::class, 'tierSave'])->whereUuid('id');
 Route::post('wholesale/deals/{id?}', [TradeController::class, 'dealSave'])->whereUuid('id');
 Route::post('wholesale/{what}/{id}/archive', [TradeController::class, 'archive'])->whereIn('what', ['accounts', 'tiers', 'deals'])->whereUuid('id');
+Route::get('wholesale/picking', [PickController::class, 'index']);
+Route::post('wholesale/pick-lists', [PickController::class, 'create']);
+Route::get('wholesale/pick-lists/{id}', [PickController::class, 'show'])->whereUuid('id');
+Route::post('wholesale/pick-lists/{id}', [PickController::class, 'action'])->whereUuid('id');
+Route::get('wholesale/backorders', [PickController::class, 'backorders']);

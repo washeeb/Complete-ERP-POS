@@ -372,6 +372,25 @@ Ordinary selling, price lists, credit and deliveries already work without this m
 
 **Check:** give a test customer a trade account, then write a quotation for 10 cartons covered by a deal. The lines must show the discount. Write one below the minimum and press **Turn into order**: it must ask for a reason.
 
+#### Picking, packing and back-orders
+
+When several orders leave the store each day, one person walks the store once for all of them instead of once per order.
+
+1. **Bins (recommended):** in Stock → Bins, switch bins on for the store and give each shelf a code and a *pick order* (the order you walk the store in). *Why:* the pick list then lists the shelves in walking order and says which shelf to take each item from. Without bins it lists the items by name.
+2. **Make a pick list:** Wholesale → **Pick lists**. Confirmed orders are listed oldest first, with whether their goods are in stock. Tick the ones going out and press **Make pick list**. *Why:* stock is shared out first come, first served, and cartons on an open pick list are not offered to another one.
+3. **Pick:** press **Pick sheet** to print it, or work on a tablet. Write what was found on each line and press **Picking done**. What was not found stays on its order.
+4. **Pack:** for each order press **Carton** or **Pallet**. A new package starts with everything not packed yet; change the numbers to split goods across several. Press **Save packing**, then **Package labels**: four labels on an A4 sheet, each showing the customer, order number, "Carton 2 of 3" and what is inside. *Why:* the driver and the customer can count the packages at the door. An order you leave unpacked goes loose.
+5. **Deliver:** press **Deliver**. Each order gets its own delivery note and invoice, and the stock comes out of the shelves it was picked from.
+
+**Back-orders:** what a part delivery leaves behind stays on the order. Wholesale → **Back-orders** lists everything customers are still waiting for, oldest first, and says *Can go now* once the stock is in. Pick it with the next pick list.
+
+- **Customers who do not wait:** on their trade account, switch **Takes back-orders** off. Whatever cannot be delivered is then let go at the first delivery. *Why:* some shops reorder elsewhere and do not want old goods turning up later.
+- **Letting go by hand:** on a partly delivered order (Sales → Quotes & orders), press **Let the rest go** and give a reason. The order is complete with what was delivered, and no more is owed either way.
+
+**Who may do what:** whoever may deliver goods (store staff, the *Picker / Packer* role, managers) makes, picks, packs and delivers pick lists. Letting the rest of an order go needs the right to manage orders.
+
+**Check:** confirm two orders for more cartons than you have, make one pick list for both, and see the older order filled first. Pick, pack one carton and deliver: the delivery notes and invoices appear, and the shorter order shows on **Back-orders**.
+
 <!-- /industry -->
 
 <!-- industry: services -->
