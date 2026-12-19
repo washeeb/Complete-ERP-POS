@@ -3,9 +3,9 @@
 Start with the visitor's own kind of business. Open the back office as its **manager** in one window and the till in
 another. The sign-in page lists the people and their till PINs.
 
-A name such as **Wholesale → Pick lists** is the group and the page in the menu. Managers find their own business under
-**Industries** (**Pharmacy** has its own tab), deliveries under **Sales**, and vans under **More**. Or type the page's name
-in the search box at the top.
+A name such as **Wholesale → Pick lists** is the group and the page in the menu. Managers have a tab for their own
+business; the owner finds them all under **Industries**. Deliveries are under **Sales**, vans under **More**. Or type the
+page's name in the search box at the top.
 
 ## Before the visitor comes
 
