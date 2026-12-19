@@ -20,7 +20,7 @@ use App\Support\Settings;
 final class SettingsScreen
 {
     /** Group => the industry module it belongs to: shown only where that industry runs. */
-    public const INDUSTRY_GROUPS = ['Restaurant' => 'restaurant', 'Pharmacy' => 'pharmacy', 'Grocery' => 'grocery', 'Fashion' => 'fashion', 'Services' => 'services', 'Distribution' => 'distribution'];
+    public const INDUSTRY_GROUPS = ['Restaurant' => 'restaurant', 'Pharmacy' => 'pharmacy', 'Grocery' => 'grocery', 'Fashion' => 'fashion', 'Services' => 'services', 'Distribution' => 'distribution', 'Wholesale' => 'retail_wholesale'];
 
     /** Group => the paid add-on it belongs to: shown only when the licence has it. */
     public const ADDON_GROUPS = ['Service desk and maintenance' => 'service'];

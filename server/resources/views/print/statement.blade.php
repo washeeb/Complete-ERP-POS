@@ -34,4 +34,7 @@
             <tbody><tr><td class="num">{{ $m($aging['current']) }}</td><td class="num">{{ $m($aging['d1_30']) }}</td><td class="num">{{ $m($aging['d31_60']) }}</td>
                 <td class="num">{{ $m($aging['d61_90']) }}</td><td class="num">{{ $m($aging['d90_plus']) }}</td></tr></tbody></table>
     @endif
+    @if (! empty($notes))
+        <div class="small" style="margin-top: 12px">@foreach ($notes as $n)<div>{{ $n }}</div>@endforeach</div>
+    @endif
 @endsection

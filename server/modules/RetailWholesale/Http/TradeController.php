@@ -7,10 +7,12 @@ use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Customer;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Modules\RetailWholesale\Domain\TradeService;
+use Modules\RetailWholesale\Domain\TradeStatements;
 use Modules\RetailWholesale\Models\TradeDeal;
 use Modules\RetailWholesale\Models\TradeTier;
 use Modules\RetailWholesale\Office\TradeScreen;
@@ -91,6 +93,29 @@ class TradeController extends Controller
     }
 
     /** accounts, tiers or deals: archive with a reason, or restore */
+    /** "Send statements now": one trade customer (id) or everyone with a balance. */
+    public function statements(Request $request, TradeStatements $statements): JsonResponse
+    {
+        $screen = $this->screen($request);
+        $d = $request->validate(['period' => ['required', Rule::in(array_keys(TradeStatements::PERIODS))], 'account_id' => ['nullable', 'uuid']]);
+        $account = filled($d['account_id'] ?? null) ? $screen->accounts()->with('customer')->findOrFail($d['account_id']) : null;
+
+        return $this->act(function (Actor $actor) use ($statements, $account, $d) {
+            if ($account) {
+                $statements->sendOne($actor, $account, $d['period']);
+
+                return ['message' => "Statement sent to {$account->customer->name}."];
+            }
+            $r = $statements->sendAll($actor, $d['period']);
+            $msg = $r['sent'] === 0 ? 'No trade customer has a balance to send a statement for.' : Words::count($r['sent'], 'statement').' sent.';
+            if ($r['skipped']) {
+                $msg .= ' Not sent (no phone or e-mail): '.implode(', ', array_slice($r['skipped'], 0, 10)).(count($r['skipped']) > 10 ? ' and '.(count($r['skipped']) - 10).' more' : '').'.';
+            }
+
+            return ['message' => $msg];
+        });
+    }
+
     public function archive(Request $request, string $what, string $id, ArchiveService $svc): JsonResponse
     {
         $screen = $this->screen($request, true);

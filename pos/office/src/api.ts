@@ -947,8 +947,9 @@ export type LogCourierList = LogPeriod & { rows: LogCourier[] }
 /** Wholesale → Trade accounts, Tiers & deals. Amounts in rows are minor units; in `values` they are what a form shows. */
 export type TradeAccountValues = { customer_id: string; tier_id: string; rep_id: string; minimum: string; order_note: string; backorders: boolean }
 export type TradeAccountRow = LogArchive & { archive_blockers: string[]; id: string; customer_id: string; name: string; code: string; phone: string | null; tier: string | null; rep: string | null; price_list: string | null
-  discount: string | null; minimum: number; ordered: number; last: string | null; balance: number; overdue: number; limit: number | null; hold: boolean; values: TradeAccountValues }
-export type TradeAccountList = { currency: string; exponent: number; total: number; page: number; per: number; sort: string; dir: 'asc' | 'desc'; can_change: boolean; tiers: Option[]; reps: Option[]; rows: TradeAccountRow[] }
+  discount: string | null; minimum: number; ordered: number; last: string | null; balance: number; overdue: number; limit: number | null; hold: boolean; statement_sent: string | null; values: TradeAccountValues }
+export type TradeAccountList = { currency: string; exponent: number; total: number; page: number; per: number; sort: string; dir: 'asc' | 'desc'; can_change: boolean; tiers: Option[]; reps: Option[]
+  can_send: boolean; periods: Option[]; monthly: boolean; rows: TradeAccountRow[] }
 export type TradeTierValues = { name: string; price_list_id: string; discount: string; minimum: string }
 export type TradeTierRow = LogArchive & { archive_blockers: string[]; id: string; name: string; price_list: string | null; accounts: number; values: TradeTierValues }
 export type TradeDealValues = { name: string; count_in: string; steps: { from: string; percent: string }[]; products: Option[]; category_ids: string[]; tier_ids: string[]; starts_on: string; ends_on: string }
@@ -2159,6 +2160,8 @@ export const api = {
     call<{ message: string }>(`/office-api/wholesale/rebates/${id}`, { method: 'POST', body: JSON.stringify(body) }),
   rebateSchemeArchive: (id: string, restore: boolean, reason: string) =>
     call<{ message: string }>(`/office-api/wholesale/rebate-schemes/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
+  sendStatements: (period: string, accountId: string | null) =>
+    call<{ message: string }>('/office-api/wholesale/statements', { method: 'POST', body: JSON.stringify({ period, account_id: accountId }) }),
   tradeArchive: (what: 'accounts' | 'tiers' | 'deals', id: string, restore: boolean, reason: string) =>
     call<{ message: string }>(`/office-api/wholesale/${what}/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
   vans: (query: string, signal?: AbortSignal) => call<VanList>(`/office-api/distribution/vans?${query}`, { signal }),

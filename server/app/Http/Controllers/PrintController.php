@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Domain\Branding\Branding;
 use App\Domain\Catalog\Labels;
 use App\Domain\Customers\CustomerLedger;
+use App\Domain\Customers\StatementSender;
 use App\Domain\Inventory\WaybillService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\AuditLog;
@@ -199,11 +200,8 @@ class PrintController extends Controller
         $this->allow($request, ['receivables.view'], null, $customer->tenant_id);
         $from = Carbon::parse($request->query('from', now()->startOfMonth()->toDateString()));
         $to = Carbon::parse($request->query('to', now()->toDateString()));
-        $ledger = app(CustomerLedger::class);
 
-        return view('print.statement', ['customer' => $customer, 'company' => $this->company($customer->home_branch_id), 'from' => $from, 'to' => $to,
-            'statement' => $ledger->statement($customer->id, $from, $to), 'aging' => $ledger->aging($to, [$customer->id])[$customer->id] ?? null,
-            'currency' => Tenant::find($customer->tenant_id)->currency_code]);
+        return view('print.statement', app(StatementSender::class)->data($customer, $from, $to));
     }
 
     public function payment(Request $request, CustomerPayment $payment): View

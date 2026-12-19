@@ -72,6 +72,11 @@ final class Templates
             'email' => ['Purchase order {number} from {company}', "Dear {supplier},\n\nPlease find attached our purchase order {number} for {total}.{deliver_by}\n\n{note}\n\nPlease quote {number} on your delivery note and invoice, and deliver only the items and quantities on the order.\n\nThank you.\n{company}", true, null],
             'whatsapp' => [null, '{company}: purchase order {number} for {total}. Download it here: {link}', true, 'purchase_order'],
         ]],
+        'statement' => ['Customer statement', '{company} {customer} {period} {balance} {overdue} {notes} {link}', [
+            'sms' => [null, '{company}: your statement for {period}. Balance {balance}.{overdue} {link}', true, null],
+            'whatsapp' => [null, '{company}: your statement for {period}. Balance {balance}.{overdue}{notes} Open it here: {link}', true, 'statement_ready'],
+            'email' => ['Your statement from {company}, {period}', "Dear {customer},\n\nYour statement for {period} is ready: {link}\n\nBalance: {balance}.{overdue}{notes}\n\nThank you for your business.\n{company}", true, null],
+        ]],
         'rfq_invite' => ['Request for quotation to a supplier', '{company} {supplier} {number} {title} {lines} {closes} {note} {link}', [
             'email' => ['Request for quotation {number} from {company}', "Dear {supplier},\n\nPlease quote your best prices for {title} (items: {lines}), before VAT, with your delivery time and credit terms.\n\nOpen this link to see the list and enter your prices: {link}\n\nQuotes close on {closes}. Quotes are sealed: no one sees them before then.\n\n{note}\n\nThank you.\n{company}", true, null],
             'whatsapp' => [null, '{company}: request for quotation {number}, {title} (items: {lines}). Enter your prices here before {closes}: {link}', true, 'rfq_invite'],
