@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Office;
 
+use App\Domain\Access\AccessService;
 use App\Domain\Branding\Branding;
 use App\Domain\Demo\DemoMode;
+use App\Domain\Support\DomainException as RuleBroken;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SignOutWhenIdle;
 use App\Models\User;
@@ -19,6 +21,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Timebox;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use SensitiveParameter;
 
@@ -34,6 +37,8 @@ class SignInController extends Controller
     private const PENDING = 'office.signin.pending';
 
     private const PENDING_MINUTES = 10;
+
+    private const CHANGE = 'office.signin.change';
 
     private static function credentials(#[SensitiveParameter] string $login, #[SensitiveParameter] string $password): array
     {
@@ -72,7 +77,8 @@ class SignInController extends Controller
         return response()->json(['company' => PanelBrand::name(), 'color' => $brand['color'], 'logo' => $brand['has_logo'] ? $brand['logo_url'] : (string) config('brand.logo'),
             'logo_dark' => $brand['has_logo'] ? $brand['logo_dark_url'] : (string) config('brand.logo_dark'), 'tagline' => Branding::poweredBy() ? (string) config('brand.tagline') : null,
             'signed_in' => $request->user() !== null, 'challenge' => $pending ? $this->challenge($pending['user'], $pending['provider']) : null,
-            'passkey_message' => $request->session()->get('authenticatePasskey::message'), 'powered_by' => FrameController::poweredBy(), 'demo' => DemoMode::signIns($request->getHost())]);
+            'passkey_message' => $request->session()->get('authenticatePasskey::message'), 'powered_by' => FrameController::poweredBy(), 'demo' => DemoMode::signIns($request->getHost()),
+            'change_password' => ($c = $this->changing($request)) ? ['name' => $c['user']->name] : null]);
     }
 
     /** @return array{user: User, provider: string, remember: bool, hash: string}|null */
@@ -203,9 +209,50 @@ class SignInController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** @return array{user: User, remember: bool, hash: string}|null someone who must choose their own password first */
+    private function changing(Request $request): ?array
+    {
+        $c = $request->session()->get(self::CHANGE);
+        $user = is_array($c) && ($c['until'] ?? 0) >= now()->getTimestamp() ? User::find($c['user']) : null;
+        if (! $user) {
+            $request->session()->forget(self::CHANGE);
+
+            return null;
+        }
+
+        return ['user' => $user, 'remember' => (bool) $c['remember'], 'hash' => (string) $c['hash']];
+    }
+
+    /** First sign-in after someone else set the password: the person chooses their own, then the session starts. */
+    public function newPassword(Request $request, AccessService $access): JsonResponse
+    {
+        $c = $this->changing($request) ?? throw ValidationException::withMessages(['password' => 'Sign in again: this step has expired.']);
+        $d = $request->validate(['password' => ['required', 'string', 'max:255', Password::min(12), 'confirmed']],
+            ['password.confirmed' => 'The two passwords are not the same.', 'password.required' => 'Choose your own password.']);
+        $user = $c['user'];
+        if (! $user->canUseBackOffice() || sha1((string) $user->getAuthPassword()) !== $c['hash']) {
+            $request->session()->forget(self::CHANGE);
+            self::failed($user, ['email' => $user->email]);
+        }
+        try {
+            $access->setOwnPassword($user, $d['password'], 'user.password_chosen');
+        } catch (RuleBroken $e) {
+            throw ValidationException::withMessages(['password' => $e->getMessage()]);
+        }
+        $request->session()->forget(self::CHANGE);
+
+        return $this->start($request, $user->fresh(), $c['remember']);
+    }
+
     private function start(Request $request, User $user, bool $remember): JsonResponse
     {
         $request->session()->forget(self::PENDING);
+        if ($user->must_change_password) { // their password was set by someone else: they choose their own before going in
+            $request->session()->put(self::CHANGE, ['user' => $user->id, 'remember' => $remember, 'hash' => sha1((string) $user->getAuthPassword()),
+                'until' => now()->addMinutes(self::PENDING_MINUTES)->getTimestamp()]);
+
+            return response()->json(['change_password' => ['name' => $user->name]]);
+        }
         Auth::guard('web')->login($user, $remember); // the Login event: audit, new computer, support notice
         $request->session()->regenerate();
         SignOutWhenIdle::started($request);

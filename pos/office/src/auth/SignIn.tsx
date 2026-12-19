@@ -3,7 +3,7 @@ import {
 } from '@fluentui/react-components'
 import { ArrowDownloadRegular, CopyRegular, FingerprintRegular, ShieldCheckmarkRegular, SignOutRegular } from '@fluentui/react-icons'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, xsrf, type AuthChallenge, type AuthState } from '../api'
+import { api, xsrf, type AuthChallenge, type AuthState, type ResetStep } from '../api'
 import { trackInput } from '../idle'
 import { PoweredByLine } from '../shell/Frame'
 import { themes } from '../theme'
@@ -48,6 +48,85 @@ function Frame({ color, children, poweredBy = null }: { color: string; children:
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
+/** A new password typed twice (at least 12 characters), for the reset and for the first sign-in. */
+function NewPassword({ busy, go, label, onSubmit }: { busy: boolean; go: string; label: string; onSubmit: (password: string, again: string) => void }) {
+  const [p, setP] = useState({ a: '', b: '' })
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onSubmit(p.a, p.b) }} style={{ display: 'grid', gap: 12 }}>
+      <Field label={label} required hint="At least 12 characters. A short sentence is easy to remember and hard to guess.">
+        <Input autoFocus type="password" autoComplete="new-password" maxLength={255} value={p.a} onChange={(_, x) => setP({ ...p, a: x.value })} />
+      </Field>
+      <Field label="The same again" required validationMessage={p.b !== '' && p.a !== p.b ? 'The two are not the same yet.' : undefined}>
+        <Input type="password" autoComplete="new-password" maxLength={255} value={p.b} onChange={(_, x) => setP({ ...p, b: x.value })} />
+      </Field>
+      <Button appearance="primary" type="submit" disabled={busy || p.a.length < 12 || p.a !== p.b}>{busy ? 'Saving…' : go}</Button>
+    </form>
+  )
+}
+
+/**
+ * "Forgot your username?" (sent to the phone and e-mail on the account) and "Forgot your password?": a code from a
+ * message, then the authenticator app where the account has one, then the new password; or, where the company chose so,
+ * a request to the people who manage users. The answers never say whether an account exists.
+ */
+function Forgot({ kind, login: first, onBack }: { kind: 'username' | 'password'; login: string; onBack: (login?: string, done?: string) => void }) {
+  const [login, setLogin] = useState(kind === 'password' ? first : '')
+  const [step, setStep] = useState<'login' | ResetStep['step']>('login')
+  const [note, setNote] = useState('')
+  const [code, setCode] = useState('')
+  const [recovery, setRecovery] = useState<string | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const run = (p: Promise<void>) => { setBusy(true); setError(''); p.catch((e: unknown) => setError(message(e))).finally(() => setBusy(false)) }
+  const next = (x: ResetStep) => { setStep(x.step); setCode(''); setRecovery(null); if (x.message) setNote(x.message) }
+  const send = () => run(kind === 'username'
+    ? api.forgotUsername(login).then((x) => { setNote(x.message); setStep('asked') })
+    : api.forgotPassword(login).then(next))
+  return (
+    <>
+      {error && <MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar>}
+      {note && step !== 'login' && <MessageBar intent={step === 'asked' ? 'success' : 'info'}><MessageBarBody>{note}</MessageBarBody></MessageBar>}
+      {step === 'login' && (
+        <form onSubmit={(e) => { e.preventDefault(); send() }} style={{ display: 'grid', gap: 12 }}>
+          <Text>{kind === 'username' ? 'Type the e-mail address or mobile number on your account. We send your username there.'
+            : 'Type your e-mail or username. We send a code to the phone and e-mail on your account.'}</Text>
+          <Field label={kind === 'username' ? 'E-mail or mobile number' : 'E-mail or username'} required>
+            <Input autoFocus autoComplete={kind === 'username' ? 'email' : 'username'} maxLength={255} value={login} onChange={(_, x) => setLogin(x.value)} />
+          </Field>
+          <Button appearance="primary" type="submit" disabled={busy || login.trim() === ''}>{busy ? 'Sending…' : kind === 'username' ? 'Send my username' : 'Send a code'}</Button>
+        </form>
+      )}
+      {step === 'code' && (
+        <form onSubmit={(e) => { e.preventDefault(); run(api.resetCode(code).then(next)) }} style={{ display: 'grid', gap: 12 }}>
+          <Field label="The code from the message" required>
+            <Input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(_, x) => setCode(x.value.replace(/\s/g, ''))} />
+          </Field>
+          <Button appearance="primary" type="submit" disabled={busy || code === ''}>{busy ? 'Checking…' : 'Next'}</Button>
+          <Link onClick={() => send()}>Send a new code</Link>
+        </form>
+      )}
+      {step === 'second' && (
+        <form onSubmit={(e) => { e.preventDefault(); run(api.resetSecond(recovery !== null ? { recovery_code: recovery } : { code }).then(next)) }} style={{ display: 'grid', gap: 12 }}>
+          {recovery === null ? (
+            <Field label="The code from your authenticator app" required hint="Your account has an authenticator app, so its code is needed too.">
+              <Input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={10} value={code} onChange={(_, x) => setCode(x.value.replace(/\s/g, ''))} />
+            </Field>
+          ) : (
+            <Field label="Recovery code" required hint="One of the codes you kept when you set up the app. Each works once.">
+              <Input autoFocus autoComplete="one-time-code" maxLength={40} value={recovery} onChange={(_, x) => setRecovery(x.value)} />
+            </Field>
+          )}
+          <Button appearance="primary" type="submit" icon={<ShieldCheckmarkRegular />} disabled={busy || (recovery === null ? code === '' : recovery.trim() === '')}>{busy ? 'Checking…' : 'Next'}</Button>
+          <Link onClick={() => setRecovery(recovery === null ? '' : null)}>{recovery === null ? 'Use a recovery code instead' : 'Use the code from the app instead'}</Link>
+        </form>
+      )}
+      {step === 'new' && <NewPassword busy={busy} go="Save my new password" label="New password"
+        onSubmit={(a, b) => run(api.resetChoose(a, b).then((x) => onBack(x.login, x.message)))} />}
+      <Link onClick={() => onBack()}>Back to sign in</Link>
+    </>
+  )
+}
+
 /** The browser part of a passkey (SimpleWebAuthn, shipped with the server), loaded once. */
 function webauthn(): Promise<{ startAuthentication: (o: { optionsJSON: unknown }) => Promise<unknown> }> {
   const w = window as unknown as { SimpleWebAuthnBrowser?: { startAuthentication: (o: { optionsJSON: unknown }) => Promise<unknown> } }
@@ -77,10 +156,13 @@ export function SignInApp() {
   const [code, setCode] = useState('')
   const [recovery, setRecovery] = useState<string | null>(null)
   const [sent, setSent] = useState<string | null>(null)
+  const [forgot, setForgot] = useState<'username' | 'password' | null>(null)
+  const [change, setChange] = useState<{ name: string } | null>(null)
+  const [done, setDone] = useState('')
   const load = useCallback(() => {
     api.authState().then((x) => {
       if (x.signed_in) { location.assign('/office/'); return }
-      setSt(x); setChallenge(x.challenge); if (x.passkey_message) setError(x.passkey_message)
+      setSt(x); setChallenge(x.challenge); setChange(x.change_password); if (x.passkey_message) setError(x.passkey_message)
     }).catch((e: unknown) => setError(message(e)))
   }, [])
   useEffect(load, [load])
@@ -89,12 +171,16 @@ export function SignInApp() {
   useEffect(() => { document.title = st ? `Sign in · ${st.company}` : 'Sign in' }, [st])
 
   const go = (open: string) => location.assign(open)
-  const run = (p: Promise<void>) => { setBusy(true); setError(''); p.catch((e: unknown) => setError(message(e))).finally(() => setBusy(false)) }
+  const run = (p: Promise<void>) => { setBusy(true); setError(''); setDone(''); p.catch((e: unknown) => setError(message(e))).finally(() => setBusy(false)) }
   const signIn = () => run(api.authSignIn(f).then((x) => {
     if (x.challenge) { setChallenge(x.challenge); setCode(''); setRecovery(null); setSent(null); setF({ ...f, password: '' }); return }
+    if (x.change_password) { setChange(x.change_password); setF({ ...f, password: '' }); return }
     if (x.open) go(x.open)
   }))
-  const verify = () => run(api.authVerify(recovery !== null ? { recovery_code: recovery } : { code }).then((x) => go(x.open)))
+  const verify = () => run(api.authVerify(recovery !== null ? { recovery_code: recovery } : { code }).then((x) => {
+    if (x.change_password) { setChallenge(null); setChange(x.change_password); return }
+    if (x.open) go(x.open)
+  }))
   const choose = (provider: string, email = false) => run(api.authChoose(provider, email).then((x) => { setChallenge(x.challenge); setCode(''); setRecovery(null); setSent(x.sent_to) }))
   const passkey = () => run((async () => {
     const res = await fetch('/passkeys/authentication-options', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
@@ -119,10 +205,18 @@ export function SignInApp() {
   return (
     <Frame color={st.color || '#0f5c8c'} poweredBy={st.powered_by}>
       {(dark ? st.logo_dark ?? st.logo : st.logo) && <img src={(dark ? st.logo_dark ?? st.logo : st.logo)!} alt={st.company} className={s.logo} />}
-      <h1 className={s.title}>{challenge ? 'Two-step sign-in' : `Sign in to ${st.company}`}</h1>
-      {st.tagline && !challenge && <Text className={s.tagline} size={200}>{st.tagline}</Text>}
+      <h1 className={s.title}>{change ? 'Choose your own password' : forgot === 'username' ? 'Forgot your username?' : forgot === 'password' ? 'Choose a new password'
+        : challenge ? 'Two-step sign-in' : `Sign in to ${st.company}`}</h1>
+      {st.tagline && !challenge && !forgot && !change && <Text className={s.tagline} size={200}>{st.tagline}</Text>}
       {error && <MessageBar intent="error"><MessageBarBody>{error}</MessageBarBody></MessageBar>}
-      {!challenge ? (
+      {done && <MessageBar intent="success"><MessageBarBody>{done}</MessageBarBody></MessageBar>}
+      {change ? (<>
+        <Text>{change.name}, the password you were given works only once. Choose your own now; nobody else will know it.</Text>
+        <NewPassword busy={busy} go="Save and sign in" label="Your new password" onSubmit={(a, b) => run(api.authNewPassword(a, b).then((x) => go(x.open)))} />
+        <Link onClick={() => run(api.authCancel().then(() => { setChange(null); load() }))}>Back</Link>
+      </>) : forgot ? (
+        <Forgot kind={forgot} login={f.login} onBack={(login, msg) => { setForgot(null); setError(''); if (login) setF({ ...f, login, password: '' }); if (msg) setDone(msg) }} />
+      ) : !challenge ? (
         <form onSubmit={(e) => { e.preventDefault(); signIn() }} style={{ display: 'grid', gap: 12 }}>
           <Field label="E-mail or username" required>
             <Input autoFocus autoComplete="username" value={f.login} maxLength={255} onChange={(_, x) => setF({ ...f, login: x.value })} />
@@ -131,6 +225,10 @@ export function SignInApp() {
             <Input type="password" autoComplete="current-password" value={f.password} maxLength={255} onChange={(_, x) => setF({ ...f, password: x.value })} />
           </Field>
           <Checkbox label="Keep me signed in" checked={f.remember} onChange={(_, x) => setF({ ...f, remember: !!x.checked })} />
+          {!st.demo && <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+            <Link onClick={() => { setError(''); setDone(''); setForgot('password') }}>Forgot your password?</Link>
+            <Link onClick={() => { setError(''); setDone(''); setForgot('username') }}>Forgot your username?</Link>
+          </div>}
           <Button appearance="primary" type="submit" disabled={busy || f.login.trim() === '' || f.password === ''}>{busy ? 'Signing in…' : 'Sign in'}</Button>
           {st.demo && (
             <Field label="Demo: sign in as" hint="Fills in the name and password. The owner also needs the demo authenticator.">

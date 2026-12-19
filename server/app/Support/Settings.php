@@ -13,6 +13,7 @@ use App\Models\Branch;
 use App\Models\Setting;
 use App\Models\User;
 use App\Security\Authorizer;
+use App\Security\PasswordReset;
 use InvalidArgumentException;
 
 /**
@@ -40,6 +41,11 @@ final class Settings
             'type' => 'bool', 'who' => 'superadmin', 'default' => true, 'group' => 'Security',
             'label' => 'The SyncLytics support account may sign in',
             'help' => 'Off: the support account (People → Users, "SyncLytics support") cannot sign in until you switch it on again — for example while no support is needed. You are told each time it signs in.',
+        ],
+        'security.password_reset' => [
+            'type' => 'choice', 'default' => 'code', 'group' => 'Security', 'options' => PasswordReset::MODES,
+            'label' => 'Forgotten passwords',
+            'help' => '"Forgot your password?" on the sign-in page. A code: it goes to the phone and e-mail on the account; anyone with an authenticator app (every owner) enters its code too, and owners are told when another owner does it. Ask: the people who manage users are told, set a new password, and the person chooses their own at sign-in.',
         ],
         'security.mfa_from_level' => [
             'type' => 'int', 'who' => 'technical', 'default' => 3, 'min' => 1, 'max' => 7, 'group' => 'Security',

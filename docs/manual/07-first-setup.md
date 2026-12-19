@@ -108,6 +108,20 @@ For each staff member:
    - **Password and a code by WhatsApp or e-mail** — a 6-digit code is sent at each sign-in, works once for 10 minutes. It goes to the **Mobile (WhatsApp) number** when your WhatsApp Business provider is set up (16.3), otherwise to the e-mail address. *Send it by e-mail instead* is on the code screen;
    - **Password only** — allowed for staff up to supervisors (L3).
 
+5. **Their first password:** the password you type for someone works once. Leave **They choose their own password when they first sign in** on, give them the password privately, and at their first sign-in they choose one that only they know. The same happens when you set a new password for someone later. *Why:* nobody else, not even you, should know a person's password, so everything done under their name is really theirs.
+
+**Forgotten username or password** (on the sign-in page; free):
+
+- **Forgot your username?** The person types the e-mail address or mobile number on their account, and the username is sent there.
+- **Forgot your password?** The person types their e-mail or username. A 6-digit code goes to the phone (WhatsApp, else SMS) and e-mail on their account; it works once, for 10 minutes. Anyone with an authenticator app enters its code too. Then they choose a new password and sign in with it. They also get an e-mail that their password was changed.
+- **Owners** can do the same only with their authenticator app, and every other owner and IT Admin is told (bell, phone and e-mail). An owner without an authenticator app asks another owner or SyncLytics support.
+- **If you would rather do it yourselves:** Setup → Settings → Security → **Forgotten passwords** → *They ask; someone who manages users sets a new password*. The people who manage users are then told when someone asks. They set a new password on the person's page, and the person chooses their own at the next sign-in.
+- **The wording** of the two messages is under Setup → Templates: *Code to choose a new password* and *Your username*. With a WhatsApp provider, the username message needs a Meta-approved template named *signin_username*; the code uses the existing *signin_code*.
+
+*Why:* staff who forget their password get back in without waiting for a manager, and a stranger who knows a username gets nowhere without the person's phone or e-mail. The page never says whether an account exists, and the code is never kept in the message log.
+
+**Check:** on the sign-in page, press **Forgot your password?**, type your own username, and choose a new password with the code you receive.
+
 **Why:** a second step stops someone who learned a password. People without a smartphone app can get a code by WhatsApp or e-mail instead; low-risk staff who only look things up can use the password alone — your choice, person by person, and every change is in the audit log.
 
 **Why:** people see and do only what their role allows, only where it applies. A cashier with access to *Till 1* cannot sell on *Till 2* or open the back office.

@@ -68,6 +68,16 @@ final class Templates
             'whatsapp' => [null, '{code} is your sign-in code for {company}. It works for {minutes} minutes. Do not share it.', true, 'signin_code'],
             'email' => ['Your sign-in code for {company}', "Your sign-in code is {code}.\n\nIt works once, for {minutes} minutes. If you did not try to sign in, tell your administrator.\n\n{company}", true, null],
         ]],
+        'password_reset_code' => ['Code to choose a new password (back office)', '{code} {company} {minutes}', [
+            'sms' => [null, '{code} is your code to choose a new {company} password. It works for {minutes} minutes. Do not share it.', true, null],
+            'whatsapp' => [null, '{code} is your sign-in code for {company}. It works for {minutes} minutes. Do not share it.', true, 'signin_code'],
+            'email' => ['Choose a new password for {company}', "Your code to choose a new password is {code}.\n\nIt works once, for {minutes} minutes. If you did not ask for it, someone typed your username: tell your administrator.\n\n{company}", true, null],
+        ]],
+        'signin_username' => ['Your username (back office)', '{company} {name} {username} {link}', [
+            'sms' => [null, '{company}: your username is {username}. Sign in at {link}', true, null],
+            'whatsapp' => [null, 'Hello {name}, your {company} username is {username}. Sign in at {link}', true, 'signin_username'],
+            'email' => ['Your username for {company}', "Hello {name},\n\nYour username is {username}. Sign in at {link}\n\nIf you did not ask for it, you can ignore this message.\n\n{company}", true, null],
+        ]],
         'purchase_order' => ['Purchase order sent to a supplier', '{company} {supplier} {number} {total} {deliver_by} {note} {link}', [
             'email' => ['Purchase order {number} from {company}', "Dear {supplier},\n\nPlease find attached our purchase order {number} for {total}.{deliver_by}\n\n{note}\n\nPlease quote {number} on your delivery note and invoice, and deliver only the items and quantities on the order.\n\nThank you.\n{company}", true, null],
             'whatsapp' => [null, '{company}: purchase order {number} for {total}. Download it here: {link}', true, 'purchase_order'],

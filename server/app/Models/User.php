@@ -44,6 +44,7 @@ class User extends Authenticatable implements HasPasskeys
             'password' => 'hashed',
             'security_level' => 'integer',
             'is_active' => 'boolean',
+            'must_change_password' => 'boolean',
             'entry_checks_off' => 'boolean',
             'pin_locked_until' => 'datetime',
             'last_login_at' => 'datetime',
