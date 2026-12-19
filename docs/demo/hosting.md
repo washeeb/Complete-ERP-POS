@@ -4,17 +4,20 @@ For SyncLytics only. Never turn the demo on in a client's copy.
 
 ## On your computer
 
+Run both commands from the project folder. `-ExecutionPolicy Bypass` is there because Windows blocks script files by
+default; it applies to this one run only and changes no setting.
+
 Start it (the window stays open while you present; closing it stops the demo):
 
 ```powershell
-.\demo\start-demo.ps1
+powershell -ExecutionPolicy Bypass -File .\demo\start-demo.ps1
 ```
 
 Make a new demo up to today. It takes about an hour. The demo you have stays in place until the new one is ready, and
 stays if the new one fails:
 
 ```powershell
-.\demo\start-demo.ps1 -Rebuild
+powershell -ExecutionPolicy Bypass -File .\demo\start-demo.ps1 -Rebuild
 ```
 
 The sign-in page lists everybody and fills in the password. The owner also needs the demo authenticator: open
