@@ -2827,3 +2827,526 @@ package files in the Suite. **Owner chose the last.**
 
 **Why.** Client servers, installers and CI need no GitHub access or secret; installs stay offline-capable (see
 2026-12-11-offline-install). The only secret is a read-only token used by the update job, kept in GitHub.
+
+# Releases on the licence server (2026-12-12)
+
+**Found:** ZionEX Zoe needed an in-app "update available" notice (owner, 2026-12-12), and Zoe keys had to be issued from
+SES Licensing, which only knew ZionEX features and editions.
+
+**Decided:**
+- Releases are a synced record like plans, edited in SES Licensing and sent to the licence server, not a second admin
+  screen on the server. **Why:** the owner already does all licence work offline in that app, and the sync is there.
+- The check-in answer names the newest *published* release of the product the copy reports (default `zionex`), inside
+  the signed answer. **Why:** the copy already trusts that signature, so a forged notice cannot point clients elsewhere;
+  unpublished rows let the owner prepare notes before the ZIP is ready.
+- The number field is `number`, not `version`, because `version` is the sync counter on every synced row.
+- Zoe's extras reach the app through the sync `meta` (`product_features`), with a built-in copy in the app for when it
+  has not synced. **Why:** one list on the server, as with ZionEX features and editions.
+
+# 2026-12-12 — The Suite on the Platform's backup engine
+
+**Found:** the Platform's engine (0.7.0) is the Suite's own code moved out: the same SYNBAK1 format, archive layout and
+restore drill. The Suite still had its copy, so a fix in one would not reach the other.
+
+**Decided:**
+- The Suite uses the engine and keeps only what is its own: the run list, destinations and the off-site add-on, keeping
+  the newest N, and its messages (`erp:backup:key`). The public methods stay, so the commands, System screen, go-live
+  and health checks are untouched.
+- A fixture made with the removed `BackupCrypto` stays in the tests, so a future change to the engine can never make
+  clients' existing backups unreadable without a test failing.
+- Same-second names get `-2`, as in Zoe.
+
+**Why:** one engine for every ZionEX app (owner, 2026-12-12: option 2 after Zoe's part 12).
+
+# SyncLytics SMS/WhatsApp credit through the licence server (2026-12-13)
+
+**Asked (owner):** clients may pay for SMS and WhatsApp "both ways": through their own provider account, or with
+SyncLytics credit bundles. Prices, bundle sizes and SyncLytics' provider are decided later.
+
+**Decided:**
+- **The licence server relays the messages and keeps the credit.** It already knows every client installation and
+  signs its answers, and it is SyncLytics' only server. Provider keys never leave it.
+- **Credit is a ledger.** It is added in SES Licensing as an add-only synced record, like payments. Bought credit
+  names a paid invoice of that client and is added once per invoice and channel. Free credit, or credit taken back,
+  needs a note. The balance is the credit less what the relay charged. **Why:** an unpaid invoice never becomes credit,
+  and every unit can be traced to a payment or a note.
+- **The relay token comes in the signed check-in answer,** and only to the installation the licence belongs to, only
+  while the licence stands. Each relay request carries the licence, the installation and the token. **Why:** nothing
+  new for the owner to hand out, and revoking the licence stops the credit too.
+- **A batch that needs more than is left is refused whole, before sending.** Only messages that went are charged:
+  SMS by parts (GSM 160/153, otherwise 70/67), WhatsApp per message. The licence row is locked, so two batches cannot
+  both spend the last credit.
+- **The sender:** SMS goes out with the client's own sender name only once SyncLytics' provider approved it and it is
+  on the licence; until then it uses SyncLytics' sender name. WhatsApp comes from SyncLytics' number with an approved
+  template "{{1}}: {{2}}" (the client's name as signed in its licence, then the message). **Why:** providers refuse
+  unapproved sender names, and members must see which church or business wrote.
+- Off by default (`MESSAGE_CREDIT=false`) until the licence server and SyncLytics' accounts exist.
+
+# Closing money count in the reports; lists that read properly (2026-12-17)
+
+**Found.** The till saved the notes and coins counted at each close (`shifts.counted_denoms`, and `checked_denoms` for
+a manager's vault recount), but no report showed them. The owner's screenshots of the review queue showed three
+layout faults that every list and dialog shared: Fluent lays tables out with `table-layout: fixed` (equal columns, so
+the summary was squeezed while Status and Resolution stood half empty); a badge's text wrapped inside its fixed
+height and spilled over the outline; dialog buttons broke their words ("Open / the / sale") instead of moving to a
+new row. A third: "GH₵" split from its amount at the end of a line, because the server writes a plain space.
+
+**Decided (owner).** The count goes on the shift report, Close the day, the report builder, and an end-of-shift till
+slip that is a setting (off until switched on). All free. The layout fix goes into every list and dialog, Suite and
+Platform.
+
+**How, and why.**
+- One helper (`CashControl::breakdown`) for every place that lists notes, so they always come largest first and add up
+  the same way.
+- The blind count is kept: a personal vault waiting for the manager's count shows no notes, no per-till figure, and
+  is left out of the report builder. Showing the teller's notes would hand the manager the answer.
+- A corrected count is reported as corrected (latest correction, then the recount, then the teller's figure), as the
+  shift list already does. The notes table says "(before the count was corrected)" because the notes are the
+  original count.
+- The slip leaves out anything about the till's connection (owner 2026-11-09: nothing about it on paper).
+- The layout fix is global CSS rather than a change to each of ~120 lists: one rule cannot be forgotten on the next
+  page. `table.fui-Table` (element + class) wins over Fluent's single-class atomic rule. The Platform `DataTable`
+  also moved from `overflow-wrap: anywhere`, which shrinks a column's narrowest width to one letter, to `break-word`.
+- Amounts: a no-break space is added when the text is shown, not in `Money::display`. The same text goes into SMS
+  (a no-break space forces the costlier Unicode encoding), CSV and Excel, and edit forms that could save it back.
+- Review queue: "Count TRAMADOL INJ (AMADEN) in PHA-W1" became "Count the stock", with the full wording as its tooltip
+  and accessible name; the product's current name is a fact of its own when it was renamed after it was flagged.
+
+# Sales demo: one group, every industry, every paid feature (2026-12-17)
+
+**Asked.** A demo with complete data for presenting to new clients: every industry with at least two branches, every
+paid feature. Owner's answers: both a PC copy and a hosted copy (the hosted one on a new SyncLytics server, never on a
+client's), one group with a business per industry, about six months of history rebuilt every night, sign-ins for the
+owner, managers, till staff, accountant and HR, and plain names ("Demo Pharmacy") that can be changed.
+
+**Decided, and why.**
+- Built through the same services as the screens (installer, setup, industries, modules, access, licence), never by
+  writing rows: the demo then shows exactly what a client gets, and breaks in a test when the product changes.
+- Guarded twice: `ERP_DEMO=true` must be set, and a database holding any company the demo did not build is refused.
+  `--fresh` (wipe and build again) can therefore never reach a client's or the development data.
+- Its own database and launch entry, with its own session cookie and Redis prefix: on the same address as the
+  development copy, sharing them would sign the developer out.
+- Manufacturing is an industry of its own (one industry per branch), so it is an eighth business (a factory and a
+  bakery). Sales & Distribution and the Online Storefront are add-ons inside industry branches.
+- Logistics is still an empty placeholder: left out, so nothing unfinished is shown. Retail & Wholesale's module is
+  also a placeholder (its features are in Core): the business is shown, its module reserved.
+- Two-factor sign-in is not required in the demo (setting raised to the platform level): a presenter signs in as
+  several people in one meeting, and the copy holds made-up data only. The shared password is shown on the demo's
+  sign-in page (part 6), so it lives in `config/demo.php` and can be changed with `ERP_DEMO_PASSWORD`.
+- The installation id survives `--fresh`, so a licence issued once for the hosted demo copy keeps working after each
+  nightly rebuild.
+
+# SyncLytics SMS/WhatsApp bundles: provider, sizes and prices (2026-12-17)
+
+**Found:** the owner asked for these to be decided (2026-12-17). Public price lists, checked 2026-12-17:
+- **Arkesel:** about GHS 0.025 to 0.031 per SMS on credits that never run out (0.022 to 0.029 on 3-month credits).
+  The relay already supports it.
+- **mNotify:** GHS 0.027 to 0.035, never running out.
+- **Hubtel:** no price per SMS published; about 0.033 reported by a third party.
+- **WhatsApp (Meta, Ghana in "Rest of Africa"):** sources disagree, from about US$0.004 to 0.01 for utility
+  messages and US$0.02 to 0.04 for marketing. Church and shop notices are most likely billed as **marketing**.
+
+**Decided:**
+- **SMS provider: Arkesel** (cheapest, with an API and sender-name approval), on credits that never run out. These
+  match the bundles, which never run out either. **mNotify is the fallback:** if Arkesel fails or raises its prices,
+  `MESSAGE_CREDIT_SMS_PROVIDER=mnotify` switches over without any code change.
+- **SMS bundles** (one unit = one SMS part of 160 letters, or 70 with non-Latin letters), in GHS:
+
+  | Bundle | SMS | Price | Per SMS |
+  |---|---|---|---|
+  | Starter | 500 | 25 | 0.050 |
+  | Standard | 2,000 | 90 | 0.045 |
+  | Large | 5,000 | 200 | 0.040 |
+  | Bulk | 20,000 | 700 | 0.035 |
+
+- **WhatsApp bundles** (one unit = one message), in GHS:
+
+  | Bundle | Messages | Price | Per message |
+  |---|---|---|---|
+  | Starter | 100 | 60 | 0.60 |
+  | Standard | 500 | 275 | 0.55 |
+  | Large | 2,000 | 1,000 | 0.50 |
+
+- **Bundles never run out**, so there is nothing to explain or refund.
+- **Prices are before any VAT and levies** SyncLytics must charge.
+
+**Why these prices:**
+- **SMS** keeps a 30% to 50% margin over Arkesel's never-run-out rate, after about 2% payment fees. That pays for the
+  sender-name requests and for support, and it stays below what a client pays a provider for small amounts.
+- **WhatsApp** is priced for the marketing rate at the dearer end (up to about GHS 0.45 a message with the
+  exchange rate). The cheapest is still a clear step up from SMS, and a church that wants it cheaper can use its own
+  WhatsApp account for free.
+
+**Check before go-live and every quarter:**
+- Meta's official rate card for Ghana, and the template's category once Meta approves `client_message`.
+- Arkesel's price list and the exchange rate. Change the prices if the margin falls below 25%.
+
+# The Suite takes the Platform's slate theme (2026-12-17)
+
+**Found:** the Suite kept its own copy of the theme code. The owner chose slate surfaces for every ZionEX app on
+2026-12-13, and Platform 0.9.0 has them.
+
+**Decided:**
+- **The Suite's theme module re-exports the Platform's.** Shared code lives in the Platform, so the next look change
+  comes to both apps at once. The Suite's contrast tests stay to prove it for the Suite's own company colours.
+- **Black only when a company chooses black as its colour.** The surfaces are slate either way. **Why:** the
+  company's colour is theirs (owner 2026-12-13: keep it, check its contrast).
+- **The till's own fallback colours and the customer screen move to the same slate.** Otherwise the screen would
+  flash the old colours before the theme loads.
+- **Backup copying now runs on the Platform engine** (it came from the Suite in 0.8.0). The Suite keeps its paid
+  add-on rule and its error type, so nothing changes for users.
+
+# Bank reconciliation is as at its date (2026-12-18)
+
+Found by the sales demo's six months of statements: June, July, August and October each showed a difference, equal to the
+pesewa to the items booked in the month and on the bank's statement in the next. `BankingService::reconciliation` took
+"matched today" for "matched at that date". Now a match with any line after the date is counted by its lines up to the
+date: outstanding on the ledger side, unrecorded on the statement side. Nothing is stored, so past months correct
+themselves; matches and postings are unchanged. Lines cleared as older than the first statement stay cleared.
+
+# Sales demo books: kept day by day, proved by the ledger (2026-12-18)
+
+- **The office's day runs inside the trading loop**, not in a pass afterwards: posting the ledger each night gives
+  journals, statements and month-end their natural order, and a month can be closed when it would be.
+- **The ledger found what the sales screens hid** in part 3: electronics made 1 % (costs were set without taking the
+  tax out of the prices), factory goods cost nothing, GH₵ 9.9M of phones was received but never billed, and 69 stock
+  lines were below zero. Fixed at the source; the test now fails on any ledger problem, unbilled delivery, unreconciled
+  bank month or negative stock.
+- **Two tellers a day.** One person clocking 13 hours, seven days a week would be a poor thing to show next to payroll
+  and attendance. The planted shortage stays with one person, so the reports can point at them.
+- **Some work is left undone on purpose** (newest statement, last month, leave, claims): doing it is the presentation.
+- **The month-long test uses one branch of two businesses.** A test is one transaction, where each audit row walks past
+  every earlier version of the chain's head, so 4 branches for 7 weeks took 9 minutes (one, outside a test). Two give the
+  same checks in a minute and a half. The date is fixed, so payroll and month-end are always inside it.
+- **`synchronous_commit` is off for the build's own session**: the demo can be built again, a client's data cannot,
+  so nothing else does this.
+
+# Sales demo: the paid features happen, they are not filled in (2026-12-18)
+
+- **Everything goes through the product's own services, on its day.** Filling tables would be quicker, but the books,
+  stock and reports would not agree. This way the demo build also tests the product: it found the two faults below.
+- **An agenda instead of a method per day.** Each part writes down what will happen; the trading loop walks it. A story
+  that stops part-way (a refused step) stops there, as it would in life, and is reported.
+- **Found: the rating link failed** outside a transaction. Tests run inside one, so they could not see it; the test now
+  checks that the rating opens its own. Every other audit write was checked: they are all inside one.
+- **Found: shops showed every business's products.** The public shop has no signed-in person, so the industry filter did
+  not apply. `ChannelSync::products()` is now the one place that says what a shop may sell. A product already sent to an
+  outside shop by mistake is still kept up to date there (its stock would otherwise go stale) until someone removes it.
+- **Found: warehouse codes hold 10 letters**, and a quarantine store took the branch's whole code. Both places that make
+  one now shorten it and pick a free code.
+- **Prescription-only medicines online: ask first** (owner, 2026-12-18). They stay listed; the prescription comes with the
+  order, which waits as *pending* (a status that existed and was never used) until a pharmacist accepts it. Sale rules decide
+  when to ask, so a branch that sells them freely is not slowed down. Treated as part of the shop, so free.
+- **The prescription has its own table, not columns on the order**: orders are sent to web shops and integrations, and a
+  prescription is health data. Only people who may dispense can open it; it is deleted when the order is refused.
+- **Pharmacists get "see online orders"** (one-time migration); accepting or refusing needs only the right to dispense.
+- **The demo test commits for real** and the database is made again afterwards: two builds take 2 minutes instead of 19, and
+  work done outside a transaction (the rating fault) can no longer hide in a test's own transaction.
+
+# Sales demo ranges: each module brings its own (2026-12-18)
+
+- **A hook per module, not one big list in shared code.** Shared code may not name a module's classes
+  (`ModuleWallsTest`), and stations, modifier groups, styles, bills of materials and memberships only exist inside
+  their module. `DemoRange` gives the products as data (built by the shared catalogue, so prices, units, barcodes and
+  stock behave as for a client) and an `extras()` step for the module's own records.
+- **Retail & Wholesale uses a shared general range** until its module exists (owner 2026-12-18: it is built after the
+  demo), since its features live in Core.
+- **Barcodes in the 20–29 range** (kept for a shop's own codes): scanning works at the demo till, and no demo product
+  can carry a real product's barcode.
+- **One product in six has a batch about 40 days from expiry**, so expiry lists, markdowns and the AI checks have
+  something true to show, without making the demo look badly run.
+- **Fixed authenticator for the demo owner** (owner's choice over a two-factor exemption): the owner rule of
+  2026-11-13 stays untouched; the secret stays beside the demo and survives every rebuild.
+- **The PC demo runs PHP's own web server**: `artisan serve` passes the child server only a few environment variables
+  and drops any also set in `.env`, so `DB_DATABASE=erp_demo` was lost and the development database was served. Found
+  by the sign-in page showing the development company's name; only read, nothing changed.
+
+# Sales demo: ready to present (2026-12-18)
+
+- **The demo counts as a practice company**, so everything that already keeps quiet for one does so here. One block on
+  outside calls covers the rest, with a short list of exceptions: a new integration is then silent in the demo by itself.
+- **A new demo is built beside the old one and renamed into place.** Wiping first would leave no demo for an hour, or none
+  at all if the build failed.
+- **Tried and dropped: moving the search extension to a schema of its own.** PostgreSQL lets only a superuser move pg_trgm,
+  also when the database's user created it; a trial build showed it. The extension stays in `public`; the demo moves instead.
+- **A hosted demo must have its own password.** The default is in the program's source, which is public on GitHub.
+  On the internet the sign-in page does not list the people either, unless that is switched on.
+- **Mobile money is played out, not switched off:** the refused payment is a strong moment in a presentation.
+- **The bell holds the last day's notices only**, not six months of unread ones.
+- **The old demo is deleted table by table.** Deleting its schema in one step takes more locks than PostgreSQL shares out
+  between all its databases: a trial stopped itself and a build running in another database.
+
+# Sales demo trading: real services, real dates (2026-12-18)
+
+- **Post through SaleService and ShiftService with the clock set, rather than writing rows and re-dating them** (as
+  `erp:demo-scale` does): receipts, stock, the books, audit rows and outbox events then agree with each other and
+  with their dates, and every report, check and chart reads them as it reads a client's.
+- **"Today" is read before the clock is frozen.** The first version read it inside the frozen build and started
+  trading before the staff were hired; the till refused them ("not set up to use this till").
+- **Shop tills use the Teller role.** "Cashier" in ZionEX is the cash office (floats, vault, hand-over) and has no
+  till access; part 1 had given it to the shop tills. The test now checks every till person can open their till.
+- **A repeatable random sequence**, not `rand()`: the same demo every night, so a presenter's script stays true.
+- **One branch is often short at close** (a planted finding, owner request for "complete data"): within the
+  everyday odd cents elsewhere, it is what the shortage reports, entry checks and alerts should find.
+- **Restocks are prepared by the manager and approved by the owner** when over the direct-purchase limit, as the
+  approval rules require (nobody approves their own).
+
+# Logistics, part 1 (2026-12-18)
+
+- **A delivery is not a new sales document.** It points at the online order or delivery note; the goods and money go through
+  the service that already does that. An order the office completes while the rider is out is not charged or issued again.
+- **One live delivery per document** is a database rule, so two people pressing at once cannot send the goods twice.
+- **Cash with riders is its own account (1117)**, not the till's or the office's: what riders owe shows at any moment.
+- **Blind count.** Whoever counts is not told what was collected, on screen or in the answer to a wrong count.
+- **The count of wrong codes must survive the refusal.** The office's usual helper puts a request in one transaction, and a
+  refusal would have taken the count back, so a four-digit code could be guessed. Delivering does not use it; tested.
+- **The office may look a code up**, to read it out to the customer, and that is audited. Riders cannot.
+
+# Logistics, part 2 (2026-12-18)
+
+- **The rider's phone is an enrolled device with a PIN**, like a till, not a web sign-in: it can be blocked when lost, its
+  offline work is signed, and one shared phone serves several riders.
+- **Only the signed-in rider's own runs**, whatever else the person may do in the office.
+- **A wrong code from the queue does not undo a delivery** when there is a photo or signature: the goods are already with the
+  customer. It is kept without the code and a manager checks it. With a signal, the wrong code is refused at the door.
+- **The code and tracking token are hidden in the audit log.** Found while building: creating a delivery wrote the code there,
+  and the code is the proof of who received the goods.
+
+# Logistics, part 3 (2026-12-18)
+
+- **The fee is a line of the order, priced on the server.** Tax, the receipt and the books then need nothing special, and the
+  browser cannot choose its own fee.
+- **Delivery times are locked while an order is placed**, so two customers cannot both take the last place.
+- **The tracking link is a random token and shows no address, phone number or code:** links get forwarded.
+- **Only the rider's newest place is kept**, only while a run is out, and it is not audited: a trail of where a person went is
+  not something to collect. The customer sees it only when they are next and it is under 10 minutes old.
+- **Found while building:** stock was held for products that do not track stock, so any fee or service would have made an
+  online order "short of stock". Fixed for every shop, not only for deliveries.
+- **Messages go out only if the delivery is still in that state**, so a late message cannot say "on its way" after it arrived.
+
+# Logistics, part 4 (2026-12-18)
+
+- **Servicing stays in the service desk.** A vehicle points at its equipment record there, so there is one work-order list and
+  one servicing history. Without the service desk the cost per kilometre covers fuel and papers.
+- **A fuel entry never posts to the books.** Fuel on the company's money is already recorded where it was paid; posting it here
+  would count it twice. Fuel from someone's own pocket becomes an expense claim, which posts as claims do.
+- **No cost per kilometre from a single reading.** It shows a dash until the distance is really known, not a wrong figure. The very
+  first tank is left out per kilometre, because it was used before the distance starts.
+- **Papers are spread over the days they cover**, so a yearly insurance does not make one month look expensive.
+- **A courier's charge is kept on the run and not posted.** The supplier's bill is the document; the page says what it should
+  come to, so the bill can be checked. Every stop sent counts, delivered or not.
+- **The stop order uses straight lines between known places.** An address is known once a rider has delivered there. It is a
+  suggestion: the first stop stays first and a person can move any stop.
+- **Ended papers warn, they do not block.** Whether a vehicle goes out is the manager's decision.
+
+# Quarantine store: never the default (2026-12-18)
+
+- **Found by walking through the sales demo:** *What to order* opened on "Demo Grocery Spintex quarantine". Its code
+  (GRSPX-QUAR) sorts before the main store's (GRSPX-W1), and seven places took a branch's first store by code.
+- **One rule in the model, not a filter in each place:** `Warehouse::sellable()` is where goods may be sold from without
+  anybody choosing (not a van, not the quarantine); `Warehouse::mainFirst()` is the order of every list.
+- **The quarantine can still be chosen**, to count it, write it off or send it back to the supplier.
+- **A WhatsApp channel made before this fix keeps the store it was given.** If that is a quarantine store, change it on
+  the channel (Sales → Channels). It is not changed by the update: the store of a channel is the owner's choice.
+
+# Page-rules snapshot errors (2026-12-18)
+
+- **Found:** the test fetched one sample record per page with `order by id`. Stock levels have no `id` column (their key is the
+  product with the store). The failed query was caught and ignored, and PostgreSQL then refuses every later query in the same
+  transaction, so every answer after it was frozen as "error", and the record checks after it were skipped. The product itself
+  was never affected: only the test's own lookup used `id`.
+- **Decided:** each question runs in its own savepoint, so one failure cannot hide the rest; the sample record is found by the
+  table's own key and is no longer wrapped in a catch-all, so a broken lookup fails the test with its real message; and an
+  answer that is an error fails the test instead of being frozen. Proved by putting the `id` lookup back: the test then fails
+  with "column id does not exist".
+- **Checked by hand:** the new answers. Pages of modules that are off are closed to everyone; branch staff get branch-limited
+  lists; IT Admin gets no business lists; only the owner may change the owner's own user record; the tax-group count is the
+  2 tax groups nobody has checked yet in a new company.
+
+# Straight-day staff: own hours per person (2026-12-18)
+
+- **Found:** the owner asked what happens when one person works opening to closing. The till allows it, but payroll had
+  one standard day for the whole company and an overtime rate of at least 1 ×, so someone salaried for a long day was
+  paid overtime on top, every day.
+- **Decided (owner, free for all clients):** two fields on the employee. Hours alone are not enough (a late close would
+  still add pay to an all-in salary), and a rate of 0 would hide the reason, so "Overtime is paid" is its own switch.
+- **The hourly rate uses their own hours** too: a month's salary for 12-hour days is spread over 12-hour days.
+- Timesheets keep showing unpaid extra hours: the employer should see how long people really work.
+
+# Retail & Wholesale, part 1 (2026-12-18)
+
+- **The core's selling is extended, not copied.** Price lists, quantity breaks, credit limits, quotations, part deliveries and
+  statements already existed. The module adds only what was missing, and works through quotations and orders, not the till.
+- **The discount lowers the line's price.** Deliveries, invoices and credit notes already work from that price, so they are right
+  without change. The normal price and the reason are kept on the line for the customer and the office.
+- **Best of tier and deal, never both.** Adding discounts together is how margins disappear without anyone deciding it.
+- **A customer's own price list comes before the tier's.** It is the more particular agreement. The tier's discount still applies.
+- **A deal counts cartons or pieces.** Loose pieces are not cartons: otherwise ten tins would count as ten cartons.
+- **Prices are worked out when the quotation is saved** and stay as quoted when a tier or deal changes later.
+- **A small order stays a quotation, it is not lost.** This also holds for van and API orders, which arrive when nobody can give a
+  reason. Accepting one needs `trade.below_minimum` and is recorded with the reason.
+- **The minimum is compared only in the company's currency.** Converting would make the same order pass one day and fail the next.
+- **Credit limit and payment days stay on the customer**, where credit control already reads them.
+- **The setup wizard put Retail & Wholesale on head office.** Harmless while the module was a placeholder; now it would have made
+  every new company's head office a wholesale business. Head office is suggested without an industry.
+- **The ordering portal will be a paid licence option** (owner, 2026-12-18); the rest comes with the edition.
+
+# Retail & Wholesale part 2: picking, packing and back-orders (2026-12-18)
+
+- **Free, in the edition** (owner: only the trade portal is a paid extra).
+- **Built on core, not beside it.** A pick list ends in the ordinary delivery (`DeliveryService`), so stock, invoices,
+  credit and Logistics work as before. Core gained only what any industry can use: naming the bins a delivery takes
+  from, and letting the rest of an order go (`closed_qty`; lines keep what was ordered, since posted documents are never
+  rewritten).
+- **Who:** `sales.deliver` (already held by store staff, Picker / Packer and managers). No new permission. Letting the rest
+  go uses `sales.orders.manage`.
+- **Stock is held by open pick lists, not reserved on confirmation.** Orders did not reserve stock before; holding only
+  what is being picked keeps tills selling freely and stops two pick lists promising the same cartons. First come, first
+  served by confirmation time. Whole cartons for whole-carton lines.
+- **Packages are stored on the pick list** (JSON) rather than as their own table: they are part of that one document and
+  travel with it. Packing is optional per order (loose goods), but a packed order must hold exactly what was picked.
+- **An order cancelled after picking** is left out of the delivery and named in the message, rather than blocking the
+  rest of the truck.
+- **Customers who take no back-orders** get the rest let go automatically at the first part delivery, from any screen.
+- Found while testing: go-live "clear test trading" refused to run because pick lists pointed at orders; they are now
+  cleared too and their numbers restart.
+
+# Logistics and wholesale in the sales demo, 2026-12-19
+
+**Owner (2026-12-17 and 2026-12-19):** every industry and every paid feature in the demo; rebuild it once both modules are
+finished.
+
+**Decided, and why:**
+- **Through the real services, as everything in the demo.** A delivery in the demo went through the same checks as a
+  client's, so the cash, stock and books agree.
+- **The last working day is left unfinished.** The demo is made at 01:00, when nobody works. Without this, every list
+  a visitor sees in the morning would be closed.
+- **Fashion uses an outside courier.** It shows that a business without riders can use Logistics too.
+- **Signatures only for the last two weeks.** Earlier deliveries are proved by code: nobody opens them, and pictures
+  would pile up on the disk with each nightly rebuild.
+- **The customer who pays late gets no carton orders.** Their credit hold stays the story the demo tells about them.
+
+# Forgot username / password, 2026-12-19
+
+**Owner decisions:**
+- Back office only; till PINs stay reset by a manager.
+- Also: new users set their own password at the first sign-in.
+- The check: a code to the phone or e-mail is the default; asking an administrator is an option in settings.
+- Owners and support may reset with the second step, and the others are told.
+- Free for all clients.
+
+**How we built it, and why:**
+- **The code goes to both the phone and the e-mail on the account, never to an address typed on the page.** That way
+  knowing a username is not enough.
+- **The same answers for unknown accounts**, including on a one-company server where the "ask" setting is on. The page
+  must not tell a stranger who works here.
+- **The authenticator app as a second step** for anyone who has one. A stolen phone or a read mailbox alone then cannot
+  take over an account that is otherwise protected by the app. Owners must have it: an owner account opens everything,
+  so without the app it is reset only by another owner or support.
+- **No automatic sign-in after a reset.** The person signs in with the new password as usual. The two-step check runs
+  normally, and the "new computer" notice and audit entries stay as they are.
+- **The first password works once** (`must_change_password`). This is on by default when someone sets another
+  person's password, so passwords given out on paper or by phone stop working once used.
+- **Not in the sales demo:** the demo shares fixed passwords, and one visitor must not lock out the next.
+
+# Walking through the portal, Wholesale and Logistics, 2026-12-19
+
+**Owner:** walk through the portal and the new pages, and fix what turns up.
+
+**Found and decided:**
+- **The search asked for a product column that does not exist.** Tests had only opened the catalogue without a search.
+- **The industry filter followed the signed-in back-office person onto customer pages.** A grocery manager's browser hid
+  the wholesale groups and the customer's own record. One mark on all such pages, rather than a fix in each query: the
+  next public page needs one word, and a test names the pages that lack it.
+- **An unknown number was told something different from a known one.** Where the code goes is now told from what was typed.
+  The limit of three codes in ten minutes counts for both.
+- **"Credit hold" for an order was wrong half the time.** An order also waits when it is too small. The order is *on hold*
+  and the reason is beside it. *Credit hold* stays the word for a customer's account.
+- **Pages open where the work is, unless a branch was chosen.** The first branch in the list is often one with nothing
+  to do, which looks as if nothing is waiting anywhere.
+- **Held orders still count towards a customer's limit.** Otherwise two held orders could be released past it.
+- **Health readings followed the right, not the business.** Every branch manager holds `pharmacy.patients` for their own
+  branch, so a grocery manager could read HIV results. Found through a stray menu item. Readings now follow the branch, as
+  prescriptions do. Company-wide people still see all.
+
+# Trade portal (Retail & Wholesale part 4), 2026-12-19
+
+**Owner decisions (2026-12-19):**
+- **Paid:** a paid licence add-on, `trade_portal`.
+- **Sign-in:** a 6-digit code by phone (WhatsApp/SMS) or e-mail, with no passwords. Several people per customer,
+  added by staff.
+- **Features:** order at their own prices; orders and deliveries with documents; statement and rebates; pay by MoMo
+  through the existing Paystack/Hubtel connection, recorded by itself.
+- **Orders:** confirmed at once within the minimum and credit; otherwise they wait for a manager.
+- **Alerts:** their rep (bell and To-do), else the managers. The person gets a confirmation message.
+
+**How we built it, and why:**
+- **Server-made pages, not a second app.** The portal reuses the supplier portal's look, so it works on any phone
+  browser with nothing to install, and every page checks the person on the server.
+- **One number or address per customer.** A login always means exactly one customer, so nobody can see another
+  customer's orders by picking the wrong one. Someone who buys for two shops gets a second number or address.
+- **The same answers for unknown numbers.** A number nobody added gets the same "we sent a code" page and the same
+  "code not right" answer, so the page cannot be used to find out who buys from the company.
+- **The code is not kept.** Only a hash in the person's session, five tries, three codes per 10 minutes. The code is
+  blanked in the message log. A practice company (or the sales demo) shows the code on screen, as its messages never
+  leave.
+- **Below the minimum: on hold, not refused.** At the office a below-minimum order is refused unless someone waives it.
+  From the portal, the order is held with the reason, as the owner asked, and a manager releases it as they release
+  a credit hold. The basket says so before it is sent.
+- **The payment is recorded by the provider's confirmation.** No person is involved, so it is written in the charge's
+  own transaction the moment the provider says it is paid. That holds also for a late payment the page had given up
+  on. It cannot be recorded twice, because the charge keeps the payment it became.
+- **To-do from a module.** Shared code may not name a module, so modules add To-do groups through a new hook, like
+  statement lines.
+- **Not done now:** a delivery's live tracking link inside the portal (Logistics has its own link by message), and
+  card payments.
+
+# Retail & Wholesale part 3a: volume rebates (2026-12-19)
+
+**Owner's answers:** free, in the edition. VAT is a choice for each company, defaulting to "lowers VAT", to be
+confirmed by its accountant. Payouts: credit on the account, paid out, and goods on the next orders. A manager approves
+what the system works out. Part 3 is split: 3a rebates, 3b statements.
+
+- **Rebates are core credit notes, not module documents.** Only core writes the books and GRA E-VAT, and modules have no
+  posting hook. Core gained what any industry can use: part credits (a later price cut), credit with no invoice, credit
+  kept for the next invoices, and paying credit back. The module decides who gets what.
+- **Lowering VAT = one part-credit per invoice of the period**, in proportion to what each invoice added, because GRA
+  E-VAT takes a credit note only against a named invoice (`PARTIAL_REFUND`). The tax comes off in the invoice's own
+  proportion; rounding goes to the last invoice (amount) and the first tax line (books).
+- **Rebates reduce sales on their own account** (4150 *Rebates allowed to customers*, income, shown as a minus). IFRS 15
+  treats volume rebates as less revenue, whether or not they touch VAT, so both VAT choices post there. Existing charts
+  get it through `ChartTemplate::ensure` when the seeder runs on update.
+- **Retrospective steps:** the highest step reached counts for everything bought in the period, the common trade
+  practice and what customers expect. Base = invoice lines before tax on covered products, less non-rebate credit notes
+  in proportion; till sales are not counted (trade customers buy on invoices).
+- **Worked out at night, issued by a person.** Proposals are brought up to date until issued; an issued or cancelled
+  one is never changed. The numbers are worked out again at issue in case an invoice was credited since. Issuing and
+  paying out happen in one transaction, so a failed payout issues nothing.
+- **Free goods = held credit**, used on the next invoices before anything else, rather than zero-priced lines. This
+  keeps prices, VAT and margins true on the next invoice.
+- **No new permission:** `trade.view` to see, `trade.manage` to set up and issue; paying out also needs
+  `receivables.credit_note` and the person confirms it is them.
+- **Part credits in the books and reports:** the auto-poster and the VAT return's zero-rated figure used to assume a
+  credit note covers its whole invoice (always true until now); both now take the note's share.
+- **Not built:** reversing an issued rebate (credit notes are never reversed in core; a manager can invoice it back).
+
+# Retail & Wholesale part 3b: statements (2026-12-19)
+
+**Owner's answers:** statements go each month on the 1st to trade customers with a balance, by e-mail or a WhatsApp
+link, showing the balance, what is overdue and rebate progress. There is also a "Send statements now" button and a
+setting to switch the monthly run off. Free, in the edition.
+
+- **A link, not an attachment, on WhatsApp/SMS.** It follows the purchase-order sender: a signed link to that customer
+  and period only, valid 30 days. The PDF is made when opened, so it is never stale. E-mail carries the same link
+  rather than a file, so one message wording serves all three channels.
+- **The statement itself stays core** (any industry prints one). Modules add sentences through a `StatementPart` hook,
+  so core never names the wholesale rebate code.
+- **The monthly run is "first ten days, once each"** rather than exactly the 1st. A server that is off on the 1st still
+  sends, and `statement_sent_for` keeps it to once a month. Bulk sends go through the message relay (`later`), so one
+  slow provider does not hold up the page. Each customer is sent in its own savepoint, so one failure does not undo
+  the rest.
+- **Only customers with a balance** (owing or in credit) at the period's end; the button names those who could not be
+  reached (no phone or e-mail).
+- **The SMS leaves out the rebate sentence** to stay short; WhatsApp and e-mail carry it.
+- **Who may send:** people who can see what customers owe and either manage trade accounts or collect payments. No new
+  permission.
