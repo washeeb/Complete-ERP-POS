@@ -31,6 +31,7 @@ page's name in the search box at the top.
 3. As the manager, **Stock → Expiry & returns:** what runs out of date, and what to do with it.
 4. **Stock → Stock counts:** a count waits for someone else to approve it.
 5. As the accountant, **Pharmacy → NHIS claims:** what was claimed, paid and refused.
+6. If they buy on paper invoices: the supplier's invoice under *Grocery*.
 
 ## Restaurant
 
@@ -44,6 +45,22 @@ page's name in the search box at the top.
 2. **Stock → Alarms** (sensors): a freezer alarm is open; show when it began and who was told.
 3. **Grocery → Markdowns**: near their date, sold cheaper instead of thrown away.
 4. **Stock → Transfers:** goods on the road to another branch.
+
+### A supplier's invoice with a discount and no VAT (3 minutes, good for any business that buys on paper invoices)
+
+1. **Purchasing → Direct purchases → Enter a supplier invoice.** Supplier *DEMO GROCERY SUPPLIES*, any invoice number not
+   used before, **On credit**.
+2. One product: *MILO 400G*, quantity 10, unit price 50.
+3. Under **Totals on the invoice** choose **VAT added on top of the prices**: the usual mistake. Discount *5%*, invoice total
+   *475*. The system works out 570.01, says it is 95.01 too much, and adds: *This looks like “No VAT charged”*. Press
+   **Use it**: it now agrees with the invoice.
+4. **Save**, then **Post**. It can be posted only when it agrees with the paper, so VAT the supplier never charged is not
+   claimed by mistake.
+5. Now say the discount was really 10%. Press **Correct**, change the discount to *10%* and the total to *450*, say what was
+   wrong, and **Post the correction**. The original stays as it was; the change, the reason and the person are kept below it.
+
+Choose the VAT line yourself in step 3 even if it is already filled in: the system remembers each supplier's last choice.
+Medicines carry no VAT, so show this as the grocery's manager, also to a pharmacy.
 
 ## Fashion
 
