@@ -4,6 +4,7 @@ namespace App\Domain\Office;
 
 use App\Domain\Hr\AttendanceService;
 use App\Domain\Hr\HrService;
+use App\Domain\Hr\PayslipList;
 use App\Models\Account;
 use App\Models\Branch;
 use App\Models\Department;
@@ -89,35 +90,74 @@ final class HrScreen
         return EmployeeRules::getEloquentQuery();
     }
 
-    /** @param  array<string, mixed>  $p  q (number, name, phone), status (active / terminated / all), branch, show, page, per */
-    public function employees(array $p): array
+    public const EMPLOYEE_SORTS = ['number', 'name', 'branch', 'department', 'type', 'started', 'status'];
+
+    /** People who need something done, as a filter: a contract that ends, no sign-in, details missing. */
+    public const EMPLOYEE_CHECKS = ['contract' => 'Contract ended or ends within 60 days', 'sign_in' => 'No sign-in linked', 'ids' => 'No SSNIT or Ghana Card number'];
+
+    /** @param  array<string, mixed>  $p  q (number, name, phone, job), status (active / terminated / all), branch, department, type, check, show */
+    public function employeesFiltered(array $p): Builder
     {
-        $q = $this->employeesQuery();
+        $q = PeopleFilter::apply($this->employeesQuery(), $p);
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
-            $q->where(fn ($w) => $w->where('employees.number', 'ilike', "%{$s}%")->orWhere('employees.name', 'ilike', "%{$s}%")->orWhere('employees.phone', 'ilike', "%{$s}%"));
+            $q->where(fn ($w) => $w->where('employees.number', 'ilike', "%{$s}%")->orWhere('employees.name', 'ilike', "%{$s}%")->orWhere('employees.phone', 'ilike', "%{$s}%")
+                ->orWhere('employees.job_title', 'ilike', "%{$s}%"));
         }
         $status = (string) ($p['status'] ?? 'active');
         if (in_array($status, ['active', 'terminated'], true)) {
             $q->where('employees.status', $status);
         }
-        if (array_key_exists((string) ($p['branch'] ?? ''), FinanceUi::branches())) {
-            $q->where('employees.branch_id', $p['branch']);
-        }
+        match ($p['check'] ?? '') {
+            'contract' => $q->whereNotNull('employees.contract_end')->where('employees.contract_end', '<=', now()->addDays(60)->toDateString()),
+            'sign_in' => $q->whereNull('employees.user_id'),
+            'ids' => $q->where(fn ($w) => $w->whereRaw("COALESCE(employees.ssnit_no, '') = ''")->orWhereRaw("COALESCE(employees.ghana_card_no, '') = ''")),
+            default => null,
+        };
         match ($p['show'] ?? '') {
             'archived' => $q->whereNotNull('employees.archived_at'),
             'both' => null,
             default => $q->whereNull('employees.archived_at'),
         };
+
+        return $q;
+    }
+
+    /** The same, in the order of the list (sort, dir). */
+    public function employeesSorted(array $p): Builder
+    {
+        [$sort, $dir] = self::order($p, self::EMPLOYEE_SORTS, 'number', 'asc');
+        $by = match ($sort) {
+            'branch' => Branch::select('code')->whereColumn('branches.id', 'employees.branch_id'),
+            'department' => Department::select('name')->whereColumn('departments.id', 'employees.department_id'),
+            'type' => 'employees.employment_type',
+            'started' => 'employees.hire_date',
+            default => "employees.{$sort}",
+        };
+
+        return $this->employeesFiltered($p)->orderBy($by, $dir)->orderBy('employees.number')->orderBy('employees.id');
+    }
+
+    /** @return array{0: string, 1: string} the column and the direction asked for, or the list's own */
+    private static function order(array $p, array $sorts, string $sort, string $dir): array
+    {
+        return [in_array($p['sort'] ?? null, $sorts, true) ? $p['sort'] : $sort, in_array($p['dir'] ?? null, ['asc', 'desc'], true) ? $p['dir'] : $dir];
+    }
+
+    public function employees(array $p): array
+    {
+        $q = $this->employeesSorted($p);
         [$per, $page] = self::page($p);
-        $total = (clone $q)->count();
+        [$sort, $dir] = self::order($p, self::EMPLOYEE_SORTS, 'number', 'asc');
+        $total = (clone $q)->toBase()->getCountForPagination();
         $manage = Erp::canAnywhere('hr.manage');
         $archive = new CompanyScreen($this->user);
 
-        return ['total' => $total, 'page' => $page, 'per' => $per, 'status' => $status, 'branches' => self::choices(FinanceUi::branches()),
+        return ['total' => $total, 'page' => $page, 'per' => $per, 'sort' => $sort, 'dir' => $dir, 'status' => (string) ($p['status'] ?? 'active'),
+            'filters' => PeopleFilter::options($manage ? null : Erp::branchIds('hr.view')), 'checks' => self::choices(self::EMPLOYEE_CHECKS),
             'can_create' => EmployeeRules::canCreate(), 'can_manage' => $manage,
-            'rows' => $q->orderBy('employees.number')->forPage($page, $per)->get()->map(fn (Employee $e) => ['id' => $e->id, 'number' => $e->number, 'name' => $e->name,
+            'rows' => $q->forPage($page, $per)->get()->map(fn (Employee $e) => ['id' => $e->id, 'number' => $e->number, 'name' => $e->name,
                 'job_title' => $e->job_title, 'branch' => $e->branch?->code, 'department' => $e->department?->name, 'type' => Employee::TYPES[$e->employment_type] ?? $e->employment_type,
-                'hire_date' => $e->hire_date?->toDateString(), 'status' => $e->status] + $archive->archiveOf($e))->all()];
+                'hire_date' => $e->hire_date?->toDateString(), 'contract_end' => $e->contract_end?->toDateString(), 'status' => $e->status] + $archive->archiveOf($e))->all()];
     }
 
     /** The employee form (new or existing), with its choices: only people who manage HR open it. */
@@ -198,30 +238,66 @@ final class HrScreen
 
     public const LEAVE_TONE = ['approved' => 'success', 'rejected' => 'subtle', 'cancelled' => 'subtle', 'requested' => 'warning'];
 
-    /** @param  array<string, mixed>  $p  q (employee), status, page, per */
-    public function leave(array $p): array
+    public const LEAVE_SORTS = ['employee', 'type', 'from', 'to', 'days', 'status'];
+
+    /** @param  array<string, mixed>  $p  q (employee), status, kind (type of leave), branch, department, type, from / to (days off in these dates) */
+    public function leaveFiltered(array $p): Builder
     {
         $q = $this->leaveQuery();
-        if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
-            $q->whereHas('employee', fn ($e) => $e->where('name', 'ilike', "%{$s}%"));
+        $s = trim((string) ($p['q'] ?? ''));
+        if ($s !== '' || PeopleFilter::any($p)) {
+            $q->whereHas('employee', fn ($e) => PeopleFilter::apply($e, $p)->when($s !== '', fn ($e) => $e->where('employees.name', 'ilike', "%{$s}%")));
         }
         if (array_key_exists($p['status'] ?? '', LeaveRequest::STATUSES)) {
             $q->where('leave_requests.status', $p['status']);
         }
-        [$per, $page] = self::page($p);
-        $total = (clone $q)->count();
-        $waiting = (clone $q)->reorder()->where('leave_requests.status', 'requested')->count();
+        if (in_array($p['kind'] ?? '', LeaveType::pluck('id')->all(), true)) {
+            $q->where('leave_requests.leave_type_id', $p['kind']);
+        }
+        $date = fn (string $k) => is_string($p[$k] ?? null) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $p[$k]) ? $p[$k] : null;
+        if ($from = $date('from')) {
+            $q->where('leave_requests.ends_on', '>=', $from);
+        }
+        if ($to = $date('to')) {
+            $q->where('leave_requests.starts_on', '<=', $to);
+        }
 
-        return ['total' => $total, 'waiting' => $waiting, 'page' => $page, 'per' => $per, 'statuses' => self::choices(LeaveRequest::STATUSES),
-            'can_record' => Erp::canAnywhere('hr.manage'),
-            'rows' => $q->orderByDesc('leave_requests.starts_on')->forPage($page, $per)->get()->map(fn (LeaveRequest $r) => $this->leaveRow($r))->all()];
+        return $q;
+    }
+
+    public function leaveSorted(array $p): Builder
+    {
+        [$sort, $dir] = self::order($p, self::LEAVE_SORTS, 'from', 'desc');
+        $by = match ($sort) {
+            'employee' => Employee::select('name')->whereColumn('employees.id', 'leave_requests.employee_id'),
+            'type' => LeaveType::select('name')->whereColumn('leave_types.id', 'leave_requests.leave_type_id'),
+            'from' => 'leave_requests.starts_on',
+            'to' => 'leave_requests.ends_on',
+            default => "leave_requests.{$sort}",
+        };
+
+        return $this->leaveFiltered($p)->with('employee.branch', 'employee.department', 'leaveType')->orderBy($by, $dir)->orderByDesc('leave_requests.starts_on')->orderBy('leave_requests.id');
+    }
+
+    public function leave(array $p): array
+    {
+        $q = $this->leaveSorted($p);
+        [$per, $page] = self::page($p);
+        [$sort, $dir] = self::order($p, self::LEAVE_SORTS, 'from', 'desc');
+        $total = (clone $q)->toBase()->getCountForPagination();
+        $waiting = $this->leaveFiltered($p)->where('leave_requests.status', 'requested')->count();
+        $manage = Erp::canAnywhere('hr.manage');
+
+        return ['total' => $total, 'waiting' => $waiting, 'page' => $page, 'per' => $per, 'sort' => $sort, 'dir' => $dir, 'statuses' => self::choices(LeaveRequest::STATUSES),
+            'filters' => PeopleFilter::options($manage ? null : Erp::branchIds('leave.approve')), 'kinds' => self::choices(LeaveType::orderBy('name')->pluck('name', 'id')->all()),
+            'can_record' => $manage, 'rows' => $q->forPage($page, $per)->get()->map(fn (LeaveRequest $r) => $this->leaveRow($r))->all()];
     }
 
     private function leaveRow(LeaveRequest $r): array
     {
         $mine = $r->employee?->user_id === $this->user->id;
 
-        return ['id' => $r->id, 'employee' => $r->employee?->name, 'type' => $r->leaveType?->name, 'starts_on' => $r->starts_on?->toDateString(), 'ends_on' => $r->ends_on?->toDateString(),
+        return ['id' => $r->id, 'employee' => $r->employee?->name, 'branch' => $r->employee?->branch?->code, 'department' => $r->employee?->department?->name, 'type' => $r->leaveType?->name, 'starts_on' => $r->starts_on?->toDateString(), 'ends_on' => $r->ends_on?->toDateString(),
             'days' => (int) $r->days, 'reason' => $r->reason, 'note' => $r->decision_note, 'status' => $r->status, 'status_label' => LeaveRequest::STATUSES[$r->status] ?? $r->status,
             'tone' => self::LEAVE_TONE[$r->status] ?? 'informative', 'document' => (bool) $r->document_path,
             'can_decide' => $r->status === 'requested' && ! $mine, 'can_cancel' => in_array($r->status, ['requested', 'approved'], true) && ! $r->starts_on->isPast()];
@@ -243,27 +319,40 @@ final class HrScreen
 
     public const RUN_TONE = ['paid' => 'success', 'approved' => 'informative', 'draft' => 'warning'];
 
+    public const RUN_SORTS = ['number', 'month', 'status'];
+
+    /** @param  array<string, mixed>  $p  status, year, sort, dir */
+    public function runsSorted(array $p): Builder
+    {
+        [$sort, $dir] = self::order($p, self::RUN_SORTS, 'month', 'desc');
+
+        return PayrollRun::query()->when(array_key_exists($p['status'] ?? '', PayrollRun::STATUSES), fn ($q) => $q->where('status', $p['status']))
+            ->when(ctype_digit((string) ($p['year'] ?? '')), fn ($q) => $q->where('year', (int) $p['year']))->orderBy($sort === 'month' ? 'period_start' : $sort, $dir)->orderByDesc('period_start');
+    }
+
     public function runs(array $p): array
     {
-        $q = PayrollRun::query();
-        if (array_key_exists($p['status'] ?? '', PayrollRun::STATUSES)) {
-            $q->where('status', $p['status']);
-        }
+        $q = $this->runsSorted($p);
         [$per, $page] = self::page($p);
-        $total = (clone $q)->count();
+        [$sort, $dir] = self::order($p, self::RUN_SORTS, 'month', 'desc');
+        $total = (clone $q)->toBase()->getCountForPagination();
         $t = fn (PayrollRun $r, string $k) => (int) ($r->totals[$k] ?? 0);
 
-        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(PayrollRun::STATUSES),
+        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'sort' => $sort, 'dir' => $dir, 'statuses' => self::choices(PayrollRun::STATUSES),
+            'years' => PayrollRun::distinct()->orderByDesc('year')->pluck('year')->map(fn ($y) => ['id' => (string) $y, 'label' => (string) $y])->all(),
             'can_prepare' => Erp::canAnywhere('payroll.prepare'), 'months' => self::choices(collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => date('F', mktime(0, 0, 0, $m, 1))])->all()),
             'now' => ['month' => (string) now()->month, 'year' => (string) now()->year, 'pay_date' => now()->endOfMonth()->toDateString()],
-            'rows' => $q->orderByDesc('period_start')->forPage($page, $per)->get()->map(fn (PayrollRun $r) => ['id' => $r->id, 'number' => $r->number,
+            'rows' => $q->forPage($page, $per)->get()->map(fn (PayrollRun $r) => ['id' => $r->id, 'number' => $r->number,
                 'month' => $r->period_start?->format('F Y'), 'people' => (int) ($r->totals['n'] ?? 0), 'gross' => $t($r, 'gross_minor'), 'paye' => $t($r, 'paye_minor'),
                 'net' => $t($r, 'net_minor'), 'status' => $r->status, 'status_label' => PayrollRun::STATUSES[$r->status] ?? $r->status, 'tone' => self::RUN_TONE[$r->status] ?? 'informative'])->all()];
     }
 
-    public function run(PayrollRun $r): array
+    /** @param  array<string, mixed>  $p  the payslips' filters, order and group (PayslipList) */
+    public function run(PayrollRun $r, array $p = []): array
     {
-        $r->loadMissing('payslips', 'profile');
+        $r->loadMissing('profile');
+        $list = new PayslipList($r);
+        $rows = $list->rows($p);
         $t = fn (string $k) => (int) ($r->totals[$k] ?? 0);
         $pay = $r->status === 'approved' && Erp::canAnywhere('payroll.pay');
 
@@ -273,9 +362,11 @@ final class HrScreen
             'prepared_by' => $r->prepared_by_name, 'renamed' => People::renamed(['prepared_by' => [$r->prepared_by, $r->prepared_by_name]]), 'approved_by' => $r->approved_by_name, 'paid' => $r->paid_by_name ? "{$r->paid_by_name}, ".$r->paid_on?->format('j M Y') : null,
             'profile' => $r->profile?->name, 'checked' => $r->profile?->verified_at ? "Checked by {$r->profile->verified_by_name}" : null,
             'print' => ['payslips' => "/print/payroll/{$r->id}/payslips", 'sheet' => "/print/payroll/{$r->id}/pay-sheet", 'list' => "/print/payroll/{$r->id}/pay-list.csv"],
-            'payslips' => $r->payslips->sortBy(fn ($p) => $p->employee['name'] ?? '')->values()->map(fn (Payslip $p) => ['id' => $p->id, 'employee' => $p->employee['name'] ?? '—',
-                'gross' => (int) $p->gross_minor, 'ssnit' => (int) $p->ssnit_employee_minor, 'paye' => (int) $p->paye_minor, 'net' => (int) $p->net_minor,
-                'paid_by' => Employee::PAY_METHODS[$p->employee['pay_method'] ?? ''] ?? (string) ($p->employee['pay_method'] ?? ''), 'open' => "/print/payslip/{$p->id}"])->all(),
+            'people' => (int) ($r->totals['n'] ?? 0), 'filters' => $list->options(), 'shown' => PayslipList::totals($rows), 'group' => PayslipList::group($p) ?? '',
+            'groups' => PayslipList::groups($rows, PayslipList::group($p)), 'sort' => PayslipList::sort($p), 'dir' => PayslipList::dir($p),
+            'payslips' => $rows->map(fn (array $x) => ['id' => $x['slip']->id, 'employee' => $x['name'], 'number' => $x['number'], 'job_title' => $x['job_title'], 'branch' => $x['branch'],
+                'department' => $x['department'], 'type' => $x['type'], 'left' => $x['status'] !== 'active', 'gross' => $x['gross'], 'ssnit' => $x['ssnit'], 'paye' => $x['paye'], 'net' => $x['net'],
+                'paid_by' => $x['pay'], 'in_group' => ($g = PayslipList::group($p)) ? $x[$g] : '', 'open' => "/print/payslip/{$x['slip']->id}"])->all(),
             'actions' => ['recalculate' => $r->status === 'draft' && Erp::canAnywhere('payroll.prepare'),
                 'approve' => $r->status === 'draft' && Erp::canAnywhere('payroll.approve') && $r->prepared_by !== $this->user->id,
                 'pay' => $pay ? ['accounts' => self::choices(FinanceUi::moneyAccounts()), 'bank' => (string) Account::where('system_key', 'bank')->value('id'),
@@ -289,23 +380,69 @@ final class HrScreen
         return EmployeeLoanRules::canViewAny();
     }
 
-    public function loans(array $p): array
+    public const LOAN_SORTS = ['number', 'employee', 'kind', 'issued', 'amount', 'monthly'];
+
+    private const REPAID = '(SELECT COALESCE(SUM(r.amount_minor), 0) FROM loan_repayments r WHERE r.employee_loan_id = employee_loans.id)';
+
+    /** @param  array<string, mixed>  $p  q (number, employee), kind, owing (yes / no), branch, department, type */
+    public function loansFiltered(array $p): Builder
     {
         $q = EmployeeLoanRules::getEloquentQuery();
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where(fn ($w) => $w->where('employee_loans.number', 'ilike', "%{$s}%")->orWhereHas('employee', fn ($e) => $e->where('name', 'ilike', "%{$s}%")));
         }
+        if (PeopleFilter::any($p)) {
+            $q->whereHas('employee', fn ($e) => PeopleFilter::apply($e, $p));
+        }
+        if (array_key_exists($p['kind'] ?? '', EmployeeLoan::KINDS)) {
+            $q->where('employee_loans.kind', $p['kind']);
+        }
+        match ($p['owing'] ?? '') {
+            'yes' => $q->whereRaw('employee_loans.principal_minor > '.self::REPAID),
+            'no' => $q->whereRaw('employee_loans.principal_minor <= '.self::REPAID),
+            default => null,
+        };
+
+        return $q;
+    }
+
+    public function loansSorted(array $p): Builder
+    {
+        [$sort, $dir] = self::order($p, self::LOAN_SORTS, 'issued', 'desc');
+        $by = match ($sort) {
+            'employee' => Employee::select('name')->whereColumn('employees.id', 'employee_loans.employee_id'),
+            'issued' => 'employee_loans.issued_on',
+            'amount' => 'employee_loans.principal_minor',
+            'monthly' => 'employee_loans.monthly_minor',
+            default => "employee_loans.{$sort}",
+        };
+
+        return $this->loansFiltered($p)->with('employee.branch', 'employee.department')->select('employee_loans.*')->selectRaw(self::REPAID.' AS repaid_minor')
+            ->orderBy($by, $dir)->orderByDesc('employee_loans.number')->orderBy('employee_loans.id');
+    }
+
+    public function loanRow(EmployeeLoan $l): array
+    {
+        return ['id' => $l->id, 'number' => $l->number, 'employee' => $l->employee?->name, 'branch' => $l->employee?->branch?->code, 'department' => $l->employee?->department?->name,
+            'kind' => EmployeeLoan::KINDS[$l->kind] ?? $l->kind, 'issued_on' => $l->issued_on?->toDateString(), 'amount' => (int) $l->principal_minor, 'monthly' => (int) $l->monthly_minor,
+            'owed' => (int) $l->principal_minor - (int) $l->repaid_minor];
+    }
+
+    public function loans(array $p): array
+    {
+        $q = $this->loansSorted($p);
         [$per, $page] = self::page($p);
-        $total = (clone $q)->count();
+        [$sort, $dir] = self::order($p, self::LOAN_SORTS, 'issued', 'desc');
+        $total = $this->loansFiltered($p)->count();
+        $owed = (int) $this->loansFiltered($p)->toBase()->selectRaw('COALESCE(SUM(employee_loans.principal_minor - '.self::REPAID.'), 0) AS owed')->value('owed');
         $issue = Erp::canAnywhere('loans.manage');
 
-        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'can_issue' => $issue,
+        return $this->m() + ['total' => $total, 'owed' => $owed, 'page' => $page, 'per' => $per, 'sort' => $sort, 'dir' => $dir, 'can_issue' => $issue,
+            'filters' => PeopleFilter::options(), 'kinds' => self::choices(EmployeeLoan::KINDS),
             'form' => $issue ? ['employees' => self::choices(Employee::where('status', 'active')->orderBy('name')->pluck('name', 'id')->all()), 'kinds' => self::choices(EmployeeLoan::KINDS),
                 'accounts' => self::choices(FinanceUi::moneyAccounts()), 'account' => (string) Account::where('system_key', 'cash_office')->value('id'),
                 'first_month' => now()->startOfMonth()->toDateString(), 'today' => now()->toDateString()] : null,
-            'rows' => $q->orderByDesc('employee_loans.issued_on')->forPage($page, $per)->get()->map(fn (EmployeeLoan $l) => ['id' => $l->id, 'number' => $l->number,
-                'employee' => $l->employee?->name, 'kind' => EmployeeLoan::KINDS[$l->kind] ?? $l->kind, 'issued_on' => $l->issued_on?->toDateString(),
-                'amount' => (int) $l->principal_minor, 'monthly' => (int) $l->monthly_minor, 'owed' => (int) $l->principal_minor - $l->repaidMinor()])->all()];
+            'rows' => $q->forPage($page, $per)->get()->map(fn (EmployeeLoan $l) => $this->loanRow($l))->all()];
     }
 
     // -------------------------------------------------------------------------------------------- My leave & payslips

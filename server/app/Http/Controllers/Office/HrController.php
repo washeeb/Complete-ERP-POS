@@ -6,6 +6,7 @@ use App\Domain\Hr\AttendanceService;
 use App\Domain\Hr\HrService;
 use App\Domain\Hr\PayrollService;
 use App\Domain\Office\HrScreen;
+use App\Domain\Office\ListExport;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
@@ -21,11 +22,13 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Office\Rules\EmployeeRules;
 use App\Support\Erp;
+use App\Support\Exports\Exporter;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * HR & payroll in the new back office (App\Domain\Office\HrScreen): Employees (save, end employment, archive),
@@ -204,7 +207,17 @@ class HrController extends Controller
     {
         $screen = $this->screen($request, HrScreen::canPayroll());
 
-        return response()->json($screen->run(PayrollRun::findOrFail($id)));
+        return response()->json($screen->run(PayrollRun::findOrFail($id), $request->query()));
+    }
+
+    /** The month's payslips as Excel, CSV or PDF: every amount, with the filters, order and group of the screen. */
+    public function runExport(Request $request, string $id, Exporter $exporter, ExportController $exports): StreamedResponse|JsonResponse
+    {
+        $this->screen($request, HrScreen::canPayroll());
+        $format = (string) $request->query('format', 'xlsx');
+        abort_unless(in_array($format, ['xlsx', 'csv', 'pdf'], true), 422, 'Choose Excel, CSV or PDF.');
+
+        return $exports->send($request, $exporter, (new ListExport($request->user()))->payslips(PayrollRun::findOrFail($id), $request->query(), $format === 'pdf'), $format);
     }
 
     public function prepare(Request $request, PayrollService $svc): JsonResponse

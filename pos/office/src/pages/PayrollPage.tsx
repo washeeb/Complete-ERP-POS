@@ -6,6 +6,7 @@ import { Ask } from '../form/Ask'
 import { Choose, TextField } from '../form/Fields'
 import { money } from '../home/format'
 import { DataTable, Pager } from '../list/DataTable'
+import { ExportMenu } from '../list/ExportMenu'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
@@ -34,21 +35,27 @@ export function PayrollPage() {
           onOptionSelect={(_, d) => set({ status: d.optionValue ?? '' })}>
           <Option value="">Any status</Option>{(data?.statuses ?? []).map((o) => <Option key={o.id} value={o.id}>{o.label}</Option>)}
         </Dropdown>
+        {(data?.years.length ?? 0) > 1 && (
+          <Dropdown aria-label="Year" value={str(params, 'year') || 'Any year'} selectedOptions={[str(params, 'year')]} style={{ minWidth: 120 }} onOptionSelect={(_, d) => set({ year: d.optionValue ?? '' })}>
+            <Option value="">Any year</Option>{data!.years.map((o) => <Option key={o.id} value={o.id}>{o.label}</Option>)}
+          </Dropdown>
+        )}
         <span className={s.grow} />
+        <ExportMenu list="payroll" query={serialize(params)} total={data?.total ?? null} />
         <Button icon={<ScalesRegular />} onClick={() => navigate('/office/payroll-rules')}>Tax and SSNIT rules</Button>
         {data?.can_prepare && <Button appearance="primary" icon={<CalculatorRegular />} onClick={() => setPrep({ ...data.now })}>Prepare payroll</Button>}
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
-      <DataTable<PayrollRow> label="Payroll" rows={data?.rows ?? []} sort="month" dir="desc" loading={loading} empty="No payroll yet." onSort={() => undefined}
+      <DataTable<PayrollRow> label="Payroll" rows={data?.rows ?? []} sort={data?.sort ?? 'month'} dir={data?.dir ?? 'desc'} loading={loading} empty="No payroll yet." onSort={(sort, dir) => set({ sort, dir })}
         onOpen={(r) => navigate(`/office/payroll/${r.id}`)}
         columns={[
-          { key: 'number', label: 'Number', render: (r) => <Text font="monospace" weight="semibold">{r.number}</Text> },
-          { key: 'month', label: 'Month', render: (r) => r.month ?? '—' },
+          { key: 'number', label: 'Number', sort: 'number', render: (r) => <Text font="monospace" weight="semibold">{r.number}</Text> },
+          { key: 'month', label: 'Month', sort: 'month', render: (r) => r.month ?? '—' },
           { key: 'people', label: 'Staff', end: true, render: (r) => r.people },
           { key: 'gross', label: 'Gross', end: true, render: (r) => m(r.gross) },
           { key: 'paye', label: 'PAYE', end: true, render: (r) => m(r.paye) },
           { key: 'net', label: 'Net pay', end: true, render: (r) => <Text weight="semibold">{m(r.net)}</Text> },
-          { key: 'status', label: 'Status', render: (r) => <ToneBadge tone={r.tone} label={r.status_label} /> },
+          { key: 'status', label: 'Status', sort: 'status', render: (r) => <ToneBadge tone={r.tone} label={r.status_label} /> },
         ]} />
       {data && <Pager page={data.page} per={data.per} total={data.total} options={[10, 25, 50, 100]} onPage={(p) => set({ page: String(p) })} onPer={(n) => set({ per: String(n) })} />}
 

@@ -1,13 +1,13 @@
 import {
   Button, Dialog, DialogActions, DialogBody, DialogContent, DialogSurface, DialogTitle, Menu, MenuItem, MenuList, MenuPopover, MenuTrigger, Spinner, Tooltip,
 } from '@fluentui/react-components'
-import { ArrowDownloadRegular, DocumentPdfRegular, DocumentTextRegular, TableRegular } from '@fluentui/react-icons'
+import { ArrowDownloadRegular, DocumentPdfRegular, DocumentTextRegular, PrintRegular, TableRegular } from '@fluentui/react-icons'
 import { useState } from 'react'
 
 /** A PDF is laid out row by row in the server's memory: beyond this it does not fit (the server says so too). */
 export const PDF_ROWS = 800
 
-export type ExportList = 'customer-orders' | 'customer-payments' | 'sales' | 'shifts' | 'drawer' | 'products' | 'stock' | 'movements' | 'adjustments' | 'counts' | 'transfers' | 'requests' | 'customers' | 'invoices' | 'suppliers' | 'purchase-orders' | 'goods-receipts' | 'direct-purchases' | 'supplier-invoices' | 'reorder-rules' | 'expense-claims' | 'supplier-bills' | 'supplier-payments' | 'returns' | 'journals' | 'fixed-assets' | 'price-list'
+export type ExportList = 'customer-orders' | 'customer-payments' | 'sales' | 'shifts' | 'drawer' | 'products' | 'stock' | 'movements' | 'adjustments' | 'counts' | 'transfers' | 'requests' | 'customers' | 'invoices' | 'suppliers' | 'purchase-orders' | 'goods-receipts' | 'direct-purchases' | 'supplier-invoices' | 'reorder-rules' | 'expense-claims' | 'supplier-bills' | 'supplier-payments' | 'returns' | 'journals' | 'fixed-assets' | 'price-list' | 'employees' | 'leave' | 'payroll' | 'loans' | 'users'
 
 /** The file name the server gave (Content-Disposition), or a plain one. */
 export function fileName(disposition: string | null, fallback: string): string {
@@ -42,7 +42,7 @@ export async function download(url: string, fallback: string): Promise<string | 
 
 /**
  * Export, as on every list of the current back office: what the list shows — its search, filters and order, all pages —
- * as Excel, CSV or PDF. A PDF holds about 800 rows; beyond that it is offered as Excel or CSV. A refusal (a licence that
+ * as Excel, CSV or PDF; Print opens the same PDF in a new tab, ready for the printer. A PDF holds about 800 rows; beyond that it is offered as Excel or CSV. A refusal (a licence that
  * does not allow output, too many rows) comes back as a message, not as a broken download.
  */
 export function ExportMenu({ list, url, query, total }: { list?: ExportList; url?: string; query: string; total: number | null }) {
@@ -50,9 +50,10 @@ export function ExportMenu({ list, url, query, total }: { list?: ExportList; url
   const [error, setError] = useState('')
   const onError = setError
   const tooMany = total !== null && total > PDF_ROWS
+  const address = (format: string, more = '') => `${url ?? `/office-api/export/${list}`}?${query}${query ? '&' : ''}format=${format}${more}`
   const go = async (format: 'xlsx' | 'csv' | 'pdf') => {
     setBusy(true)
-    const problem = await download(`${url ?? `/office-api/export/${list}`}?${query}${query ? '&' : ''}format=${format}`, `${list ?? 'report'}.${format}`)
+    const problem = await download(address(format), `${list ?? 'report'}.${format}`)
     if (problem) onError(problem)
     setBusy(false)
   }
@@ -70,7 +71,12 @@ export function ExportMenu({ list, url, query, total }: { list?: ExportList; url
             <Tooltip content={`${total?.toLocaleString('en-GB')} rows are too many for a PDF (about ${PDF_ROWS} fit). Narrow the list, or use Excel or CSV.`} relationship="description">
               <MenuItem icon={<DocumentPdfRegular />} disabled>Export to PDF</MenuItem>
             </Tooltip>
-          ) : <MenuItem icon={<DocumentPdfRegular />} onClick={() => go('pdf')}>Export to PDF</MenuItem>}
+          ) : (
+            <>
+              <MenuItem icon={<DocumentPdfRegular />} onClick={() => go('pdf')}>Export to PDF</MenuItem>
+              <MenuItem icon={<PrintRegular />} onClick={() => window.open(address('pdf', '&print=1'), '_blank', 'noopener')}>Print</MenuItem>
+            </>
+          )}
         </MenuList>
       </MenuPopover>
     </Menu>

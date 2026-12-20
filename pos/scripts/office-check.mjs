@@ -1175,6 +1175,27 @@ try {
           await page.screenshot({ path: out(`hr-employee-form-${look}-${w}`) })
           await cancelForm()
         }
+        // Filters, export and print on every People list (2026-12-20).
+        if (['Employees', 'Leave', 'Loans & advances'].includes(link)) {
+          await page.getByRole('button', { name: /^Filters/ }).click()
+          const panel = page.getByRole('dialog')
+          for (const f of ['Branch', 'Department', 'Employment type']) if (!await panel.getByRole('combobox', { name: f }).count()) problems.push(`${look} ${w}: ${link} has no ${f} filter`)
+          await panel.getByRole('button', { name: 'Close' }).click()
+          await panel.waitFor({ state: 'hidden' })
+        }
+        if (link !== 'Timesheets' && link !== 'My leave & payslips' && !await page.getByRole('button', { name: 'Export' }).count()) problems.push(`${look} ${w}: ${link} has no Export`)
+        if (link === 'Payroll' && await page.getByRole('table', { name: 'Payroll' }).getByRole('row').nth(1).count()) {
+          await page.getByRole('table', { name: 'Payroll' }).getByRole('row').nth(1).click()
+          await page.getByRole('table', { name: 'Payslips' }).getByRole('row').nth(1).waitFor({ timeout: 15000 }).catch(() => problems.push(`${look} ${w}: the payroll did not show its payslips`))
+          await page.screenshot({ path: out(`hr-payroll-run-${look}-${w}`) })
+          await page.getByRole('button', { name: 'Print payslips' }).click()
+          const ask = page.getByRole('dialog', { name: 'Print payslips' })
+          await ask.getByRole('radio', { name: /A4, two people a page/ }).waitFor({ timeout: 10000 }).catch(() => problems.push(`${look} ${w}: Print payslips offers no paper`))
+          await page.screenshot({ path: out(`hr-print-payslips-${look}-${w}`) })
+          await ask.getByRole('button', { name: 'Back', exact: true }).click()
+          await page.goBack()
+          await ready().first().waitFor({ timeout: 20000 })
+        }
         if (link === 'Payroll' && await page.getByRole('button', { name: 'Prepare payroll' }).count()) {
           await page.getByRole('button', { name: 'Prepare payroll' }).click()
           const dlg = page.getByRole('dialog', { name: 'Prepare payroll' })

@@ -75,7 +75,7 @@ final class PayrollService
                         'overtime_centi_hours' => $sheet['overtime_centi'], 'loans' => $loans, 'tips_minor' => $this->tips($e->user_id, $start, $end, $tz),
                         'commission_minor' => CommissionService::total($e->id, $start, $end, $tz)]);
                 Payslip::create(['id' => (string) Str::uuid7(), 'tenant_id' => $e->tenant_id, 'payroll_run_id' => $run->id, 'employee_id' => $e->id, 'branch_id' => $e->branch_id,
-                    'employee' => ['name' => $e->name, 'number' => $e->number, 'job_title' => $e->job_title, 'department' => $e->department?->name,
+                    'employee' => ['name' => $e->name, 'number' => $e->number, 'job_title' => $e->job_title, 'department' => $e->department?->name, 'employment_type' => $e->employment_type,
                         'ssnit_no' => $e->ssnit_no, 'ghana_card_no' => $e->ghana_card_no, 'pay_method' => $e->pay_method, 'bank_name' => $e->bank_name,
                         'bank_account_no' => $e->bank_account_no, 'momo_number' => $e->momo_number],
                     'days_worked' => count($sheet['days'])] + collect($c)->except(['overtime_hours'])->all() + ['overtime_hours' => $c['overtime_hours']]);
