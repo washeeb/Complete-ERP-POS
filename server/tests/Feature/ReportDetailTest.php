@@ -24,6 +24,8 @@ use Illuminate\Support\Str;
 // the same figures as the line clicked, only what the person may see, and the same Export and Print as any list.
 
 beforeEach(function () {
+    // Before the 10:00 each test moves to: run after 10:00 UTC, moving back in time put the company and its people in the future.
+    $this->travelTo(CarbonImmutable::parse('2026-12-20 09:00:00'));
     [$this->tenant, $this->owner] = installCompany();
     $this->b = setUpBranches($this->owner);
     $this->wh = Warehouse::where('branch_id', $this->b['HQ']->id)->first();
