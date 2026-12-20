@@ -1,5 +1,5 @@
-import { makeStyles, tokens } from '@fluentui/react-components'
-import { useId, useMemo, useState } from 'react'
+import { Link, makeStyles, tokens } from '@fluentui/react-components'
+import { useId, useMemo, useState, type KeyboardEvent } from 'react'
 
 /**
  * Small, light charts for Home, drawn as SVG (no chart library): a sparkline, the KPI meter's gauge, a donut, bars and
@@ -102,7 +102,7 @@ export function Donut({ items, format, label }: { items: { name: string; value: 
             : `M${p(start + gap, r)} A${r},${r} 0 ${big} 1 ${p(end - gap, r)} L${p(end - gap, r - w)} A${r - w},${r - w} 0 ${big} 0 ${p(start + gap, r - w)} Z`
           const mid = start + a / 2
           return <path key={sl.name} d={d} fill={SERIES[i % 8]} className="zx-fade" tabIndex={0} aria-label={`${sl.name}: ${format(sl.value)}`}
-            onMouseMove={(e) => { const b = (e.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect(); setTip({ x: (100 + (r - w / 2) * Math.cos(mid)) / 200 * b.width, y: (100 + (r - w / 2) * Math.sin(mid)) / 200 * b.height, lines: [sl.name, `${format(sl.value)} · ${Math.round(sl.value * 100 / total)} %`] }) }} />
+            onMouseMove={(e) => { const b = (e.currentTarget.ownerSVGElement as SVGSVGElement).getBoundingClientRect(); setTip({ x: (100 + (r - w / 2) * Math.cos(mid)) / 200 * b.width, y: (100 + (r - w / 2) * Math.sin(mid)) / 200 * b.height, lines: [sl.name, `${format(sl.value)} · ${Math.round(sl.value * 100 / total)}\u00a0%`] }) }} />
         })}
       </svg>
       <TipBox tip={tip} />
@@ -121,11 +121,12 @@ export function Legend({ items }: { items: { name: string; colour: string; value
 
 /**
  * Bars or lines over months (one axis, shared scale). Bars stand on the baseline with 4px rounded tops and a 2px gap;
- * lines are 2px. `dashed` draws an extra dashed line (e.g. a 3-month average). Hover a month for all its figures.
+ * lines are 2px. `dashed` draws an extra dashed line (e.g. a 3-month average). Hover a month for all its figures; with
+ * `onPick` a click (or Enter on it) opens that month.
  */
-export function TimeChart({ labels, series, kind, format, formatAxis, dashed }: {
+export function TimeChart({ labels, series, kind, format, formatAxis, dashed, onPick }: {
   labels: string[]; series: { key: string; label: string; values: number[] }[]; kind: 'bars' | 'lines'
-  format: (v: number) => string; formatAxis: (v: number) => string; dashed?: { label: string; values: number[] }
+  format: (v: number) => string; formatAxis: (v: number) => string; dashed?: { label: string; values: number[] }; onPick?: (i: number) => void
 }) {
   const s = useStyles()
   const [hover, setHover] = useState<number | null>(null)
@@ -145,7 +146,7 @@ export function TimeChart({ labels, series, kind, format, formatAxis, dashed }: 
 
   return (
     <div className={s.wrap} onMouseLeave={() => setHover(null)}>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={`${series.map((x2) => x2.label).join(' and ')} by month`}>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role={onPick ? 'group' : 'img'} aria-label={`${series.map((x2) => x2.label).join(' and ')} by month`}>
         {ticks.map((t) => <g key={t}><line x1={left} x2={W - 8} y1={y(t)} y2={y(t)} className={s.grid} /><text x={left - 6} y={y(t) + 4} textAnchor="end" className={s.axis}>{formatAxis(t)}</text></g>)}
         {labels.map((l, i) => <text key={l} x={x(i)} y={H - 8} textAnchor="middle" className={s.axis}>{l}</text>)}
         {hover !== null && <rect x={left + band * hover} y={top} width={band} height={H - top - bottom} fill={tokens.colorNeutralBackground1Hover} />}
@@ -159,7 +160,10 @@ export function TimeChart({ labels, series, kind, format, formatAxis, dashed }: 
         {kind === 'lines' && series.map((ser, si) => ser.values.map((v, i) => hover === i && <circle key={`${ser.key}-${i}`} cx={x(i)} cy={y(v)} r={4} fill={SERIES[si]} stroke={tokens.colorNeutralBackground1} strokeWidth={2} />))}
         {dashed && <path d={path(dashed.values)} fill="none" stroke={tokens.colorNeutralForeground3} strokeWidth={2} strokeDasharray="5 4" />}
         <line x1={left} x2={W - 8} y1={y(0)} y2={y(0)} stroke={tokens.colorNeutralStroke1} />
-        {labels.map((l, i) => <rect key={`hit-${l}`} x={left + band * i} y={top} width={band} height={H - top - bottom} fill="transparent" onMouseEnter={() => setHover(i)} />)}
+        {labels.map((l, i) => <rect key={`hit-${l}`} x={left + band * i} y={top} width={band} height={H - top - bottom} fill="transparent" onMouseEnter={() => setHover(i)}
+          {...(onPick ? { role: 'button', tabIndex: 0, style: { cursor: 'pointer' }, 'aria-label': `${l}: ${series.map((x2) => `${x2.label} ${format(x2.values[i])}`).join(', ')}. Open the details`,
+            onFocus: () => setHover(i), onBlur: () => setHover(null), onClick: () => onPick(i),
+            onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(i) } } } : {})} />)}
       </svg>
       {hover !== null && (
         <TipBox tip={{ x: `${Math.min(85, Math.max(15, (x(hover) / W) * 100))}%`, y: 44, lines: [labels[hover], ...series.map((ser) => `${ser.label}: ${format(ser.values[hover])}`), ...(dashed ? [`${dashed.label}: ${format(dashed.values[hover])}`] : [])] }} />
@@ -170,13 +174,13 @@ export function TimeChart({ labels, series, kind, format, formatAxis, dashed }: 
 }
 
 /** Horizontal bars, one per item (a single series: the title names it, no legend). */
-export function HBars({ items, format }: { items: { name: string; value: number }[]; format: (v: number) => string }) {
+export function HBars({ items, format, onOpen }: { items: { name: string; value: number; open?: string | null }[]; onOpen?: (to: string) => void; format: (v: number) => string }) {
   const max = Math.max(1, ...items.map((i) => i.value))
   return (
     <ul className="zx-hbars">
       {items.map((i) => (
         <li key={i.name} title={`${i.name}: ${format(i.value)}`}>
-          <span className="zx-hbar-name">{i.name}</span>
+          <span className="zx-hbar-name">{i.open && onOpen ? <Link onClick={() => onOpen(i.open!)}>{i.name}</Link> : i.name}</span>
           <span className="zx-hbar-track"><span className="zx-hbar zx-grow-x" style={{ width: `${(i.value / max) * 100}%` }} /></span>
           <span className="zx-hbar-value">{format(i.value)}</span>
         </li>

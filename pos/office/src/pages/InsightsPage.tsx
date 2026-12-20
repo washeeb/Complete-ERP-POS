@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { api, type InsightsView } from '../api'
 import { ExportMenu } from '../list/ExportMenu'
 import { PageHead, usePageStyles } from '../list/ListParts'
+import { DetailsPanel, useDetail } from '../list/DetailsPanel'
 import { serialize, useQueryParams } from '../list/query'
 import { ReportTable } from '../list/ReportTables'
 import { navigate } from '../nav'
@@ -26,7 +27,7 @@ export function InsightsPage() {
   const [data, setData] = useState<InsightsView | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const query = serialize(params)
+  const { detail, query, open, close } = useDetail(params, set)
   useEffect(() => {
     const c = new AbortController()
     setLoading(true)
@@ -43,7 +44,7 @@ export function InsightsPage() {
   return (
     <div className={page.page}>
       <PageHead title="Insights" hint="Built-in analytics from your own sales and stock: what to order, stock at risk, customers, prices, cash for the coming weeks and unusual till patterns." />
-      <TabList className={s.tabs} selectedValue={data.tab} onTabSelect={(_, d) => set({ tab: String(d.value) })} aria-label="Insights">
+      <TabList className={s.tabs} selectedValue={data.tab} onTabSelect={(_, d) => set({ tab: String(d.value), detail: '' })} aria-label="Insights">
         {data.tabs.map((t) => <Tab key={t.id} value={t.id}>{t.label}</Tab>)}
       </TabList>
       <div className={s.bar}>
@@ -57,11 +58,12 @@ export function InsightsPage() {
         )}
         <span className={s.grow} />
         {loading && <Spinner size="tiny" />}
-        <ExportMenu url="/office-api/insights/export" query={serialize({ ...params, tab: data.tab, warehouse: data.warehouse })}
+        <ExportMenu url="/office-api/insights/export" query={serialize({ ...params, detail: '', tab: data.tab, warehouse: data.warehouse })}
           total={data.tables.reduce((n, t) => n + t.rows.length, 0) || null} />
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
-      {data.tables.map((t, i) => <ReportTable key={`${data.tab}-${i}`} table={t} caption onOpen={navigate} />)}
+      {data.tables.map((t, i) => <ReportTable key={`${data.tab}-${i}`} table={t} caption onOpen={navigate} onDrill={(d) => open(d.detail)} />)}
+      <DetailsPanel url="/office-api/insights/detail" query={query} detail={detail} onOpen={open} onClose={close} />
     </div>
   )
 }

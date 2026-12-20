@@ -3,6 +3,9 @@
 namespace Modules\Restaurant\Office;
 
 use App\Domain\Office\CompanyScreen;
+use App\Domain\Office\ReportDetail;
+use App\Domain\Office\ReportTables;
+use App\Domain\Office\SalesScreen;
 use App\Models\Branch;
 use App\Models\Product;
 use App\Models\User;
@@ -11,8 +14,11 @@ use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\People;
+use App\Support\Ui\FinanceUi;
+use App\Support\Words;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 use Modules\Restaurant\Models\DiningOrder;
 use Modules\Restaurant\Models\DiningOrderItem;
 use Modules\Restaurant\Models\DiningTable;
@@ -277,20 +283,54 @@ final class RestaurantScreen
 
     // -------------------------------------------------------------------------------------------- Tips & voids
 
-    public function report(?string $from, ?string $to): array
+    /** The current page's own queries (its period and branches), so both show the same figures. */
+    private static function reportPage(mixed $from, mixed $to): RestaurantReport
     {
         $ok = fn ($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d);
-        $from = $ok($from) ? $from : now()->startOfMonth()->toDateString();
-        $to = $ok($to) ? $to : now()->toDateString();
-        // The current page's own queries (its period and branches), so both show the same figures.
         $page = new RestaurantReport;
-        $page->from = $from;
-        $page->to = $to;
+        $page->from = $ok($from) ? $from : now()->startOfMonth()->toDateString();
+        $page->to = $ok($to) ? $to : now()->toDateString();
+
+        return $page;
+    }
+
+    /**
+     * The bills behind one person's tips.
+     *
+     * @param  array<string, mixed>  $p  from, to, detail ("tips:{user id}")
+     */
+    public function reportDetail(array $p): ?array
+    {
+        $what = ReportDetail::parse($p['detail'] ?? null, ['tips']);
+        if ($what === null || ($what[1] !== '' && ! Str::isUuid($what[1]))) {
+            return null;
+        }
+        $page = self::reportPage($p['from'] ?? null, $p['to'] ?? null);
+        $bills = $page->tipBills($what[1] === '' ? null : $what[1]);
+        if ($bills->isEmpty()) {
+            return null;
+        }
+        $tz = $this->user->tenant?->timezone ?: 'UTC';
+        $m = fn ($v) => FinanceUi::money((int) $v);
+        $day = fn ($d) => CarbonImmutable::parse($d)->format('j M Y');
+        $tips = (int) $bills->sum('tip_minor');
+
+        return ReportDetail::make($bills[0]->name ?? 'Nobody named', "{$day($page->from)} to {$day($page->to)}", [
+            ['label' => 'Tips', 'value' => $m($tips), 'hint' => Words::count($bills->count(), 'bill')],
+            ['label' => 'Average tip', 'value' => $m(intdiv($tips, $bills->count()))],
+        ], [ReportTables::table('Bills with a tip', ['When', 'Receipt', '#Bill', '#Tip'], ReportTables::rows($bills, fn ($b) => [
+            CarbonImmutable::parse($b->occurred_at, 'UTC')->setTimezone($tz)->format('j M Y, H:i'), ReportDetail::link($b->receipt_no, SalesScreen::canView() ? "/office/sales/{$b->id}" : null),
+            $m($b->total_minor), $m($b->tip_minor)]), ['Total', '', $m($bills->sum('total_minor')), $m($tips)])]);
+    }
+
+    public function report(?string $from, ?string $to): array
+    {
+        $page = self::reportPage($from, $to);
         $tips = $page->tips();
         $voids = $page->voids();
 
-        return $this->m() + ['from' => $from, 'to' => $to,
-            'tips' => $tips->map(fn ($t) => ['name' => $t->name ?? '—', 'bills' => (int) $t->bills, 'tips' => (int) $t->tips])->all(),
+        return $this->m() + ['from' => $page->from, 'to' => $page->to,
+            'tips' => $tips->map(fn ($t) => ['id' => $t->id ?? '', 'name' => $t->name ?? '—', 'bills' => (int) $t->bills, 'tips' => (int) $t->tips])->all(),
             'voids' => $voids->map(fn ($v, $i) => ['id' => (string) $i, 'bill' => $v->number, 'added' => $v->added_at ? CarbonImmutable::parse($v->added_at)->toIso8601String() : null,
                 'item' => self::qty($v->qty).' × '.$v->name, 'fired' => (bool) $v->fired_at, 'reason' => $v->void_reason, 'by' => $v->voided_by_name,
                 'added_by' => $v->added_by_name])->all()];

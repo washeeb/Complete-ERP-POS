@@ -1292,6 +1292,18 @@ try {
         await page.waitForURL(url, { timeout: 15000 }).catch(() => problems.push(`${look} ${w}: ${link} did not open the new screen (${page.url()})`))
         await ready().first().waitFor({ timeout: 20000 }).catch(() => problems.push(`${look} ${w}: ${link} did not load`))
         await page.screenshot({ path: out(`${link.split(' ')[0].toLowerCase()}-cost-${look}-${w}`) })
+        // A month opens its details in the side panel, inside the window, and closes again (owner 2026-12-20).
+        if (link === 'Spend analytics') {
+          await page.getByRole('region', { name: 'Spend by month' }).getByRole('row').last().click()
+          const panel = page.getByRole('dialog')
+          await panel.getByRole('region', { name: 'By supplier' }).waitFor({ timeout: 20000 }).catch(() => problems.push(`${look} ${w}: a month of Spend analytics did not open its details`))
+          const box = await panel.boundingBox().catch(() => null)
+          const width = page.viewportSize().width
+          if (!box || box.x < -1 || box.x + box.width > width + 1) problems.push(`${look} ${w}: the details panel does not fit the window (${JSON.stringify(box)})`)
+          await page.screenshot({ path: out(`details-panel-${look}-${w}`) })
+          await panel.getByRole('button', { name: 'Close' }).click().catch(() => page.keyboard.press('Escape'))
+          await panel.waitFor({ state: 'detached', timeout: 10000 }).catch(() => problems.push(`${look} ${w}: the details panel did not close`))
+        }
         if (link === 'Cost runs') {
           const btn = page.getByRole('button', { name: 'New cost run' })
           await btn.waitFor({ timeout: 15000 }).catch(() => problems.push(`${look} ${w}: Cost runs has no New cost run`))

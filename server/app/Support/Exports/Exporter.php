@@ -123,9 +123,13 @@ final class Exporter
         [$bytes, $prepared] = $this->pdfBytes($actor, $name, $sheets, $filters, $orientation, $intro, $branchId);
         $this->log($actor, $name, 'pdf', $prepared, $filters);
 
+        // "Print" (&print=1): shown in the browser, ready for the printer, instead of saved. The browser's PDF viewer is a plugin to the usual policy.
+        $print = request()->boolean('print');
+
         return new StreamedResponse(function () use ($bytes) {
             echo $bytes;
-        }, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'attachment; filename="'.self::filename($name, 'pdf').'"', 'Cache-Control' => 'no-store']);
+        }, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => ($print ? 'inline' : 'attachment').'; filename="'.self::filename($name, 'pdf').'"', 'Cache-Control' => 'no-store']
+            + ($print ? ['Content-Security-Policy' => "frame-ancestors 'self'; base-uri 'self'"] : []));
     }
 
     /** @return array{0: string, 1: array} the PDF and the sheets as printed */

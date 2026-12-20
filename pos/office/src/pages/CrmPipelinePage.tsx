@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type CrmPipelineData } from '../api'
 import { Ask } from '../form/Ask'
 import { TextField } from '../form/Fields'
-import { money } from '../home/format'
+import { money, percent } from '../home/format'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Choose } from '../form/Fields'
@@ -84,7 +84,7 @@ export function CrmPipelinePage() {
             <section key={c.id} className={`${s.col} ${over === c.id ? s.over : ''}`} aria-label={c.name} {...drop(c.id)}>
               <div>
                 <Text weight="semibold">{c.name}</Text> <Text size={200} className={p.muted}>{c.deals.length}</Text>
-                <Text size={200} block className={p.muted}>{m(c.total)} · {c.probability} % → {m(c.weighted)}</Text>
+                <Text size={200} block className={p.muted}>{m(c.total)} · {percent(c.probability)} → {m(c.weighted)}</Text>
               </div>
               {c.deals.length === 0 && <Text size={200} className={p.muted}>No deals here.</Text>}
               {c.deals.map((x) => (

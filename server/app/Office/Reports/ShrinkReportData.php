@@ -34,14 +34,33 @@ trait ShrinkReportData
         return Warehouse::when($ids !== null, fn ($q) => $q->whereIn('branch_id', $ids))->mainFirst()->get()->mapWithKeys(fn ($w) => [$w->id => "{$w->code} · {$w->name}"])->all();
     }
 
+    /** @var array{0: string, 1: string}|null only one reason, product (id), category or person, for the details behind a figure */
+    public ?array $only = null;
+
+    private const REASON = "CASE WHEN m.type = 'count' THEN 'Stock count shortage' ELSE split_part(COALESCE(m.reason, 'Other'), ':', 1) END";
+
     private function base(?string $from = null)
     {
+        [$by, $key] = $this->only ?? ['', ''];
         $mine = array_keys($this->warehouses());
         $ids = $this->warehouse && in_array($this->warehouse, $mine, true) ? [$this->warehouse] : $mine;
 
         return DB::table('stock_movements as m')->join('products as p', 'p.id', '=', 'm.product_id')
             ->whereIn('m.type', ['adjustment', 'count'])->where('m.qty_base', '<', 0)->whereIn('m.warehouse_id', $ids)
-            ->whereBetween('m.occurred_at', [($from ?? $this->from).' 00:00:00', $this->to.' 23:59:59']);
+            ->whereBetween('m.occurred_at', [($from ?? $this->from).' 00:00:00', $this->to.' 23:59:59'])
+            ->when($by === 'reason', fn ($q) => $q->whereRaw(self::REASON.' = ?', [$key]))
+            ->when($by === 'product', fn ($q) => $q->where('m.product_id', $key))
+            ->when($by === 'person', fn ($q) => $key === '' ? $q->whereNull('m.actor_name') : $q->where('m.actor_name', $key))
+            ->when($by === 'category', fn ($q) => $key === 'No category' ? $q->whereNull('p.category_id')
+                : $q->whereIn('p.category_id', DB::table('categories')->select('id')->where('name', $key)));
+    }
+
+    /** Every loss behind the figures, newest first. */
+    public function entries()
+    {
+        return $this->base()->join('warehouses as w', 'w.id', '=', 'm.warehouse_id')->orderByDesc('m.occurred_at')->orderByDesc('m.id')
+            ->selectRaw('m.occurred_at, p.id AS product_id, p.name, p.sku, w.code AS warehouse, m.type, m.reason, -m.qty_base AS qty,
+                -ROUND(m.qty_entered * COALESCE(m.unit_cost_minor, 0))::bigint AS value, m.actor_name AS person, m.source_type, m.source_id')->get();
     }
 
     private const VALUE = '-SUM(ROUND(m.qty_entered * COALESCE(m.unit_cost_minor, 0)))::bigint';
@@ -51,8 +70,8 @@ trait ShrinkReportData
     {
         $from = Carbon::parse($this->to)->startOfMonth()->subMonths(5)->toDateString();
 
-        return $this->base($from)->selectRaw("to_char(date_trunc('month', m.occurred_at), 'Mon YYYY') AS month, date_trunc('month', m.occurred_at) AS m0, ".self::VALUE.' AS value')
-            ->groupByRaw('1, 2')->orderBy('m0')->get();
+        return $this->base($from)->selectRaw("to_char(date_trunc('month', m.occurred_at), 'Mon YYYY') AS month, to_char(date_trunc('month', m.occurred_at), 'YYYY-MM') AS key, date_trunc('month', m.occurred_at) AS m0, ".self::VALUE.' AS value')
+            ->groupByRaw('1, 2, 3')->orderBy('m0')->get();
     }
 
     public function byCategory()
@@ -70,19 +89,18 @@ trait ShrinkReportData
     /** Products lost three times or more in the period: worth a closer look (where they are kept, who handles them). */
     public function repeated()
     {
-        return $this->base()->selectRaw('p.sku, p.name, COUNT(*) AS times, '.self::VALUE.' AS value')->groupBy('p.sku', 'p.name')
+        return $this->base()->selectRaw('p.id, p.sku, p.name, COUNT(*) AS times, '.self::VALUE.' AS value')->groupBy('p.id', 'p.sku', 'p.name')
             ->havingRaw('COUNT(*) >= 3')->orderByDesc('times')->limit(20)->get();
     }
 
     public function byReason()
     {
-        return $this->base()->selectRaw("CASE WHEN m.type = 'count' THEN 'Stock count shortage' ELSE split_part(COALESCE(m.reason, 'Other'), ':', 1) END AS reason,
-            COUNT(*) AS lines, -SUM(ROUND(m.qty_entered * COALESCE(m.unit_cost_minor, 0)))::bigint AS value")->groupByRaw('1')->orderByDesc('value')->get();
+        return $this->base()->selectRaw(self::REASON.' AS reason, COUNT(*) AS lines, '.self::VALUE.' AS value')->groupByRaw('1')->orderByDesc('value')->get();
     }
 
     public function byProduct()
     {
-        return $this->base()->selectRaw('p.sku, p.name, -SUM(m.qty_base) AS qty, -SUM(ROUND(m.qty_entered * COALESCE(m.unit_cost_minor, 0)))::bigint AS value')
-            ->groupBy('p.sku', 'p.name')->orderByDesc('value')->limit(25)->get();
+        return $this->base()->selectRaw('p.id, p.sku, p.name, -SUM(m.qty_base) AS qty, '.self::VALUE.' AS value')
+            ->groupBy('p.id', 'p.sku', 'p.name')->orderByDesc('value')->limit(25)->get();
     }
 }

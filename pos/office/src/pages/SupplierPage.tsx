@@ -302,10 +302,10 @@ function Portal({ sup, onClose, run }: { sup: SupplierDetail; onClose: () => voi
 function ScorecardDialog({ name, c, onClose }: { name: string; c: Scorecard; onClose: () => void }) {
   const s = useStyles()
   const rows: [string, string | null, string][] = [
-    ['On time', c.on_time !== null ? `${c.on_time} %` : null, 'Orders whose first delivery came by the expected date (40 % of the score).'],
-    ['Fill rate', c.fill !== null ? `${c.fill} %` : null, 'Of what was ordered on finished orders, how much came (30 %).'],
-    ['Sent back for faults', c.quality_issues !== null ? `${c.quality_issues} %` : null, 'Damaged, recalled or wrong goods returned, of what was received; expiry returns not counted (20 %).'],
-    ['Price changes on bills', c.price_change !== null ? `${c.price_change} %` : null, 'Bills above (+) or below (−) the order price (10 %).'],
+    ['On time', c.on_time !== null ? `${c.on_time}\u00a0%` : null, 'Orders whose first delivery came by the expected date (40 % of the score).'],
+    ['Fill rate', c.fill !== null ? `${c.fill}\u00a0%` : null, 'Of what was ordered on finished orders, how much came (30 %).'],
+    ['Sent back for faults', c.quality_issues !== null ? `${c.quality_issues}\u00a0%` : null, 'Damaged, recalled or wrong goods returned, of what was received; expiry returns not counted (20 %).'],
+    ['Price changes on bills', c.price_change !== null ? `${c.price_change}\u00a0%` : null, 'Bills above (+) or below (−) the order price (10 %).'],
     ['Lead time', c.lead_days !== null ? `${c.lead_days} days` : null, 'From approving an order to its first delivery.'],
     ['Orders', String(c.orders), 'Approved in the last 12 months.'],
   ]

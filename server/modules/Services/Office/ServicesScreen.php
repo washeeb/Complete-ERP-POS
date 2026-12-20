@@ -4,6 +4,7 @@ namespace Modules\Services\Office;
 
 use App\Domain\Hr\CommissionService;
 use App\Domain\Office\CompanyScreen;
+use App\Domain\Office\SalesScreen;
 use App\Models\Branch;
 use App\Models\Commission;
 use App\Models\Employee;
@@ -311,7 +312,7 @@ final class ServicesScreen
             ->where('occurred_at', '>=', Carbon::parse($from, $tz)->startOfDay()->utc())->where('occurred_at', '<', Carbon::parse($to, $tz)->addDay()->startOfDay()->utc())
             ->join('sale_lines as l', 'l.id', '=', 'commissions.sale_line_id')->join('sales as s', 's.id', '=', 'commissions.sale_id')
             ->orderBy('commissions.occurred_at')->limit(1000)->get(['commissions.*', 'l.name', 'l.qty', 's.receipt_no'])
-            ->map(fn ($l) => ['id' => $l->id, 'when' => $l->occurred_at?->setTimezone($tz)->format('j M H:i'), 'receipt' => $l->receipt_no, 'item' => $l->name,
+            ->map(fn ($l) => ['id' => $l->id, 'when' => $l->occurred_at?->setTimezone($tz)->format('j M H:i'), 'receipt' => $l->receipt_no, 'open' => SalesScreen::canView() ? "/office/sales/{$l->sale_id}" : null, 'item' => $l->name,
                 'value' => (int) $l->base_minor, 'rate' => number_format($l->rate_bp / 100, 2).' %', 'amount' => (int) $l->amount_minor])->all();
 
         return $this->m() + ['from' => $from, 'to' => $to, 'employee' => $employee,

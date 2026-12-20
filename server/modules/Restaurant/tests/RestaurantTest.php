@@ -283,7 +283,15 @@ it('shows the restaurant screens to managers', function () {
     expect($text("/office-api/restaurant/bills/{$order->id}"))->toContain('CLUB BEER')
         ->and($text('/office-api/restaurant/tips-voids'))->toContain('Ama')
         ->and($text("/office-api/products/{$this->jollof->id}/form"))->toContain('CHICKEN PORTION');
+    // A person's tips open the bills they came from (owner 2026-12-20).
+    $tip = $this->getJson('/office-api/restaurant/tips-voids')->json('tips.0');
+    $d = $this->getJson("/office-api/restaurant/tips-voids/detail?detail=tips:{$tip['id']}")->assertOk()->json();
+    expect($tip['id'])->toBe($this->waiter->id)->and($d['cards'][0])->toMatchArray(['label' => 'Tips', 'hint' => '1 bill'])
+        ->and($d['tables'][0]['rows'])->toHaveCount(1)->and($d['tables'][0]['rows'][0]['cells'][3])->toContain('3.00')
+        ->and($d['tables'][0]['rows'][0]['cells'][1]['to'])->toStartWith('/office/sales/');
+    $this->getJson('/office-api/restaurant/tips-voids/detail?detail=tips:'.Str::uuid7())->assertNotFound();
     $this->flushSession();
     app('auth')->forgetGuards();
     $this->actingAs(withMfa($this->waiter), 'web')->getJson('/office-api/restaurant/tables')->assertForbidden();
+    $this->getJson("/office-api/restaurant/tips-voids/detail?detail=tips:{$tip['id']}")->assertForbidden();
 });

@@ -4,6 +4,7 @@ import {
 } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type SensorDetail, type SensorValues } from '../api'
+import { percent } from '../home/format'
 import { Ask } from '../form/Ask'
 import { Choose, TextField, Toggle, useFieldStyles } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
@@ -83,7 +84,7 @@ export function SensorPage({ id, onTitle }: { id: string | null; onTitle: (t: st
             <Fact label="State">{d.status_label}</Fact>
             <Fact label="Last reading">{d.last ? new Date(d.last).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'None yet'}
               {d.last_ago && <Text size={200} block className={s.muted}>{d.last_ago}</Text>}</Fact>
-            <Fact label="Battery">{d.battery !== null && d.battery !== undefined ? `${d.battery} %` : '—'}</Fact>
+            <Fact label="Battery">{d.battery !== null && d.battery !== undefined ? percent(d.battery) : '—'}</Fact>
           </div>
           {d.temperature && <><Text size={200} block className={s.muted}>Last 24 hours</Text><DayChart rows={d.chart ?? []} min={d.min ?? null} max={d.max ?? null} /></>}
         </Panel>

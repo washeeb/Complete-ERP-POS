@@ -14,6 +14,7 @@ use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Office\Concerns\SendsReportDetail;
 use App\Models\Tenant;
 use App\Models\TillApproval;
 use App\Models\User;
@@ -21,6 +22,7 @@ use App\Office\Rules\SetupWizardRules;
 use App\Office\Search;
 use App\Security\ReconfirmNeeded;
 use App\Support\BranchContext;
+use App\Support\Exports\Exporter;
 use App\Support\IndustryContext;
 use App\Support\Look;
 use App\Support\OfficeUrl;
@@ -32,6 +34,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 /**
@@ -42,6 +45,8 @@ use Throwable;
  */
 class OfficeController extends Controller
 {
+    use SendsReportDetail;
+
     /**
      * The app itself, for addresses inside it (/office/a/…); the web server hands out /office/ directly. Signed out: the
      * sign-in page first, then back here.
@@ -184,6 +189,17 @@ class OfficeController extends Controller
 
         return response()->json((new HomeData($user))->build(in_array($period, $ok, true) ? $period : 'month', in_array($top, $ok, true) ? $top : 'month')
             + ['layout' => UserPrefs::for($user)['office_home'] ?? null]);
+    }
+
+    /** A month of the Home trend opened: ?detail=month:2026-08. */
+    public function homeDetail(Request $request): JsonResponse
+    {
+        return $this->detail((new HomeData($this->panel($request)))->detail($request->query('detail')));
+    }
+
+    public function homeDetailExport(Request $request, Exporter $exporter): StreamedResponse|JsonResponse
+    {
+        return $this->detailFile($request, $exporter, 'Sales and purchases', (new HomeData($this->panel($request)))->detail($request->query('detail')));
     }
 
     /** To-do: everything waiting for this person's decision (App\Domain\Office\TodoData). */

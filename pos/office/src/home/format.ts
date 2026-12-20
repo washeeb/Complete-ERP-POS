@@ -31,7 +31,7 @@ export function change(pct: number | null, previous: number | null): string {
   if (previous === null) return '—'
   if (pct === null) return 'new'
   const sign = pct > 0 ? '+' : pct < 0 ? '−' : ''
-  return `${sign}${Math.abs(pct).toFixed(1)} %`
+  return `${sign}${Math.abs(pct).toFixed(1)}\u00a0%`
 }
 
 /**
@@ -50,9 +50,15 @@ export function goodNews(key: string, pct: number | null): boolean | null {
 }
 
 /**
- * Text from the server keeps an amount on one line: "GH₵ 15.00" never breaks after the sign (the space after a
- * currency sign or code becomes a no-break space). Lists apply it to their text cells.
+ * Text from the server keeps a figure on one line: "GH₵ 15.00" never breaks after the sign, nor "62.1 %" or "4.5 °C"
+ * before theirs (the space becomes a no-break space). Lists, report tables and cards apply it to their text. The server
+ * keeps the plain space: a no-break one would make a text message cost double.
  */
 export function keepMoneyTogether(text: string): string {
-  return text.replace(/(GH₵|₦|KSh|CFA|[$€£]|\b[A-Z]{3}) (?=-?\d)/g, '$1\u00a0')
+  return text.replace(/(GH₵|₦|KSh|CFA|[$€£]|\b[A-Z]{3}) (?=-?\d)/g, '$1\u00a0').replace(/(\d) (?=[%‰]|°[CF])/g, '$1\u00a0')
+}
+
+/** "62.1 %", with the sign never alone on the next line. Use it wherever a page writes a percentage. */
+export function percent(value: number | string): string {
+  return `${value}\u00a0%`
 }

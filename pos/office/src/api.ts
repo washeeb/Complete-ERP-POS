@@ -459,8 +459,11 @@ export type SpOptions = { methods: Option[]; suppliers: Option[]; per: number[];
 export type AgingRow = { id: string; name: string; code: string; open: string | null; current: number; d1_30: number; d31_60: number; d61_90: number; d90_plus: number; total: number }
 export type Aging = { currency: string; exponent: number; rows: AgingRow[]; totals: Record<string, number>; pay: PayForm | null }
 export type WhtRow = { id: string; date: string | null; certificate_no: string | null; certificate: string; number: string; supplier: string | null; tin: string | null; nature: string; base: number; rate: number; wht: number }
-export type FrCell = string | null | { t: string; to?: string; tone?: 'good' | 'bad' | null; strong?: boolean; bar?: number }
+export type FrCell = string | null | { t: string; to?: string | null; tone?: 'good' | 'bad' | null; strong?: boolean; bar?: number; plain?: boolean }
 export type FrTable = { title: string; columns: { label: string; end: boolean }[]; rows: { kind?: 'head' | 'sub' | 'total' | null; cells: FrCell[]; drill?: Record<string, string> | null }[]; foot: FrCell[]; hint?: string | null; empty?: string | null }
+/** What is behind a figure (list/DetailsPanel): the same shape from every report (App\Domain\Office\ReportDetail). */
+export type ReportDetail = { title: string; period: string; note: string | null; cards: { label: string; value: string; hint: string | null; tone: 'good' | 'bad' | null }[]; tables: FrTable[]
+  prev: { detail: string; label: string } | null; next: { detail: string; label: string } | null; links: { label: string; to: string }[] }
 export type ShrinkView = { from: string; to: string; warehouse: string; warehouses: Option[]; total: string; entries: number; tables: FrTable[] }
 export type SlowRow = { id: string; sku: string; name: string; on_hand: string; value: string; last_sold: string | null; idle_days: number
   move_to: { id: string; code: string; name: string; sold: string } | null; supplier: string | null }
@@ -784,7 +787,7 @@ export type SpendData = Money & { from: string; to: string; branch: string; bran
   concentration: { top1: number; top5: number }
   variance: { variance: number; above: number; bills_above: number; held: number }
   rfq: { saved: number; rfqs: number; quotes_per_rfq: number | null; response_pct: number | null }
-  months: { month: string; spend: number }[]; suppliers: { name: string; spend: number; share: number; bills: number }[]
+  months: { key: string; month: string; spend: number }[]; suppliers: { id: string; name: string; spend: number; share: number; bills: number }[]
   categories: { name: string; spend: number; share: number }[]; departments: { name: string; spend: number }[] }
 export type Archivable = { archived: boolean; archived_note?: string | null; can_archive: boolean; archive_blockers: string[]; can_restore: boolean }
 export type BranchRow = { id: string; code: string; name: string; hq: boolean; industry: string | null; tills: number; modules: string; archived: boolean }
@@ -1120,10 +1123,10 @@ export type TodayData = { yesterday: boolean; date: string; sales: string; sales
   attention: { tone: 'danger' | 'warning'; text: string; link: string | null; open: string | null }[]
   branches: { name: string; sales: string; count: number; open: string[]; closed: string | null; deposit: string | null }[] }
 export type RepPerformance = { currency: string; exponent: number; from: string; to: string; date: string
-  reps: { name: string; sales_minor: number; target_minor: number | null; achieved_bp: number | null; receipts: number; visits: number; visit_target: number | null
+  reps: { user_id: string; name: string; sales_minor: number; target_minor: number | null; achieved_bp: number | null; receipts: number; visits: number; visit_target: number | null
     strike_bp: number | null; orders: number; collections_minor: number }[]
-  missed: { route: string; sequence: number; name: string; code: string | null; phone: string | null }[]
-  empties: { customer: string; code: string | null; container: string; held: string; deposit: number }[] }
+  missed: { route: string; sequence: number; name: string; code: string | null; phone: string | null; open: string | null }[]
+  empties: { customer: string; code: string | null; container: string; held: string; deposit: number; open: string | null }[] }
 export type OnlineOrderList = { total: number; page: number; per: number; status: string; statuses: Option[]; channels: Option[]
   rows: { id: string; number: string; channel: string | null; placed: string | null; customer: string | null; phone: string | null; branch: string | null; total: string
     payment: string; paid: boolean; status: string; status_label: string; tone: string; short: boolean }[] }
@@ -1210,7 +1213,7 @@ export type ModifierOptionValue = { id?: string; name: string; product_id: strin
 export type ModifierValues = { name: string; industry_id: string; min_choices: string; max_choices: string; is_active: boolean; options: ModifierOptionValue[] }
 export type ModifierList = { can_create: boolean; industries: Option[] | null; default_industry: string
   rows: (Archivable & { id: string; name: string; rule: string; choices: string; active: boolean; values: ModifierValues })[] }
-export type TipsVoids = { currency: string; exponent: number; from: string; to: string; tips: { name: string; bills: number; tips: number }[]
+export type TipsVoids = { currency: string; exponent: number; from: string; to: string; tips: { id: string; name: string; bills: number; tips: number }[]
   voids: { id: string; bill: string; added: string | null; item: string; fired: boolean; reason: string | null; by: string | null; added_by: string | null }[] }
 export type AnswerTable = { title: string; columns: string[]; rows: (string | number | null)[][]; note?: string | null }
 export type AskAnswer = { content: string; tables: AnswerTable[]; notice: string | null; suggestions?: string[] }
@@ -1287,7 +1290,7 @@ export type PlanList = { currency: string; exponent: number; can_create: boolean
   rows: (Archivable & { id: string; code: string; name: string; price: number; interval: string; includes: string; active: boolean; values: PlanValues })[] }
 export type CommissionData = { currency: string; exponent: number; from: string; to: string; employee: string
   rows: { id: string; name: string; number: string; lines: number; value: number; amount: number }[]
-  lines: { id: string; when: string | null; receipt: string | null; item: string; value: number; rate: string; amount: number }[] }
+  lines: { id: string; when: string | null; receipt: string | null; open: string | null; item: string; value: number; rate: string; amount: number }[] }
 export type KeyList = { total: number; page: number; per: number; statuses: Option[]; products: Option[]; branches: Option[]
   rows: { id: string; product: string; branch: string; hint: string; status: string; status_label: string; tone: string; sold_at: string | null; receipt: string | null; can_void: boolean }[] }
 export type AgreementForm = { id: string | null; number: string | null; values: AgreementValues; currency: string; suppliers: Option[]; kinds: Option[]; accounts: Option[] }
@@ -1399,8 +1402,8 @@ export type HomeData = {
   period: { key: Period; label: string; previous: string; options: Record<Period, string> }
   reminders: { label: string; count: number; url: string; urgent: boolean }[]
   kpis: Kpi[]
-  top_items: { id: string; name: string; qty: number; total: number }[]
-  trend: { months: string[]; series: { key: string; label: string; values: number[] }[] }
+  top_items: { id: string; open: string | null; name: string; qty: number; total: number }[]
+  trend: { months: string[]; keys: string[]; series: { key: string; label: string; values: number[] }[] }
   layout: import('./home/layout').HomeLayout | null
 }
 
@@ -1782,6 +1785,7 @@ export const api = {
   saveReport: (body: Record<string, unknown>) => call<{ report: SavedReportRow }>('/office-api/saved-reports', { method: 'POST', body: JSON.stringify(body) }),
   deleteReport: (id: string) => call<{ deleted: boolean }>(`/office-api/saved-reports/${id}`, { method: 'DELETE' }),
   sendReport: (id: string) => call<{ message: string }>(`/office-api/saved-reports/${id}/send`, { method: 'POST' }),
+  reportDetail: (url: string, query: string, signal?: AbortSignal) => call<ReportDetail>(`${url}?${query}`, { signal }),
   shrink: (query: string, signal?: AbortSignal) => call<ShrinkView>(`/office-api/shrink?${query}`, { signal }),
   slowStock: (query: string, signal?: AbortSignal) => call<SlowView>(`/office-api/slow-stock?${query}`, { signal }),
   moveSlowStock: (warehouse: string, product: string, to: string) =>

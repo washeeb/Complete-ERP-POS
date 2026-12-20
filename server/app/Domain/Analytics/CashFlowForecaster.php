@@ -65,10 +65,31 @@ final class CashFlowForecaster
     }
 
     /**
+     * What customers and suppliers are due to pay in one week of the forecast (overdue items in the first), by name.
+     *
+     * @return array{customers: list<array{id: string, name: string, due: string, amount: int, late: bool}>, suppliers: list<array{id: string, name: string, due: string, amount: int, late: bool}>}
+     */
+    public function due(string $tenantId, string $week, ?CarbonImmutable $today = null): array
+    {
+        $today ??= CarbonImmutable::now(Tenant::find($tenantId)?->timezone ?: 'UTC')->startOfDay();
+        $start = CarbonImmutable::parse($week, $today->tz)->startOfDay();
+        $first = $start->equalTo($today);
+        $of = function (string $ledger, string $table) use ($tenantId, $start, $today, $first) {
+            $items = array_filter($this->openByDue($ledger, $tenantId), fn ($i) => ($first && $i['due'] < $start) || ($i['due'] >= $start && $i['due'] <= $start->addDays(6)));
+            $names = DB::table($table)->whereIn('id', array_column($items, 'party'))->pluck('name', 'id');
+
+            return collect($items)->map(fn ($i) => ['id' => $i['party'], 'name' => $names[$i['party']] ?? '—', 'due' => $i['due']->toDateString(), 'amount' => $i['amount'],
+                'late' => $i['due'] < $today])->sortByDesc('amount')->values()->all();
+        };
+
+        return ['customers' => $of('customer_ledger', 'customers'), 'suppliers' => $of('supplier_ledger', 'suppliers')];
+    }
+
+    /**
      * Open balances per document with their due dates (charges less what was allocated against them), from the party
      * ledger.
      *
-     * @return list<array{due: CarbonImmutable, amount: int}>
+     * @return list<array{party: string, due: CarbonImmutable, amount: int}>
      */
     private function openByDue(string $table, string $tenantId): array
     {
@@ -88,7 +109,7 @@ final class CashFlowForecaster
                     break;
                 }
                 $amount = min($left, abs((int) $c->amount_minor));
-                $out[] = ['due' => CarbonImmutable::parse($c->due_on ?? $c->occurred_at)->startOfDay(), 'amount' => $amount];
+                $out[] = ['party' => $id, 'due' => CarbonImmutable::parse($c->due_on ?? $c->occurred_at)->startOfDay(), 'amount' => $amount];
                 $left -= $amount;
             }
         }

@@ -34,17 +34,11 @@ class ExportController extends Controller
         }
         $actor = Actor::user($request->user(), 'web');
         try {
-            $file = match ($format) {
+            return match ($format) {
                 'pdf' => $exporter->pdf($actor, $x['title'], [$x['sheet']], $x['filters'], count($x['sheet']['headings']) > 5 ? 'landscape' : 'portrait'),
                 'xlsx' => $exporter->xlsx($actor, $x['title'], [$x['sheet']], $x['filters']),
                 default => $exporter->csv($actor, $x['title'], [$x['sheet']], $x['filters']),
             };
-            if ($format === 'pdf' && $request->boolean('print')) { // "Print": shown in the browser, ready for the printer, instead of saved
-                $file->headers->set('Content-Disposition', str_replace('attachment', 'inline', (string) $file->headers->get('Content-Disposition')));
-                $file->headers->set('Content-Security-Policy', "frame-ancestors 'self'; base-uri 'self'"); // the browser's PDF viewer is a plugin to it
-            }
-
-            return $file;
         } catch (DomainException $e) { // e.g. a licence that does not allow output
             return response()->json(['error' => $e->errorCode, 'detail' => $e->getMessage()], 422);
         }

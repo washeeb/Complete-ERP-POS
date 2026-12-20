@@ -2,6 +2,7 @@ import { Link, makeStyles, MessageBar, MessageBarBody, Spinner, Tab, TabList, Te
 import { ChevronRightRegular } from '@fluentui/react-icons'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type TodayData } from '../api'
+import { percent } from '../home/format'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { str, useQueryParams } from '../list/query'
 import { navigate } from '../nav'
@@ -68,7 +69,7 @@ export function TodayPage() {
               <span className={s.label}>Sales</span>
               <span className={s.big}>{shown.sales}</span>
               <Text>{count(shown.count, 'sale')}
-                {shown.vs_last_week !== null && <> · <b className={shown.vs_last_week >= 0 ? s.up : s.down}>{shown.vs_last_week >= 0 ? '+' : ''}{shown.vs_last_week} %</b> on last week ({shown.last_week})</>}
+                {shown.vs_last_week !== null && <> · <b className={shown.vs_last_week >= 0 ? s.up : s.down}>{shown.vs_last_week >= 0 ? '+' : ''}{percent(shown.vs_last_week)}</b> on last week ({shown.last_week})</>}
               </Text>
             </section>
             <section className={s.row} aria-label="Payments">

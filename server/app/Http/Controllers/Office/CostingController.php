@@ -9,6 +9,7 @@ use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
+use App\Http\Controllers\Office\Concerns\SendsReportDetail;
 use App\Models\LandedCost;
 use App\Models\StockCostRun;
 use App\Office\Rules\StockCostRunRules;
@@ -27,6 +28,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class CostingController extends Controller
 {
     use ActsOnAccess;
+    use SendsReportDetail;
 
     private function screen(Request $r, bool $can): CostingScreen
     {
@@ -154,6 +156,17 @@ class CostingController extends Controller
     public function spend(Request $request): JsonResponse
     {
         return response()->json($this->screen($request, CostingScreen::canSpend())->spend($request->query()));
+    }
+
+    /** What is behind one figure: ?detail=month:2026-08, supplier:…, category:…, department:…, bought:…, above:all, quotes:all. */
+    public function spendDetail(Request $request): JsonResponse
+    {
+        return $this->detail($this->screen($request, CostingScreen::canSpend())->spendDetail($request->query()));
+    }
+
+    public function spendDetailExport(Request $request, Exporter $exporter): StreamedResponse|JsonResponse
+    {
+        return $this->detailFile($request, $exporter, 'Spend analytics', $this->screen($request, CostingScreen::canSpend())->spendDetail($request->query()));
     }
 
     public function spendExport(Request $request, Exporter $exporter): StreamedResponse|JsonResponse

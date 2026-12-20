@@ -2,6 +2,7 @@ import { Button, Menu, MenuItem, MenuList, MenuPopover, MenuTrigger, MessageBar,
 import { AddRegular, MoreHorizontalRegular } from '@fluentui/react-icons'
 import { useState } from 'react'
 import { api } from '../api'
+import { percent } from '../home/format'
 import type { CrmStageList } from '../api'
 import { Ask } from '../form/Ask'
 import { Choose, TextField } from '../form/Fields'
@@ -46,7 +47,7 @@ export function CrmStagesPage() {
           { key: 'sort', label: 'Order', render: (r) => <Text className={s.muted}>{r.sort}</Text> },
           { key: 'name', label: 'Name', render: (r) => <Text weight="semibold">{r.name}</Text> },
           { key: 'kind', label: 'Kind', render: (r) => <ToneBadge tone={TONE[r.kind] ?? 'informative'} label={r.kind_label} /> },
-          { key: 'chance', label: 'Chance', end: true, render: (r) => `${r.probability} %` },
+          { key: 'chance', label: 'Chance', end: true, render: (r) => percent(r.probability) },
           { key: 'deals', label: 'Open deals', end: true, render: (r) => r.deals },
           { key: 'status', label: 'Status', render: (r) => <Status r={r} /> },
           { key: 'more', label: '', render: (r) => (r.can_archive || r.can_restore) && (

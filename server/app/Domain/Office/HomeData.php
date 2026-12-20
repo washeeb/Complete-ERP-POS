@@ -3,6 +3,7 @@
 namespace App\Domain\Office;
 
 use App\Domain\Purchasing\ReorderLevels;
+use App\Models\SalePayment;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -14,6 +15,9 @@ use App\Support\Look;
 use App\Support\Money;
 use App\Support\OfficeUrl;
 use App\Support\Settings;
+use App\Support\Ui\Fields;
+use App\Support\Ui\FinanceUi;
+use App\Support\Words;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -213,7 +217,93 @@ final class HomeData
             ->where('s.occurred_at', '>=', $from->utc())->where('s.occurred_at', '<', $to->utc())
             ->groupBy('l.product_id')->selectRaw('l.product_id, MAX(l.name) AS name, SUM(l.qty * l.factor) AS qty, SUM(l.line_total_minor) AS total')
             ->orderByDesc('qty')->limit(15)->get()
-            ->map(fn ($r) => ['id' => $r->product_id, 'name' => $r->name, 'qty' => round((float) $r->qty, 3), 'total' => (int) $r->total])->all();
+            ->map(fn ($r) => ['id' => $r->product_id, 'open' => ProductsScreen::canView() ? "/office/products/{$r->product_id}" : null, 'name' => $r->name, 'qty' => round((float) $r->qty, 3), 'total' => (int) $r->total])->all();
+    }
+
+    /**
+     * A month of the trend opened ("month:2026-08"): its sales by day, branch, payment and item, and what was bought — the
+     * same sales, orders and branches the chart adds up, and only the parts this person may see.
+     */
+    public function detail(mixed $detail): ?array
+    {
+        $what = ReportDetail::parse($detail, ['month']);
+        $month = $what ? ReportDetail::month($what[1], $this->tz) : null;
+        $seeSales = Erp::canAnywhere('sales.view');
+        $seeOrders = Erp::canAnywhere('purchasing.view');
+        if ($month === null || (! $seeSales && ! $seeOrders)) {
+            return null;
+        }
+        $end = $month->addMonthNoOverflow();
+        $running = CarbonImmutable::now($this->tz)->isSameMonth($month, true);
+        $from = $month->subMonthNoOverflow();
+        $to = $running ? CarbonImmutable::now($this->tz)->subMonthNoOverflow() : $month;
+        $before = [$from, $to, $from->format('F Y').($running ? ' to the same day' : '')];
+        [$cards, $tables, $links] = $seeSales ? $this->monthSales($month, $end, ...$before) : [[], [], []];
+        if ($seeOrders) {
+            [$c, $t] = $this->monthOrders($month, $end, ...$before);
+            $cards = [...$cards, ...$c];
+            $tables = [...$tables, ...$t];
+        }
+        [$prev, $next] = ReportDetail::around($month);
+
+        return ReportDetail::make($month->format('F Y'), $seeSales && $seeOrders ? 'Sales and purchases' : ($seeSales ? 'Sales' : 'Purchases'), $cards, $tables, $prev, $next, $links);
+    }
+
+    /** @return array{0: list<array>, 1: list<array>, 2: list<array>} cards, tables and links */
+    private function monthSales(CarbonImmutable $month, CarbonImmutable $end, CarbonImmutable $from, CarbonImmutable $to, string $label): array
+    {
+        $m = fn ($v) => FinanceUi::money((int) $v);
+        $ids = Erp::branchIds('sales.view');
+        $in = fn (CarbonImmutable $a, CarbonImmutable $b) => DB::table('sales as s')->where('s.tenant_id', $this->tenantId)->where('s.status', 'posted')
+            ->when($ids !== null, fn ($q) => $q->whereIn('s.branch_id', $ids))->where('s.occurred_at', '>=', $a->utc())->where('s.occurred_at', '<', $b->utc());
+        $sales = fn () => $in($month, $end);
+        $total = (int) $sales()->sum('s.total_minor');
+        $n = $sales()->count();
+        $list = fn (string $a, string $b, array $more = []) => '/office/sales?'.http_build_query(['from' => $a, 'to' => $b] + $more);
+        [$first, $last] = [$month->toDateString(), $end->subDay()->toDateString()];
+        $share = fn ($part) => $total > 0 ? round(100 * (int) $part / $total, 1).' %' : '—';
+
+        $days = $sales()->selectRaw("((s.occurred_at AT TIME ZONE 'UTC') AT TIME ZONE ?)::date AS day, COUNT(*) AS n, SUM(s.total_minor) AS total", [$this->tz])->groupByRaw('1')->orderByRaw('1')->get();
+        $top = max(1, (int) $days->max('total'));
+        $branches = $sales()->join('branches as b', 'b.id', '=', 's.branch_id')->groupBy('b.id', 'b.name')->selectRaw('b.id, b.name, COUNT(*) AS n, SUM(s.total_minor) AS total')->orderByDesc('total')->get();
+        $paid = $sales()->join('sale_payments as p', 'p.sale_id', '=', 's.id')->groupBy('p.method')->selectRaw('p.method, SUM(p.amount_minor) AS total')->orderByDesc('total')->get();
+        $items = $sales()->join('sale_lines as l', 'l.sale_id', '=', 's.id')->whereNotNull('l.product_id')->groupBy('l.product_id')
+            ->selectRaw('l.product_id, MAX(l.name) AS name, SUM(l.qty * l.factor) AS qty, SUM(l.line_total_minor) AS total')->orderByDesc('total')->limit(15)->get();
+
+        return [[
+            ['label' => 'Sales', 'value' => $m($total), 'hint' => Words::count($n, 'receipt').', '.$m($n ? intdiv($total, $n) : 0).' on average'],
+            ['label' => "Sales against {$label}"] + ReportDetail::against($label, $total, (int) $in($from, $to)->sum('s.total_minor'), $m),
+        ], [
+            ReportTables::table('Sales by branch', ['Branch', '#Receipts', '#Sales', '#Share'], ReportTables::rows($branches, fn ($b) => [
+                ReportDetail::link($b->name, $list($first, $last, ['branch' => $b->id])), (string) $b->n, $m($b->total), $share($b->total)]), empty: 'No sales this month.'),
+            ReportTables::table('How customers paid', ['Method', '#Amount'], ReportTables::rows($paid, fn ($p) => [SalePayment::METHODS[$p->method] ?? ucfirst($p->method), $m($p->total)]), empty: 'No payments.'),
+            ReportTables::table('Top items', ['Item', '#Sold', '#Sales'], ReportTables::rows($items, fn ($i) => [
+                ReportDetail::link($i->name, ProductsScreen::canView() ? "/office/products/{$i->product_id}" : null), Fields::qty((string) $i->qty), $m($i->total)]),
+                hint: 'The fifteen that sold for most.', empty: 'Nothing sold.'),
+            ReportTables::table('Day by day', ['Day', '', '#Receipts', '#Sales'], ReportTables::rows($days, fn ($d) => [
+                ReportDetail::link(CarbonImmutable::parse($d->day)->format('D j M'), $list($d->day, $d->day)), ['t' => '', 'bar' => (int) round(100 * max(0, $d->total) / $top), 'plain' => true], (string) $d->n, $m($d->total)]),
+                $n ? ['Total', '', (string) $n, $m($total)] : [], empty: 'No sales this month.'),
+        ], [['label' => 'See every sale of the month', 'to' => $list($first, $last)]]];
+    }
+
+    /** @return array{0: list<array>, 1: list<array>} cards and tables */
+    private function monthOrders(CarbonImmutable $month, CarbonImmutable $end, CarbonImmutable $from, CarbonImmutable $to, string $label): array
+    {
+        $m = fn ($v) => FinanceUi::money((int) $v);
+        $ids = Erp::branchIds('purchasing.view');
+        $in = fn (CarbonImmutable $a, CarbonImmutable $b) => DB::table('purchase_orders as o')->where('o.tenant_id', $this->tenantId)->when($ids !== null, fn ($q) => $q->whereIn('o.branch_id', $ids))
+            ->whereNotIn('o.status', ['draft', 'pending_approval', 'cancelled'])->where('o.approved_at', '>=', $a->utc())->where('o.approved_at', '<', $b->utc());
+        $orders = $in($month, $end)->join('suppliers as s', 's.id', '=', 'o.supplier_id')->orderByDesc('o.approved_at')
+            ->get(['o.id', 'o.number', 'o.approved_at', 'o.total_minor', 'o.supplier_id', 's.name as supplier']);
+        $total = (int) $orders->sum('total_minor');
+
+        return [[
+            ['label' => 'Bought', 'value' => $m($total), 'hint' => Words::count($orders->count(), 'order').' approved'],
+            ['label' => "Bought against {$label}"] + ReportDetail::against($label, $total, (int) $in($from, $to)->sum('o.total_minor'), $m),
+        ], [ReportTables::table('Purchase orders approved', ['Approved', 'Order', 'Supplier', '#Value'], ReportTables::rows($orders, fn ($o) => [
+            CarbonImmutable::parse($o->approved_at, 'UTC')->setTimezone($this->tz)->format('j M Y'), ReportDetail::link($o->number, PurchaseOrdersScreen::canView() ? "/office/purchase-orders/{$o->id}" : null),
+            ReportDetail::link($o->supplier, SuppliersScreen::canView() ? "/office/suppliers/{$o->supplier_id}" : null), $m($o->total_minor)]),
+            $orders->isNotEmpty() ? ['Total', '', '', $m($total)] : [], empty: 'No orders were approved this month.')]];
     }
 
     /** The last 12 months: sales and purchases (orders approved), each month in the company's time zone. */
@@ -234,7 +324,7 @@ final class HomeData
                 ->where('approved_at', '>=', $m->utc())->where('approved_at', '<', $m->addMonthNoOverflow()->utc())->sum('total_minor'))->all()];
         }
 
-        return ['months' => $months->map(fn ($m) => $m->format('M y'))->all(), 'series' => $series];
+        return ['months' => $months->map(fn ($m) => $m->format('M y'))->all(), 'keys' => $months->map(fn ($m) => $m->format('Y-m'))->all(), 'series' => $series];
     }
 
     /** @return list<string> */

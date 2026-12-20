@@ -1,9 +1,10 @@
-import { Field, Input, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text } from '@fluentui/react-components'
+import { Field, Input, Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text } from '@fluentui/react-components'
 import { useEffect, useState } from 'react'
 import { api, type TipsVoids } from '../../api'
 import { money } from '../../home/format'
 import { PageHead, usePageStyles } from '../../list/ListParts'
-import { serialize, useQueryParams } from '../../list/query'
+import { DetailsPanel, useDetail } from '../../list/DetailsPanel'
+import { useQueryParams } from '../../list/query'
 import { END, Panel, useProcStyles } from '../../pages/ProcurementParts'
 
 const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—')
@@ -18,7 +19,7 @@ export function TipsVoidsPage() {
   const [params, set] = useQueryParams()
   const [d, setD] = useState<TipsVoids | null>(null)
   const [error, setError] = useState('')
-  const query = serialize(params)
+  const { detail, query, open, close } = useDetail(params, set)
   useEffect(() => {
     const c = new AbortController()
     api.tipsVoids(query, c.signal).then((x) => { setD(x); setError('') }).catch((e: unknown) => { if (!c.signal.aborted) setError(e instanceof Error ? e.message : String(e)) })
@@ -40,7 +41,7 @@ export function TipsVoidsPage() {
           <TableHeader><TableRow><TableHeaderCell>Person</TableHeaderCell><TableHeaderCell button={END}>Bills</TableHeaderCell><TableHeaderCell button={END}>Tips</TableHeaderCell></TableRow></TableHeader>
           <TableBody>
             {d.tips.length === 0 && <TableRow><TableCell colSpan={3}><Text className={s.muted}>No tips in this period.</Text></TableCell></TableRow>}
-            {d.tips.map((t) => <TableRow key={t.name}><TableCell>{t.name}</TableCell><TableCell className={s.end}>{t.bills}</TableCell><TableCell className={s.end}>{m(t.tips)}</TableCell></TableRow>)}
+            {d.tips.map((t) => <TableRow key={t.id} style={{ cursor: 'pointer' }} onClick={() => open(`tips:${t.id}`)}><TableCell><Link as="button" onClick={(e) => { e.stopPropagation(); open(`tips:${t.id}`) }}>{t.name}</Link></TableCell><TableCell className={s.end}>{t.bills}</TableCell><TableCell className={s.end}>{m(t.tips)}</TableCell></TableRow>)}
           </TableBody>
         </Table>
       </Panel>
@@ -57,6 +58,7 @@ export function TipsVoidsPage() {
           </TableBody>
         </Table>
       </Panel>
+      <DetailsPanel url="/office-api/restaurant/tips-voids/detail" query={query} detail={detail} onOpen={open} onClose={close} />
     </div>
   )
 }

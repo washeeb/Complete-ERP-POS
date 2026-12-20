@@ -60,7 +60,8 @@ What's there:
 - **Action Centre:** big shortcuts to the pages you use most.
 - **Key performance indicators:** this period against the one before, with the change.
 - **KPI meter:** a dial for the figure you choose.
-- **Top 15 items sold**, and the **monthly trend** of sales and buying.
+- **Top 15 items sold**, and the **monthly trend** of sales and buying. Click a month to see its sales by branch and
+  by product, against the month before (14.5h).
 - **Shortcuts:** your favourites, quick ways to add things, and the pages you opened lately.
 
 **Viewing** (top right) chooses the period: today, this week, month, quarter or year. **Personalize** chooses which panels show and which shortcuts the Action Centre has. **Layout** chooses two or three columns. To move a panel, drag the small bar at its top, or use its **⋯** menu. Your arrangement is kept for you on every computer. Each chart can switch to a table (the small icons at its top right).

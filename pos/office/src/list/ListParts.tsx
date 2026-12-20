@@ -1,5 +1,6 @@
-import { makeStyles, Text, ToggleButton, tokens } from '@fluentui/react-components'
+import { makeStyles, mergeClasses, Text, ToggleButton, tokens } from '@fluentui/react-components'
 import type { ReactNode } from 'react'
+import { keepMoneyTogether } from '../home/format'
 
 const useStyles = makeStyles({
   // A column, so a form's save bar can sit at the foot of the window even when the form is short (SaveBar: marginTop auto).
@@ -9,9 +10,10 @@ const useStyles = makeStyles({
   title: { fontSize: '22px', fontWeight: tokens.fontWeightSemibold, margin: 0 },
   muted: { color: tokens.colorNeutralForeground3 },
   seg: { display: 'flex', gap: '2px', flexWrap: 'wrap' },
-  cards: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '10px', marginBottom: '12px' },
+  cards: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(210px, 100%), 1fr))', gap: '10px', marginBottom: '12px' },
   card: { padding: '12px 14px', borderRadius: tokens.borderRadiusLarge, backgroundColor: tokens.colorNeutralBackground1, border: `1px solid ${tokens.colorNeutralStroke2}` },
-  big: { display: 'block', fontSize: '20px', fontWeight: tokens.fontWeightBold, fontVariantNumeric: 'tabular-nums' },
+  opens: { display: 'flex', flexDirection: 'column', alignItems: 'stretch', justifyContent: 'flex-start', font: 'inherit', color: 'inherit', textAlign: 'start', cursor: 'pointer', ':hover': { boxShadow: tokens.shadow8 }, ':focus-visible': { outline: `2px solid ${tokens.colorStrokeFocus2}` } },
+  big: { display: 'block', fontSize: '20px', fontWeight: tokens.fontWeightBold, fontVariantNumeric: 'tabular-nums', overflowWrap: 'anywhere' },
 })
 
 export function usePageStyles() {
@@ -44,16 +46,21 @@ export function PeriodButtons({ value, onChange }: { value: string; onChange: (v
 }
 
 /** Figures for what the list shows (how many, the total…). */
-export function Cards({ items }: { items: { label: string; value: ReactNode; tone?: string }[] }) {
+export function Cards({ items }: { items: { label: string; value: ReactNode; tone?: string; onOpen?: () => void }[] }) {
   const s = useStyles()
   return (
     <div className={s.cards}>
-      {items.map((i) => (
-        <div key={i.label} className={s.card}>
-          <Text size={200} className={s.muted}>{i.label}</Text>
-          <span className={s.big} style={i.tone ? { color: i.tone } : undefined}>{i.value}</span>
-        </div>
-      ))}
+      {items.map((i) => {
+        const inside = (
+          <>
+            <Text size={200} className={s.muted}>{i.label}</Text>
+            <span className={s.big} style={i.tone ? { color: i.tone } : undefined}>{typeof i.value === 'string' ? keepMoneyTogether(i.value) : i.value}</span>
+          </>
+        )
+        // A figure with more behind it is a button (list/DetailsPanel).
+        return i.onOpen ? <button key={i.label} type="button" className={mergeClasses(s.card, s.opens)} title="See what is behind this figure" onClick={i.onOpen}>{inside}</button>
+          : <div key={i.label} className={s.card}>{inside}</div>
+      })}
     </div>
   )
 }

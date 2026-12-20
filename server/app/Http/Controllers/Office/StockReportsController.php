@@ -7,6 +7,7 @@ use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Office\Concerns\SendsReportDetail;
 use App\Models\Warehouse;
 use App\Support\Erp;
 use App\Support\Exports\Exporter;
@@ -21,6 +22,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class StockReportsController extends Controller
 {
+    use SendsReportDetail;
+
     public function shrink(Request $request): JsonResponse
     {
         $this->allowed();
@@ -33,6 +36,21 @@ class StockReportsController extends Controller
         $this->allowed();
 
         return $this->export($request, $exporter, (new StockReportsScreen($request->user()))->shrinkSheets($request->query()));
+    }
+
+    /** What is behind one figure: ?detail=month:2026-08, reason:…, product:…, category:… or person:… */
+    public function shrinkDetail(Request $request): JsonResponse
+    {
+        $this->allowed();
+
+        return $this->detail((new StockReportsScreen($request->user()))->shrinkDetail($request->query()));
+    }
+
+    public function shrinkDetailExport(Request $request, Exporter $exporter): StreamedResponse|JsonResponse
+    {
+        $this->allowed();
+
+        return $this->detailFile($request, $exporter, 'Shrink and write-offs', (new StockReportsScreen($request->user()))->shrinkDetail($request->query()));
     }
 
     public function slow(Request $request): JsonResponse

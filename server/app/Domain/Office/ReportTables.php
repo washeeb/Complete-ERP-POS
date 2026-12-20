@@ -19,12 +19,13 @@ final class ReportTables
             'hint' => $hint, 'empty' => $empty];
     }
 
-    /** Plain rows: each a list of cells. */
-    public static function rows(iterable $items, callable $cells): array
+    /** Plain rows: each a list of cells. $detail names what a click on the row opens ("month:2026-08"; null = nothing). */
+    public static function rows(iterable $items, callable $cells, ?callable $detail = null): array
     {
         $out = [];
-        foreach ($items as $i) {
-            $out[] = ['cells' => array_values($cells($i))];
+        foreach ($items as $k => $i) {
+            $opens = $detail ? $detail($i, $k) : null;
+            $out[] = ['cells' => array_values($cells($i))] + ($opens === null ? [] : ['drill' => ['detail' => $opens]]);
         }
 
         return $out;

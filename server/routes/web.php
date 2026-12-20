@@ -169,6 +169,8 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::post('problems', [OfficeFrameController::class, 'report'])->middleware('throttle:10,10,office-problems');
     Route::post('prefs', [OfficeController::class, 'prefs']);
     Route::get('home', [OfficeController::class, 'home']);
+    Route::get('home/detail', [OfficeController::class, 'homeDetail']);
+    Route::get('home/detail/export', [OfficeController::class, 'homeDetailExport']);
     Route::post('home-layout', [OfficeController::class, 'homeLayout']);
     Route::get('todo', [OfficeController::class, 'todo']);
     Route::get('todo-count', [OfficeController::class, 'todoCount']);
@@ -490,8 +492,12 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::post('financial-reports/share-head-office', [OfficeReportsController::class, 'shareHeadOffice']);
     Route::get('insights', [OfficeReportsController::class, 'insights']);
     Route::get('insights/export', [OfficeReportsController::class, 'insightsExport']);
+    Route::get('insights/detail', [OfficeReportsController::class, 'insightsDetail']);
+    Route::get('insights/detail/export', [OfficeReportsController::class, 'insightsDetailExport']);
     Route::get('shrink', [OfficeStockReportsController::class, 'shrink']);
     Route::get('shrink/export', [OfficeStockReportsController::class, 'shrinkExport']);
+    Route::get('shrink/detail', [OfficeStockReportsController::class, 'shrinkDetail']);
+    Route::get('shrink/detail/export', [OfficeStockReportsController::class, 'shrinkDetailExport']);
     Route::get('slow-stock', [OfficeStockReportsController::class, 'slow']);
     Route::get('slow-stock/export', [OfficeStockReportsController::class, 'slowExport']);
     Route::post('slow-stock/move', [OfficeStockReportsController::class, 'move']);
@@ -605,6 +611,8 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('estimated-costs', [OfficeCostingController::class, 'estimates']);
     Route::get('spend-analytics', [OfficeCostingController::class, 'spend']);
     Route::get('spend-analytics/export', [OfficeCostingController::class, 'spendExport']);
+    Route::get('spend-analytics/detail', [OfficeCostingController::class, 'spendDetail']);
+    Route::get('spend-analytics/detail/export', [OfficeCostingController::class, 'spendDetailExport']);
     Route::get('branches', [OfficeCompanyController::class, 'branches']);
     Route::get('branches/form', [OfficeCompanyController::class, 'branchForm']);
     Route::post('branches', [OfficeCompanyController::class, 'branchCreate']);

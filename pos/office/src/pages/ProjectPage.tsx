@@ -8,7 +8,7 @@ import { Ask } from '../form/Ask'
 import { Choose, LongText, TextField, Toggle, useFieldStyles } from '../form/Fields'
 import { SearchPicker } from '../form/SearchPicker'
 import { UnitPicker } from '../form/UnitPicker'
-import { money } from '../home/format'
+import { money, percent } from '../home/format'
 import { DataTable } from '../list/DataTable'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
@@ -94,11 +94,11 @@ export function ProjectPage({ id, onTitle }: { id: string | null; onTitle: (t: s
       {fig && (
         <Panel title="How it is doing">
           <div className={s.facts}>
-            <Fact label="Cost so far">{m(fig.cost)}{fig.budget ? <Text size={200} block className={s.muted}>Budget {m(fig.budget)} ({Math.round(fig.cost * 100 / Math.max(1, fig.budget))} % used)</Text> : null}</Fact>
+            <Fact label="Cost so far">{m(fig.cost)}{fig.budget ? <Text size={200} block className={s.muted}>Budget {m(fig.budget)} ({percent(Math.round(fig.cost * 100 / Math.max(1, fig.budget)))} used)</Text> : null}</Fact>
             <Fact label={d.billed ? 'Invoiced (before tax)' : 'Hours'}>{d.billed ? m(fig.invoiced) : fig.hours.toFixed(1)}
               {d.values.billing === 'milestones' && d.contract_minor ? <Text size={200} block className={s.muted}>of {m(d.contract_minor)} agreed</Text> : null}</Fact>
             <Fact label={d.values.billing === 'time' ? 'Not yet invoiced' : 'Hours logged'}>{d.values.billing === 'time' ? m(fig.unbilled) : fig.hours.toFixed(1)}</Fact>
-            <Fact label={d.billed ? 'Profit so far' : 'Tasks done'}>{d.billed ? `${m(fig.profit)}${fig.margin !== null ? ` (${fig.margin} %)` : ''}` : fig.progress === null ? '—' : `${fig.progress} %`}</Fact>
+            <Fact label={d.billed ? 'Profit so far' : 'Tasks done'}>{d.billed ? `${m(fig.profit)}${fig.margin !== null ? ` (${fig.margin}\u00a0%)` : ''}` : fig.progress === null ? '—' : `${fig.progress}\u00a0%`}</Fact>
           </div>
         </Panel>
       )}

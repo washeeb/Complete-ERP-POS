@@ -134,7 +134,7 @@ export function Pay({ total: bill, currency, exponent, busy, error, customer, ti
           <div className="row wrap tip">
             <label className="inline">Tip<input className="mono" inputMode="decimal" value={tipInput} onChange={(e) => setTipInput(e.target.value)} aria-label="Tip" placeholder="0.00" /></label>
             {[500, 1000, 1500].map((bp) => (
-              <button key={bp} type="button" onClick={() => setTipInput((Math.round(bill * bp / 10000) / 10 ** exponent).toFixed(exponent))}>{bp / 100} %</button>
+              <button key={bp} type="button" onClick={() => setTipInput((Math.round(bill * bp / 10000) / 10 ** exponent).toFixed(exponent))}>{`${bp / 100}\u00a0%`}</button>
             ))}
           </div>
         )}

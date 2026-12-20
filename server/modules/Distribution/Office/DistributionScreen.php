@@ -3,6 +3,10 @@
 namespace Modules\Distribution\Office;
 
 use App\Domain\Office\CompanyScreen;
+use App\Domain\Office\CustomersScreen;
+use App\Domain\Office\ReportDetail;
+use App\Domain\Office\ReportTables;
+use App\Domain\Office\SalesScreen;
 use App\Models\Branch;
 use App\Models\Customer;
 use App\Models\Tenant;
@@ -13,6 +17,9 @@ use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\People;
 use App\Support\Qty;
+use App\Support\Ui\FinanceUi;
+use App\Support\Words;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Modules\Distribution\Domain\DistributionReports;
@@ -277,19 +284,66 @@ final class DistributionScreen
 
     // -------------------------------------------------------------------------------------------- Rep performance
 
+    /** @return array{0: string, 1: string} */
+    private static function dates(mixed $from, mixed $to): array
+    {
+        $ok = fn ($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d);
+
+        return [$ok($from) ? $from : now()->startOfMonth()->toDateString(), $ok($to) ? $to : now()->toDateString()];
+    }
+
+    /**
+     * What is behind one rep's line: the van sales, visits and money collected it adds up.
+     *
+     * @param  array<string, mixed>  $p  from, to, detail ("rep:{id}")
+     */
+    public function performanceDetail(array $p): ?array
+    {
+        $what = ReportDetail::parse($p['detail'] ?? null, ['rep']);
+        [$from, $to] = self::dates($p['from'] ?? null, $p['to'] ?? null);
+        $tz = Tenant::find($this->user->tenant_id)?->timezone ?: 'UTC';
+        $ids = Erp::branchIds('sales.view');
+        $rep = $what ? collect(DistributionReports::reps($from, $to, $tz, $ids))->firstWhere('user_id', $what[1]) : null;
+        if ($rep === null) {
+            return null;
+        }
+        $d = DistributionReports::rep($rep['user_id'], $from, $to, $tz, $ids);
+        $m = fn ($v) => FinanceUi::money((int) $v);
+        $at = fn ($t) => CarbonImmutable::parse($t, 'UTC')->setTimezone($tz)->format('j M Y, H:i');
+        $day = fn ($t) => CarbonImmutable::parse($t)->format('j M Y');
+        $customer = fn ($r, string $else = '—') => ReportDetail::link($r->customer ?? $else, $r->customer_id && CustomersScreen::canView() ? "/office/customers/{$r->customer_id}" : null);
+        $bp = fn (?int $v) => $v === null ? '—' : round($v / 100, 1).' %';
+        $see = SalesScreen::canView();
+
+        return ReportDetail::make($rep['name'], "{$day($from)} to {$day($to)}", [
+            ['label' => 'Sales (before tax)', 'value' => $m($rep['sales_minor']), 'hint' => Words::count($rep['receipts'], 'receipt')],
+            ['label' => 'Target', 'value' => $rep['target_minor'] ? $m($rep['target_minor']) : '—', 'hint' => $rep['target_minor'] ? $bp($rep['achieved_bp']).' achieved' : null],
+            ['label' => 'Visits', 'value' => (string) $rep['visits'], 'hint' => $bp($rep['strike_bp']).' ended in a sale'],
+            ['label' => 'Collected', 'value' => $m($rep['collections_minor'])],
+        ], [
+            ReportTables::table('Van sales', ['When', 'Receipt', 'Customer', '#Before tax'], ReportTables::rows($d['sales'], fn ($s) => [$at($s->occurred_at),
+                ReportDetail::link($s->receipt_no.($s->kind === 'return' ? ' · refund' : ''), $see ? "/office/sales/{$s->id}" : null), $customer($s, $s->walk_in_name ?? 'Walk-in'), $m($s->net_minor)]),
+                $d['sales']->isNotEmpty() ? ['Total', '', '', $m($rep['sales_minor'])] : [], empty: 'No van sales in this period.'),
+            ReportTables::table('Visits', ['When', 'Customer', 'Route', 'Outcome', 'Note'], ReportTables::rows($d['visits'], fn ($v) => [$at($v->occurred_at), $customer($v), $v->route ?? '—',
+                Visit::OUTCOMES[$v->outcome] ?? $v->outcome, $v->note ?? '']), empty: 'No visits in this period.'),
+            ReportTables::table('Money collected', ['Date', 'Customer', '#Amount'], ReportTables::rows($d['collections'], fn ($c) => [$day($c->received_on), $customer($c), $m($c->amount_minor)]),
+                $d['collections']->isNotEmpty() ? ['Total', '', $m($rep['collections_minor'])] : [], empty: 'No customer payments in this period.'),
+        ]);
+    }
+
     public function performance(?string $from, ?string $to, ?string $date): array
     {
         $ok = fn ($d) => is_string($d) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $d);
-        $from = $ok($from) ? $from : now()->startOfMonth()->toDateString();
-        $to = $ok($to) ? $to : now()->toDateString();
+        [$from, $to] = self::dates($from, $to);
+        $customer = fn ($x) => CustomersScreen::canView() ? "/office/customers/{$x->customer_id}" : null;
         $date = $ok($date) ? $date : now()->toDateString();
         $tz = Tenant::find($this->user->tenant_id)?->timezone ?: 'UTC';
         $ids = Erp::branchIds('sales.view');
 
         return $this->m() + ['from' => $from, 'to' => $to, 'date' => $date, 'reps' => DistributionReports::reps($from, $to, $tz, $ids),
             'missed' => collect(DistributionReports::missedVisits($date, $tz, $ids))->map(fn ($m) => ['route' => $m->route, 'sequence' => (int) $m->sequence, 'name' => $m->name,
-                'code' => $m->code, 'phone' => $m->phone])->all(),
+                'code' => $m->code, 'phone' => $m->phone, 'open' => $customer($m)])->all(),
             'empties' => collect(DistributionReports::empties($ids))->map(fn ($x) => ['customer' => $x->customer, 'code' => $x->code, 'container' => "{$x->sku} · {$x->container}",
-                'held' => self::qty($x->held), 'deposit' => (int) $x->deposit_minor])->all()];
+                'held' => self::qty($x->held), 'deposit' => (int) $x->deposit_minor, 'open' => $customer($x)])->all()];
     }
 }

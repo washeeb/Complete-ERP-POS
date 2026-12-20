@@ -9,7 +9,7 @@ import {
 import { useState } from 'react'
 import type { HomeData, Kpi, Me, Menu, Period } from '../api'
 import { AreaIcon } from '../icons'
-import { linkClick } from '../nav'
+import { linkClick, navigate } from '../nav'
 import { appPathFor, flatMenu, tabOf } from '../paths'
 import { Donut, Gauge, HBars, Sparkline, TimeChart } from './charts'
 import { change, compact, count, goodNews, money, moneyShort } from './format'
@@ -207,7 +207,7 @@ function niceUp(v: number): number {
 export function TopItemsPanel({ data, top, onTop }: { data: HomeData; top: Period; onTop: (p: Period) => void }) {
   const s = useStyles()
   const [view, setView] = useState<'donut' | 'bars' | 'table'>('donut')
-  const items = data.top_items.map((i) => ({ name: i.name, value: i.qty, total: i.total }))
+  const items = data.top_items.map((i) => ({ open: i.open, name: i.name, value: i.qty, total: i.total }))
   return (
     <div>
       <div className={s.tools}>
@@ -222,19 +222,19 @@ export function TopItemsPanel({ data, top, onTop }: { data: HomeData; top: Perio
       </div>
       {items.length === 0 ? <Text className={s.muted}>Nothing sold in this period yet.</Text>
         : view === 'donut' ? <Donut items={items} format={(v) => `${count(v)} sold`} label={`Top items sold, ${data.period.options[top].toLowerCase()}`} />
-          : view === 'bars' ? <HBars items={items} format={count} />
+          : view === 'bars' ? <HBars items={items} format={count} onOpen={navigate} />
             : (
               <Table size="small" aria-label="Top items sold">
                 <TableHeader><TableRow><TableHeaderCell>Item</TableHeaderCell><TableHeaderCell className={s.num}>Sold</TableHeaderCell><TableHeaderCell className={s.num}>Sales</TableHeaderCell></TableRow></TableHeader>
-                <TableBody>{items.map((i) => <TableRow key={i.name}><TableCell>{i.name}</TableCell><TableCell className={s.num}>{count(i.value)}</TableCell><TableCell className={s.num}>{money(i.total, data.currency, data.exponent)}</TableCell></TableRow>)}</TableBody>
+                <TableBody>{items.map((i) => <TableRow key={i.name}><TableCell>{i.open ? <Link onClick={() => navigate(i.open!)}>{i.name}</Link> : i.name}</TableCell><TableCell className={s.num}>{count(i.value)}</TableCell><TableCell className={s.num}>{money(i.total, data.currency, data.exponent)}</TableCell></TableRow>)}</TableBody>
               </Table>
             )}
     </div>
   )
 }
 
-/** The last 12 months: sales and purchases as columns or lines (one axis), with a dashed 3-month average of sales. */
-export function TrendPanel({ data }: { data: HomeData }) {
+/** The last 12 months: sales and purchases as columns or lines (one axis), with a dashed 3-month average of sales. A month opens its details. */
+export function TrendPanel({ data, onMonth }: { data: HomeData; onMonth: (month: string) => void }) {
   const s = useStyles()
   const [view, setView] = useState<'bars' | 'lines' | 'table'>('bars')
   const { months, series } = data.trend
@@ -245,7 +245,7 @@ export function TrendPanel({ data }: { data: HomeData }) {
   return (
     <div>
       <div className={s.tools}>
-        <Text size={200} className={s.muted}>Monthly, last 12 months</Text>
+        <Text size={200} className={s.muted}>Monthly, last 12 months. Click a month to open it.</Text>
         <div className={s.seg} role="group" aria-label="Show as">
           <Tooltip content="Columns" relationship="label"><ToggleButton size="small" appearance="subtle" checked={view === 'bars'} icon={<DataBarVerticalRegular />} onClick={() => setView('bars')} /></Tooltip>
           <Tooltip content="Lines" relationship="label"><ToggleButton size="small" appearance="subtle" checked={view === 'lines'} icon={<DataLineRegular />} onClick={() => setView('lines')} /></Tooltip>
@@ -255,11 +255,11 @@ export function TrendPanel({ data }: { data: HomeData }) {
       {view === 'table' ? (
         <Table size="small" aria-label="Monthly trend">
           <TableHeader><TableRow><TableHeaderCell>Month</TableHeaderCell>{series.map((x) => <TableHeaderCell key={x.key} className={s.num}>{x.label}</TableHeaderCell>)}</TableRow></TableHeader>
-          <TableBody>{months.map((mo, i) => <TableRow key={mo}><TableCell>{mo}</TableCell>{series.map((x) => <TableCell key={x.key} className={s.num}>{m(x.values[i])}</TableCell>)}</TableRow>)}</TableBody>
+          <TableBody>{months.map((mo, i) => <TableRow key={mo} style={{ cursor: 'pointer' }} onClick={() => onMonth(data.trend.keys[i])}><TableCell><Link as="button" onClick={(e) => { e.stopPropagation(); onMonth(data.trend.keys[i]) }}>{mo}</Link></TableCell>{series.map((x) => <TableCell key={x.key} className={s.num}>{m(x.values[i])}</TableCell>)}</TableRow>)}</TableBody>
         </Table>
       ) : (
         <TimeChart labels={months} series={series} kind={view} format={m} formatAxis={(v) => compact(v / 10 ** data.exponent)}
-          dashed={avg ? { label: 'Sales, 3-month average', values: avg } : undefined} />
+          onPick={(i) => onMonth(data.trend.keys[i])} dashed={avg ? { label: 'Sales, 3-month average', values: avg } : undefined} />
       )}
     </div>
   )

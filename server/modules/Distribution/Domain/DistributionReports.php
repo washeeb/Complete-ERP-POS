@@ -3,6 +3,7 @@
 namespace Modules\Distribution\Domain;
 
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /** Rep performance against targets, route coverage and the empties customers hold. Read-only queries. */
@@ -47,6 +48,31 @@ final class DistributionReports
         })->sortByDesc('sales_minor')->values()->all();
     }
 
+    /**
+     * The sales, visits and collections behind one rep's figures, counted exactly as reps() counts them, newest first.
+     *
+     * @return array{sales: Collection, visits: Collection, collections: Collection}
+     */
+    public static function rep(string $userId, string $from, string $to, string $tz, ?array $branchIds = null): array
+    {
+        $a = Carbon::parse($from, $tz)->startOfDay()->utc();
+        $b = Carbon::parse($to, $tz)->addDay()->startOfDay()->utc();
+        $vanTills = DB::table('tills as t')->join('warehouses as w', 'w.id', '=', 't.warehouse_id')->where('w.is_van', true)
+            ->when($branchIds !== null, fn ($q) => $q->whereIn('t.branch_id', $branchIds))->pluck('t.id');
+
+        return [
+            'sales' => DB::table('sales as s')->leftJoin('customers as c', 'c.id', '=', 's.customer_id')->whereIn('s.till_id', $vanTills)->where('s.cashier_id', $userId)->where('s.status', 'posted')
+                ->where('s.occurred_at', '>=', $a)->where('s.occurred_at', '<', $b)->orderByDesc('s.occurred_at')
+                ->get(['s.id', 's.receipt_no', 's.kind', 's.occurred_at', 's.net_minor', 's.customer_id', 'c.name as customer', 's.walk_in_name']),
+            'visits' => DB::table('visits as v')->leftJoin('customers as c', 'c.id', '=', 'v.customer_id')->leftJoin('routes as r', 'r.id', '=', 'v.route_id')->where('v.user_id', $userId)
+                ->where('v.occurred_at', '>=', $a)->where('v.occurred_at', '<', $b)->when($branchIds !== null, fn ($q) => $q->whereIn('v.branch_id', $branchIds))->orderByDesc('v.occurred_at')
+                ->get(['v.occurred_at', 'v.outcome', 'v.note', 'v.customer_id', 'c.name as customer', 'r.code as route']),
+            'collections' => DB::table('customer_payments as p')->join('shifts as s', 's.id', '=', 'p.shift_id')->leftJoin('customers as c', 'c.id', '=', 'p.customer_id')
+                ->whereIn('s.till_id', $vanTills)->where('s.opened_by', $userId)->where('p.received_on', '>=', Carbon::parse($from)->toDateString())->where('p.received_on', '<=', Carbon::parse($to)->toDateString())
+                ->orderByDesc('p.received_on')->get(['p.received_on', 'p.amount_minor', 'p.customer_id', 'c.name as customer']),
+        ];
+    }
+
     /** Customers on a route who were not visited on a given day it runs. */
     public static function missedVisits(string $date, string $tz, ?array $branchIds = null): array
     {
@@ -58,7 +84,7 @@ final class DistributionReports
             ->where('r.is_active', true)->whereRaw('r.days @> ?::jsonb', [json_encode([$day->isoWeekday()])])
             ->when($branchIds !== null, fn ($q) => $q->whereIn('r.branch_id', $branchIds))
             ->whereNotExists(fn ($q) => $q->from('visits as v')->whereColumn('v.customer_id', 's.customer_id')->where('v.occurred_at', '>=', $a)->where('v.occurred_at', '<', $b))
-            ->orderBy('r.code')->orderBy('s.sequence')->get(['r.code as route', 's.sequence', 'c.code', 'c.name', 'c.phone'])->all();
+            ->orderBy('r.code')->orderBy('s.sequence')->get(['r.code as route', 's.sequence', 'c.id as customer_id', 'c.code', 'c.name', 'c.phone'])->all();
     }
 
     /** Returnable containers each customer holds: sold to them minus returned (positive = they hold ours). */
@@ -68,6 +94,6 @@ final class DistributionReports
             ->join('customers as c', 'c.id', '=', 's.customer_id')->where('p.is_container', true)->where('s.status', 'posted')
             ->when($branchIds !== null, fn ($q) => $q->whereIn('s.branch_id', $branchIds))
             ->groupBy('c.id', 'c.code', 'c.name', 'p.sku', 'p.name')->havingRaw('SUM(l.qty) <> 0')->orderBy('c.name')
-            ->selectRaw('c.code, c.name AS customer, p.sku, p.name AS container, SUM(l.qty) AS held, SUM(l.line_total_minor) AS deposit_minor')->get()->all();
+            ->selectRaw('c.id AS customer_id, c.code, c.name AS customer, p.sku, p.name AS container, SUM(l.qty) AS held, SUM(l.line_total_minor) AS deposit_minor')->get()->all();
     }
 }

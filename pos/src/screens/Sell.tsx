@@ -686,7 +686,7 @@ export function Sell({ boot, products, online, catalogVersion, queue, onPosted, 
             <tbody>
               {cart.lines.map((l) => (
                 <tr key={l.key} className={l.price ? '' : 'unpriced'}>
-                  <td>{l.service ? `Service charge (${(restaurant?.service_charge?.bp ?? 0) / 100} %)` : l.product.name}
+                  <td>{l.service ? `Service charge (${(restaurant?.service_charge?.bp ?? 0) / 100}\u00a0%)` : l.product.name}
                     {!l.service && stockLeft(l.product) && <div className={`small ${stockLeft(l.product)!.out ? 'stock-out' : stockLeft(l.product)!.low ? 'stock-low' : 'muted'}`}>{stockLeft(l.product)!.text}</div>}
                     {expiryNote(l.product) && <div className={`small ${expiryNote(l.product)!.expired ? 'stock-out' : expiryNote(l.product)!.soon ? 'stock-low' : 'muted'}`}>{expiryNote(l.product)!.text}</div>}
                     {l.note && <div className="small muted">{l.note}</div>}
@@ -814,7 +814,7 @@ export function Sell({ boot, products, online, catalogVersion, queue, onPosted, 
       {approval?.kind === 'discount' && (
         <ManagerApproval title="Supervisor approval: discount" who="supervisor" online={online} selfId={boot.user.id} busy={busy} message={approval.message}
           ask={{ kind: 'discount', limit_amount: approval.limit ?? 0, amount_minor: cart.discount,
-            summary: `Discount of ${((approval.limit ?? 0) / 100).toFixed(2)} % (${money(cart.discount)} off a sale of ${money(cart.total)})`,
+            summary: `Discount of ${((approval.limit ?? 0) / 100).toFixed(2)}\u00a0% (${money(cart.discount)} off a sale of ${money(cart.total)})`,
             details: cart.lines.filter((l) => l.discount > 0).map((l) => ({ name: l.product.name, qty: prettyQty(l.qtyMilli), amount_minor: l.total })) }}
           onApproved={(a) => void complete(approval.payments, { ...approval.approvals, discount: a })} onCancel={() => setApproval(null)} />
       )}
