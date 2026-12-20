@@ -4,6 +4,7 @@ use App\Domain\Access\AccessService;
 use App\Domain\Access\SignInGuard;
 use App\Domain\Crm\Crm;
 use App\Domain\Customers\StatementSender;
+use App\Domain\Office\ListExport;
 use App\Domain\Purchasing\OrderSender;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -639,6 +640,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('payroll', [OfficeHrController::class, 'runs']);
     Route::post('payroll', [OfficeHrController::class, 'prepare']);
     Route::get('payroll/{id}', [OfficeHrController::class, 'runShow'])->whereUuid('id');
+    Route::get('payroll/{id}/export', [OfficeHrController::class, 'runExport'])->whereUuid('id');
     Route::post('payroll/{id}/action', [OfficeHrController::class, 'runAction'])->whereUuid('id');
     Route::get('loans', [OfficeHrController::class, 'loans']);
     Route::post('loans', [OfficeHrController::class, 'loanIssue']);
@@ -842,7 +844,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('saved-reports/{report}', [OfficeReportsController::class, 'savedReport'])->whereUuid('report');
     Route::delete('saved-reports/{report}', [OfficeReportsController::class, 'deleteReport'])->whereUuid('report');
     Route::post('saved-reports/{report}/send', [OfficeReportsController::class, 'sendReport'])->whereUuid('report');
-    Route::get('export/{list}', [OfficeExportController::class, 'export'])->whereIn('list', ['customer-orders', 'customer-payments', 'sales', 'shifts', 'drawer', 'products', 'stock', 'movements', 'adjustments', 'counts', 'transfers', 'requests', 'customers', 'invoices', 'suppliers', 'purchase-orders', 'goods-receipts', 'direct-purchases', 'supplier-invoices', 'reorder-rules', 'expense-claims', 'supplier-bills', 'supplier-payments', 'returns', 'journals', 'fixed-assets', 'price-list']);
+    Route::get('export/{list}', [OfficeExportController::class, 'export'])->whereIn('list', ListExport::LISTS);
 });
 
 // The till app (built into public/pos by `npm run build:server` in pos/). Its files are served directly by the web server;

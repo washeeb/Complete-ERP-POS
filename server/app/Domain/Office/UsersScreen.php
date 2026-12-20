@@ -89,17 +89,29 @@ final class UsersScreen
             'pin' => $u->pin_hash !== null, 'last_till' => $u->last_login_at?->toIso8601String(), 'archived' => $u->archived_at !== null, 'active' => (bool) $u->is_active];
     }
 
+    /** @return array{0: string, 1: string} */
+    private static function order(array $p): array
+    {
+        return [in_array($p['sort'] ?? null, self::SORTS, true) ? $p['sort'] : 'name', ($p['dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc'];
+    }
+
+    public function sorted(array $p): Builder
+    {
+        [$sort, $dir] = self::order($p);
+
+        return $this->filtered($p)->orderBy("users.{$sort}", $dir)->orderBy('users.id', $dir);
+    }
+
     /** @param  array<string, mixed>  $p  q, show, sort, dir, page, per */
     public function list(array $p): array
     {
-        $sort = in_array($p['sort'] ?? null, self::SORTS, true) ? $p['sort'] : 'name';
-        $dir = ($p['dir'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
+        [$sort, $dir] = self::order($p);
         $per = in_array((int) ($p['per'] ?? 0), self::PER_PAGE, true) ? (int) $p['per'] : 25;
         $page = max(1, (int) ($p['page'] ?? 1));
 
         return [
             'total' => (clone $this->filtered($p))->count(), 'page' => $page, 'per' => $per, 'sort' => $sort, 'dir' => $dir,
-            'rows' => $this->filtered($p)->orderBy("users.{$sort}", $dir)->orderBy('users.id', $dir)->forPage($page, $per)->get()->map(fn (User $u) => $this->rowOf($u))->all(),
+            'rows' => $this->sorted($p)->forPage($page, $per)->get()->map(fn (User $u) => $this->rowOf($u))->all(),
         ];
     }
 

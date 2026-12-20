@@ -5,7 +5,9 @@ import { api, type LeaveRow, type Option as Choice } from '../api'
 import { Ask } from '../form/Ask'
 import { Choose, TextField } from '../form/Fields'
 import { DataTable, Pager } from '../list/DataTable'
+import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, usePageStyles } from '../list/ListParts'
+import { FilterChips, Filters, peopleFields } from '../list/PeopleFilters'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { day, ToneBadge, useProcStyles } from './ProcurementParts'
@@ -70,6 +72,7 @@ export function LeavePage() {
   }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
   const finish = (m: string) => { setAsking(false); setDoing(null); setDone(m); setRefresh((n) => n + 1) }
   const status = str(params, 'status')
+  const fields = [...peopleFields(data?.filters), { key: 'kind', label: 'Type of leave', options: data?.kinds ?? [] }, { key: 'from', label: 'Off from', date: true }, { key: 'to', label: 'Off until', date: true }]
   return (
     <div className={page.page}>
       <PageHead title="Leave" hint="Requests for leave, approved by the line manager (never their own)." />
@@ -79,22 +82,25 @@ export function LeavePage() {
           onOptionSelect={(_, d) => set({ status: d.optionValue ?? '' })}>
           <Option value="">Any status</Option>{(data?.statuses ?? []).map((o) => <Option key={o.id} value={o.id}>{o.label}</Option>)}
         </Dropdown>
+        <Filters fields={fields} params={params} set={set} />
         <span className={s.grow} />
+        <ExportMenu list="leave" query={serialize(params)} total={data?.total ?? null} />
         {data?.can_record && <Button appearance="primary" icon={<AddRegular />} onClick={() => { setDone(''); setAsking(true) }}>Record leave for someone</Button>}
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
+      <FilterChips fields={fields} params={params} set={set} />
       {data && <Cards items={[{ label: 'Shown', value: data.total.toLocaleString('en-GB') },
         { label: 'Waiting for approval', value: data.waiting.toLocaleString('en-GB'), tone: data.waiting ? 'var(--zx-warn)' : undefined }]} />}
-      <DataTable<LeaveRow> label="Leave" rows={data?.rows ?? []} sort="from" dir="desc" loading={loading} empty="No leave requests match." onSort={() => undefined} onOpen={() => undefined}
+      <DataTable<LeaveRow> label="Leave" rows={data?.rows ?? []} sort={data?.sort ?? 'from'} dir={data?.dir ?? 'desc'} loading={loading} empty="No leave requests match." onSort={(sort, dir) => set({ sort, dir })} onOpen={() => undefined}
         columns={[
-          { key: 'employee', label: 'Employee', render: (r) => r.employee ?? '—' },
-          { key: 'type', label: 'Type', render: (r) => r.type ?? '—' },
-          { key: 'from', label: 'From', render: (r) => day(r.starts_on) },
-          { key: 'to', label: 'To', render: (r) => day(r.ends_on) },
-          { key: 'days', label: 'Working days', end: true, render: (r) => r.days },
+          { key: 'employee', label: 'Employee', sort: 'employee', render: (r) => <>{r.employee ?? '—'}<Text size={200} block className={s.muted}>{[r.branch, r.department].filter(Boolean).join(' · ')}</Text></> },
+          { key: 'type', label: 'Type', sort: 'type', render: (r) => r.type ?? '—' },
+          { key: 'from', label: 'From', sort: 'from', render: (r) => day(r.starts_on) },
+          { key: 'to', label: 'To', sort: 'to', render: (r) => day(r.ends_on) },
+          { key: 'days', label: 'Working days', sort: 'days', end: true, render: (r) => r.days },
           { key: 'reason', label: 'Reason', render: (r) => <>{r.reason ?? '—'}{r.document && <Text size={200} block className={s.muted}>Document attached</Text>}</> },
-          { key: 'status', label: 'Status', render: (r) => <><ToneBadge tone={r.tone} label={r.status_label} />{r.note && <Text size={200} block className={s.muted}>{r.note}</Text>}</> },
+          { key: 'status', label: 'Status', sort: 'status', render: (r) => <><ToneBadge tone={r.tone} label={r.status_label} />{r.note && <Text size={200} block className={s.muted}>{r.note}</Text>}</> },
           { key: 'act', label: '', render: (r) => (r.can_decide || r.can_cancel) && (
             <Menu><MenuTrigger disableButtonEnhancement><Button appearance="subtle" icon={<MoreHorizontalRegular />} aria-label={`Act on ${r.employee}'s leave`} /></MenuTrigger>
               <MenuPopover><MenuList>

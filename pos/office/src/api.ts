@@ -813,27 +813,33 @@ export type ReadingList = { total: number; page: number; per: number; patient_na
 export type ReadingForm = { branches: Option[]; branch: string; kinds: Option[]; results: Record<string, Option[]>; currency: string; exponent: number; tax_groups: Option[] }
 export type ScaleData = { prefixes: string; currency: string; exponent: number; rows: { id: string; plu: string; sku: string | null; name: string; unit: string | null; price: number | null }[] }
 export type EmployeeRow = Archivable & { id: string; number: string; name: string; job_title: string | null; branch: string | null; department: string | null; type: string
-  hire_date: string | null; status: string }
-export type EmployeeList = { total: number; page: number; per: number; status: string; branches: Option[]; can_create: boolean; can_manage: boolean; rows: EmployeeRow[] }
+  hire_date: string | null; contract_end: string | null; status: string }
+type Sorted = { sort: string; dir: 'asc' | 'desc' }
+type PeopleOptions = { branches: Option[]; departments: Option[]; types: Option[] }
+export type EmployeeList = Sorted & { total: number; page: number; per: number; status: string; filters: PeopleOptions; checks: Option[]; can_create: boolean; can_manage: boolean; rows: EmployeeRow[] }
 export type EmployeeValues = Record<string, string | boolean>
 export type EmployeeForm = Archivable & { id: string | null; number: string | null; status: string; can_terminate: boolean; currency: string; exponent: number; values: EmployeeValues
   company_day_hours: number; genders: Option[]; users: Option[]; branches: Option[]; departments: Option[]; types: Option[]; pay_methods: Option[] }
 export type TimesheetData = { branch: string; month: string; branches: Option[]; rows: { id: string; name: string; days: number; hours: string; overtime: string; overtime_paid: boolean; day_hours: number; open: string[] }[]
   person: { id: string; name: string } | null
   events: { id: string; kind: string; at: string; source: string; reason: string | null; by: string | null; voided: boolean; is_void: boolean }[] }
-export type LeaveRow = { id: string; employee: string | null; type: string | null; starts_on: string | null; ends_on: string | null; days: number; reason: string | null; note: string | null
+export type LeaveRow = { id: string; employee: string | null; branch: string | null; department: string | null; type: string | null; starts_on: string | null; ends_on: string | null; days: number; reason: string | null; note: string | null
   status: string; status_label: string; tone: string; document: boolean; can_decide: boolean; can_cancel: boolean }
-export type LeaveList = { total: number; waiting: number; page: number; per: number; statuses: Option[]; can_record: boolean; rows: LeaveRow[] }
+export type LeaveList = Sorted & { filters: PeopleOptions; kinds: Option[]; total: number; waiting: number; page: number; per: number; statuses: Option[]; can_record: boolean; rows: LeaveRow[] }
 export type PayrollRow = { id: string; number: string; month: string | null; people: number; gross: number; paye: number; net: number; status: string; status_label: string; tone: string }
-export type PayrollList = { currency: string; exponent: number; total: number; page: number; per: number; statuses: Option[]; can_prepare: boolean; months: Option[]
+export type PayrollList = Sorted & { years: Option[]; currency: string; exponent: number; total: number; page: number; per: number; statuses: Option[]; can_prepare: boolean; months: Option[]
   now: { month: string; year: string; pay_date: string }; rows: PayrollRow[] }
+export type PayTotals = { people: number; gross: number; ssnit: number; paye: number; net: number }
+export type PayslipRow = { id: string; employee: string; number: string; job_title: string; branch: string; department: string; type: string; left: boolean
+  gross: number; ssnit: number; paye: number; net: number; paid_by: string; in_group: string; open: string }
 export type PayrollDetail = { currency: string; exponent: number; id: string; number: string; month: string | null; status: string; status_label: string; tone: string; pay_date: string | null
   gross: number; paye: number; ssnit: number; net: number; prepared_by: string | null; approved_by: string | null; paid: string | null; profile: string | null; checked: string | null
   print: { payslips: string; sheet: string; list: string }
-  payslips: { id: string; employee: string; gross: number; ssnit: number; paye: number; net: number; paid_by: string; open: string }[]
+  people: number; shown: PayTotals; group: string; groups: (PayTotals & { name: string })[]; sort: string; dir: 'asc' | 'desc'
+  filters: PeopleOptions & { pay: Option[]; statuses: Option[]; groups: Option[] }; payslips: PayslipRow[]
   actions: { recalculate: boolean; approve: boolean; pay: { accounts: Option[]; bank: string; cash: string; today: string } | null } }
-export type LoanRow = { id: string; number: string; employee: string | null; kind: string; issued_on: string | null; amount: number; monthly: number; owed: number }
-export type LoanList = { currency: string; exponent: number; total: number; page: number; per: number; can_issue: boolean; rows: LoanRow[]
+export type LoanRow = { id: string; number: string; employee: string | null; branch: string | null; department: string | null; kind: string; issued_on: string | null; amount: number; monthly: number; owed: number }
+export type LoanList = Sorted & { filters: PeopleOptions; kinds: Option[]; owed: number; currency: string; exponent: number; total: number; page: number; per: number; can_issue: boolean; rows: LoanRow[]
   form: { employees: Option[]; kinds: Option[]; accounts: Option[]; account: string; first_month: string; today: string } | null }
 export type MyHrData = { currency: string; exponent: number; name: string; types: Option[]; balances: { name: string; left: number | null; allowance: number | null }[]
   requests: LeaveRow[]; payslips: { id: string; month: string | null; net: number; open: string }[] }
@@ -2074,7 +2080,7 @@ export const api = {
   },
   payrollRuns: (query: string, signal?: AbortSignal) => call<PayrollList>(`/office-api/payroll?${query}`, { signal }),
   preparePayroll: (body: Record<string, unknown>) => call<{ id: string; message: string }>('/office-api/payroll', { method: 'POST', body: JSON.stringify(body) }),
-  payrollRun: (id: string) => call<PayrollDetail>(`/office-api/payroll/${id}`),
+  payrollRun: (id: string, query = '') => call<PayrollDetail>(`/office-api/payroll/${id}?${query}`),
   payrollAction: (id: string, action: 'recalculate' | 'approve' | 'pay', body: Record<string, unknown> = {}) =>
     call<{ message: string; run: PayrollDetail }>(`/office-api/payroll/${id}/action`, { method: 'POST', body: JSON.stringify({ action, ...body }) }),
   loans: (query: string, signal?: AbortSignal) => call<LoanList>(`/office-api/loans?${query}`, { signal }),

@@ -6,7 +6,9 @@ import { Ask } from '../form/Ask'
 import { Choose, TextField } from '../form/Fields'
 import { money } from '../home/format'
 import { DataTable, Pager } from '../list/DataTable'
-import { PageHead, usePageStyles } from '../list/ListParts'
+import { ExportMenu } from '../list/ExportMenu'
+import { Cards, PageHead, usePageStyles } from '../list/ListParts'
+import { FilterChips, Filters, peopleFields } from '../list/PeopleFilters'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { day, useProcStyles } from './ProcurementParts'
@@ -31,26 +33,32 @@ export function LoansPage() {
   }, [q]) // eslint-disable-line react-hooks/exhaustive-deps
   const m = (x: number) => (data ? money(x, data.currency, data.exponent) : '')
   const f = data?.form
+  const fields = [...peopleFields(data?.filters), { key: 'kind', label: 'Kind', options: data?.kinds ?? [] },
+    { key: 'owing', label: 'Still owed', options: [{ id: 'yes', label: 'Still owing' }, { id: 'no', label: 'Paid back' }] }]
   const put = (k: string) => (x: string) => setV((o) => (o ? { ...o, [k]: x } : o))
   return (
     <div className={page.page}>
       <PageHead title="Loans & advances" hint="Staff loans and salary advances, repaid through payroll." />
       <div className={s.bar}>
         <SearchBox className={s.search} placeholder="Number or employee" value={q} onChange={(_, d) => setQ(d.value)} aria-label="Search loans" />
+        <Filters fields={fields} params={params} set={set} />
         <span className={s.grow} />
+        <ExportMenu list="loans" query={serialize(params)} total={data?.total ?? null} />
         {f && <Button appearance="primary" icon={<AddRegular />} onClick={() => { setDone(''); setV({ employee_id: '', kind: 'advance', amount: '', monthly: '', first_month: f.first_month, account_id: f.account, issued_on: f.today, note: '' }) }}>
           Give a loan or advance</Button>}
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
-      <DataTable<LoanRow> label="Loans and advances" rows={data?.rows ?? []} sort="issued" dir="desc" loading={loading} empty="No loans or advances." onSort={() => undefined} onOpen={() => undefined}
+      <FilterChips fields={fields} params={params} set={set} />
+      {data && <Cards items={[{ label: 'Shown', value: data.total.toLocaleString('en-GB') }, { label: 'Still owed', value: m(data.owed) }]} />}
+      <DataTable<LoanRow> label="Loans and advances" rows={data?.rows ?? []} sort={data?.sort ?? 'issued'} dir={data?.dir ?? 'desc'} loading={loading} empty="No loans or advances." onSort={(sort, dir) => set({ sort, dir })} onOpen={() => undefined}
         columns={[
-          { key: 'number', label: 'Number', render: (r) => <Text font="monospace" weight="semibold">{r.number}</Text> },
-          { key: 'employee', label: 'Employee', render: (r) => r.employee ?? '—' },
-          { key: 'kind', label: 'Kind', render: (r) => r.kind },
-          { key: 'issued', label: 'Paid on', render: (r) => day(r.issued_on) },
-          { key: 'amount', label: 'Amount', end: true, render: (r) => m(r.amount) },
-          { key: 'monthly', label: 'Per month', end: true, render: (r) => m(r.monthly) },
+          { key: 'number', label: 'Number', sort: 'number', render: (r) => <Text font="monospace" weight="semibold">{r.number}</Text> },
+          { key: 'employee', label: 'Employee', sort: 'employee', render: (r) => <>{r.employee ?? '—'}<Text size={200} block className={s.muted}>{[r.branch, r.department].filter(Boolean).join(' · ')}</Text></> },
+          { key: 'kind', label: 'Kind', sort: 'kind', render: (r) => r.kind },
+          { key: 'issued', label: 'Paid on', sort: 'issued', render: (r) => day(r.issued_on) },
+          { key: 'amount', label: 'Amount', sort: 'amount', end: true, render: (r) => m(r.amount) },
+          { key: 'monthly', label: 'Per month', sort: 'monthly', end: true, render: (r) => m(r.monthly) },
           { key: 'owed', label: 'Still owed', end: true, render: (r) => <Text weight="semibold">{m(r.owed)}</Text> },
         ]} />
       {data && <Pager page={data.page} per={data.per} total={data.total} options={[10, 25, 50, 100]} onPage={(p) => set({ page: String(p) })} onPer={(n) => set({ per: String(n) })} />}

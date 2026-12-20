@@ -6,6 +6,8 @@ use App\Domain\Branding\Branding;
 use App\Domain\Catalog\Labels;
 use App\Domain\Customers\CustomerLedger;
 use App\Domain\Customers\StatementSender;
+use App\Domain\Hr\PayslipList;
+use App\Domain\Hr\PayslipPaper;
 use App\Domain\Inventory\WaybillService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\AuditLog;
@@ -35,12 +37,14 @@ use App\Models\User;
 use App\Models\Warehouse;
 use App\Models\Waybill;
 use App\Security\Authorizer;
+use App\Support\Money;
 use App\Support\Qr;
 use App\Support\Settings;
 use App\Support\StaffCard;
 use App\Support\Ui\Fields;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -244,42 +248,78 @@ class PrintController extends Controller
         $run = PayrollRun::findOrFail($payslip->payroll_run_id);
         abort_if($run->status === 'draft' && ! $this->authz->allows($request->user(), 'payroll.prepare') && ! $this->authz->allows($request->user(), 'payroll.approve'), 404);
 
-        return view('print.payslips', ['run' => $run, 'slips' => collect([$payslip]), 'company' => $this->company($payslip->branch_id), 'currency' => Tenant::find($payslip->tenant_id)->currency_code]);
+        return $this->payslipPage($request, $run, collect([$payslip]));
     }
 
+    /** The payslips of one month that match the filters (or are ticked), in the order of the screen; each person on their own page. */
     public function payslips(Request $request, PayrollRun $run): View
     {
         $this->allowPayroll($request, $run->tenant_id);
+        $list = new PayslipList($run);
+        $slips = $list->rows($request->query())->pluck('slip');
+        $this->logPay($request, $run, 'payroll.payslips_printed', $slips->count(), $list->describe($request->query()));
 
-        return view('print.payslips', ['run' => $run, 'slips' => $run->payslips()->orderByRaw("employee->>'name'")->get(), 'company' => $this->company(null),
-            'currency' => Tenant::find($run->tenant_id)->currency_code]);
+        return $this->payslipPage($request, $run, $slips);
     }
 
-    /** Pay sheet: everyone's net pay and where it goes; cash staff sign for it. */
+    /** @param  Collection<int, Payslip>  $slips */
+    private function payslipPage(Request $request, PayrollRun $run, Collection $slips): View
+    {
+        $tenant = Tenant::find($run->tenant_id);
+        $heads = $slips->pluck('branch_id')->unique()->mapWithKeys(function ($branchId) use ($tenant) {
+            $company = $this->company($branchId);
+
+            return [$branchId => [$company, Branding::forTenant($tenant, $company['industry_id'], $company['branch_id']),
+                Branding::logoDataUri($tenant->id, industryId: $company['industry_id'], branchId: $company['branch_id'])]];
+        })->all();
+        $lines = (int) $slips->map(fn (Payslip $p) => (int) collect($p->lines)->countBy('kind')->only(['earning', 'deduction'])->max())->max();
+
+        return view('print.payslips', ['run' => $run, 'slips' => $slips, 'heads' => $heads, 'currency' => $tenant->currency_code,
+            'year' => PayslipList::yearSoFar($run, $slips->pluck('employee_id')->all()), 'paper' => PayslipPaper::of($request->query(), $lines),
+            'query' => collect($request->query())->except(['paper', 'turn'])->filter(fn ($v) => collect((array) $v)->every(fn ($x) => is_string($x)))->all()]);
+    }
+
+    /** Pay details leaving the screen go in the audit log: who printed or downloaded them, how many people, and which. */
+    private function logPay(Request $request, PayrollRun $run, string $action, int $people, array $filters): void
+    {
+        DB::transaction(fn () => app(AuditLog::class)->record(Actor::user($request->user(), 'web'), $action, $run,
+            ['people' => [null, $people]] + ($filters ? ['filters' => [null, implode('; ', $filters)]] : [])));
+    }
+
+    /** Pay sheet: net pay and where it goes; cash staff sign for it. With the filters and groups of the screen. */
     public function paySheet(Request $request, PayrollRun $run): View
     {
         $this->allowPayroll($request, $run->tenant_id);
+        $list = new PayslipList($run);
+        $p = $request->query();
+        $rows = $list->rows($p);
+        $group = PayslipList::group($p);
+        $this->logPay($request, $run, 'payroll.pay_sheet_printed', $rows->count(), $list->describe($p));
 
-        return view('print.pay-sheet', ['run' => $run, 'slips' => $run->payslips()->orderByRaw("employee->>'pay_method', employee->>'name'")->get(), 'company' => $this->company(null),
-            'currency' => Tenant::find($run->tenant_id)->currency_code]);
+        return view('print.pay-sheet', ['run' => $run, 'groups' => $group ? $rows->groupBy($group) : collect(['' => $rows]), 'group' => $group ? PayslipList::GROUPS[$group] : null,
+            'rows' => $rows, 'filters' => $list->describe($p), 'company' => $this->company(null), 'currency' => Tenant::find($run->tenant_id)->currency_code]);
     }
 
     /** Bank and MoMo payment list (CSV) to upload to the bank or MoMo bulk-payment portal. */
     public function payList(Request $request, PayrollRun $run): StreamedResponse
     {
         $this->allowPayroll($request, $run->tenant_id);
-        $slips = $run->payslips()->get()->filter(fn ($p) => in_array($p->employee['pay_method'] ?? '', ['bank', 'momo'], true) && $p->net_minor > 0);
+        $list = new PayslipList($run);
+        $slips = $list->rows($request->query())->pluck('slip')->filter(fn ($p) => in_array($p->employee['pay_method'] ?? '', ['bank', 'momo'], true) && $p->net_minor > 0);
+        $this->logPay($request, $run, 'payroll.pay_list_downloaded', $slips->count(), $list->describe($request->query()));
+        $part = PayslipList::narrowed($request->query()) ? '-part' : ''; // not everybody: the file's name says so
+        $exponent = Money::exponent(Tenant::find($run->tenant_id)->currency_code);
 
-        return response()->streamDownload(function () use ($slips, $run) {
+        return response()->streamDownload(function () use ($slips, $run, $exponent) {
             $out = fopen('php://output', 'w');
             fputcsv($out, ['Employee no.', 'Name', 'Method', 'Bank', 'Account / wallet', 'Amount', 'Reference'], ',', '"', '');
             foreach ($slips as $p) {
                 $e = $p->employee;
                 fputcsv($out, [$e['number'], $e['name'], $e['pay_method'], $e['bank_name'] ?? '', $e['pay_method'] === 'momo' ? $e['momo_number'] : $e['bank_account_no'],
-                    number_format($p->net_minor / 100, 2, '.', ''), "Salary {$run->number}"], ',', '"', '');
+                    number_format($p->net_minor / (10 ** $exponent), $exponent, '.', ''), "Salary {$run->number}"], ',', '"', '');
             }
             fclose($out);
-        }, "salaries-{$run->number}.csv", ['Content-Type' => 'text/csv']);
+        }, "salaries-{$run->number}{$part}.csv", ['Content-Type' => 'text/csv']);
     }
 
     /** Barcode and shelf labels prepared from the products list or a delivery (Labels::prepare), for the person who prepared them. */

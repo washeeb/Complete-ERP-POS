@@ -2,16 +2,21 @@
 
 namespace App\Domain\Office;
 
+use App\Domain\Hr\PayslipList;
 use App\Domain\Inventory\Preparers;
 use App\Models\Customer;
 use App\Models\CustomerOrder;
 use App\Models\CustomerPayment;
 use App\Models\DirectPurchase;
+use App\Models\Employee;
+use App\Models\EmployeeLoan;
 use App\Models\ExpenseClaim;
 use App\Models\FixedAsset;
 use App\Models\GoodsReceipt;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
+use App\Models\LeaveRequest;
+use App\Models\PayrollRun;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\ProductUom;
@@ -31,6 +36,7 @@ use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Models\TillDrawerEvent;
 use App\Models\User;
+use App\Support\Erp;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -43,7 +49,7 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final class ListExport
 {
-    public const LISTS = ['customer-orders', 'customer-payments', 'sales', 'shifts', 'drawer', 'products', 'stock', 'movements', 'adjustments', 'counts', 'transfers', 'requests', 'customers', 'invoices', 'suppliers', 'purchase-orders', 'goods-receipts', 'direct-purchases', 'supplier-invoices', 'reorder-rules', 'expense-claims', 'supplier-bills', 'supplier-payments', 'returns', 'journals', 'fixed-assets', 'price-list'];
+    public const LISTS = ['customer-orders', 'customer-payments', 'sales', 'shifts', 'drawer', 'products', 'stock', 'movements', 'adjustments', 'counts', 'transfers', 'requests', 'customers', 'invoices', 'suppliers', 'purchase-orders', 'goods-receipts', 'direct-purchases', 'supplier-invoices', 'reorder-rules', 'expense-claims', 'supplier-bills', 'supplier-payments', 'returns', 'journals', 'fixed-assets', 'price-list', 'employees', 'leave', 'payroll', 'loans', 'users'];
 
     public function __construct(private readonly User $user) {}
 
@@ -76,6 +82,11 @@ final class ListExport
             'journals' => JournalsScreen::canView(),
             'fixed-assets' => AssetsScreen::canView(),
             'price-list' => PriceListScreen::canView(),
+            'employees' => HrScreen::canEmployees(),
+            'leave' => HrScreen::canLeave(),
+            'payroll' => HrScreen::canPayroll(),
+            'loans' => HrScreen::canLoans(),
+            'users' => UsersScreen::canView(),
             default => false,
         };
     }
@@ -102,7 +113,7 @@ final class ListExport
      */
     public function sheet(string $list, array $p): array
     {
-        unset($p['page'], $p['per'], $p['format'], $p['r']);
+        unset($p['page'], $p['per'], $p['format'], $p['print'], $p['r']);
         [$title, $headings, $numeric, $query, $row] = match ($list) {
             'sales' => $this->sales($p),
             'shifts' => $this->shifts($p),
@@ -131,6 +142,11 @@ final class ListExport
             'journals' => $this->journals($p),
             'fixed-assets' => $this->fixedAssets($p),
             'price-list' => $this->priceList($p),
+            'employees' => $this->employees($p),
+            'leave' => $this->leave($p),
+            'payroll' => $this->payroll($p),
+            'loans' => $this->loans($p),
+            'users' => $this->users($p),
         };
         /** @var Builder $query */
         $count = (clone $query)->toBase()->getCountForPagination();
@@ -140,7 +156,7 @@ final class ListExport
             }
         })();
 
-        return ['title' => $title, 'count' => $count, 'filters' => $this->describe($p),
+        return ['title' => $title, 'count' => $count, 'filters' => in_array($list, ['employees', 'leave', 'loans'], true) ? array_merge(PeopleFilter::describe($p), $this->describe(array_diff_key($p, ['branch' => 1, 'department' => 1, 'type' => 1]))) : $this->describe($p),
             'sheet' => ['title' => $title, 'headings' => $headings, 'rows' => $rows, 'numeric' => $numeric]];
     }
 
@@ -490,6 +506,96 @@ final class ListExport
 
                 return [$r['number'], $r['date'] ?? '', $r['kind_label'], $r['memo'] ?? '', $this->money($r['amount']), $r['by'] ?? ''];
             }];
+    }
+
+    /** The staff list. Pay never leaves with it; SSNIT and Ghana Card numbers only for people who manage HR. */
+    private function employees(array $p): array
+    {
+        $screen = new HrScreen($this->user);
+        $manage = Erp::canAnywhere('hr.manage');
+
+        return ['Employees', array_merge(['Number', 'Name', 'Job title', 'Branch', 'Department', 'Type', 'Started', 'Contract ends', 'Phone', 'Status'], $manage ? ['E-mail', 'SSNIT', 'Ghana Card'] : []),
+            [], $screen->employeesSorted($p),
+            fn (Employee $e) => array_merge([$e->number, $e->name, $e->job_title, $e->branch?->name, $e->department?->name, Employee::TYPES[$e->employment_type] ?? $e->employment_type,
+                $e->hire_date?->toDateString(), $e->contract_end?->toDateString(), $e->phone, $e->status === 'active' ? 'Active' : 'Left'], $manage ? [$e->email, $e->ssnit_no, $e->ghana_card_no] : [])];
+    }
+
+    private function leave(array $p): array
+    {
+        return ['Leave', ['Employee', 'Branch', 'Department', 'Type', 'From', 'To', 'Working days', 'Reason', 'Status', 'Decided by', 'Note'], [6], (new HrScreen($this->user))->leaveSorted($p),
+            fn (LeaveRequest $r) => [$r->employee?->name, $r->employee?->branch?->name, $r->employee?->department?->name, $r->leaveType?->name, $r->starts_on?->toDateString(), $r->ends_on?->toDateString(),
+                $r->days, $r->reason, LeaveRequest::STATUSES[$r->status] ?? $r->status, $r->decided_by_name, $r->decision_note]];
+    }
+
+    private function payroll(array $p): array
+    {
+        $t = fn (PayrollRun $r, string $k) => $this->money((int) ($r->totals[$k] ?? 0));
+
+        return ['Payroll', ['Number', 'Month', 'Staff', 'Gross', 'SSNIT (employee)', 'SSNIT (employer)', 'PAYE', 'Net pay', 'Status', 'Prepared by', 'Approved by', 'Paid on'], [2, 3, 4, 5, 6, 7],
+            (new HrScreen($this->user))->runsSorted($p),
+            fn (PayrollRun $r) => [$r->number, $r->period_start?->format('F Y'), (int) ($r->totals['n'] ?? 0), $t($r, 'gross_minor'), $t($r, 'ssnit_employee_minor'), $t($r, 'ssnit_employer_minor'),
+                $t($r, 'paye_minor'), $t($r, 'net_minor'), PayrollRun::STATUSES[$r->status] ?? $r->status, $r->prepared_by_name, $r->approved_by_name, $r->paid_on?->toDateString()]];
+    }
+
+    private function loans(array $p): array
+    {
+        $screen = new HrScreen($this->user);
+
+        return ['Loans and advances', ['Number', 'Employee', 'Branch', 'Department', 'Kind', 'Paid on', 'Amount', 'Per month', 'Still owed'], [6, 7, 8], $screen->loansSorted($p),
+            function (EmployeeLoan $l) use ($screen) {
+                $r = $screen->loanRow($l);
+
+                return [$r['number'], $r['employee'], $r['branch'], $r['department'], $r['kind'], $r['issued_on'], $this->money($r['amount']), $this->money($r['monthly']), $this->money($r['owed'])];
+            }];
+    }
+
+    private function users(array $p): array
+    {
+        $screen = new UsersScreen($this->user);
+
+        return ['Users', ['Name', 'Username', 'E-mail', 'Level', 'Two-step sign-in', 'Signs in with', 'PIN', 'Last till sign-in', 'Status'], [], $screen->sorted($p),
+            function (User $u) use ($screen) {
+                $r = $screen->rowOf($u);
+
+                return [$r['name'], $r['username'], $r['email'], "L{$r['level']}", $r['mfa'] ? 'Yes' : 'No', $r['signs_in'], $r['pin'] ? 'Yes' : 'No', $this->at($r['last_till']), $r['archived'] ? 'Archived' : 'In use'];
+            }];
+    }
+
+    /**
+     * One month's payslips, every amount, in the order of the screen. A PDF page holds fewer columns than a spreadsheet.
+     *
+     * @return array{title: string, sheet: array, count: int, filters: list<string>}
+     */
+    public function payslips(PayrollRun $run, array $p, bool $short): array
+    {
+        $list = new PayslipList($run);
+        $rows = $list->rows($p);
+        $title = "Payroll {$run->number} ".$run->period_start?->format('F Y').($run->status === 'draft' ? ' (draft)' : '');
+        $columns = $short
+            ? ['Gross' => 'gross_minor', 'SSNIT' => 'ssnit_employee_minor', 'PAYE' => 'paye_minor', 'Net pay' => 'net_minor']
+            : ['Basic' => 'basic_minor', 'Gross' => 'gross_minor', 'Taxable' => 'taxable_minor', 'SSNIT (employee)' => 'ssnit_employee_minor', 'PAYE' => 'paye_minor', 'Tier 3' => 'tier3_minor',
+                'Welfare' => 'welfare_minor', 'Loans' => 'loans_minor', 'Net pay' => 'net_minor', 'SSNIT (employer)' => 'ssnit_employer_minor', 'Tier 1' => 'tier1_minor', 'Tier 2' => 'tier2_minor'];
+        $who = $short ? ['Number', 'Name', 'Branch', 'Department', 'Type'] : ['Number', 'Name', 'Job title', 'Branch', 'Department', 'Type', 'SSNIT no.', 'Ghana Card', 'Days worked', 'Overtime hours'];
+        $line = function (array $r) use ($columns, $short) {
+            [$slip, $e] = [$r['slip'], $r['slip']->employee];
+            $first = $short ? [$r['number'], $r['name'], $r['branch'], $r['department'], $r['type']]
+                : [$r['number'], $r['name'], $r['job_title'], $r['branch'], $r['department'], $r['type'], $e['ssnit_no'] ?? '', $e['ghana_card_no'] ?? '', $slip->days_worked, number_format($slip->overtime_hours, 2)];
+
+            return array_map('strval', [...$first, ...array_map(fn ($c) => $this->money((int) $slip->{$c}), array_values($columns)), $r['pay']]);
+        };
+        $total = fn ($some, string $label) => array_map('strval', ['', $label, ...array_fill(0, count($who) - 2, ''), ...array_map(fn ($c) => $this->money((int) $some->sum(fn ($r) => $r['slip']->{$c})), array_values($columns)), '']);
+        $group = PayslipList::group($p);
+        $out = [];
+        foreach ($group ? $rows->groupBy($group) : [$rows] as $name => $some) {
+            array_push($out, ...$some->map($line)->all());
+            if ($group) {
+                $out[] = $total($some, 'Total '.($name ?: 'none').' ('.$some->count().')');
+            }
+        }
+        $out[] = $total($rows, "Total ({$rows->count()})");
+
+        return ['title' => $title, 'count' => count($out), 'filters' => array_merge($list->describe($p), $group ? ['Grouped by: '.strtolower(PayslipList::GROUPS[$group])] : []),
+            'sheet' => ['title' => 'Payslips', 'headings' => [...$who, ...array_keys($columns), 'Paid by'], 'rows' => $out, 'numeric' => range(count($who), count($who) + count($columns) - 1)]];
     }
 
     private function returns(array $p): array

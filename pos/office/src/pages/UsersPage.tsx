@@ -3,6 +3,7 @@ import { AddRegular, CheckmarkRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type UserOptions, type UserRow } from '../api'
 import { DataTable, Pager, type Column } from '../list/DataTable'
+import { ExportMenu } from '../list/ExportMenu'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
@@ -63,6 +64,7 @@ export function UsersPage() {
           {SHOW.map(([k, l]) => <Option key={k} value={k}>{l}</Option>)}
         </Dropdown>
         <span className={s.grow} />
+        <ExportMenu list="users" query={serialize({ ...params, add: '' })} total={data?.total ?? null} />
         {options?.can_manage && <Button appearance="primary" icon={<AddRegular />} onClick={() => { setDone(''); setAdding(true) }}>Add a user</Button>}
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
