@@ -6,6 +6,8 @@ use App\Domain\Finance\GlCheck;
 use App\Domain\Hr\AttendanceService;
 use App\Domain\Hr\HrService;
 use App\Domain\Hr\PayrollService;
+use App\Domain\Hr\Timesheet;
+use App\Domain\Hr\WorkTimeService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\DomainException;
 use App\Models\Account;
@@ -57,8 +59,8 @@ it('runs a month of payroll from clock-ins, leave and an advance to payslips and
         ['id' => (string) Str::uuid7(), 'type' => 'clock', 'grant' => $ft->grant, 'payload' => ['kind' => 'out', 'occurred_at' => "{$y}-03-03T16:00:00Z"]],
     ])->assertOk()->json('results');
     expect(collect($r)->pluck('status')->all())->toBe(['accepted', 'accepted']);
-    $sheet = AttendanceService::timesheet($this->cashier->id, "{$y}-03-01", "{$y}-03-31");
-    expect($sheet['total_centi'])->toBe(1950)->and($sheet['overtime_centi'])->toBe(350)->and(count($sheet['days']))->toBe(2);
+    $sheet = (new Timesheet(collect([$this->esi]), "{$y}-03-01", "{$y}-03-31", 'UTC'))->of($this->esi->id);
+    expect($sheet['total_centi'])->toBe(1950)->and($sheet['overtime_centi'])->toBe(350)->and($sheet['waiting_centi'])->toBe(350)->and($sheet['worked_days'])->toBe(2);
 
     // Leave: Esi asks for 3 days annual and 2 days unpaid; the branch manager approves; Kofi cannot approve his own.
     $annual = LeaveType::where('code', 'ANNUAL')->sole();
@@ -82,6 +84,8 @@ it('runs a month of payroll from clock-ins, leave and an advance to payslips and
     // Payroll: prepared by the payroll officer, approved by finance (not the preparer), paid from bank and cash.
     Carbon::setTestNow(Carbon::create($y, 3, 31, 12));
     $pay = app(PayrollService::class);
+    expect($pay->prepare(actorFor($this->officer), $y, 3)->payslips()->where('employee_id', $this->esi->id)->sole()->overtime_hours)->toEqual(0); // nobody approved it yet
+    app(WorkTimeService::class)->decideOvertime(actorFor($this->bm), [['employee' => $this->esi->id, 'date' => "{$y}-03-02"]], true, null, 'UTC');
     $run = $pay->prepare(actorFor($this->officer), $y, 3);
     $esi = $run->payslips()->where('employee_id', $this->esi->id)->sole();
     $working = HrService::workingDays("{$y}-03-01", "{$y}-03-31");
@@ -138,6 +142,7 @@ it('lets a manager correct the clock with a reason, and the events stay on recor
     expect(fn () => $svc->void(actorFor($this->bm), $wrong, 'again'))->toThrow(DomainException::class, 'Already')
         ->and(fn () => $svc->addManual(actorFor($this->cashier), $this->cashier, $this->hq, 'out', now()->toDateTimeString(), 'me'))->toThrow(AccessDenied::class)
         ->and(fn () => DB::transaction(fn () => DB::table('attendance_events')->delete()))->toThrow(Exception::class, 'append-only');
-    expect(AttendanceService::timesheet($this->cashier->id, now()->subDay()->toDateString(), now()->toDateString())['total_centi'])->toBe(0)
+    $this->esi->forceFill(['hire_date' => now()->subMonth()])->save();
+    expect((new Timesheet(collect([$this->esi]), now()->subDay()->toDateString(), now()->toDateString(), 'UTC'))->of($this->esi->id)['total_centi'])->toBe(0)
         ->and(DB::table('attendance_events')->count())->toBe(3);
 });

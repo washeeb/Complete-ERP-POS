@@ -9,7 +9,7 @@ import { LeaveAsk } from './LeavePage'
 import { day, END, Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 
 /**
- * People → My leave & payslips (part 21): your leave left this year by type, your requests (cancel one not started
+ * People → My leave & payslips (part 21): your shifts for two weeks and this month's hours, your leave left this year by type, your requests (cancel one not started
  * yet), Request leave, and your payslips once the payroll is approved.
  */
 export function MyHrPage() {
@@ -28,9 +28,28 @@ export function MyHrPage() {
   const finish = (m: string) => { setAsking(false); setCancel(null); setDone(m); load() }
   return (
     <div className={page.page}>
-      <PageHead title="My leave & payslips" hint={`${d.name}: your leave and your payslips.`} />
+      <PageHead title="My leave & payslips" hint={`${d.name}: your shifts, leave and payslips.`} />
       <div className={s.bar}><span className={s.grow} /><Button appearance="primary" icon={<AddRegular />} onClick={() => { setDone(''); setAsking(true) }}>Request leave</Button></div>
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
+      {d.shifts.length > 0 && (
+        <Panel title="My shifts, next two weeks">
+          <Table size="small" aria-label="My shifts">
+            <TableBody>
+              {d.shifts.map((x) => (
+                <TableRow key={x.date}><TableCell style={{ width: 140 }}>{new Date(`${x.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</TableCell>
+                  <TableCell>{x.off ? <Text className={s.muted}>{x.text}</Text> : x.text}{x.holiday && <Text size={200} className={s.muted}> · {x.holiday}</Text>}</TableCell></TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Panel>
+      )}
+      {d.hours && (d.hours.days > 0 || d.hours.missing.length > 0 || d.hours.late) && (
+        <Panel title={`My hours in ${d.hours.month}`}>
+          <Cards items={[{ label: 'Hours worked', value: d.hours.worked }, { label: 'Days', value: d.hours.days }, ...(d.hours.overtime_paid ? [{ label: 'Overtime approved', value: `${d.hours.approved} of ${d.hours.overtime}` }] : []),
+            ...(d.hours.late ? [{ label: 'Late', value: d.hours.late }] : [])]} />
+          {d.hours.missing.length > 0 && <Text style={{ color: 'var(--zx-bad)' }}>A clock-in or clock-out is missing around {d.hours.missing.join(', ')}. Tell your manager, so the hours count.</Text>}
+        </Panel>
+      )}
       <Panel title="Leave left this year">
         <Cards items={d.balances.map((b) => ({ label: `${b.name} (${b.allowance === null ? 'as needed' : `of ${b.allowance} days`})`, value: b.left === null ? '—' : b.left }))} />
       </Panel>

@@ -4,6 +4,8 @@ namespace App\Domain\Demo;
 
 use App\Domain\Hr\AttendanceService;
 use App\Domain\Hr\HrService;
+use App\Domain\Hr\Timesheet;
+use App\Domain\Hr\WorkTimeService;
 use App\Domain\Support\Actor;
 use App\Models\Account;
 use App\Models\Branch;
@@ -13,6 +15,8 @@ use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\User;
+use App\Models\WorkPattern;
+use App\Models\WorkShift;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Str;
 
@@ -59,7 +63,10 @@ final class DemoPeople
 
     private int $leaves = 0;
 
-    public function __construct(private readonly HrService $service, private readonly AttendanceService $attendance)
+    /** @var array<string, string> name => id */
+    private array $shifts = [];
+
+    public function __construct(private readonly HrService $service, private readonly AttendanceService $attendance, private readonly WorkTimeService $time)
     {
         $this->dice = new DemoClock(101);
     }
@@ -119,12 +126,66 @@ final class DemoPeople
                 }
             }
         }
+        $this->hours($start);
+    }
+
+    /** Shifts and the weekly hours of the branch managers, who clock in without a till shift. */
+    private function hours(CarbonImmutable $start): void
+    {
+        foreach ([['Office', '08:00', '16:00', 0, 'brand'], ['Morning', '07:30', '14:00', 0, 'success'], ['Afternoon', '14:00', '21:00', 0, 'warning'], ['Straight day', '07:30', '19:00', 60, 'important']] as [$name, $from, $to, $break, $colour]) {
+            $this->shifts[$name] = $this->time->saveShift($this->hr, new WorkShift, ['name' => $name, 'starts_at' => $from, 'ends_at' => $to, 'break_minutes' => $break, 'colour' => $colour])->id;
+        }
+        $week = $this->time->savePattern($this->hr, new WorkPattern, 'Monday to Saturday, office', array_fill_keys(range(1, 6), $this->shifts['Office']));
+        $this->time->assign($this->hr, $week, array_map(fn ($m) => $m[2]->id, array_values($this->managers)), [], $start->toDateString());
+    }
+
+    /** The tellers' shifts this week and next, as they really work them (DemoTrading); next week's is a draft to publish. */
+    private function rota(CarbonImmutable $monday, CarbonImmutable $start): void
+    {
+        foreach (Branch::where('is_hq', false)->get() as $branch) {
+            $straight = DemoTrading::straight($branch->code);
+            $cells = [];
+            foreach (['till', 'relief'] as $k => $turn) {
+                $person = User::where('username', $turn.'.'.strtolower($branch->code))->value('id');
+                if (! $e = Employee::where('user_id', $person)->where('branch_id', $branch->id)->first()) {
+                    continue;
+                }
+                foreach (range(0, 13) as $i) {
+                    $day = $monday->addDays($i);
+                    $shift = $straight ? ((int) $start->diffInDays($day) % 2 === $k ? 'Straight day' : '') : ['Morning', 'Afternoon'][$k];
+                    $cells[$shift][] = ['employee' => $e->id, 'date' => $day->toDateString()];
+                }
+            }
+            foreach ($cells as $shift => $some) {
+                $this->time->setRota($this->hr, $branch, $some, $shift === '' ? null : $this->shifts[$shift]);
+            }
+            $this->time->publishRota($this->hr, $branch, $monday->toDateString());
+        }
+    }
+
+    /** Before the payroll HR approves the month's overtime; what comes after is left for the presenter. */
+    private function approveOvertime(CarbonImmutable $day): void
+    {
+        $people = Employee::whereNotNull('user_id')->where('user_id', '<>', $this->hr->id)->get();
+        $sheets = new Timesheet($people, $day->startOfMonth()->toDateString(), $day->toDateString(), 'UTC');
+        $days = $people->flatMap(fn ($e) => collect($sheets->of($e->id)['days'])->filter(fn ($d) => ($d['overtime']['status'] ?? '') === 'waiting')->map(fn ($d) => ['employee' => $e->id, 'date' => $d['date']])->values())->all();
+        if ($days) {
+            $this->time->decideOvertime($this->hr, $days, true, null, 'UTC');
+        }
     }
 
     /** The day's clocking, leave and advances (tellers clock in with their shifts: DemoTrading). */
     public function day(CarbonImmutable $day, CarbonImmutable $start, CarbonImmutable $until, Account $bank): void
     {
         $this->leave($day, $until);
+        if ($day->day === 25) { // the payroll is prepared today
+            DemoClock::at($day->setTime(9, 0));
+            $this->approveOvertime($day->subDay());
+        }
+        if ((int) $day->diffInDays($until->startOfDay()) === 1) {
+            DemoClock::at($day->setTime(12, 0));
+            $this->rota($until->startOfWeek(), $start);
+        }
         $since = (int) $start->diffInDays($day);
         if (in_array($since, [21, 75, 130], true)) {
             DemoClock::at($day->setTime(11, 0));

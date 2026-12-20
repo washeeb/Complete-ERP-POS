@@ -1,5 +1,5 @@
 import {
-  Button, Dropdown, Field, Link, MessageBar, MessageBarBody, Option, Radio, RadioGroup, SearchBox, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
+  Button, Dropdown, Field, Link, MessageBar, MessageBarActions, MessageBarBody, Option, Radio, RadioGroup, SearchBox, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
 import {
   ArrowDownloadRegular, ArrowSyncRegular, CheckmarkRegular, ClipboardTaskListLtrRegular, MoneyRegular, PrintRegular,
@@ -26,7 +26,8 @@ import { day, END, Fact, Panel, ToneBadge, useProcStyles } from './ProcurementPa
  * tax and SSNIT rules used (and whether an accountant checked them), and each payslip. Recalculate (a draft), Approve
  * (someone other than who prepared it; posts to the books), Record payment (bank and MoMo from one account, cash from
  * another). The payslips filter by branch, department, employment type, status and how people are paid, sort and group
- * with totals; printing, the pay sheet, the bank / MoMo list and the export take what is shown, or the people ticked.
+ * with totals. Overtime still waiting for approval is pointed out, and each deduction for lateness or absence is
+ * accepted or removed here while it is a draft. Printing, the pay sheet, the bank / MoMo list and the export take what is shown, or the people ticked.
  */
 export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: string) => void }) {
   const page = usePageStyles()
@@ -55,6 +56,15 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
   // Recalculating makes new payslips, so the ticks go; the list loads again with its filters.
   const act = (action: 'recalculate' | 'approve' | 'pay', body: Record<string, unknown> = {}) => api.payrollAction(r.id, action, body)
     .then((x) => { setDialog(null); setDone(x.message); setTicked(new Set()); setRefresh((n) => n + 1) })
+  const suggested = r.attendance.rows.filter((x) => x.status === 'suggested')
+  const deduct = (rows: typeof suggested, decision: 'accepted' | 'removed') => {
+    setBusy(true)
+    setError('')
+    setDone('')
+    api.payrollDeductions(r.id, rows.map((x) => ({ employee: x.employee, kind: x.kind, decision })))
+      .then((x) => { setDone(x.message); setTicked(new Set()); setRefresh((n) => n + 1) })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))).finally(() => setBusy(false))
+  }
   const fields: FilterField[] = [
     { key: 'branch', label: 'Branch', options: r.filters.branches, many: true },
     { key: 'department', label: 'Department', options: r.filters.departments, many: true },
@@ -98,6 +108,31 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
           <Fact label="Tax and SSNIT rules">{r.profile ?? '—'}{r.checked && <Text size={200} block className={s.muted}>{r.checked}</Text>}</Fact>
         </div>
       </Panel>
+
+      {r.attendance.waiting && (
+        <MessageBar intent="warning" style={{ marginBottom: 12 }}>
+          <MessageBarBody>Overtime of {r.attendance.waiting.people} ({r.attendance.waiting.hours} hours) is not approved, so it is not in these payslips. After approving it, recalculate. Approved later, it is paid with the next payroll.</MessageBarBody>
+          {r.attendance.waiting.can_open && <MessageBarActions><Button size="small" onClick={() => navigate(`/office/timesheets?month=${r.attendance.waiting!.month}&check=waiting`)}>Open the timesheets</Button></MessageBarActions>}
+        </MessageBar>
+      )}
+      {r.attendance.rows.length > 0 && (
+        <Panel title="Lateness and absence" about={r.attendance.can_decide ? 'Accept or remove each deduction; the payroll is calculated again.' : undefined}
+          actions={r.attendance.can_decide && suggested.length > 1 ? <div className={s.actions}><Button size="small" disabled={busy} onClick={() => deduct(suggested, 'accepted')}>Accept all suggested</Button>
+            <Button size="small" appearance="subtle" disabled={busy} onClick={() => deduct(suggested, 'removed')}>Remove all suggested</Button></div> : undefined}>
+          <Table size="small" aria-label="Lateness and absence" style={{ minWidth: 620 }}>
+            <TableHeader><TableRow><TableHeaderCell>Employee</TableHeaderCell><TableHeaderCell>What</TableHeaderCell><TableHeaderCell button={END}>Deduction</TableHeaderCell><TableHeaderCell>Status</TableHeaderCell><TableHeaderCell /></TableRow></TableHeader>
+            <TableBody>
+              {r.attendance.rows.map((x) => (
+                <TableRow key={x.employee + x.kind}><TableCell>{x.name}</TableCell><TableCell>{x.what}</TableCell><TableCell className={s.end}>{m(x.amount)}</TableCell>
+                  <TableCell><ToneBadge tone={{ suggested: 'warning', deducted: 'danger', removed: 'subtle' }[x.status]} label={{ suggested: 'Suggested', deducted: 'Deducted', removed: 'Removed' }[x.status]} />{x.by && <Text size={200} className={s.muted}> {x.by}</Text>}</TableCell>
+                  <TableCell>{r.attendance.can_decide && <div className={s.actions}>
+                    {x.status !== 'deducted' && <Button size="small" disabled={busy} onClick={() => deduct([x], 'accepted')}>{x.status === 'removed' ? 'Deduct after all' : 'Accept'}</Button>}
+                    {x.status !== 'removed' && <Button size="small" appearance="subtle" disabled={busy} onClick={() => deduct([x], 'removed')}>Remove</Button>}</div>}</TableCell></TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Panel>
+      )}
 
       <div className={s.head} style={{ marginTop: 4 }}>
         <h2 className={s.h2}>Payslips</h2>

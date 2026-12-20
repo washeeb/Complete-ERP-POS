@@ -87,52 +87,6 @@ final class AttendanceService
         }
     }
 
-    /**
-     * Hours per day for a person: clock-ins paired with the next clock-out; a clock-in without a clock-out counts nothing
-     * (and is listed so a manager can fix it). Overtime is time beyond the standard day.
-     *
-     * @return array{days: array<string, array{centi: int, overtime_centi: int}>, total_centi: int, overtime_centi: int, open: list<string>}
-     */
-    public static function timesheet(string $userId, string $from, string $to, int $dayHours = 8, string $tz = 'UTC'): array
-    {
-        $rows = DB::table('attendance_events')->where('user_id', $userId)
-            ->whereBetween('occurred_at', [Carbon::parse($from, $tz)->startOfDay()->utc(), Carbon::parse($to, $tz)->endOfDay()->utc()])
-            ->orderBy('occurred_at')->get();
-        $voided = $rows->whereNotNull('voids_id')->pluck('voids_id')->flip();
-        $days = [];
-        $open = [];
-        $in = null;
-        foreach ($rows as $r) {
-            if ($r->voids_id || isset($voided[$r->id])) {
-                continue;
-            }
-            $at = Carbon::parse($r->occurred_at, 'UTC');
-            if ($r->kind === 'in') {
-                if ($in) {
-                    $open[] = $in->copy()->setTimezone($tz)->format('Y-m-d H:i');
-                }
-                $in = $at;
-            } elseif ($in) {
-                $day = $in->copy()->setTimezone($tz)->toDateString();
-                $days[$day]['centi'] = ($days[$day]['centi'] ?? 0) + intdiv((int) $in->diffInSeconds($at) * 100, 3600);
-                $in = null;
-            }
-        }
-        if ($in) {
-            $open[] = $in->copy()->setTimezone($tz)->format('Y-m-d H:i');
-        }
-        $total = 0;
-        $ot = 0;
-        foreach ($days as $d => $v) {
-            $days[$d]['overtime_centi'] = max(0, $v['centi'] - $dayHours * 100);
-            $total += $v['centi'];
-            $ot += $days[$d]['overtime_centi'];
-        }
-        ksort($days);
-
-        return ['days' => $days, 'total_centi' => $total, 'overtime_centi' => $ot, 'open' => $open];
-    }
-
     private function insert(User $user, string $branchId, ?string $deviceId, string $kind, CarbonInterface $at, string $source, ?string $voids, ?string $reason,
         string $by, ?string $id, Actor $actor): void
     {

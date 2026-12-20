@@ -44,6 +44,7 @@ final class TodoData
             $this->accessRequests(),
             $this->reviewQueue(),
             $this->timesheets(),
+            $this->overtime(),
             ...$this->moduleGroups(),
         ]));
 
@@ -175,6 +176,14 @@ final class TodoData
 
         return $count === 0 ? null : ['key' => 'time', 'label' => 'Timesheets', 'hint' => 'Hours to approve.', 'count' => $count,
             'url' => '/office/time-approvals', 'inline' => false, 'items' => []];
+    }
+
+    private function overtime(): ?array
+    {
+        $count = WorkTimeScreen::canTimesheets() ? (new WorkTimeScreen($this->user))->overtimeWaiting() : 0;
+
+        return $count === 0 ? null : ['key' => 'overtime', 'label' => 'Overtime', 'hint' => 'Days of overtime to approve; payroll pays only what is approved.', 'count' => $count,
+            'url' => '/office/timesheets?check=waiting', 'inline' => false, 'items' => []];
     }
 
     /** The modules' own groups (Module::todoParts()); one that fails is left out, never the whole list. */

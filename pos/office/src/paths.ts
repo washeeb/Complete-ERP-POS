@@ -90,6 +90,8 @@ const REBUILT: { admin: RegExp; app: (m: RegExpMatchArray, query: URLSearchParam
   { admin: /^\/admin\/employees\/create\/?$/, app: () => `${APP}/employees/new` },
   { admin: new RegExp(`^/admin/employees/(${UUID})(/edit)?$`), app: (m) => `${APP}/employees/${m[1]}` },
   { admin: /^\/admin\/timesheets\/?$/, app: (_, q) => `${APP}/timesheets${q.toString() ? `?${q.toString()}` : ''}` },
+  { admin: /^\/admin\/rota\/?$/, app: () => `${APP}/rota` },
+  { admin: /^\/admin\/working-hours\/?$/, app: () => `${APP}/working-hours` },
   { admin: /^\/admin\/leave-requests\/?$/, app: () => `${APP}/leave` },
   { admin: /^\/admin\/payroll-runs\/?$/, app: () => `${APP}/payroll` },
   { admin: new RegExp(`^/admin/payroll-runs/(${UUID})$`), app: (m) => `${APP}/payroll/${m[1]}` },
@@ -294,7 +296,7 @@ export type Route = { page: 'home' } | { page: 'module'; key: string; id: string
   | { page: 'agreements' } | { page: 'agreement'; id: string } | { page: 'agreement-form'; id: string | null }
   | { page: 'landed-costs' } | { page: 'cost-runs' } | { page: 'cost-run'; id: string } | { page: 'cost-run-form' } | { page: 'estimated-costs' } | { page: 'spend-analytics' }
   | { page: 'branches' } | { page: 'branch'; id: string | null } | { page: 'industries' } | { page: 'legal-entities' } | { page: 'branding' }
-  | { page: 'employees' } | { page: 'employee'; id: string | null } | { page: 'timesheets' } | { page: 'leave' } | { page: 'payroll' } | { page: 'payroll-run'; id: string } | { page: 'loans' } | { page: 'my-hr' }
+  | { page: 'employees' } | { page: 'employee'; id: string | null } | { page: 'timesheets' } | { page: 'rota' } | { page: 'working-hours' } | { page: 'leave' } | { page: 'payroll' } | { page: 'payroll-run'; id: string } | { page: 'loans' } | { page: 'my-hr' }
   | { page: 'system-health' } | { page: 'backups' } | { page: 'licence' } | { page: 'audit-log' } | { page: 'problem-reports' } | { page: 'support-console' } | { page: 'integrations' }
   | { page: 'api-clients' } | { page: 'mobile-money' } | { page: 'support-access' } | { page: 'sync-center' }
   | { page: 'go-live' } | { page: 'import' }
@@ -403,6 +405,8 @@ export function routeOf(path: string, search = ''): Route {
   const emp = path.match(new RegExp(`^/office/employees/(${UUID})/?$`))
   if (emp) return { page: 'employee', id: emp[1] }
   if (/^\/office\/timesheets\/?$/.test(path)) return { page: 'timesheets' }
+  if (/^\/office\/rota\/?$/.test(path)) return { page: 'rota' }
+  if (/^\/office\/working-hours\/?$/.test(path)) return { page: 'working-hours' }
   if (/^\/office\/leave\/?$/.test(path)) return { page: 'leave' }
   if (/^\/office\/payroll\/?$/.test(path)) return { page: 'payroll' }
   const prun = path.match(new RegExp(`^/office/payroll/(${UUID})/?$`))
@@ -657,6 +661,8 @@ export function adminEquivalent(route: Route): string | null {
     case 'employees': return '/admin/employees'
     case 'employee': return route.id ? `/admin/employees/${route.id}/edit` : '/admin/employees/create'
     case 'timesheets': return '/admin/timesheets'
+    case 'rota': return '/admin/rota'
+    case 'working-hours': return '/admin/working-hours'
     case 'leave': return '/admin/leave-requests'
     case 'payroll': return '/admin/payroll-runs'
     case 'payroll-run': return `/admin/payroll-runs/${route.id}`

@@ -771,6 +771,18 @@
                                         "badge": null
                                     },
                                     {
+                                        "label": "Rota",
+                                        "url": "/office/rota",
+                                        "icon": "o-calendar-days",
+                                        "badge": null
+                                    },
+                                    {
+                                        "label": "Working hours",
+                                        "url": "/office/working-hours",
+                                        "icon": "o-adjustments-horizontal",
+                                        "badge": null
+                                    },
+                                    {
                                         "label": "Leave",
                                         "url": "/office/leave",
                                         "icon": "o-sun",
@@ -1963,6 +1975,18 @@
                                         "label": "Timesheets",
                                         "url": "/office/timesheets",
                                         "icon": "o-clock",
+                                        "badge": null
+                                    },
+                                    {
+                                        "label": "Rota",
+                                        "url": "/office/rota",
+                                        "icon": "o-calendar-days",
+                                        "badge": null
+                                    },
+                                    {
+                                        "label": "Working hours",
+                                        "url": "/office/working-hours",
+                                        "icon": "o-adjustments-horizontal",
                                         "badge": null
                                     },
                                     {
@@ -3359,6 +3383,12 @@
                                         "label": "Timesheets",
                                         "url": "/office/timesheets",
                                         "icon": "o-clock",
+                                        "badge": null
+                                    },
+                                    {
+                                        "label": "Rota",
+                                        "url": "/office/rota",
+                                        "icon": "o-calendar-days",
                                         "badge": null
                                     },
                                     {
@@ -4830,6 +4860,18 @@
                                         "label": "Timesheets",
                                         "url": "/office/timesheets",
                                         "icon": "o-clock",
+                                        "badge": null
+                                    },
+                                    {
+                                        "label": "Rota",
+                                        "url": "/office/rota",
+                                        "icon": "o-calendar-days",
+                                        "badge": null
+                                    },
+                                    {
+                                        "label": "Working hours",
+                                        "url": "/office/working-hours",
+                                        "icon": "o-adjustments-horizontal",
                                         "badge": null
                                     },
                                     {

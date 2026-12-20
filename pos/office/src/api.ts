@@ -823,9 +823,24 @@ export type EmployeeList = Sorted & { total: number; page: number; per: number; 
 export type EmployeeValues = Record<string, string | boolean>
 export type EmployeeForm = Archivable & { id: string | null; number: string | null; status: string; can_terminate: boolean; currency: string; exponent: number; values: EmployeeValues
   company_day_hours: number; genders: Option[]; users: Option[]; branches: Option[]; departments: Option[]; types: Option[]; pay_methods: Option[] }
-export type TimesheetData = { branch: string; month: string; branches: Option[]; rows: { id: string; name: string; days: number; hours: string; overtime: string; overtime_paid: boolean; day_hours: number; open: string[] }[]
-  person: { id: string; name: string } | null
-  events: { id: string; kind: string; at: string; source: string; reason: string | null; by: string | null; voided: boolean; is_void: boolean }[] }
+export type TimesheetRow = { id: string; name: string; number: string; branch: string | null; department: string | null; left: boolean; days: number; hours: string; planned: string | null; late_days: number; late_minutes: number
+  early_minutes: number; absent_days: number; leave_days: number; overtime: string; waiting: string; approved: string; overtime_paid: boolean; missing: number; on_duty: string | null; mine: boolean }
+export type TimesheetDay = { date: string; plan: string | null; times: string; hours: string; notes: string[]; problem: boolean
+  overtime: { hours: string; kind: string; status: string; status_label: string; approved: string; by: string | null; note: string | null; paid: string | null; can_decide: boolean } | null }
+export type TimesheetData = Sorted & { month: string; from: string; to: string; total: number; page: number; per: number; filters: PeopleOptions; checks: Option[]; unlinked: number; rows: TimesheetRow[]
+  totals: { hours: string; overtime: string; waiting: string; waiting_days: number; late_days: number; absent_days: number; missing: number }; waiting: { employee: string; date: string }[]
+  person: { id: string; name: string; branch: string | null; day_hours: number; mine: boolean; days: TimesheetDay[]
+    events: { id: string; kind: string; at: string; source: string; reason: string | null; by: string | null; voided: boolean; is_void: boolean }[] } | null }
+export type RotaCell = { date: string; shift: string | null; name: string | null; times: string | null; colour: string | null; off: boolean; source: string | null; published: boolean; leave: string | null; warning: string | null }
+export type RotaData = { branch: string; branches: Option[]; week: string; previous: string; next: string; label: string; filters: { departments: Option[]; types: Option[] }; shifts: { id: string; label: string; colour: string }[]
+  days: { date: string; label: string; holiday: string | null; working: number; today: boolean }[]; rows: { id: string; name: string; job_title: string | null; department: string | null; hours: string; cells: RotaCell[] }[]
+  unpublished: number; can_setup: boolean }
+type ArchivedRow = { archived: boolean; archived_note: string | null; can_archive: boolean; archive_blockers: string[]; can_restore: boolean }
+export type WorkShiftRow = ArchivedRow & { id: string; name: string; colour: string; starts_at: string; ends_at: string; break_minutes: number; hours: string; later: string | null }
+export type WorkWeekRow = ArchivedRow & { id: string; name: string; days: Record<string, string | null>; summary: string; later: string | null; who: string[] }
+export type WorkRules = { grace_minutes: string; late_mode: string; absent_mode: string; minimum_overtime_minutes: string; weekly_hours: string; count_early: boolean; rest_day_overtime: boolean; holiday_overtime: boolean; rest_rate: string; holiday_rate: string }
+export type WorkingHoursData = { today: string; colours: Option[]; shifts: WorkShiftRow[]; weeks: WorkWeekRow[]; people: Option[]; departments: Option[]; without: number; year: number
+  holidays: { date: string; name: string; is_holiday: boolean; statutory: boolean }[]; rules: WorkRules; modes: Option[] }
 export type LeaveRow = { id: string; employee: string | null; branch: string | null; department: string | null; type: string | null; starts_on: string | null; ends_on: string | null; days: number; reason: string | null; note: string | null
   status: string; status_label: string; tone: string; document: boolean; can_decide: boolean; can_cancel: boolean }
 export type LeaveList = Sorted & { filters: PeopleOptions; kinds: Option[]; total: number; waiting: number; page: number; per: number; statuses: Option[]; can_record: boolean; rows: LeaveRow[] }
@@ -840,11 +855,14 @@ export type PayrollDetail = { currency: string; exponent: number; id: string; nu
   print: { payslips: string; sheet: string; list: string }
   people: number; shown: PayTotals; group: string; groups: (PayTotals & { name: string })[]; sort: string; dir: 'asc' | 'desc'
   filters: PeopleOptions & { pay: Option[]; statuses: Option[]; groups: Option[] }; payslips: PayslipRow[]
+  attendance: { waiting: { people: string; hours: string; month: string; can_open: boolean } | null; can_decide: boolean
+    rows: { employee: string; name: string; kind: 'late' | 'absent'; what: string; amount: number; status: 'suggested' | 'deducted' | 'removed'; by: string | null }[] }
   actions: { recalculate: boolean; approve: boolean; pay: { accounts: Option[]; bank: string; cash: string; today: string } | null } }
 export type LoanRow = { id: string; number: string; employee: string | null; branch: string | null; department: string | null; kind: string; issued_on: string | null; amount: number; monthly: number; owed: number }
 export type LoanList = Sorted & { filters: PeopleOptions; kinds: Option[]; owed: number; currency: string; exponent: number; total: number; page: number; per: number; can_issue: boolean; rows: LoanRow[]
   form: { employees: Option[]; kinds: Option[]; accounts: Option[]; account: string; first_month: string; today: string } | null }
-export type MyHrData = { currency: string; exponent: number; name: string; types: Option[]; balances: { name: string; left: number | null; allowance: number | null }[]
+export type MyHrData = { shifts: { date: string; text: string; off: boolean; holiday: string | null }[]
+  hours: { month: string; worked: string; days: number; overtime: string; approved: string; late: string | null; missing: string[]; overtime_paid: boolean } | null; currency: string; exponent: number; name: string; types: Option[]; balances: { name: string; left: number | null; allowance: number | null }[]
   requests: LeaveRow[]; payslips: { id: string; month: string | null; net: number; open: string }[] }
 export type HealthData = { checks: { check: string; status: 'ok' | 'warning' | 'fail'; detail: string }[]; slow_over: string
   slow: { id: string; page: string; times: number; avg: string; max: string; queries: number; last: string }[] }
@@ -2070,6 +2088,18 @@ export const api = {
     call<{ message: string }>(`/office-api/employees/${id}/action`, { method: 'POST', body: JSON.stringify({ action, ...body }) }),
   timesheets: (query: string, signal?: AbortSignal) => call<TimesheetData>(`/office-api/timesheets?${query}`, { signal }),
   clock: (body: Record<string, unknown>) => call<{ message: string }>('/office-api/timesheets/clock', { method: 'POST', body: JSON.stringify(body) }),
+  overtime: (body: Record<string, unknown>) => call<{ message: string }>('/office-api/timesheets/overtime', { method: 'POST', body: JSON.stringify(body) }),
+  rota: (query: string, signal?: AbortSignal) => call<RotaData>(`/office-api/rota?${query}`, { signal }),
+  rotaSave: (body: Record<string, unknown>) => call<{ message: string }>('/office-api/rota', { method: 'POST', body: JSON.stringify(body) }),
+  workingHours: (query: string, signal?: AbortSignal) => call<WorkingHoursData>(`/office-api/working-hours?${query}`, { signal }),
+  saveWorkShift: (id: string | null, body: Record<string, unknown>) => call<{ message: string }>(`/office-api/working-hours/shifts${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
+  saveWorkWeek: (id: string | null, body: Record<string, unknown>) => call<{ message: string }>(`/office-api/working-hours/weeks${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
+  assignWorkWeek: (body: Record<string, unknown>) => call<{ message: string }>('/office-api/working-hours/assign', { method: 'POST', body: JSON.stringify(body) }),
+  archiveWorkTime: (kind: 'shift' | 'week', id: string, restore: boolean, reason: string) => call<{ message: string }>(`/office-api/working-hours/${kind}/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason }) }),
+  saveHoliday: (body: Record<string, unknown>) => call<{ message: string }>('/office-api/working-hours/holidays', { method: 'POST', body: JSON.stringify(body) }),
+  saveWorkRules: (body: Record<string, unknown>) => call<{ message: string }>('/office-api/working-hours/rules', { method: 'POST', body: JSON.stringify(body) }),
+  payrollDeductions: (id: string, decisions: { employee: string; kind: string; decision: 'accepted' | 'removed' }[]) =>
+    call<{ message: string; run: PayrollDetail }>(`/office-api/payroll/${id}/deductions`, { method: 'POST', body: JSON.stringify({ decisions }) }),
   leave: (query: string, signal?: AbortSignal) => call<LeaveList>(`/office-api/leave?${query}`, { signal }),
   leaveForm: (mine: boolean) => call<{ types: Option[]; employees: Option[] }>(`/office-api/leave/form${mine ? '?mine=1' : ''}`),
   leaveAction: (id: string, action: 'approve' | 'refuse' | 'cancel', body: Record<string, unknown> = {}) =>

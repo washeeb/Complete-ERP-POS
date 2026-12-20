@@ -233,6 +233,19 @@ What's there:
 
 **Finding, exporting and printing staff lists.** **Employees**, **Leave** and **Loans & advances** have a **Filters** button: choose one or several branches, departments and employment types. Employees also has **Needs attention** (contracts that end within 60 days, people without a sign-in, missing SSNIT or Ghana Card numbers). Press a column heading to sort. **Export** saves what the list shows as Excel, CSV or PDF, and **Print** opens it ready for the printer. A branch manager sees and exports only their own branch, never pay. **Why:** you can give one department its own list without editing a spreadsheet.
 
+**Shifts, rota and overtime.** Set this up once, in this order. You can skip it: then the timesheets only count hours, and nobody is marked late or absent.
+
+1. **People → Working hours → Shifts:** press **New shift** for each one, with its start, end and unpaid break. A night shift simply ends earlier than it starts (22:00 to 06:00).
+2. **Weekly hours:** for people who work the same days each week. Press **New weekly hours**, choose the shift of each day, then **Who works them** to give them to a department or to people, from a date.
+3. **Public holidays:** Ghana's fixed days are already there. Add Eid when the date is announced, and change a day the government moves.
+4. **Lateness and overtime:** how many minutes of grace people have, what happens when someone is late or absent, and the overtime rates for days off and public holidays.
+
+For people whose days change, the branch manager uses **People → Rota**: tap the days, choose the shift at the foot of the page, or press **Copy the week before**. Then press **Publish**. **Why:** until you publish, the week is a draft; staff do not see it and lateness does not count against it.
+
+**Approving overtime.** **People → Timesheets** shows each person's hours against the plan, and who was late, absent or forgot to clock out. Press a name to see each day. Payroll pays **only the overtime a manager approved** there, so approve it before HR prepares the payroll; the draft payroll says if some is still waiting. Approved later, it is paid with the next payroll. Nobody approves their own. **Why:** staying late is not the same as being asked to work, and the cost is agreed before it is paid.
+
+**Deductions for lateness and absence.** The standard is *only show it in the timesheets*. With *suggest a deduction*, HR accepts or removes each one in the draft payroll. With *deduct automatically*, it is taken off and HR can still remove it. Check that your contracts and the Labour Act allow a deduction before you choose one.
+
 **Printing payslips.** Open the month in **People → Payroll**. Filter the payslips by branch, department, employment type, status or how people are paid, and use the group list to see the totals of each department or branch. To print only some people, tick them. Press **Print payslips** and choose the paper:
 
 - **A4, one person a page:** the full-size payslip.

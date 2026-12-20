@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Office;
 
-use App\Domain\Hr\AttendanceService;
 use App\Domain\Hr\HrService;
 use App\Domain\Hr\PayrollService;
 use App\Domain\Office\HrScreen;
@@ -12,27 +11,23 @@ use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Account;
-use App\Models\Branch;
 use App\Models\Employee;
 use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\PayrollRun;
-use App\Models\Tenant;
-use App\Models\User;
 use App\Office\Rules\EmployeeRules;
 use App\Support\Erp;
 use App\Support\Exports\Exporter;
 use App\Support\Ui\FinanceUi;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * HR & payroll in the new back office (App\Domain\Office\HrScreen): Employees (save, end employment, archive),
- * Timesheets (add a missing clock event, cancel one), Leave (approve, refuse, cancel, record for someone), Payroll
+ * Leave (approve, refuse, cancel, record for someone), Payroll
  * (prepare, recalculate, approve, record payment), Loans & advances (give one) and My leave & payslips (request, cancel)
  * — each through the same service as the current pages.
  */
@@ -111,36 +106,6 @@ class HrController extends Controller
             };
 
             return ['message' => ['terminate' => 'Employment ended.', 'archive' => 'Archived.', 'restore' => 'Restored.'][$a]];
-        });
-    }
-
-    // -------------------------------------------------------------------------------------------- Timesheets
-
-    public function timesheets(Request $request): JsonResponse
-    {
-        return response()->json($this->screen($request, HrScreen::canTimesheets())->timesheets($request->query()));
-    }
-
-    /** add (a missing clock-in or clock-out) or void (cancel one), each with the reason. */
-    public function clock(Request $request, AttendanceService $svc): JsonResponse
-    {
-        $screen = $this->screen($request, HrScreen::canTimesheets());
-        $d = $request->validate(['action' => ['required', 'in:add,void'], 'branch' => ['required', 'uuid'], 'person' => ['required', 'uuid'], 'reason' => ['required', 'string', 'max:255'],
-            'kind' => ['required_if:action,add', 'nullable', 'in:in,out'], 'at' => ['required_if:action,add', 'nullable', 'date'], 'event' => ['required_if:action,void', 'nullable', 'uuid']],
-            ['reason.*' => 'Give the reason (needed to add or cancel).', 'at.*' => 'Enter when.']);
-        $ids = Erp::branchIds('attendance.manage');
-        abort_unless($ids === null || in_array($d['branch'], $ids, true), 403);
-        $branch = Branch::findOrFail($d['branch']);
-        $user = User::findOrFail($d['person']);
-        abort_unless(Employee::where('branch_id', $branch->id)->where('user_id', $user->id)->exists(), 404);
-        $tz = Tenant::find($request->user()->tenant_id)?->timezone ?: 'UTC';
-
-        return $this->act(function (Actor $actor) use ($svc, $d, $branch, $user, $tz) {
-            $d['action'] === 'add'
-                ? $svc->addManual($actor, $user, $branch, $d['kind'], Carbon::parse($d['at'], $tz)->utc()->toDateTimeString(), $d['reason'])
-                : $svc->void($actor, $d['event'], $d['reason']);
-
-            return ['message' => $d['action'] === 'add' ? 'Added.' : 'Cancelled.'];
         });
     }
 
@@ -227,6 +192,15 @@ class HrController extends Controller
             ['month.*' => 'Choose the month.', 'year.*' => 'Enter the year.']);
 
         return $this->act(fn (Actor $actor) => ['id' => $svc->prepare($actor, (int) $d['year'], (int) $d['month'], ($d['pay_date'] ?? '') ?: null)->id, 'message' => 'Payroll calculated.']);
+    }
+
+    /** Accept or remove deductions for lateness and absence in a draft payroll. */
+    public function runDeductions(Request $request, string $id, PayrollService $svc): JsonResponse
+    {
+        $screen = $this->screen($request, HrScreen::canPayroll() && Erp::canAnywhere('payroll.prepare'));
+        $d = $request->validate(['decisions' => ['required', 'array', 'min:1'], 'decisions.*.employee' => ['required', 'uuid'], 'decisions.*.kind' => ['required', 'in:late,absent'], 'decisions.*.decision' => ['required', 'in:accepted,removed']]);
+
+        return $this->act(fn (Actor $actor) => ['message' => 'Saved, and the payroll is calculated again.', 'run' => $screen->run($svc->decideDeductions($actor, PayrollRun::findOrFail($id), $d['decisions'])->fresh())]);
     }
 
     /** recalculate · approve · pay (accounts, date), as the current page's buttons. */

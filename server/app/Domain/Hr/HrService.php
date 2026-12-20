@@ -147,9 +147,9 @@ final class HrService
         if ($end->lt($start) || ! $type->is_active) {
             throw new DomainException('The leave must end on or after the day it starts.');
         }
-        $days = self::workingDays($start->toDateString(), $end->toDateString());
+        $days = WorkPlan::leaveDays($e, $start->toDateString(), $end->toDateString()); // public holidays and days off are not taken from the allowance
         if ($days === 0) {
-            throw new DomainException('Those dates are all weekend days.');
+            throw new DomainException('None of those dates is a working day.');
         }
         if ($type->needs_document && ! $documentPath) {
             throw new DomainException("{$type->name} needs a supporting document (e.g. a doctor's note).");

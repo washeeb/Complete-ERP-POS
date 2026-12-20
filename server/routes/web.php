@@ -89,6 +89,7 @@ use App\Http\Controllers\Office\TillFavouritesController as OfficeTillFavourites
 use App\Http\Controllers\Office\TodayController as OfficeTodayController;
 use App\Http\Controllers\Office\TransfersController as OfficeTransfersController;
 use App\Http\Controllers\Office\UsersController as OfficeUsersController;
+use App\Http\Controllers\Office\WorkTimeController as OfficeWorkTimeController;
 use App\Http\Controllers\OnlineOrderFileController;
 use App\Http\Controllers\PrintController;
 use App\Http\Controllers\RemoteConnectController;
@@ -639,8 +640,21 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('employees/{id}/form', [OfficeHrController::class, 'employeeForm'])->whereUuid('id');
     Route::post('employees/{id}', [OfficeHrController::class, 'employeeSave'])->whereUuid('id');
     Route::post('employees/{id}/action', [OfficeHrController::class, 'employeeAction'])->whereUuid('id');
-    Route::get('timesheets', [OfficeHrController::class, 'timesheets']);
-    Route::post('timesheets/clock', [OfficeHrController::class, 'clock']);
+    // Working time: timesheets, the rota per branch, and the shifts, fixed weeks, holidays and rules behind them.
+    Route::get('timesheets', [OfficeWorkTimeController::class, 'timesheets']);
+    Route::get('timesheets/export', [OfficeWorkTimeController::class, 'timesheetsExport']);
+    Route::post('timesheets/clock', [OfficeWorkTimeController::class, 'clock']);
+    Route::post('timesheets/overtime', [OfficeWorkTimeController::class, 'overtime']);
+    Route::get('rota', [OfficeWorkTimeController::class, 'rota']);
+    Route::get('rota/export', [OfficeWorkTimeController::class, 'rotaExport']);
+    Route::post('rota', [OfficeWorkTimeController::class, 'rotaSave']);
+    Route::get('working-hours', [OfficeWorkTimeController::class, 'setup']);
+    Route::post('working-hours/shifts/{id?}', [OfficeWorkTimeController::class, 'shiftSave'])->whereUuid('id');
+    Route::post('working-hours/weeks/{id?}', [OfficeWorkTimeController::class, 'weekSave'])->whereUuid('id');
+    Route::post('working-hours/assign', [OfficeWorkTimeController::class, 'assign']);
+    Route::post('working-hours/{kind}/{id}/archive', [OfficeWorkTimeController::class, 'archive'])->whereIn('kind', ['shift', 'week'])->whereUuid('id');
+    Route::post('working-hours/holidays', [OfficeWorkTimeController::class, 'holiday']);
+    Route::post('working-hours/rules', [OfficeWorkTimeController::class, 'rules']);
     Route::get('leave', [OfficeHrController::class, 'leave']);
     Route::get('leave/form', [OfficeHrController::class, 'leaveForm']);
     Route::post('leave', [OfficeHrController::class, 'leaveRequest']);
@@ -650,6 +664,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('payroll/{id}', [OfficeHrController::class, 'runShow'])->whereUuid('id');
     Route::get('payroll/{id}/export', [OfficeHrController::class, 'runExport'])->whereUuid('id');
     Route::post('payroll/{id}/action', [OfficeHrController::class, 'runAction'])->whereUuid('id');
+    Route::post('payroll/{id}/deductions', [OfficeHrController::class, 'runDeductions'])->whereUuid('id');
     Route::get('loans', [OfficeHrController::class, 'loans']);
     Route::post('loans', [OfficeHrController::class, 'loanIssue']);
     Route::get('my-hr', [OfficeHrController::class, 'mine']);
