@@ -21,3 +21,5 @@ Route::get('distribution/visits', [DistributionController::class, 'visits']);
 Route::get('distribution/targets', [DistributionController::class, 'targets']);
 Route::post('distribution/targets', [DistributionController::class, 'targetSave']);
 Route::get('distribution/performance', [DistributionController::class, 'performance']);
+Route::get('distribution/performance/detail', [DistributionController::class, 'performanceDetail']);
+Route::get('distribution/performance/detail/export', [DistributionController::class, 'performanceDetailExport']);

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import { api, type ShrinkView } from '../api'
 import { ExportMenu } from '../list/ExportMenu'
 import { Cards, PageHead, usePageStyles } from '../list/ListParts'
-import { serialize, useQueryParams } from '../list/query'
+import { DetailsPanel, useDetail } from '../list/DetailsPanel'
+import { useQueryParams } from '../list/query'
 import { ReportTable } from '../list/ReportTables'
 import { navigate } from '../nav'
 
@@ -25,7 +26,7 @@ export function ShrinkPage() {
   const [data, setData] = useState<ShrinkView | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
-  const query = serialize(params)
+  const { detail, query, open, close } = useDetail(params, set)
   useEffect(() => {
     const c = new AbortController()
     setLoading(true)
@@ -58,9 +59,10 @@ export function ShrinkPage() {
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       <Cards items={[{ label: 'Lost at cost', value: data.total, tone: data.entries ? 'var(--zx-bad)' : undefined }, { label: 'Entries', value: data.entries.toLocaleString('en-GB') }]} />
-      {first && <ReportTable table={first} caption onOpen={navigate} />}
-      {second && <ReportTable table={second} caption onOpen={navigate} />}
-      <div className={s.grid}>{rest.map((t, i) => <ReportTable key={i} table={t} caption onOpen={navigate} />)}</div>
+      {first && <ReportTable table={first} caption onOpen={navigate} onDrill={(d) => open(d.detail)} />}
+      {second && <ReportTable table={second} caption onOpen={navigate} onDrill={(d) => open(d.detail)} />}
+      <div className={s.grid}>{rest.map((t, i) => <ReportTable key={i} table={t} caption onOpen={navigate} onDrill={(d) => open(d.detail)} />)}</div>
+      <DetailsPanel url="/office-api/shrink/detail" query={query} detail={detail} onOpen={open} onClose={close} />
     </div>
   )
 }

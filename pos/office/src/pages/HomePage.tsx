@@ -10,6 +10,8 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { api, type HomeData, type Me, type Menu as MenuData, type Period } from '../api'
 import { column, move, normalize, nudge, PANEL_NAMES, PANELS, standardLayout, withCols, type HomeLayout, type PanelId, type Tile } from '../home/layout'
 import { KpisPanel, MeterPanel, RemindersPanel, ShortcutsPanel, TilesPanel, TopItemsPanel, TrendPanel, tilesFor } from '../home/Panels'
+import { DetailsPanel, useDetail } from '../list/DetailsPanel'
+import { useQueryParams } from '../list/query'
 import { flatMenu } from '../paths'
 import { recentPages } from '../recent'
 
@@ -55,6 +57,8 @@ export function HomePage({ me, menu }: { me: Me; menu: MenuData }) {
   const [picking, setPicking] = useState(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
+  const [params, setParams] = useQueryParams()
+  const details = useDetail(params, setParams)
   useEffect(() => {
     let live = true
     api.home(period, top).then((d) => {
@@ -86,7 +90,7 @@ export function HomePage({ me, menu }: { me: Me; menu: MenuData }) {
       case 'kpis': return <KpisPanel data={data} />
       case 'meter': return <MeterPanel data={data} choice={layout.meter} onChoose={(k) => change({ ...layout, meter: k })} />
       case 'top_items': return <TopItemsPanel data={data} top={top} onTop={setTop} />
-      case 'trend': return <TrendPanel data={data} />
+      case 'trend': return <TrendPanel data={data} onMonth={(m) => details.open(`month:${m}`)} />
       case 'shortcuts': return <ShortcutsPanel me={me} menu={menu} recent={recentPages()} />
     }
   }
@@ -185,6 +189,7 @@ export function HomePage({ me, menu }: { me: Me; menu: MenuData }) {
       </div>
 
       {picking && <TilePicker menu={menu} chosen={tilesFor(menu, layout.tiles)} onSave={(tiles) => { change({ ...layout, tiles }); setPicking(false) }} onCancel={() => setPicking(false)} />}
+      <DetailsPanel url="/office-api/home/detail" query={details.query} detail={details.detail} onOpen={details.open} onClose={details.close} />
     </div>
   )
 }

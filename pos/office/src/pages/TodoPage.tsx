@@ -6,7 +6,7 @@ import { ArrowClockwiseRegular, CheckmarkRegular, DismissRegular, OpenRegular, T
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError, type Todo, type TodoGroup, type TodoItem } from '../api'
 import { ConfirmItsYou } from '../form/ConfirmItsYou'
-import { money } from '../home/format'
+import { money, percent } from '../home/format'
 import { linkClick, navigate } from '../nav'
 import { appPathFor } from '../paths'
 
@@ -180,7 +180,7 @@ function Group({ g, money, busy, onDecide }: { g: TodoGroup; money: (m: number) 
           </div>
           <div className={s.actions}>
             {i.amount !== null && <span className={s.amount}>{money(i.amount)}</span>}
-            {i.percent !== null && <span className={s.amount}>{i.percent.toFixed(2)} %</span>}
+            {i.percent !== null && <span className={s.amount}>{percent(i.percent.toFixed(2))}</span>}
             {g.inline ? (
               <>
                 <Decline busy={busy === i.id} onDecline={(note) => onDecide(i, false, note)} />

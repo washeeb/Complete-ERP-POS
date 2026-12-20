@@ -187,6 +187,14 @@ it('pays the rep commission on van sales and reports them against target', funct
     [$row] = DistributionReports::reps(now()->startOfMonth()->toDateString(), now()->toDateString(), 'UTC');
     expect($row['name'])->toBe($this->rep->name)->and($row['sales_minor'])->toBe($sale->net_minor)->and($row['target_minor'])->toBe(100000)
         ->and($row['achieved_bp'])->toBe(intdiv($sale->net_minor * 10000, 100000));
+
+    // The rep's line opens the sales behind it (owner 2026-12-20).
+    $this->actingAs(withMfa($this->owner), 'web');
+    $d = $this->getJson("/office-api/distribution/performance/detail?detail=rep:{$this->rep->id}")->assertOk()->json();
+    expect($d['title'])->toBe($this->rep->name)->and($d['cards'][0]['hint'])->toBe('1 receipt')->and(array_column($d['tables'], 'title'))->toBe(['Van sales', 'Visits', 'Money collected'])
+        ->and($d['tables'][0]['rows'][0]['cells'][1])->toMatchArray(['t' => $sale->receipt_no, 'to' => "/office/sales/{$sale->id}"])
+        ->and($d['tables'][0]['foot'][3])->toBe($d['cards'][0]['value']);
+    $this->getJson('/office-api/distribution/performance/detail?detail=rep:'.Str::uuid7())->assertNotFound();
 });
 
 it('settles the van at the end of the day: shortages booked, unsold stock unloaded, approved by someone else', function () {

@@ -1,7 +1,8 @@
-import { Button, Field, Input, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text } from '@fluentui/react-components'
+import { Button, Field, Input, Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text } from '@fluentui/react-components'
 import { useEffect, useState } from 'react'
 import { api, type CommissionData } from '../../api'
-import { money } from '../../home/format'
+import { navigate } from '../../nav'
+import { keepMoneyTogether, money } from '../../home/format'
 import { PageHead, usePageStyles } from '../../list/ListParts'
 import { serialize, useQueryParams } from '../../list/query'
 import { END, Panel, useProcStyles } from '../../pages/ProcurementParts'
@@ -53,8 +54,8 @@ export function CommissionsPage() {
             <TableHeader><TableRow><TableHeaderCell>When</TableHeaderCell><TableHeaderCell>Receipt</TableHeaderCell><TableHeaderCell>Item</TableHeaderCell><TableHeaderCell button={END}>Value</TableHeaderCell>
               <TableHeaderCell button={END}>Rate</TableHeaderCell><TableHeaderCell button={END}>Commission</TableHeaderCell></TableRow></TableHeader>
             <TableBody>{d.lines.map((l) => (
-              <TableRow key={l.id}><TableCell>{l.when}</TableCell><TableCell>{l.receipt}</TableCell><TableCell>{l.item}</TableCell><TableCell className={s.end}>{m(l.value)}</TableCell>
-                <TableCell className={s.end}>{l.rate}</TableCell><TableCell className={s.end}>{m(l.amount)}</TableCell></TableRow>
+              <TableRow key={l.id}><TableCell>{l.when}</TableCell><TableCell>{l.open ? <Link onClick={() => navigate(l.open!)}>{l.receipt}</Link> : l.receipt}</TableCell><TableCell>{l.item}</TableCell><TableCell className={s.end}>{m(l.value)}</TableCell>
+                <TableCell className={s.end}>{keepMoneyTogether(l.rate)}</TableCell><TableCell className={s.end}>{m(l.amount)}</TableCell></TableRow>
             ))}</TableBody>
           </Table>
         </Panel>

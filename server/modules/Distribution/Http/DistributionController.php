@@ -7,6 +7,7 @@ use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
+use App\Http\Controllers\Office\Concerns\SendsReportDetail;
 use App\Models\Branch;
 use App\Support\Erp;
 use App\Support\Exports\Exporter;
@@ -32,6 +33,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class DistributionController extends Controller
 {
     use ActsOnAccess;
+    use SendsReportDetail;
 
     private function screen(Request $r, bool $can): DistributionScreen
     {
@@ -229,5 +231,16 @@ class DistributionController extends Controller
         $q = fn (string $k) => is_string($v = $request->query($k)) ? $v : null;
 
         return response()->json($screen->performance($q('from'), $q('to'), $q('date')));
+    }
+
+    /** What is behind one rep's figures: ?detail=rep:{id} */
+    public function performanceDetail(Request $request): JsonResponse
+    {
+        return $this->detail($this->screen($request, DistributionScreen::canPerformance())->performanceDetail($request->query()));
+    }
+
+    public function performanceDetailExport(Request $request, Exporter $exporter): StreamedResponse|JsonResponse
+    {
+        return $this->detailFile($request, $exporter, 'Rep performance', $this->screen($request, DistributionScreen::canPerformance())->performanceDetail($request->query()));
     }
 }

@@ -21,15 +21,19 @@ use App\Models\Supplier;
 use App\Models\User;
 use App\Office\Rules\EstimatedCostsRules;
 use App\Office\Rules\LandedCostRules;
+use App\Office\Rules\RfqRules;
 use App\Office\Rules\SpendAnalyticsRules;
 use App\Office\Rules\StockCostRunRules;
+use App\Office\Rules\SupplierBillRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\Ui\Fields;
 use App\Support\Ui\FinanceUi;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * The last of Stock and Purchasing in the new back office (part 19 of the rewrite), as the current pages: Landed costs
@@ -300,19 +304,150 @@ final class CostingScreen
         $branch = (string) ($p['branch'] ?? '');
 
         return [$date($p['from'] ?? '', now()->startOfYear()->toDateString()), $date($p['to'] ?? '', now()->toDateString()),
-            array_key_exists($branch, FinanceUi::branches()) ? $branch : null];
+            array_key_exists($branch, self::spendBranches()) ? $branch : null];
+    }
+
+    /** The branches to choose from: only those whose spend the person may see. */
+    private static function spendBranches(): array
+    {
+        $ids = SpendAnalyticsRules::branchIds();
+
+        return $ids === null ? FinanceUi::branches() : array_intersect_key(FinanceUi::branches(), array_flip($ids));
+    }
+
+    private function spendIn(string $from, string $to, ?string $branch): SpendAnalytics
+    {
+        return SpendAnalytics::for($this->user->tenant_id, $from, $to, $branch, SpendAnalyticsRules::branchIds());
     }
 
     /** @param  array<string, mixed>  $p  from, to, branch */
     public function spend(array $p): array
     {
         [$from, $to, $branch] = self::period($p);
-        $a = SpendAnalytics::for($this->user->tenant_id, $from, $to, $branch);
+        $a = $this->spendIn($from, $to, $branch);
 
-        return $this->m() + ['from' => $from, 'to' => $to, 'branch' => $branch ?? '', 'branches' => self::choices(FinanceUi::branches()),
+        return $this->m() + ['from' => $from, 'to' => $to, 'branch' => $branch ?? '', 'branches' => self::choices(self::spendBranches()),
             'totals' => $a->totals(), 'compliance' => $a->compliance(), 'concentration' => $a->concentration(), 'variance' => $a->priceVariance(),
             'rfq' => $a->rfqSavings(), 'months' => array_values($a->byMonth()), 'suppliers' => array_values($a->bySupplier()), 'categories' => array_values($a->byCategory()),
             'departments' => array_values($a->byDepartment())];
+    }
+
+    public const SPEND_DETAILS = ['month', 'supplier', 'category', 'department', 'bought', 'above', 'quotes'];
+
+    /**
+     * What is behind one figure of Spend analytics: a month, a supplier, a category, a department, how it was bought, the
+     * bills above their order prices, or what asking for quotes saved. Key figures against the time before, and the bills
+     * themselves for those who may see supplier bills.
+     *
+     * @param  array<string, mixed>  $p  from, to, branch, detail ("month:2026-08")
+     */
+    public function spendDetail(array $p): ?array
+    {
+        $what = ReportDetail::parse($p['detail'] ?? null, self::SPEND_DETAILS);
+        if ($what === null) {
+            return null;
+        }
+        [$by, $key] = $what;
+        [$from, $to, $branch] = self::period($p);
+        $m = fn ($v) => FinanceUi::money((int) $v);
+        $day = fn ($d) => Carbon::parse($d)->format('j M Y');
+        $of = fn (string $a, string $b) => $this->spendIn($a, $b, $branch);
+        $where = $branch ? (self::spendBranches()[$branch] ?? '') : 'All branches';
+        $prev = $next = null;
+
+        if ($by === 'month') {
+            if (($month = ReportDetail::month($key)) === null) {
+                return null;
+            }
+            [$prev, $next] = ReportDetail::around($month);
+            [$a, $b, $label] = ReportDetail::before($month);
+            $now = $of($month->toDateString(), $month->endOfMonth()->toDateString());
+            $before = $of($a->toDateString(), $b->toDateString())->totals()['spend'];
+            $title = $month->format('F Y');
+            $period = $where;
+        } else {
+            $days = Carbon::parse($from)->diffInDays(Carbon::parse($to));
+            $end = Carbon::parse($from)->subDay();
+            $earlier = $of($end->copy()->subDays((int) $days)->toDateString(), $end->toDateString());
+            $label = 'the same time before';
+            $period = "{$day($from)} to {$day($to)} · {$where}";
+            if ($by === 'quotes') {
+                return $this->quotesDetail($of($from, $to), $period);
+            }
+            $title = match ($by) {
+                'supplier' => Str::isUuid($key) ? Supplier::whereKey($key)->value('name') : null,
+                'bought' => SpendAnalytics::BOUGHT[$key] ?? null,
+                'above' => 'Billed above order prices',
+                default => $key,
+            };
+            if (blank($title)) {
+                return null;
+            }
+            $now = $of($from, $to)->part($by, $key);
+            $before = $earlier->part($by, $key)->totals()['spend'];
+        }
+
+        $t = $now->totals();
+        $bills = $now->billList();
+        $all = $by === 'month' ? null : max(1, $of($from, $to)->totals()['spend']);
+        $above = array_sum(array_column($bills, 'above'));
+        $cards = [
+            ['label' => 'Spend (before VAT)', 'value' => $m($t['spend']), 'hint' => Words::count($t['bills'], 'bill').' from '.Words::count($t['suppliers'], 'supplier')],
+            $by === 'above' ? ['label' => 'Above the order prices', 'value' => $m($above), 'hint' => Words::count(count(array_filter($bills, fn ($b) => $b['approved_by'] !== null)), 'bill').' needed approval', 'tone' => 'bad']
+                : ReportDetail::against($label, $t['spend'], $before, $m),
+        ];
+        if ($all !== null) {
+            $cards[] = ['label' => 'Share of all spend', 'value' => round(100 * $t['spend'] / $all, 1).' %'];
+        } else {
+            $c = $now->compliance();
+            $cards[] = ['label' => 'Bought on an approved order', 'value' => "{$c['on_order_pct']} %", 'hint' => $m($t['spend'] - $c['on_order']).' without one'];
+        }
+
+        $opens = fn (bool $can, string $path) => fn (?string $id) => $can && $id !== null ? "/office/{$path}/{$id}" : null;
+        $supplier = $opens(SuppliersScreen::canView(), 'suppliers');
+        $product = $opens(ProductsScreen::canView(), 'products');
+        $seeBills = SupplierBillRules::canViewAny();
+        $openable = $seeBills ? array_flip(SupplierBillRules::getEloquentQuery()->whereIn('id', array_column($bills, 'id'))->pluck('id')->all()) : [];
+        $bill = fn (string $id, string $text) => ReportDetail::link($text, isset($openable[$id]) ? "/office/supplier-bills/{$id}" : null);
+        $numbers = array_column($bills, 'number', 'id');
+        $share = fn ($r) => "{$r['share']} %";
+        $part = $by !== 'month' && $by !== 'supplier' && $by !== 'above'; // only some lines of a bill may belong here
+        $departments = $now->byDepartment();
+
+        return ReportDetail::make($title, $period, $cards, [
+            $by === 'above' ? ReportTables::table('Items billed above the price ordered', ['Item', 'Bill', '#Quantity', '#Ordered at', '#Billed at', '#Difference'],
+                ReportTables::rows($now->linesAbove(), fn ($l) => [ReportDetail::link($l['name'], $product($l['product_id'])), $seeBills ? $bill($l['bill_id'], $numbers[$l['bill_id']] ?? '') : '—',
+                    self::qty($l['qty']), $m($l['ordered']), $m($l['billed']), ['t' => $m($l['above']), 'tone' => 'bad']]), empty: 'No single item was billed above its order price.') : null,
+            $by === 'supplier' ? null : ReportTables::table('By supplier', ['Supplier', '#Bills', '#Spend', '#Share'], ReportTables::rows($now->bySupplier(), fn ($r) => [
+                ReportDetail::link($r['name'], $supplier($r['id'])), (string) $r['bills'], $m($r['spend']), $share($r)]), empty: 'No supplier bills.'),
+            $by === 'category' ? null : ReportTables::table('By category', ['Category', '#Spend', '#Share'], ReportTables::rows($now->byCategory(), fn ($r) => [$r['name'], $m($r['spend']), $share($r)]),
+                empty: 'No supplier bills.'),
+            $departments === [] || $by === 'department' ? null : ReportTables::table('Services and charges by department', ['Department', '#Spend'],
+                ReportTables::rows($departments, fn ($r) => [$r['name'], $m($r['spend'])])),
+            ReportTables::table('What was bought', ['Item', '#Bills', '#Spend', '#Share'], ReportTables::rows($now->byItem(), fn ($r) => [
+                ReportDetail::link($r['name'], $product($r['product_id'])), (string) $r['bills'], $m($r['spend']), $share($r)]), hint: 'The fifteen biggest.', empty: 'Nothing was bought.'),
+            $seeBills ? ReportTables::table('Bills', ['Date', 'Bill', 'Supplier', 'Branch', $part ? '#Spend here' : '#Spend (before VAT)', '#Above order'], ReportTables::rows($bills, fn ($b) => [
+                $day($b['date']), $bill($b['id'], $b['number'].($b['invoice'] ? " · {$b['invoice']}" : '')), ReportDetail::link($b['supplier'], $supplier($b['supplier_id'])), $b['branch'], $m($b['spend']),
+                $b['above'] ? ['t' => $m($b['above']), 'tone' => 'bad'] : '']), $bills ? ['Total', '', '', '', $m($t['spend']), $above ? $m($above) : ''] : [], empty: 'No supplier bills.') : null,
+        ], $prev, $next, [$by === 'supplier' && $supplier($key) ? ['label' => 'Open the supplier', 'to' => $supplier($key)] : null],
+            $seeBills ? null : 'The bills themselves show to people who may see supplier bills.');
+    }
+
+    /** What asking for quotes saved: each request awarded in the period. */
+    private function quotesDetail(SpendAnalytics $a, string $period): array
+    {
+        $m = fn ($v) => FinanceUi::money((int) $v);
+        $all = $a->rfqSavings();
+        $open = RfqRules::canViewAny();
+        $rows = $a->awarded()->map(fn ($r) => [$r, $a->rfqSavings($r->id)]);
+
+        return ReportDetail::make('Saved by asking for quotes', $period, [
+            ['label' => 'Saved', 'value' => $m($all['saved']), 'hint' => 'against the average of the other prices quoted'],
+            ['label' => 'Awarded', 'value' => $m($all['awarded']), 'hint' => Words::count($all['rfqs'], 'request')],
+            ['label' => 'Suppliers who answered', 'value' => $all['response_pct'] === null ? '—' : "{$all['response_pct']} %"],
+        ], [ReportTables::table('Requests awarded', ['Awarded', 'Request', 'For', 'By', '#Value', '#Saved'], ReportTables::rows($rows, fn ($x) => [
+            Carbon::parse($x[0]->awarded_at)->format('j M Y'), ReportDetail::link($x[0]->number, $open ? "/office/rfqs/{$x[0]->id}" : null), $x[0]->title ?? '', $x[0]->awarded_by_name ?? '—',
+            $m($x[1]['awarded']), $m($x[1]['saved'])]), $rows->isNotEmpty() ? ['Total', '', '', '', $m($all['awarded']), $m($all['saved'])] : [], empty: 'No request for quotation was awarded in this period.')]);
     }
 
     /** The same figures as sheets, for Excel, CSV or PDF. */

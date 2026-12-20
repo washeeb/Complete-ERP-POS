@@ -12,6 +12,7 @@ use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Office\Concerns\SendsReportDetail;
 use App\Models\Branch;
 use App\Models\SavedReport;
 use App\Support\Erp;
@@ -29,6 +30,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ReportsController extends Controller
 {
+    use SendsReportDetail;
+
     public function financialOptions(Request $request): JsonResponse
     {
         $this->allowed();
@@ -62,6 +65,21 @@ class ReportsController extends Controller
         $this->insightsAllowed();
 
         return $this->export($request, $exporter, fn () => (new InsightsScreen($request->user()))->sheets($request->query()));
+    }
+
+    /** What is behind one line: ?detail=segment:loyal, cashier:… or week:2026-12-21, on the tab it is on. */
+    public function insightsDetail(Request $request): JsonResponse
+    {
+        $this->insightsAllowed();
+
+        return $this->detail((new InsightsScreen($request->user()))->detail($request->query('detail')));
+    }
+
+    public function insightsDetailExport(Request $request, Exporter $exporter): StreamedResponse|JsonResponse
+    {
+        $this->insightsAllowed();
+
+        return $this->detailFile($request, $exporter, 'Insights', (new InsightsScreen($request->user()))->detail($request->query('detail')));
     }
 
     public function builderOptions(Request $request): JsonResponse

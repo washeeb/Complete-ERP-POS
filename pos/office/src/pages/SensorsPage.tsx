@@ -2,6 +2,7 @@ import { Button, MessageBar, MessageBarBody, SearchBox, Text, tokens } from '@fl
 import { AddRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import { percent } from '../home/format'
 import type { SensorList } from '../api'
 import { DataTable, Pager } from '../list/DataTable'
 import { PageHead, usePageStyles } from '../list/ListParts'
@@ -52,7 +53,7 @@ export function SensorsPage() {
           { key: 'status', label: 'State', render: (r) => <><ToneBadge tone={r.tone} label={r.status_label} />{r.archived && <Status r={r} />}</> },
           { key: 'last', label: 'Last reading', render: (r) => r.last ?? 'None yet' },
           { key: 'battery', label: 'Battery', render: (r) => (r.battery === null ? '—'
-            : <span style={r.battery < 20 ? { color: tokens.colorPaletteRedForeground1 } : undefined}>{r.battery} %</span>) },
+            : <span style={r.battery < 20 ? { color: tokens.colorPaletteRedForeground1 } : undefined}>{percent(r.battery)}</span>) },
         ]} />
       {data && <Pager page={data.page} per={data.per} total={data.total} options={[10, 25, 50, 100]} onPage={(p) => set({ page: String(p) })} onPer={(n) => set({ per: String(n) })} />}
     </div>

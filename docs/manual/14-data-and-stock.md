@@ -362,7 +362,7 @@ There are two ways to bring the system in line with what is on the shelves.
 
 ### D. Losses, slow stock and checks
 
-- **Stock → Shrink:** stock lost (damaged, expired, spoiled, stolen, count shortages) at cost for a period and store — by reason, by product, the **last six months** month by month, **by category**, **recorded by** whom, and products **lost again and again** (three times or more).
+- **Stock → Shrink:** stock lost (damaged, expired, spoiled, stolen, count shortages) at cost for a period and store — by reason, by product, the **last six months** month by month, **by category**, **recorded by** whom, and products **lost again and again** (three times or more). Click a line to see each loss behind it (14.5h).
 - **Stock → Slow & dead stock:** what has not sold in a store for 60, 90 or 180 days (or, if never sold, since it came in), with its value at cost. For each product a suggestion: **Move** it to the store where it sells (a draft transfer in one click, to check and dispatch), ask the supplier to take it back where they do (Expiry & returns), or mark it down.
 - **Stock → My day → Checks:** losses in the last 30 days **larger than usual** for that store (three times the usual loss line and at least GHS 100), products **written off three times or more**, and **possible duplicate products** (same name). These point at what deserves a second look; they are not a verdict.
 
@@ -603,7 +603,28 @@ want, a branch. It counts posted supplier bills before VAT, by bill date:
 - Tables **by month** (the last twelve), **by supplier**, **by category** (the product's category for goods, the
   account for services and charges), **how it was bought**, and **services and charges by department**.
 
-**Export** gives every table as Excel, CSV or PDF.
+**Export** gives every table as Excel, CSV or PDF. A branch manager sees the spend of their own branches only.
+
+### Seeing what is behind a figure
+
+**Why:** a total raises a question ("why was August so high?"). The answer should be one click away.
+
+Click a **month**, a **supplier**, a **category**, a **department**, a line of **How it was bought**, or one of the
+figures at the top. A panel opens from the right with:
+- the figure, and how it compares with the time before (a month that is not over yet is compared with the same days of
+  the month before);
+- the same spend split the other ways, for example a month by supplier, by category and by product;
+- the **supplier bills** it adds up from, for people who may see them. Click a bill to open it; your browser's **Back**
+  returns to the panel.
+
+The two arrow buttons go to the month before and after. **Export** and **Print** in the panel give all of it, also when
+the screen shows only the first 200 lines. Close the panel with **×** or the Esc key.
+
+The same panel opens from these places:
+- the **monthly trend** on the home page (click a month);
+- **Stock → Shrink** (every line);
+- **Insights**: customer groups, the weeks of the cash-flow forecast, and cashiers under Loss prevention;
+- **Rep performance** (a rep) and **Tips & voids** (a person).
 
 ## 14.6 Purchase orders from a file, ordering again and sending to the supplier
 

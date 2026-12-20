@@ -5,6 +5,7 @@ import {
 import { AddCircleRegular, EditRegular, PrintRegular, TableRegular } from '@fluentui/react-icons'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, type BatchesView, type BatchRow } from '../api'
+import { percent as pct } from '../home/format'
 import { Ask } from '../form/Ask'
 import { PageHead, usePageStyles } from '../list/ListParts'
 import { str, useQueryParams } from '../list/query'
@@ -126,7 +127,7 @@ export function BatchesPage({ industry = '' }: { industry?: '' | 'grocery' | 'ph
             <Table size="small" aria-label="Marked down now" style={{ minWidth: 620 }}>
               <TableBody>{data.markdowns.map((m) => (
                 <TableRow key={m.id}>
-                  <TableCell>{m.product}</TableCell><TableCell>{m.batch_no}</TableCell><TableCell>{m.percent} % off · {m.price}</TableCell>
+                  <TableCell>{m.product}</TableCell><TableCell>{m.batch_no}</TableCell><TableCell>{pct(m.percent)} off · {m.price}</TableCell>
                   <TableCell>until {m.until}</TableCell><TableCell className={s.mono}>{m.code}</TableCell>
                   <TableCell><Button size="small" appearance="subtle" disabled={busy !== ''} style={{ color: 'var(--zx-bad)' }}
                     onClick={() => run(m.id, () => api.withdrawMarkdown(m.id, industry))}>{busy === m.id ? 'Withdrawing…' : 'Withdraw'}</Button></TableCell>

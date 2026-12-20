@@ -31,8 +31,8 @@ describe('figures', () => {
   it('shows money in the company currency, whole and short, and the change on the period before', () => {
     expect(money(645_000, 'GHS', 2)).toMatch(/6,450\.00/)
     expect(moneyShort(640_000_000, 'GHS', 2)).toMatch(/6\.4M/)
-    expect(change(6.94, 100)).toBe('+6.9 %')
-    expect(change(-12, 100)).toBe('−12.0 %')
+    expect(change(6.94, 100)).toBe('+6.9\u00a0%')
+    expect(change(-12, 100)).toBe('−12.0\u00a0%')
     expect(change(null, 0)).toBe('new')
     expect(change(null, null)).toBe('—')
   })

@@ -4,7 +4,7 @@ import {
 import { ArrowDownloadRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type WhtMonth } from '../api'
-import { money } from '../home/format'
+import { money, percent } from '../home/format'
 import { Cards, PageHead, usePageStyles } from '../list/ListParts'
 import { count } from '../../../src/words'
 
@@ -71,7 +71,7 @@ export function WithholdingTaxPage() {
                 <TableCell><Link onClick={() => window.open(r.certificate, '_blank', 'noopener')}>{r.certificate_no ?? 'Certificate'}</Link><Text block size={200} className={s.muted}>{r.number}</Text></TableCell>
                 <TableCell>{r.supplier ?? '—'}<Text block size={200} style={{ color: r.tin ? tokens.colorNeutralForeground3 : 'var(--zx-bad)' }}>{r.tin ?? 'no TIN'}</Text></TableCell>
                 <TableCell>{r.nature}</TableCell>
-                <TableCell className={s.end}>{m(r.base)}</TableCell><TableCell className={s.end}>{r.rate} %</TableCell>
+                <TableCell className={s.end}>{m(r.base)}</TableCell><TableCell className={s.end}>{percent(r.rate)}</TableCell>
                 <TableCell className={s.end}><Text weight="semibold">{m(r.wht)}</Text></TableCell>
               </TableRow>
             ))}</TableBody>

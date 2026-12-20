@@ -1,12 +1,14 @@
-import { Field, Input, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text } from '@fluentui/react-components'
+import { Field, Input, Link, MessageBar, MessageBarBody, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text } from '@fluentui/react-components'
 import { useEffect, useState } from 'react'
 import { api, type RepPerformance } from '../../api'
-import { money } from '../../home/format'
+import { navigate } from '../../nav'
+import { money, percent } from '../../home/format'
 import { PageHead, usePageStyles } from '../../list/ListParts'
-import { serialize, useQueryParams } from '../../list/query'
+import { DetailsPanel, useDetail } from '../../list/DetailsPanel'
+import { useQueryParams } from '../../list/query'
 import { END, Panel, useProcStyles } from '../../pages/ProcurementParts'
 
-const pct = (bp: number | null) => (bp === null ? '—' : `${(bp / 100).toFixed(1)} %`)
+const pct = (bp: number | null) => (bp === null ? '—' : percent((bp / 100).toFixed(1)))
 
 /**
  * Distribution → Rep performance (part 34): reps against target for a period (sales on van tills, visits, strike rate,
@@ -19,7 +21,7 @@ export function RepPerformancePage() {
   const [params, set] = useQueryParams()
   const [d, setD] = useState<RepPerformance | null>(null)
   const [error, setError] = useState('')
-  const query = serialize(params)
+  const { detail, query, open, close } = useDetail(params, set)
   useEffect(() => {
     const c = new AbortController()
     api.repPerformance(query, c.signal).then((x) => { setD(x); setError('') }).catch((e: unknown) => { if (!c.signal.aborted) setError(e instanceof Error ? e.message : String(e)) })
@@ -36,7 +38,7 @@ export function RepPerformancePage() {
         <Field label="From"><Input type="date" value={d.from} onChange={(_, e) => e.value && set({ from: e.value })} /></Field>
         <Field label="To"><Input type="date" value={d.to} onChange={(_, e) => e.value && set({ to: e.value })} /></Field>
       </div>
-      <Panel title="Reps against target" about="Sales before tax on van tills (returns netted), visits recorded on the phone, strike rate (visits that sold ÷ visits), orders taken and money collected on customer accounts.">
+      <Panel title="Reps against target" about="Sales before tax on van tills (returns netted), visits recorded on the phone, strike rate (visits that sold ÷ visits), orders taken and money collected on customer accounts. Click a rep to see them all.">
         <Table size="small" aria-label="Reps against target" style={{ minWidth: 820 }}>
           <TableHeader><TableRow><TableHeaderCell>Rep</TableHeaderCell><TableHeaderCell button={END}>Sales</TableHeaderCell><TableHeaderCell button={END}>Target</TableHeaderCell>
             <TableHeaderCell button={END}>Achieved</TableHeaderCell><TableHeaderCell button={END}>Receipts</TableHeaderCell><TableHeaderCell button={END}>Visits</TableHeaderCell>
@@ -44,7 +46,7 @@ export function RepPerformancePage() {
           <TableBody>
             {d.reps.length === 0 && <TableRow><TableCell colSpan={9}><Text className={s.muted}>No van sales, visits or targets in this period.</Text></TableCell></TableRow>}
             {d.reps.map((r, i) => (
-              <TableRow key={i}><TableCell>{r.name}</TableCell><TableCell className={s.end}>{m(r.sales_minor)}</TableCell><TableCell className={s.end}>{r.target_minor ? m(r.target_minor) : '—'}</TableCell>
+              <TableRow key={i} style={{ cursor: 'pointer' }} onClick={() => open(`rep:${r.user_id}`)}><TableCell><Link as="button" onClick={(e) => { e.stopPropagation(); open(`rep:${r.user_id}`) }}>{r.name}</Link></TableCell><TableCell className={s.end}>{m(r.sales_minor)}</TableCell><TableCell className={s.end}>{r.target_minor ? m(r.target_minor) : '—'}</TableCell>
                 <TableCell className={s.end}>{pct(r.achieved_bp)}</TableCell><TableCell className={s.end}>{r.receipts}</TableCell>
                 <TableCell className={s.end}>{r.visits}{r.visit_target ? ` / ${r.visit_target}` : ''}</TableCell><TableCell className={s.end}>{pct(r.strike_bp)}</TableCell>
                 <TableCell className={s.end}>{r.orders}</TableCell><TableCell className={s.end}>{m(r.collections_minor)}</TableCell></TableRow>
@@ -60,7 +62,7 @@ export function RepPerformancePage() {
             {d.missed.length === 0 && <TableRow><TableCell colSpan={4}><Text className={s.muted}>Every customer due that day was visited (or no route runs that day).</Text></TableCell></TableRow>}
             {d.missed.map((x, i) => (
               <TableRow key={i}><TableCell>{x.route}</TableCell><TableCell className={s.end}>{x.sequence}</TableCell>
-                <TableCell>{x.name} <Text size={200} className={s.muted}>{x.code}</Text></TableCell><TableCell>{x.phone ?? '—'}</TableCell></TableRow>
+                <TableCell>{x.open ? <Link onClick={() => navigate(x.open!)}>{x.name}</Link> : x.name} <Text size={200} className={s.muted}>{x.code}</Text></TableCell><TableCell>{x.phone ?? '—'}</TableCell></TableRow>
             ))}
           </TableBody>
         </Table>
@@ -72,12 +74,13 @@ export function RepPerformancePage() {
           <TableBody>
             {d.empties.length === 0 && <TableRow><TableCell colSpan={4}><Text className={s.muted}>No empties held by customers.</Text></TableCell></TableRow>}
             {d.empties.map((x, i) => (
-              <TableRow key={i}><TableCell>{x.customer} <Text size={200} className={s.muted}>{x.code}</Text></TableCell><TableCell>{x.container}</TableCell>
+              <TableRow key={i}><TableCell>{x.open ? <Link onClick={() => navigate(x.open!)}>{x.customer}</Link> : x.customer} <Text size={200} className={s.muted}>{x.code}</Text></TableCell><TableCell>{x.container}</TableCell>
                 <TableCell className={s.end}>{x.held}</TableCell><TableCell className={s.end}>{m(x.deposit)}</TableCell></TableRow>
             ))}
           </TableBody>
         </Table>
       </Panel>
+      <DetailsPanel url="/office-api/distribution/performance/detail" query={query} detail={detail} onOpen={open} onClose={close} />
     </div>
   )
 }

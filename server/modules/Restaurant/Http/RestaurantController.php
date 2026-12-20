@@ -6,8 +6,10 @@ use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
+use App\Http\Controllers\Office\Concerns\SendsReportDetail;
 use App\Models\Branch;
 use App\Support\Erp;
+use App\Support\Exports\Exporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -22,6 +24,7 @@ use Modules\Restaurant\Office\Rules\DiningTableRules;
 use Modules\Restaurant\Office\Rules\KitchenStationRules;
 use Modules\Restaurant\Office\Rules\ModifierGroupRules;
 use Modules\Restaurant\Office\Rules\ReservationRules;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The restaurant in the new back office (Modules\Restaurant\Office\RestaurantScreen): bookings (new, change, no-show, cancel,
@@ -31,6 +34,7 @@ use Modules\Restaurant\Office\Rules\ReservationRules;
 class RestaurantController extends Controller
 {
     use ActsOnAccess;
+    use SendsReportDetail;
 
     private function screen(Request $r, bool $can): RestaurantScreen
     {
@@ -208,5 +212,16 @@ class RestaurantController extends Controller
         $to = $request->query('to');
 
         return response()->json($screen->report(is_string($from) ? $from : null, is_string($to) ? $to : null));
+    }
+
+    /** The bills behind one person's tips: ?detail=tips:{id} (empty = nobody named). */
+    public function reportDetail(Request $request): JsonResponse
+    {
+        return $this->detail($this->screen($request, RestaurantScreen::canReport())->reportDetail($request->query()));
+    }
+
+    public function reportDetailExport(Request $request, Exporter $exporter): StreamedResponse|JsonResponse
+    {
+        return $this->detailFile($request, $exporter, 'Tips', $this->screen($request, RestaurantScreen::canReport())->reportDetail($request->query()));
     }
 }

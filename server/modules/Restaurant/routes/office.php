@@ -21,3 +21,5 @@ Route::get('restaurant/modifiers/products', [RestaurantController::class, 'modif
 Route::post('restaurant/modifiers/{id?}', [RestaurantController::class, 'modifierSave'])->whereUuid('id');
 Route::post('restaurant/archive', [RestaurantController::class, 'archive']);
 Route::get('restaurant/tips-voids', [RestaurantController::class, 'report']);
+Route::get('restaurant/tips-voids/detail', [RestaurantController::class, 'reportDetail']);
+Route::get('restaurant/tips-voids/detail/export', [RestaurantController::class, 'reportDetailExport']);
