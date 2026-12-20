@@ -2,6 +2,7 @@
 
 namespace App\Domain\Org;
 
+use App\Domain\Hr\WorkPlan;
 use App\Models;
 use App\Models\Branch;
 use App\Modules\Hooks\ArchiveGuard;
@@ -41,6 +42,8 @@ final class ArchiveRules
         Models\User::class => ['user', 'user', 'admin.users.manage', 'replaced', false],
         Models\Employee::class => ['employee', 'employee', 'hr.manage', 'none', false],
         Models\Department::class => ['department', 'department', 'hr.manage', 'none', false],
+        Models\WorkShift::class => ['shift', 'work_shift', 'hr.manage', 'none', false],
+        Models\WorkPattern::class => ['weekly hours', 'work_pattern', 'hr.manage', 'none', false],
         Models\Role::class => ['role', 'role', 'admin.roles.manage', 'none', false],
         Models\Customer::class => ['customer', 'customer', 'customers.manage', 'replaced', false],
         Models\Supplier::class => ['supplier', 'supplier', 'suppliers.manage', 'replaced', false],
@@ -123,6 +126,13 @@ final class ArchiveRules
             $r instanceof Models\Employee => $add(! $r->termination_date, 'They still work here. Record their leaving date first.'),
             $r instanceof Models\Department => $add(($n = Models\Employee::where('department_id', $r->id)->whereNull('termination_date')->count()) > 0,
                 Words::count($n, 'employee').' '.Words::verb($n, 'is still', 'are still').' in it. Move them to another department first.'),
+            $r instanceof Models\WorkShift => [
+                $add(($weeks = Models\WorkPattern::inUse()->get()->filter(fn ($w) => in_array($r->id, $w->asOf(now()->toDateString())['days'] ?? [], true)))->isNotEmpty(),
+                    'Weekly hours use it ('.$weeks->pluck('name')->implode(', ').'). Take it out of them first.'),
+                $add(Models\RotaEntry::where('work_shift_id', $r->id)->where('work_date', '>=', now()->toDateString())->exists(), 'The rota uses it from today on. Change those days first.'),
+            ],
+            $r instanceof Models\WorkPattern => $add(($n = WorkPlan::holders($r)) > 0,
+                Words::count($n, 'person or department', 'people or departments').' '.Words::verb($n, 'still works', 'still work').' it. Give them other hours first.'),
             $r instanceof Models\Role => [
                 $add(isset(RoleCatalog::ROLES[$r->key]), 'It is one of the standard roles.'),
                 $add(($n = self::holders($r)) > 0, Words::count($n, 'person', 'people').' '.Words::verb($n, 'still holds', 'still hold').' it. Take it off them first.'),

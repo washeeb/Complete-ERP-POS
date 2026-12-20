@@ -103,6 +103,7 @@ use App\Office\Rules\ReturnsReportRules;
 use App\Office\Rules\ReviewItemRules;
 use App\Office\Rules\RfqRules;
 use App\Office\Rules\RoleRules;
+use App\Office\Rules\RotaRules;
 use App\Office\Rules\SaleRules;
 use App\Office\Rules\SalesChannelRules;
 use App\Office\Rules\SalesOrderRules;
@@ -148,6 +149,7 @@ use App\Office\Rules\UserRules;
 use App\Office\Rules\WaybillRules;
 use App\Office\Rules\WhatsappOrderRules;
 use App\Office\Rules\WithholdingTaxReturnRules;
+use App\Office\Rules\WorkingHoursRules;
 use App\Support\Ui\ServiceUi;
 
 /**
@@ -316,6 +318,8 @@ final class MenuRegistry
             ['label' => 'WhatsApp orders', 'group' => 'Online', 'sort' => 2, 'order' => 178, 'icon' => 'o-chat-bubble-left-right', 'path' => '/office/online/whatsapp', 'admin' => '/admin/whatsapp-orders', 'class' => WhatsappOrderRules::class, 'badge' => true, 'create' => false, 'model' => 'WhatsApp order'],
             ['label' => 'Support console', 'group' => 'System', 'sort' => 9, 'order' => 181, 'icon' => 'o-lifebuoy', 'path' => '/office/support-console', 'admin' => '/admin/support-console', 'class' => SupportConsoleRules::class, 'badge' => true, 'create' => false, 'model' => null],
             ['label' => 'Check entries', 'group' => 'Insights', 'sort' => 3, 'order' => 182, 'icon' => 'o-shield-check', 'path' => '/office/entry-checks', 'admin' => '/admin/entry-checks', 'class' => EntryFindingRules::class, 'badge' => true, 'create' => false, 'model' => 'finding'],
+            ['label' => 'Rota', 'group' => 'HR & payroll', 'sort' => 2, 'order' => 183, 'icon' => 'o-calendar-days', 'path' => '/office/rota', 'admin' => '/admin/rota', 'class' => RotaRules::class, 'badge' => false, 'create' => false, 'model' => null],
+            ['label' => 'Working hours', 'group' => 'HR & payroll', 'sort' => 2, 'order' => 184, 'icon' => 'o-adjustments-horizontal', 'path' => '/office/working-hours', 'admin' => '/admin/working-hours', 'class' => WorkingHoursRules::class, 'badge' => false, 'create' => false, 'model' => null],
         ];
     }
 }

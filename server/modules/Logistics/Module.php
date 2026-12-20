@@ -30,12 +30,12 @@ final class Module extends BaseModule
     public function menu(): array
     {
         return [
-            ['label' => 'Couriers', 'group' => 'Logistics', 'sort' => 6, 'order' => 183, 'icon' => 'o-building-storefront', 'path' => '/office/logistics/couriers', 'admin' => '/admin/logistics-couriers', 'class' => DeliveryCourierRules::class, 'badge' => false, 'create' => false, 'model' => 'courier'],
-            ['label' => 'Deliveries', 'group' => 'Logistics', 'sort' => 2, 'order' => 184, 'icon' => 'o-map-pin', 'path' => '/office/logistics/deliveries', 'admin' => '/admin/logistics-deliveries', 'class' => DeliveryJobRules::class, 'badge' => false, 'create' => false, 'model' => 'delivery'],
-            ['label' => 'Delivery zones', 'group' => 'Logistics', 'sort' => 4, 'order' => 185, 'icon' => 'o-map', 'path' => '/office/logistics/zones', 'admin' => '/admin/logistics-zones', 'class' => DeliveryZoneRules::class, 'badge' => false, 'create' => false, 'model' => 'delivery zone'],
-            ['label' => 'Dispatch', 'group' => 'Logistics', 'sort' => 1, 'order' => 186, 'icon' => 'o-truck', 'path' => '/office/logistics/dispatch', 'admin' => '/admin/logistics-dispatch', 'class' => DispatchRules::class, 'badge' => false, 'create' => false, 'model' => null],
-            ['label' => 'Runs', 'group' => 'Logistics', 'sort' => 3, 'order' => 187, 'icon' => 'o-clipboard-document-check', 'path' => '/office/logistics/runs', 'admin' => '/admin/logistics-runs', 'class' => DeliveryRunRules::class, 'badge' => false, 'create' => false, 'model' => 'delivery run'],
-            ['label' => 'Vehicles', 'group' => 'Logistics', 'sort' => 5, 'order' => 188, 'icon' => 'o-truck', 'path' => '/office/logistics/vehicles', 'admin' => '/admin/logistics-vehicles', 'class' => DeliveryVehicleRules::class, 'badge' => false, 'create' => false, 'model' => 'vehicle'],
+            ['label' => 'Couriers', 'group' => 'Logistics', 'sort' => 6, 'order' => 185, 'icon' => 'o-building-storefront', 'path' => '/office/logistics/couriers', 'admin' => '/admin/logistics-couriers', 'class' => DeliveryCourierRules::class, 'badge' => false, 'create' => false, 'model' => 'courier'],
+            ['label' => 'Deliveries', 'group' => 'Logistics', 'sort' => 2, 'order' => 186, 'icon' => 'o-map-pin', 'path' => '/office/logistics/deliveries', 'admin' => '/admin/logistics-deliveries', 'class' => DeliveryJobRules::class, 'badge' => false, 'create' => false, 'model' => 'delivery'],
+            ['label' => 'Delivery zones', 'group' => 'Logistics', 'sort' => 4, 'order' => 187, 'icon' => 'o-map', 'path' => '/office/logistics/zones', 'admin' => '/admin/logistics-zones', 'class' => DeliveryZoneRules::class, 'badge' => false, 'create' => false, 'model' => 'delivery zone'],
+            ['label' => 'Dispatch', 'group' => 'Logistics', 'sort' => 1, 'order' => 188, 'icon' => 'o-truck', 'path' => '/office/logistics/dispatch', 'admin' => '/admin/logistics-dispatch', 'class' => DispatchRules::class, 'badge' => false, 'create' => false, 'model' => null],
+            ['label' => 'Runs', 'group' => 'Logistics', 'sort' => 3, 'order' => 189, 'icon' => 'o-clipboard-document-check', 'path' => '/office/logistics/runs', 'admin' => '/admin/logistics-runs', 'class' => DeliveryRunRules::class, 'badge' => false, 'create' => false, 'model' => 'delivery run'],
+            ['label' => 'Vehicles', 'group' => 'Logistics', 'sort' => 5, 'order' => 190, 'icon' => 'o-truck', 'path' => '/office/logistics/vehicles', 'admin' => '/admin/logistics-vehicles', 'class' => DeliveryVehicleRules::class, 'badge' => false, 'create' => false, 'model' => 'vehicle'],
         ];
     }
 

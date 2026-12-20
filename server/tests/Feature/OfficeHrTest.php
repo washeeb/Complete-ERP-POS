@@ -139,14 +139,15 @@ it('gives an advance, runs payroll through approve and pay, and fixes a timeshee
 
     // Timesheets: the branch manager adds a missing clock-out (with the reason) and cancels a mistake.
     $this->actingAs($this->bm, 'web');
-    $ts = $this->getJson('/office-api/timesheets?person='.$this->cashier->id)->assertOk()->json();
-    expect($ts['branch'])->toBe($this->hq->id)->and(collect($ts['rows'])->pluck('name'))->toContain('Esi Cashier');
-    $body = ['action' => 'add', 'branch' => $this->hq->id, 'person' => $this->cashier->id, 'kind' => 'in', 'at' => now()->subHours(3)->format('Y-m-d\TH:i')];
+    $esi->forceFill(['hire_date' => now()->subMonth()])->save();
+    $ts = $this->getJson('/office-api/timesheets?person='.$esi->id)->assertOk()->json();
+    expect(collect($ts['rows'])->pluck('name'))->toContain('Esi Cashier');
+    $body = ['action' => 'add', 'person' => $esi->id, 'kind' => 'in', 'at' => now()->subHours(3)->format('Y-m-d\TH:i')];
     $this->postJson('/office-api/timesheets/clock', $body)->assertStatus(422); // the reason is needed
     $this->postJson('/office-api/timesheets/clock', $body + ['reason' => 'Forgot to clock in'])->assertOk();
-    $event = $this->getJson('/office-api/timesheets?person='.$this->cashier->id)->json('events.0');
+    $event = $this->getJson('/office-api/timesheets?person='.$esi->id)->json('person.events.0');
     expect($event)->toMatchArray(['kind' => 'in', 'voided' => false]);
-    $this->postJson('/office-api/timesheets/clock', ['action' => 'void', 'branch' => $this->hq->id, 'person' => $this->cashier->id, 'event' => $event['id'], 'reason' => 'Wrong day'])->assertOk();
-    expect($this->getJson('/office-api/timesheets?person='.$this->cashier->id)->json('events.0.voided'))->toBeTrue();
+    $this->postJson('/office-api/timesheets/clock', ['action' => 'void', 'person' => $esi->id, 'event' => $event['id'], 'reason' => 'Wrong day'])->assertOk();
+    expect($this->getJson('/office-api/timesheets?person='.$esi->id)->json('person.events.0.voided'))->toBeTrue();
     expect(DB::table('attendance_events')->where('user_id', $this->cashier->id)->count())->toBe(2);
 });

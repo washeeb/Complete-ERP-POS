@@ -22,18 +22,16 @@ use App\Office\Rules\EmployeeRules;
 use App\Office\Rules\LeaveRequestRules;
 use App\Office\Rules\MyHrRules;
 use App\Office\Rules\PayrollRunRules;
-use App\Office\Rules\TimesheetsRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
 use App\Support\Money;
 use App\Support\People;
 use App\Support\Ui\FinanceUi;
+use App\Support\Words;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
- * HR & payroll in the new back office (part 21 of the rewrite), as the current pages: Employees, Timesheets, Leave,
+ * HR & payroll in the new back office (part 21 of the rewrite), as the current pages: Employees, Leave,
  * Payroll, Loans & advances and My leave & payslips. Same queries (the resources' and pages') and rules: HrService,
  * PayrollService and AttendanceService (HrController). Pay and bank details only reach people who manage HR.
  */
@@ -185,45 +183,6 @@ final class HrScreen
             + ($e ? (new CompanyScreen($this->user))->archiveOf($e) : ['archived' => false, 'can_archive' => false, 'archive_blockers' => [], 'can_restore' => false]);
     }
 
-    // -------------------------------------------------------------------------------------------- Timesheets
-
-    public static function canTimesheets(): bool
-    {
-        return TimesheetsRules::canAccess();
-    }
-
-    /** @param  array<string, mixed>  $p  branch, month (YYYY-MM), person (a user) */
-    public function timesheets(array $p): array
-    {
-        $ids = Erp::branchIds('attendance.manage');
-        $branches = Branch::when($ids !== null, fn ($q) => $q->whereIn('id', $ids))->orderBy('code')->get()->mapWithKeys(fn ($b) => [$b->id => "{$b->code} · {$b->name}"])->all();
-        $branch = array_key_exists((string) ($p['branch'] ?? ''), $branches) ? (string) $p['branch'] : (string) ($ids === null ? FinanceUi::hq() : array_key_first($branches));
-        $month = preg_match('/^\d{4}-\d{2}$/', (string) ($p['month'] ?? '')) ? (string) $p['month'] : now()->format('Y-m');
-        $start = Carbon::parse($month.'-01');
-        [$from, $to] = [$start->toDateString(), $start->copy()->endOfMonth()->toDateString()];
-        $tz = $this->tz();
-        $rules = PayrollProfile::orderByDesc('effective_from')->first()?->rules;
-        $rows = [];
-        $people = Employee::where('branch_id', $branch)->whereNotNull('user_id')->where('status', 'active')->orderBy('name')->get();
-        foreach ($people as $e) {
-            $s = AttendanceService::timesheet($e->user_id, $from, $to, $e->dayHours($rules), $tz);
-            $rows[] = ['id' => $e->user_id, 'name' => $e->name, 'days' => count($s['days']), 'hours' => number_format($s['total_centi'] / 100, 2),
-                'overtime' => number_format($s['overtime_centi'] / 100, 2), 'overtime_paid' => $e->overtime_paid, 'day_hours' => $e->dayHours($rules), 'open' => array_values($s['open'])];
-        }
-        $person = $people->firstWhere('user_id', (string) ($p['person'] ?? ''));
-        $events = [];
-        if ($person) {
-            $list = DB::table('attendance_events')->where('user_id', $person->user_id)
-                ->whereBetween('occurred_at', [Carbon::parse($from, $tz)->startOfDay()->utc(), Carbon::parse($to, $tz)->endOfDay()->utc()])->orderBy('occurred_at')->get();
-            $voided = $list->whereNotNull('voids_id')->pluck('voids_id')->flip();
-            $events = $list->map(fn ($r) => ['id' => $r->id, 'kind' => $r->kind, 'at' => Carbon::parse($r->occurred_at, 'UTC')->setTimezone($tz)->format('D j M H:i'),
-                'source' => $r->source, 'reason' => $r->reason, 'by' => $r->recorded_by_name, 'voided' => isset($voided[$r->id]), 'is_void' => (bool) $r->voids_id])->values()->all();
-        }
-
-        return ['branch' => $branch, 'month' => $month, 'branches' => self::choices($branches), 'rows' => $rows,
-            'person' => $person ? ['id' => $person->user_id, 'name' => $person->name] : null, 'events' => $events];
-    }
-
     // -------------------------------------------------------------------------------------------- Leave
 
     public static function canLeave(): bool
@@ -367,10 +326,27 @@ final class HrScreen
             'payslips' => $rows->map(fn (array $x) => ['id' => $x['slip']->id, 'employee' => $x['name'], 'number' => $x['number'], 'job_title' => $x['job_title'], 'branch' => $x['branch'],
                 'department' => $x['department'], 'type' => $x['type'], 'left' => $x['status'] !== 'active', 'gross' => $x['gross'], 'ssnit' => $x['ssnit'], 'paye' => $x['paye'], 'net' => $x['net'],
                 'paid_by' => $x['pay'], 'in_group' => ($g = PayslipList::group($p)) ? $x[$g] : '', 'open' => "/print/payslip/{$x['slip']->id}"])->all(),
+            'attendance' => $this->attendance($r),
             'actions' => ['recalculate' => $r->status === 'draft' && Erp::canAnywhere('payroll.prepare'),
                 'approve' => $r->status === 'draft' && Erp::canAnywhere('payroll.approve') && $r->prepared_by !== $this->user->id,
                 'pay' => $pay ? ['accounts' => self::choices(FinanceUi::moneyAccounts()), 'bank' => (string) Account::where('system_key', 'bank')->value('id'),
                     'cash' => (string) Account::where('system_key', 'cash_office')->value('id'), 'today' => now()->toDateString()] : null]];
+    }
+
+    /**
+     * What attendance means for this payroll: overtime nobody has decided on yet (it is not in the payslips), and the
+     * lateness and absence that is deducted, suggested or removed.
+     */
+    private function attendance(PayrollRun $r): array
+    {
+        $slips = $r->payslips()->get(['employee_id', 'employee', 'attendance'])->filter(fn ($p) => $p->attendance !== null);
+        $waiting = $r->status === 'draft' ? $slips->filter(fn ($p) => $p->attendance['waiting_centi'] > 0) : collect();
+        $rows = $slips->flatMap(fn ($p) => collect(['absent', 'late'])->filter(fn ($k) => $p->attendance[$k]['status'] !== null)->map(fn ($k) => ['employee' => $p->employee_id, 'name' => $p->employee['name'] ?? '', 'kind' => $k,
+            'what' => $k === 'absent' ? 'Absent '.Words::count($p->attendance['absent_days'], 'day') : 'Late on '.Words::count($p->attendance['late_days'], 'day').", {$p->attendance[$k]['minutes']} min",
+            'amount' => (int) $p->attendance[$k]['amount_minor'], 'status' => $p->attendance[$k]['status'], 'by' => $p->attendance[$k]['by']]))->sortBy('name')->values()->all();
+
+        return ['waiting' => $waiting->isEmpty() ? null : ['people' => Words::count($waiting->count(), 'person', 'people'), 'hours' => number_format($waiting->sum(fn ($p) => $p->attendance['waiting_centi']) / 100, 2),
+            'month' => $r->period_start?->format('Y-m'), 'can_open' => WorkTimeScreen::canTimesheets()], 'rows' => $rows, 'can_decide' => $r->status === 'draft' && Erp::canAnywhere('payroll.prepare')];
     }
 
     // -------------------------------------------------------------------------------------------- Loans & advances
@@ -461,7 +437,7 @@ final class HrScreen
     {
         $e = $this->me();
 
-        return $this->m() + ['name' => $e->name, 'types' => self::choices(LeaveType::where('is_active', true)->orderBy('name')->pluck('name', 'id')->all()),
+        return $this->m() + (new WorkTimeScreen($this->user))->mine($e) + ['name' => $e->name, 'types' => self::choices(LeaveType::where('is_active', true)->orderBy('name')->pluck('name', 'id')->all()),
             'balances' => LeaveType::where('is_active', true)->orderBy('name')->get()->map(fn ($t) => ['name' => $t->name, 'left' => HrService::leaveBalance($e, $t, now()->year),
                 'allowance' => $t->days_per_year])->all(),
             'requests' => LeaveRequest::with('leaveType', 'employee')->where('employee_id', $e->id)->orderByDesc('starts_on')->limit(20)->get()

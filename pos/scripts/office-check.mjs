@@ -1153,7 +1153,9 @@ try {
       // dialog (nothing is saved). My leave & payslips only shows for someone who is an employee.
       for (const [link, url, ready] of [
         ['Employees', /\/office\/employees$/, () => page.getByText('No employees match.').or(page.getByRole('table', { name: 'Employees' }).getByRole('row').nth(1))],
-        ['Timesheets', /\/office\/timesheets/, () => page.getByRole('region', { name: 'Hours this month' })],
+        ['Timesheets', /\/office\/timesheets/, () => page.getByRole('table', { name: 'Timesheets' })],
+        ['Rota', /\/office\/rota/, () => page.getByRole('table', { name: 'Rota' })],
+        ['Working hours', /\/office\/working-hours/, () => page.getByRole('table', { name: 'Shifts' })],
         ['Leave', /\/office\/leave$/, () => page.getByText('No leave requests match.').or(page.getByRole('table', { name: 'Leave' }).getByRole('row').nth(1))],
         ['Payroll', /\/office\/payroll$/, () => page.getByText('No payroll yet.').or(page.getByRole('table', { name: 'Payroll' }).getByRole('row').nth(1))],
         ['Loans & advances', /\/office\/loans$/, () => page.getByText('No loans or advances.').or(page.getByRole('table', { name: 'Loans and advances' }).getByRole('row').nth(1))],
@@ -1183,7 +1185,7 @@ try {
           await panel.getByRole('button', { name: 'Close' }).click()
           await panel.waitFor({ state: 'hidden' })
         }
-        if (link !== 'Timesheets' && link !== 'My leave & payslips' && !await page.getByRole('button', { name: 'Export' }).count()) problems.push(`${look} ${w}: ${link} has no Export`)
+        if (link !== 'Working hours' && link !== 'My leave & payslips' && !await page.getByRole('button', { name: 'Export' }).count()) problems.push(`${look} ${w}: ${link} has no Export`)
         if (link === 'Payroll' && await page.getByRole('table', { name: 'Payroll' }).getByRole('row').nth(1).count()) {
           await page.getByRole('table', { name: 'Payroll' }).getByRole('row').nth(1).click()
           await page.getByRole('table', { name: 'Payslips' }).getByRole('row').nth(1).waitFor({ timeout: 15000 }).catch(() => problems.push(`${look} ${w}: the payroll did not show its payslips`))

@@ -36,6 +36,22 @@ final class GhanaHolidays
         return self::$cache[$year];
     }
 
+    /** The same days with their names, for the holiday calendar. @return array<string, string> date => name */
+    public static function named(int $year): array
+    {
+        $names = ['01-01' => "New Year's Day", '01-07' => 'Constitution Day', '03-06' => 'Independence Day', '05-01' => 'May Day', '07-01' => 'Republic Day',
+            '08-04' => "Founders' Day", '09-21' => 'Kwame Nkrumah Memorial Day', '12-25' => 'Christmas Day', '12-26' => 'Boxing Day'];
+        $easter = self::easter($year);
+        $moving = [$easter->subDays(2)->toDateString() => 'Good Friday', $easter->addDay()->toDateString() => 'Easter Monday'];
+        $out = [];
+        foreach (array_keys(self::forYear($year)) as $date) {
+            $out[$date] = $moving[$date] ?? $names[substr($date, 5)] ?? "Farmers' Day";
+        }
+        ksort($out);
+
+        return $out;
+    }
+
     /** Easter Sunday (Gregorian, anonymous algorithm) without the calendar extension. */
     public static function easter(int $y): CarbonImmutable
     {
