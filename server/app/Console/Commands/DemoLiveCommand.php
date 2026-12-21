@@ -2,14 +2,19 @@
 
 namespace App\Console\Commands;
 
+use App\Domain\Clock\ClockService;
 use App\Domain\Demo\DemoMode;
 use App\Domain\Iot\Sensors;
+use App\Models\ClockDevice;
 use App\Models\IotSensor;
 use App\Support\TenantContext;
 use App\Support\Words;
 use Illuminate\Console\Command;
 
-/** Keeps the sales demo's fridges and rooms reporting: a reading every few minutes, near the last one. Runs every minute. */
+/**
+ * Keeps the sales demo's fridges and rooms reporting (a reading every few minutes, near the last one) and its clock-in
+ * devices in touch. Runs every minute.
+ */
 class DemoLiveCommand extends Command
 {
     protected $signature = 'erp:demo-live';
@@ -33,6 +38,9 @@ class DemoLiveCommand extends Command
             }
             $n += $sensors->record($s, ['temperature' => $temp, 'humidity' => $s->last_humidity === null ? null : (int) $near((float) $s->last_humidity, 1),
                 'power_on' => $s->last_power, 'door_open' => $s->last_door_open, 'battery' => $s->battery]) ? 1 : 0;
+        }
+        foreach (ClockDevice::withoutGlobalScopes()->where('is_active', true)->whereNull('archived_at')->where(fn ($q) => $q->whereNull('last_seen_at')->orWhere('last_seen_at', '<', now()->subMinutes(5)))->get() as $d) {
+            ClockService::seen($d); // a heartbeat, as a real device sends
         }
         $this->info(Words::count($n, 'reading').'.');
 

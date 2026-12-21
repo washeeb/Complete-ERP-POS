@@ -113,6 +113,14 @@ All of it is in the menu **Sales**, under *Logistics*.
 Sign in as the accountant: **Finance → Reports** (profit and loss, balance sheet), **Bank & cash** (this month's statement
 is left to match), **Month-end.** As HR: **People → Payroll** and **Leave.**
 
+## Clock-in devices (for HR, or any business with staff who never use a till)
+
+Sign in as the HR manager: **People → Clock-in devices.**
+1. The factory's face terminal and the warehouse's fingerprint reader are both **Working**, with today's scans.
+2. **Scans:** cleaners, loaders and machine operators clock in without a sign-in. A second scan within two minutes is kept but not counted.
+3. **Numbers nobody has yet:** a new casual (number 1099) has scanned for three days. Press **Give to an employee** and choose anyone: those days now count on the timesheet.
+4. **Bring in a file:** works for any brand's Excel or CSV export. Say: only the number and the time are kept, never a fingerprint or a face.
+
 ## Questions that come up
 
 - **"Is my money safe with mobile money?"** The till waits for the provider's answer. A message on the phone is not enough.
