@@ -18,7 +18,7 @@ trait LicensePageData
     private const STANDARD = ['finance', 'hr'];
 
     private const FEATURES = ['finance' => 'Finance', 'hr' => 'HR and payroll', 'white_label' => 'Own branding', 'remote_access' => 'Remote access', 'integrations' => 'Integrations',
-        'crm' => 'CRM', 'projects' => 'Projects and job costing', 'service' => 'Service desk and maintenance', 'iot' => 'Sensors', 'offsite_backup' => 'Off-site backups', 'trade_portal' => 'Trade portal'];
+        'crm' => 'CRM', 'projects' => 'Projects and job costing', 'service' => 'Service desk and maintenance', 'iot' => 'Sensors', 'offsite_backup' => 'Off-site backups', 'trade_portal' => 'Trade portal', 'clock_devices' => 'Clock-in devices'];
 
     public function status(): array
     {

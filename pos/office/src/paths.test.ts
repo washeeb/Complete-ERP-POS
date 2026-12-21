@@ -179,7 +179,7 @@ describe('addresses', () => {
     expect(appPathFor('/admin/employees/0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b/edit')).toBe('/office/employees/0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b')
     expect(routeOf('/office/employees/new')).toEqual({ page: 'employee', id: null })
     expect(appPathFor('/admin/timesheets?branch=abc&month=2026-11')).toBe('/office/timesheets?branch=abc&month=2026-11')
-    for (const p of ['rota', 'working-hours'] as const) {
+    for (const p of ['rota', 'working-hours', 'clock-devices'] as const) {
       expect(appPathFor(`/admin/${p}`)).toBe(`/office/${p}`)
       expect(adminEquivalent({ page: p })).toBe(`/admin/${p}`)
     }

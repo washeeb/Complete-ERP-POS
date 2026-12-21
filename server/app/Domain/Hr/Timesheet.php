@@ -8,6 +8,7 @@ use App\Models\LeaveRequest;
 use App\Models\OvertimeApproval;
 use App\Models\PayrollProfile;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -48,13 +49,13 @@ final class Timesheet
         $first = CarbonImmutable::parse($from)->startOfWeek()->subDay()->toDateString();
         $last = CarbonImmutable::parse($to)->addDay()->toDateString();
         $this->plan = new WorkPlan($people, $first, $last, $tz);
-        $events = self::events($people->pluck('user_id')->filter()->all(), CarbonImmutable::parse($first, $tz)->startOfDay(), CarbonImmutable::parse($last, $tz)->addDay()->endOfDay());
+        $events = self::events($people, CarbonImmutable::parse($first, $tz)->startOfDay(), CarbonImmutable::parse($last, $tz)->addDay()->endOfDay());
         $leave = LeaveRequest::with('leaveType')->whereIn('employee_id', $people->pluck('id'))->where('status', 'approved')
             ->where('starts_on', '<=', $to)->where('ends_on', '>=', $from)->get()->groupBy('employee_id');
         $decided = OvertimeApproval::with('run')->whereIn('employee_id', $people->pluck('id'))->whereBetween('work_date', [$from, $to])->get()
             ->groupBy('employee_id')->map->keyBy(fn ($a) => $a->work_date->toDateString());
         foreach ($people as $e) {
-            $this->sheets[$e->id] = $this->sheet($e, $events->get($e->user_id) ?? collect(), $leave->get($e->id) ?? collect(), $decided->get($e->id) ?? collect(), $e->dayHours($payroll), $last);
+            $this->sheets[$e->id] = $this->sheet($e, $events->get($e->id) ?? collect(), $leave->get($e->id) ?? collect(), $decided->get($e->id) ?? collect(), $e->dayHours($payroll), $last);
         }
     }
 
@@ -64,14 +65,34 @@ final class Timesheet
         return $this->sheets[$employeeId];
     }
 
-    /** Clock events that count (cancelled ones left out), oldest first, per sign-in. */
-    private static function events(array $userIds, CarbonImmutable $from, CarbonImmutable $to): Collection
+    /** Clock events that count (cancelled ones left out), oldest first, per employee. */
+    private static function events(Collection $people, CarbonImmutable $from, CarbonImmutable $to): Collection
     {
-        $rows = DB::table('attendance_events')->whereIn('user_id', $userIds)->whereBetween('occurred_at', [$from->utc(), $to->utc()])
-            ->orderBy('occurred_at')->orderBy('id')->get(['id', 'user_id', 'kind', 'occurred_at', 'voids_id']);
+        $rows = self::query($people)->whereBetween('occurred_at', [$from->utc(), $to->utc()])
+            ->orderBy('occurred_at')->orderBy('id')->get(['id', 'user_id', 'employee_id', 'kind', 'occurred_at', 'voids_id']);
         $voided = $rows->whereNotNull('voids_id')->pluck('voids_id')->flip();
+        $byUser = $people->whereNotNull('user_id')->pluck('id', 'user_id');
 
-        return $rows->filter(fn ($r) => ! $r->voids_id && ! isset($voided[$r->id]))->groupBy('user_id');
+        return $rows->filter(fn ($r) => ! $r->voids_id && ! isset($voided[$r->id]))->groupBy(fn ($r) => $r->employee_id ?? $byUser[$r->user_id] ?? '');
+    }
+
+    /**
+     * The clock events of these people: by employee, and by sign-in for any made before the employee was linked to it.
+     *
+     * @param  Collection<int, Employee>  $people
+     */
+    public static function query(Collection $people): Builder
+    {
+        $users = $people->pluck('user_id')->filter()->values()->all();
+
+        return DB::table('attendance_events')->where(fn ($q) => $q->whereIn('employee_id', $people->pluck('id')->all())
+            ->when($users, fn ($q) => $q->orWhere(fn ($q) => $q->whereNull('employee_id')->whereIn('user_id', $users))));
+    }
+
+    /** Can this person clock in at all: a sign-in (the till) or a number on the clock-in devices. */
+    public static function canClock(Employee $e): bool
+    {
+        return $e->user_id !== null || ($e->clock_no ?? '') !== '';
     }
 
     /**
@@ -205,7 +226,7 @@ final class Timesheet
                 $early = $early > $grace ? $early : 0;
             }
         }
-        $absent = $shift && $e->user_id && ! $away && ! $work && $shift['end']->isPast();
+        $absent = $shift && self::canClock($e) && ! $away && ! $work && $shift['end']->isPast();
 
         $rest = $plan && $plan['off'] && ! $holiday;
         $all = ($rest && $this->rules['rest_day_overtime']) || ($holiday && $this->rules['holiday_overtime']);

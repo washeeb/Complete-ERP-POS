@@ -77,6 +77,7 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
           <TextField label="Ghana Card no. (TIN)" maxLength={30} value={t('ghana_card_no')} onChange={put('ghana_card_no')} />
           <TextField label="SSNIT no." maxLength={30} value={t('ssnit_no')} onChange={put('ssnit_no')} />
           <Choose label="Their sign-in (for clocking in and self-service)" options={form.users} value={t('user_id')} onChange={put('user_id')} clearable />
+          {form.clock && <TextField label="Clock-in number" hint="Their number on the clock-in devices (Employee No. / ID on the device). Scans already waiting with it count when you save." maxLength={32} value={t('clock_no')} onChange={put('clock_no')} />}
         </div>
       </Panel>
       <Panel title="Job">

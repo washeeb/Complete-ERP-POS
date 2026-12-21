@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Office;
 
+use App\Domain\Clock\ClockService;
 use App\Domain\Hr\HrService;
 use App\Domain\Hr\PayrollService;
 use App\Domain\Office\HrScreen;
@@ -56,7 +57,7 @@ class HrController extends Controller
         return response()->json($screen->employeeForm($id ? $screen->employeesQuery()->findOrFail($id) : null));
     }
 
-    public function employeeSave(Request $request, HrService $hr, ?string $id = null): JsonResponse
+    public function employeeSave(Request $request, HrService $hr, ClockService $clock, ?string $id = null): JsonResponse
     {
         $screen = $this->screen($request, $id ? Erp::canAnywhere('hr.manage') : EmployeeRules::canCreate());
         $money = ['nullable', 'numeric', 'min:0'];
@@ -68,7 +69,7 @@ class HrController extends Controller
             'basic_salary' => ['required', 'numeric', 'min:0'], 'transport_allowance' => $money, 'meal_allowance' => $money, 'welfare' => $money,
             'overtime_rate' => ['nullable', 'numeric', 'min:1'], 'standard_day_hours' => ['nullable', 'integer', 'min:1', 'max:24'], 'overtime_paid' => ['boolean'], 'overtime_junior' => ['boolean'], 'ssnit_exempt' => ['boolean'], 'tier3_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'commission_pct' => ['nullable', 'numeric', 'min:0', 'max:100'], 'takes_appointments' => ['boolean'], 'pay_method' => ['required', Rule::in(array_keys(Employee::PAY_METHODS))],
-            'bank_name' => ['nullable', 'string', 'max:255'], 'bank_account_no' => ['nullable', 'string', 'max:40'], 'momo_number' => ['nullable', 'string', 'max:20'], 'notes' => ['nullable', 'string', 'max:5000']],
+            'bank_name' => ['nullable', 'string', 'max:255'], 'bank_account_no' => ['nullable', 'string', 'max:40'], 'momo_number' => ['nullable', 'string', 'max:20'], 'notes' => ['nullable', 'string', 'max:5000'], 'clock_no' => ['nullable', 'string', 'max:32']],
             ['name.*' => 'Enter the name.', 'branch_id.*' => 'Choose the branch.', 'hire_date.*' => 'Enter the start date.', 'basic_salary.*' => 'Enter the basic salary.',
                 'standard_day_hours.*' => 'Standard hours a day: a whole number from 1 to 24, or empty for the company\'s.']);
         $e = $id ? $screen->employeesQuery()->findOrFail($id) : new Employee;
@@ -83,7 +84,16 @@ class HrController extends Controller
             $d['momo_number'] = $e->momo_number;
         }
 
-        return $this->act(fn (Actor $actor) => ['id' => $hr->saveEmployee($actor, $e, EmployeeRules::toDomain($d))->id, 'message' => 'Saved.']);
+        $clockNo = array_key_exists('clock_no', $d) ? trim((string) $d['clock_no']) : null;
+        unset($d['clock_no']);
+
+        return $this->act(function (Actor $actor) use ($hr, $e, $d, $clockNo, $clock) {
+            $saved = $hr->saveEmployee($actor, $e, EmployeeRules::toDomain($d));
+            // The number on the clock-in devices (add-on): through ClockService, so scans already waiting with it count.
+            $n = $clockNo !== null && ClockService::enabled() && Erp::canAnywhere('clock.manage') && $clockNo !== (string) $saved->clock_no ? $clock->link($actor, $saved, $clockNo) : 0;
+
+            return ['id' => $saved->id, 'message' => $n ? 'Saved; '.trans_choice(':count waiting clock-in scan now counts.|:count waiting clock-in scans now count.', $n) : 'Saved.'];
+        });
     }
 
     public function employeeAction(Request $request, string $id, HrService $hr, ArchiveService $archive): JsonResponse

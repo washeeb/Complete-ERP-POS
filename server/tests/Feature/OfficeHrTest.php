@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Storage;
 // Employees, Timesheets, Leave, Payroll, Loans & advances and My leave & payslips in the new back office (part 21).
 
 beforeEach(function () {
+    $this->travelTo(Carbon::parse('2026-06-10 09:00:00')); // leave two weeks ahead stays in the same year
     [$this->tenant, $this->owner] = installCompany();
     $this->b = setUpBranches($this->owner);
     $this->hq = $this->b['HQ'];

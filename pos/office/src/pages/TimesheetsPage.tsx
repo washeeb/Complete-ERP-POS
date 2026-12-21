@@ -107,7 +107,7 @@ export function TimesheetsPage() {
         </MessageBar>
       )}
       {data && data.unlinked > 0 && <Text block size={200} className={s.muted} style={{ marginBottom: 8 }}>
-        {some(data.unlinked, 'employee has', 'employees have')} no sign-in, so they cannot clock in and are not listed. Link a sign-in on the employee.</Text>}
+        {some(data.unlinked, 'employee has', 'employees have')} no sign-in and no clock-in number, so they cannot clock in and are not listed. Give them either on the employee.</Text>}
       <DataTable<TimesheetRow> label="Timesheets" rows={data?.rows ?? []} sort={data?.sort ?? 'name'} dir={data?.dir ?? 'asc'} loading={loading} empty="Nobody matches." onSort={(sort, dir) => set({ sort, dir })}
         onOpen={(r) => { setDone(''); setFailed(''); set({ person: r.id }) }}
         columns={[

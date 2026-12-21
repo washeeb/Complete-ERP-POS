@@ -44,6 +44,7 @@ final class ArchiveRules
         Models\Department::class => ['department', 'department', 'hr.manage', 'none', false],
         Models\WorkShift::class => ['shift', 'work_shift', 'hr.manage', 'none', false],
         Models\WorkPattern::class => ['weekly hours', 'work_pattern', 'hr.manage', 'none', false],
+        Models\ClockDevice::class => ['clock-in device', 'clock_device', 'clock.manage', 'replaced', true],
         Models\Role::class => ['role', 'role', 'admin.roles.manage', 'none', false],
         Models\Customer::class => ['customer', 'customer', 'customers.manage', 'replaced', false],
         Models\Supplier::class => ['supplier', 'supplier', 'suppliers.manage', 'replaced', false],

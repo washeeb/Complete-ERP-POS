@@ -29,11 +29,11 @@ final class Module extends BaseModule
     public function menu(): array
     {
         return [
-            ['label' => 'Trade accounts', 'group' => 'Wholesale', 'sort' => 1, 'order' => 191, 'icon' => 'o-briefcase', 'path' => '/office/wholesale/accounts', 'admin' => '/admin/trade-accounts', 'class' => TradeAccountRules::class, 'badge' => false, 'create' => false, 'model' => 'trade account'],
-            ['label' => 'Tiers & deals', 'group' => 'Wholesale', 'sort' => 2, 'order' => 192, 'icon' => 'o-tag', 'path' => '/office/wholesale/terms', 'admin' => '/admin/trade-terms', 'class' => TradeTermsRules::class, 'badge' => false, 'create' => false, 'model' => 'trade tier'],
-            ['label' => 'Pick lists', 'group' => 'Wholesale', 'sort' => 3, 'order' => 193, 'icon' => 'o-clipboard-document-list', 'path' => '/office/wholesale/picking', 'admin' => '/admin/pick-lists', 'class' => PickListRules::class, 'badge' => true, 'create' => false, 'model' => 'pick list'],
-            ['label' => 'Back-orders', 'group' => 'Wholesale', 'sort' => 4, 'order' => 194, 'icon' => 'o-clock', 'path' => '/office/wholesale/backorders', 'admin' => '/admin/back-orders', 'class' => BackorderRules::class, 'badge' => false, 'create' => false, 'model' => 'back-order'],
-            ['label' => 'Rebates', 'group' => 'Wholesale', 'sort' => 5, 'order' => 195, 'icon' => 'o-receipt-percent', 'path' => '/office/wholesale/rebates', 'admin' => '/admin/rebates', 'class' => RebateRules::class, 'badge' => true, 'create' => false, 'model' => 'rebate'],
+            ['label' => 'Trade accounts', 'group' => 'Wholesale', 'sort' => 1, 'order' => 192, 'icon' => 'o-briefcase', 'path' => '/office/wholesale/accounts', 'admin' => '/admin/trade-accounts', 'class' => TradeAccountRules::class, 'badge' => false, 'create' => false, 'model' => 'trade account'],
+            ['label' => 'Tiers & deals', 'group' => 'Wholesale', 'sort' => 2, 'order' => 193, 'icon' => 'o-tag', 'path' => '/office/wholesale/terms', 'admin' => '/admin/trade-terms', 'class' => TradeTermsRules::class, 'badge' => false, 'create' => false, 'model' => 'trade tier'],
+            ['label' => 'Pick lists', 'group' => 'Wholesale', 'sort' => 3, 'order' => 194, 'icon' => 'o-clipboard-document-list', 'path' => '/office/wholesale/picking', 'admin' => '/admin/pick-lists', 'class' => PickListRules::class, 'badge' => true, 'create' => false, 'model' => 'pick list'],
+            ['label' => 'Back-orders', 'group' => 'Wholesale', 'sort' => 4, 'order' => 195, 'icon' => 'o-clock', 'path' => '/office/wholesale/backorders', 'admin' => '/admin/back-orders', 'class' => BackorderRules::class, 'badge' => false, 'create' => false, 'model' => 'back-order'],
+            ['label' => 'Rebates', 'group' => 'Wholesale', 'sort' => 5, 'order' => 196, 'icon' => 'o-receipt-percent', 'path' => '/office/wholesale/rebates', 'admin' => '/admin/rebates', 'class' => RebateRules::class, 'badge' => true, 'create' => false, 'model' => 'rebate'],
         ];
     }
 

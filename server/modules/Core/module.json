@@ -109,6 +109,7 @@
     {"key": "hr.view", "label": "View employees and departments (not pay)", "min_level": 3},
     {"key": "hr.manage", "label": "Hire, update and end employees, with pay and bank details; set up departments and leave types", "min_level": 4},
     {"key": "attendance.manage", "label": "See timesheets and correct clock-in / clock-out times (with a reason)", "min_level": 3},
+    {"key": "clock.manage", "label": "Set up clock-in devices, bring in files of scans and give staff their clock-in numbers", "min_level": 4},
     {"key": "leave.request", "label": "Request your own leave and see your payslips", "min_level": 1},
     {"key": "leave.approve", "label": "Approve or refuse leave (never your own)", "min_level": 3},
     {"key": "loans.manage", "label": "Give staff loans and salary advances", "min_level": 4},

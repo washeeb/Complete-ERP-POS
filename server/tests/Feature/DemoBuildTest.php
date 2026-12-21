@@ -56,7 +56,12 @@ function buildForReal(): void
 it('builds the sales demo: every industry in two or more branches, every add-on and paid option, the sign-ins and each business\'s range', function () {
     buildForReal();
     config(['demo.enabled' => true]);
+    // Always seen from the same Sunday evening: what is left for the presenter depends on the last working day.
+    $today = CarbonImmutable::parse('2026-12-20 19:30', 'UTC');
+    CarbonImmutable::setTestNow($today);
+    Carbon::setTestNow($today->toMutable());
     $result = app(DemoBuilder::class)->build(null, demoSigningKey(), days: 3, density: 0.2);
+    $this->travelTo($today); // the build gives the real clock back
 
     $industries = Industry::orderBy('sort')->get();
     expect($industries->pluck('module_key')->all())->toBe(array_keys(config('demo.industries')))

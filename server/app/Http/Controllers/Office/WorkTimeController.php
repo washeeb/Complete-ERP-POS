@@ -12,7 +12,6 @@ use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\AttendanceRule;
 use App\Models\Branch;
 use App\Models\Employee;
-use App\Models\User;
 use App\Models\WorkPattern;
 use App\Models\WorkShift;
 use App\Support\Erp;
@@ -73,12 +72,12 @@ class WorkTimeController extends Controller
         $d = $request->validate(['action' => ['required', 'in:add,void'], 'person' => ['required', 'uuid'], 'reason' => ['required', 'string', 'max:255'],
             'kind' => ['required_if:action,add', 'nullable', 'in:in,out'], 'at' => ['required_if:action,add', 'nullable', 'date'], 'event' => ['required_if:action,void', 'nullable', 'uuid']],
             ['reason.*' => 'Give the reason (needed to add or cancel).', 'at.*' => 'Enter when.']);
-        $e = Employee::whereNotNull('user_id')->findOrFail($d['person']);
+        $e = Employee::findOrFail($d['person']);
         $branch = $this->branch($e->branch_id);
 
         return $this->act(function (Actor $actor) use ($svc, $d, $branch, $e, $screen, $request) {
             $d['action'] === 'add'
-                ? $svc->addManual($actor, User::findOrFail($e->user_id), $branch, $d['kind'], Carbon::parse($d['at'], $screen->tz())->utc()->toDateTimeString(), $d['reason'])
+                ? $svc->addManual($actor, $e, $branch, $d['kind'], Carbon::parse($d['at'], $screen->tz())->utc()->toDateTimeString(), $d['reason'])
                 : $svc->void($actor, $d['event'], $d['reason']);
             Cache::forget(WorkTimeScreen::waitingKey($request->user()->id));
 
