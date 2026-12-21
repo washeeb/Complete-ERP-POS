@@ -309,3 +309,49 @@ With the **Remote access** add-on, someone allowed to control devices can **Send
 
 **Seeing and controlling the screen:** once the remote support relay is set up (Chapter 20) and the agent is installed on a device (**Setup → Devices → Install remote support**), the device shows **View screen** and **Take control**. Who may connect, and whether the person at the device must accept, follow the same rules as above; every connection is in the audit log and recorded on the relay.
 
+
+## 9.15 Clock-in devices (face, fingerprint and card)
+
+Staff can clock in on a face, fingerprint or card terminal instead of the till. Each scan goes to **People → Timesheets** by itself. This is a **paid add-on** ("Clock-in devices" on the licence). **Why:** people who never use a till (cleaners, guards, drivers, the warehouse) can clock in too, and nobody types times by hand.
+
+Only the person's number on the device and the time are kept. Fingerprints and faces stay on the device. **Why:** that is all the timesheets need, and it keeps people's biometric data out of the business software.
+
+**Which devices work**
+- **Hikvision** face and fingerprint terminals: the device sends each scan to the server, or a server in the same building asks the device every 5 minutes.
+- **ZKTeco**, and devices built on it (eSSL and others), that have **ADMS** or **Cloud server** in their menu: the device sends its scans to the server.
+- **Any other brand:** export the scans from the device's own software (Excel or CSV) and bring the file in. **Why:** this works for every device, even one with no network.
+
+The connection to each brand is switched on only once it has been tested on a real device of that brand. Until then, **Add a device** offers only the brands that are switched on, and files of scans work for every brand.
+
+**1. Give each person a number.** On the device, each person has an *Employee No.* or *ID*. In **People → Employees**, open the person and type the same number in **Clock-in number**. **Why:** the number is how a scan finds its person. Use the same number on every device.
+
+**2. Add the device.** **People → Clock-in devices → Add a device**: its name, its branch and its brand.
+- **ZKTeco:** type its serial number (on the label, or Menu → System Info → Device Info).
+- **Hikvision:** choose how scans arrive. *The device sends each scan* works anywhere with internet. *This server asks the device* needs the server in the same building, plus the device's address (such as `192.168.1.64`), a user and a password. An operator account is enough; the password is kept encrypted.
+
+**3. Type the server into the device.** On the device's row, open the menu and choose **What to type into it**. It lists the steps for that brand, with copy buttons.
+- **ZKTeco:** Menu → Comm. → Cloud Server Setting: the server address and port.
+- **Hikvision:** in the device's web page, HTTP Listening (on some models Alarm Server): the server's address and the device's own secret path. **Why:** the secret path is how the server knows the scans really come from your device. If it ever leaks, choose **Make a new address** and type the new one in.
+
+Within a minute the device shows **Working**. Scan a face or finger and it appears under **Scans**.
+
+**Older ZKTeco devices need plain http.** Many cannot use https. On a server set up as in chapters 4 and 5, let the device's path through on plain http by adding this to the `http://…` block of the Caddyfile, before `handle {`. Use the folder and the `php_fastcgi` line from your own Caddyfile (they differ on Windows).
+
+```
+	handle /iclock/* {
+		root * /var/www/seslabs/server/public
+		php_fastcgi unix//run/php/php8.4-fpm.sock
+	}
+```
+
+**Why:** only the device's scans (a number and a time) travel this way. Everything else still goes over https.
+
+**Optional safety.** If the branch has a fixed internet address, type it in **Only from this internet address**. Scans from anywhere else are then refused.
+
+**In or out.** The standard is *the in / out pressed on the device, else the order of the day*. If people forget to press in or out, choose *the order of the day*: the first scan is in and the next is out. A night shift's out the next morning still counts. A second scan within two minutes is kept but not counted. **Why:** people often scan twice to check it worked.
+
+**Numbers nobody has yet.** A scan with a number no employee has waits under **Scans → Numbers nobody has yet**. Press **Give to an employee**: that person's waiting scans then count, in order.
+
+**Bringing in a file.** **Clock-in devices → Bring in a file**: choose the branch and the file, then press **Look at the file**. The usual column names (AC-No., Person ID, Time, Date, State and so on) are recognised. If your file uses its own names, choose its columns. Then press **Bring in**. A file brought in twice is kept once. **Why:** looking first shows any lines that cannot be read before anything changes.
+
+**When a device goes quiet.** If a device has not been heard from for half an hour, it shows **Quiet** and the menu shows a number beside **Clock-in devices**. Check the device's power and network. Scans made while it was offline arrive when it is back.

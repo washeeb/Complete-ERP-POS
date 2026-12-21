@@ -821,7 +821,7 @@ type Sorted = { sort: string; dir: 'asc' | 'desc' }
 type PeopleOptions = { branches: Option[]; departments: Option[]; types: Option[] }
 export type EmployeeList = Sorted & { total: number; page: number; per: number; status: string; filters: PeopleOptions; checks: Option[]; can_create: boolean; can_manage: boolean; rows: EmployeeRow[] }
 export type EmployeeValues = Record<string, string | boolean>
-export type EmployeeForm = Archivable & { id: string | null; number: string | null; status: string; can_terminate: boolean; currency: string; exponent: number; values: EmployeeValues
+export type EmployeeForm = Archivable & { clock?: boolean; id: string | null; number: string | null; status: string; can_terminate: boolean; currency: string; exponent: number; values: EmployeeValues
   company_day_hours: number; genders: Option[]; users: Option[]; branches: Option[]; departments: Option[]; types: Option[]; pay_methods: Option[] }
 export type TimesheetRow = { id: string; name: string; number: string; branch: string | null; department: string | null; left: boolean; days: number; hours: string; planned: string | null; late_days: number; late_minutes: number
   early_minutes: number; absent_days: number; leave_days: number; overtime: string; waiting: string; approved: string; overtime_paid: boolean; missing: number; on_duty: string | null; mine: boolean }
@@ -839,6 +839,24 @@ type ArchivedRow = { archived: boolean; archived_note: string | null; can_archiv
 export type WorkShiftRow = ArchivedRow & { id: string; name: string; colour: string; starts_at: string; ends_at: string; break_minutes: number; hours: string; later: string | null }
 export type WorkWeekRow = ArchivedRow & { id: string; name: string; days: Record<string, string | null>; summary: string; later: string | null; who: string[] }
 export type WorkRules = { grace_minutes: string; late_mode: string; absent_mode: string; minimum_overtime_minutes: string; weekly_hours: string; count_early: boolean; rest_day_overtime: boolean; holiday_overtime: boolean; rest_rate: string; holiday_rate: string }
+/** Clock-in devices (paid add-on): each device, how it is doing, and what to type into it (for HR). */
+export type ClockDeviceRow = {
+  id: string; name: string; brand: string; brand_label: string; branch: string | null; branch_id: string; connection: string; connection_label: string
+  state: 'waiting' | 'ok' | 'quiet' | 'error' | 'off'; state_label: string; last_seen: string | null; last_scan: string | null; today: number; error: string | null; archived: boolean
+  values: { name: string; brand: string; branch_id: string; connection: string; serial_no: string; host: string; port: string; username: string; allowed_ip: string; time_zone: string; kind_from: string; is_active: boolean; has_password: boolean }
+  setup: { steps: string[]; fields: { label: string; value: string }[] } | null
+  about: string[]
+}
+export type ClockDevicesData = {
+  devices: ClockDeviceRow[]; waiting: { number: string; name: string; scans: number; first: string | null; last: string | null }[]; can_manage: boolean
+  brands: Option[]; all_brands: Option[]; connections: Option[]; branches: Option[]; kind_from: Option[]; employees: Option[]; statuses: Option[]; zone: string
+}
+export type ClockScanRow = { id: string; when: string; number: string; person: string; device: string; state_label: string; status: string; status_label: string; verify: string; code: string }
+export type ClockScanList = { total: number; page: number; per: number; rows: ClockScanRow[] }
+export type ClockFileLook = { headings: string[]; columns: Record<string, string | null>; total: number; good: number; bad: { line: number; reason: string }[]; bad_count: number; unknown: number
+  sample: { number: string; person: string; when: string; state: string }[] }
+
+
 export type WorkingHoursData = { today: string; colours: Option[]; shifts: WorkShiftRow[]; weeks: WorkWeekRow[]; people: Option[]; departments: Option[]; without: number; year: number
   holidays: { date: string; name: string; is_holiday: boolean; statutory: boolean }[]; rules: WorkRules; modes: Option[] }
 export type LeaveRow = { id: string; employee: string | null; branch: string | null; department: string | null; type: string | null; starts_on: string | null; ends_on: string | null; days: number; reason: string | null; note: string | null
@@ -2096,6 +2114,25 @@ export const api = {
   saveWorkWeek: (id: string | null, body: Record<string, unknown>) => call<{ message: string }>(`/office-api/working-hours/weeks${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
   assignWorkWeek: (body: Record<string, unknown>) => call<{ message: string }>('/office-api/working-hours/assign', { method: 'POST', body: JSON.stringify(body) }),
   archiveWorkTime: (kind: 'shift' | 'week', id: string, restore: boolean, reason: string) => call<{ message: string }>(`/office-api/working-hours/${kind}/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason }) }),
+  clockDevices: (query: string, signal?: AbortSignal) => call<ClockDevicesData>(`/office-api/clock-devices${query ? `?${query}` : ''}`, { signal }),
+  clockScans: (query: string, signal?: AbortSignal) => call<ClockScanList>(`/office-api/clock-devices/scans?${query}`, { signal }),
+  saveClockDevice: (id: string | null, body: Record<string, unknown>) => call<{ id: string; message: string }>(`/office-api/clock-devices${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
+  /** new_address · test · fetch · archive (with a reason) · restore */
+  clockDeviceAction: (id: string, action: string, reason?: string) => call<{ message: string }>(`/office-api/clock-devices/${id}/action`, { method: 'POST', body: JSON.stringify({ action, reason: reason ?? null }) }),
+  linkClockNumber: (employee: string, number: string) => call<{ message: string }>('/office-api/clock-devices/link', { method: 'POST', body: JSON.stringify({ employee, number }) }),
+  /** A file of scans: preview first (what would come in), then bring it in. Columns chosen by hand when the file uses its own names. */
+  clockFile: async (file: File, branch: string, preview: boolean, columns: Record<string, string>) => {
+    const body = new FormData()
+    body.append('file', file)
+    body.append('branch_id', branch)
+    body.append('preview', preview ? '1' : '0')
+    for (const [k, v] of Object.entries(columns)) if (v) body.append(k, v)
+    const res = await send('/office-api/clock-devices/import', { method: 'POST', body, credentials: 'same-origin',
+      headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', 'X-XSRF-TOKEN': xsrf() } })
+    const j = await res.json().catch(() => ({}))
+    if (!res.ok) throw Object.assign(new ApiError(j.detail ?? j.message ?? `Error ${res.status}`, res.status, j.error ?? 'error'), { headings: (j.headings ?? []) as string[] })
+    return j as ClockFileLook & { message?: string }
+  },
   saveHoliday: (body: Record<string, unknown>) => call<{ message: string }>('/office-api/working-hours/holidays', { method: 'POST', body: JSON.stringify(body) }),
   saveWorkRules: (body: Record<string, unknown>) => call<{ message: string }>('/office-api/working-hours/rules', { method: 'POST', body: JSON.stringify(body) }),
   payrollDeductions: (id: string, decisions: { employee: string; kind: string; decision: 'accepted' | 'removed' }[]) =>

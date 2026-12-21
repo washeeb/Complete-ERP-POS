@@ -242,6 +242,8 @@ What's there:
 
 For people whose days change, the branch manager uses **People → Rota**: tap the days, choose the shift at the foot of the page, or press **Copy the week before**. Then press **Publish**. **Why:** until you publish, the week is a draft; staff do not see it and lateness does not count against it.
 
+**Clock-in devices.** With the add-on, staff can clock in on a face, fingerprint or card terminal (Hikvision, ZKTeco), or HR brings in a file of scans from any device. Setting them up is in **9.15**.
+
 **Approving overtime.** **People → Timesheets** shows each person's hours against the plan, and who was late, absent or forgot to clock out. Press a name to see each day. Payroll pays **only the overtime a manager approved** there, so approve it before HR prepares the payroll; the draft payroll says if some is still waiting. Approved later, it is paid with the next payroll. Nobody approves their own. **Why:** staying late is not the same as being asked to work, and the cost is agreed before it is paid.
 
 **Deductions for lateness and absence.** The standard is *only show it in the timesheets*. With *suggest a deduction*, HR accepts or removes each one in the draft payroll. With *deduct automatically*, it is taken off and HR can still remove it. Check that your contracts and the Labour Act allow a deduction before you choose one.

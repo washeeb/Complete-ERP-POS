@@ -48,6 +48,7 @@ Schedule::command('erp:payment-summary')->everyFiveMinutes()->withoutOverlapping
 Schedule::command('vendor:license-reminders')->dailyAt('08:00')->withoutOverlapping(30); // licence server only: renewal reminders
 Schedule::command('license:sync-prune')->dailyAt('04:10')->withoutOverlapping(30); // licence server only: used nonces and old push answers
 Schedule::command('erp:iot')->everyMinute()->withoutOverlapping(5); // sensors: silent ones, late alarms, reminders, sensor clouds (head office, add-on)
+Schedule::command('erp:clock')->everyFiveMinutes()->withoutOverlapping(10); // clock-in devices this server asks for their scans (head office, add-on)
 Schedule::command('erp:service')->everyFiveMinutes()->withoutOverlapping(10); // service desk deadlines, maintenance plans due (head office, add-on)
 Schedule::command('erp:crm')->everyFiveMinutes()->withoutOverlapping(10); // CRM: follow-up reminders, scheduled campaigns (head office, add-on)
 Schedule::command('erp:pricing-rules')->hourlyAt(40)->withoutOverlapping(30); // selling prices follow deliveries and freight (head office, incl. synced from branches)

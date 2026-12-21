@@ -1156,6 +1156,7 @@ try {
         ['Timesheets', /\/office\/timesheets/, () => page.getByRole('table', { name: 'Timesheets' })],
         ['Rota', /\/office\/rota/, () => page.getByRole('table', { name: 'Rota' })],
         ['Working hours', /\/office\/working-hours/, () => page.getByRole('table', { name: 'Shifts' })],
+        ['Clock-in devices', /\/office\/clock-devices/, () => page.getByRole('table', { name: 'Devices' })], // where the add-on is on
         ['Leave', /\/office\/leave$/, () => page.getByText('No leave requests match.').or(page.getByRole('table', { name: 'Leave' }).getByRole('row').nth(1))],
         ['Payroll', /\/office\/payroll$/, () => page.getByText('No payroll yet.').or(page.getByRole('table', { name: 'Payroll' }).getByRole('row').nth(1))],
         ['Loans & advances', /\/office\/loans$/, () => page.getByText('No loans or advances.').or(page.getByRole('table', { name: 'Loans and advances' }).getByRole('row').nth(1))],
@@ -1163,7 +1164,7 @@ try {
         await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: /People/ }).first().click()
         const l = page.getByRole('navigation', { name: 'People' }).getByRole('link', { name: menuName(link) }).first()
         if (!await l.count()) {
-          if (link !== 'My leave & payslips') problems.push(`${look} ${w}: People has no ${link} link`)
+          if (link !== 'My leave & payslips' && link !== 'Clock-in devices') problems.push(`${look} ${w}: People has no ${link} link`)
           await page.keyboard.press('Escape')
           continue
         }
@@ -1185,7 +1186,7 @@ try {
           await panel.getByRole('button', { name: 'Close' }).click()
           await panel.waitFor({ state: 'hidden' })
         }
-        if (link !== 'Working hours' && link !== 'My leave & payslips' && !await page.getByRole('button', { name: 'Export' }).count()) problems.push(`${look} ${w}: ${link} has no Export`)
+        if (!['Working hours', 'Clock-in devices', 'My leave & payslips'].includes(link) && !await page.getByRole('button', { name: 'Export' }).count()) problems.push(`${look} ${w}: ${link} has no Export`)
         if (link === 'Payroll' && await page.getByRole('table', { name: 'Payroll' }).getByRole('row').nth(1).count()) {
           await page.getByRole('table', { name: 'Payroll' }).getByRole('row').nth(1).click()
           await page.getByRole('table', { name: 'Payslips' }).getByRole('row').nth(1).waitFor({ timeout: 15000 }).catch(() => problems.push(`${look} ${w}: the payroll did not show its payslips`))

@@ -28,7 +28,6 @@ use App\Support\Words;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Working time in the back office (owner 2026-12-20): Timesheets (hours against the plan, overtime to approve, clock
@@ -134,7 +133,7 @@ final class WorkTimeScreen
     private function rows(array $p, string $from, string $to): array
     {
         $all = self::people($p, $from, $to);
-        $people = $all->whereNotNull('user_id')->values(); // clock-ins belong to a sign-in
+        $people = $all->filter(fn (Employee $e) => Timesheet::canClock($e))->values(); // a sign-in (the till) or a clock-in number
         $sheets = new Timesheet($people, $from, $to, $this->tz());
         $rows = $people->map(function (Employee $e) use ($sheets) {
             $s = $sheets->of($e->id);
@@ -193,7 +192,7 @@ final class WorkTimeScreen
     {
         $tz = $this->tz();
         $s = (new Timesheet(collect([$e]), $from, $to, $tz))->of($e->id);
-        $list = DB::table('attendance_events')->where('user_id', $e->user_id)
+        $list = Timesheet::query(collect([$e]))
             ->whereBetween('occurred_at', [CarbonImmutable::parse($from, $tz)->startOfDay()->utc(), CarbonImmutable::parse($to, $tz)->addDay()->endOfDay()->utc()])->orderBy('occurred_at')->orderBy('id')->get();
         $voided = $list->whereNotNull('voids_id')->pluck('voids_id')->flip();
 

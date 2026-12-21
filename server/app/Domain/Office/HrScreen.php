@@ -2,6 +2,7 @@
 
 namespace App\Domain\Office;
 
+use App\Domain\Clock\ClockService;
 use App\Domain\Hr\AttendanceService;
 use App\Domain\Hr\HrService;
 use App\Domain\Hr\PayslipList;
@@ -163,12 +164,12 @@ final class HrScreen
     {
         $users = IndustryContext::userScope(User::where('is_active', true))->orderBy('name')->get()->mapWithKeys(fn ($u) => [$u->id => "{$u->name} ({$u->username})"])->all();
         $v = $e ? $e->only(['name', 'gender', 'phone', 'email', 'address', 'ghana_card_no', 'ssnit_no', 'department_id', 'branch_id', 'job_title', 'employment_type',
-            'pay_method', 'bank_name', 'bank_account_no', 'momo_number', 'notes', 'user_id']) : [];
+            'pay_method', 'bank_name', 'bank_account_no', 'momo_number', 'notes', 'user_id', 'clock_no']) : [];
         $v = array_map(fn ($x) => (string) ($x ?? ''), $v) + ['name' => '', 'gender' => '', 'phone' => '', 'email' => '', 'address' => '', 'ghana_card_no' => '', 'ssnit_no' => '',
             'department_id' => '', 'branch_id' => (string) FinanceUi::hq(), 'job_title' => '', 'employment_type' => 'permanent', 'pay_method' => 'bank', 'bank_name' => '',
-            'bank_account_no' => '', 'momo_number' => '', 'notes' => '', 'user_id' => ''];
+            'bank_account_no' => '', 'momo_number' => '', 'notes' => '', 'user_id' => '', 'clock_no' => ''];
 
-        return $this->m() + ['id' => $e?->id, 'number' => $e?->number, 'status' => $e?->status ?? 'active', 'can_terminate' => $e && $e->status === 'active' && Erp::canAnywhere('hr.manage'),
+        return $this->m() + ['clock' => ClockService::enabled() && Erp::canAnywhere('clock.manage'), 'id' => $e?->id, 'number' => $e?->number, 'status' => $e?->status ?? 'active', 'can_terminate' => $e && $e->status === 'active' && Erp::canAnywhere('hr.manage'),
             'values' => $v + ['date_of_birth' => (string) $e?->date_of_birth?->toDateString(), 'hire_date' => $e?->hire_date?->toDateString() ?? now()->toDateString(),
                 'contract_end' => (string) $e?->contract_end?->toDateString(), 'basic_salary' => $this->amount($e?->basic_salary_minor),
                 'transport_allowance' => $this->amount($e?->transport_allowance_minor), 'meal_allowance' => $this->amount($e?->meal_allowance_minor),

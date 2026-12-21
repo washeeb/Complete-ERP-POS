@@ -21,6 +21,7 @@ use App\Http\Controllers\Office\BatchesController as OfficeBatchesController;
 use App\Http\Controllers\Office\BooksController as OfficeBooksController;
 use App\Http\Controllers\Office\CashController as OfficeCashController;
 use App\Http\Controllers\Office\CatalogToolsController as OfficeCatalogToolsController;
+use App\Http\Controllers\Office\ClockDevicesController as OfficeClockDevicesController;
 use App\Http\Controllers\Office\CompanyController as OfficeCompanyController;
 use App\Http\Controllers\Office\ConnectionsController as OfficeConnectionsController;
 use App\Http\Controllers\Office\CostingController as OfficeCostingController;
@@ -655,6 +656,14 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::post('working-hours/{kind}/{id}/archive', [OfficeWorkTimeController::class, 'archive'])->whereIn('kind', ['shift', 'week'])->whereUuid('id');
     Route::post('working-hours/holidays', [OfficeWorkTimeController::class, 'holiday']);
     Route::post('working-hours/rules', [OfficeWorkTimeController::class, 'rules']);
+    // Clock-in devices (paid add-on): devices, their scans, numbers for employees, files of scans from any brand.
+    Route::get('clock-devices', [OfficeClockDevicesController::class, 'index']);
+    Route::get('clock-devices/scans', [OfficeClockDevicesController::class, 'scans']);
+    Route::get('clock-devices/scans/export', [OfficeClockDevicesController::class, 'scansExport']);
+    Route::post('clock-devices/link', [OfficeClockDevicesController::class, 'link']);
+    Route::post('clock-devices/import', [OfficeClockDevicesController::class, 'import']);
+    Route::post('clock-devices/{id?}', [OfficeClockDevicesController::class, 'save'])->whereUuid('id');
+    Route::post('clock-devices/{id}/action', [OfficeClockDevicesController::class, 'action'])->whereUuid('id');
     Route::get('leave', [OfficeHrController::class, 'leave']);
     Route::get('leave/form', [OfficeHrController::class, 'leaveForm']);
     Route::post('leave', [OfficeHrController::class, 'leaveRequest']);

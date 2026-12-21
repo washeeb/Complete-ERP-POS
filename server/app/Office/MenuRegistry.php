@@ -24,6 +24,7 @@ use App\Office\Rules\BudgetsRules;
 use App\Office\Rules\CashDeskRules;
 use App\Office\Rules\CashSetupRules;
 use App\Office\Rules\CategoryRules;
+use App\Office\Rules\ClockDevicesRules;
 use App\Office\Rules\CloseDayRules;
 use App\Office\Rules\CompanyWideAccessRules;
 use App\Office\Rules\ComputerRules;
@@ -320,6 +321,7 @@ final class MenuRegistry
             ['label' => 'Check entries', 'group' => 'Insights', 'sort' => 3, 'order' => 182, 'icon' => 'o-shield-check', 'path' => '/office/entry-checks', 'admin' => '/admin/entry-checks', 'class' => EntryFindingRules::class, 'badge' => true, 'create' => false, 'model' => 'finding'],
             ['label' => 'Rota', 'group' => 'HR & payroll', 'sort' => 2, 'order' => 183, 'icon' => 'o-calendar-days', 'path' => '/office/rota', 'admin' => '/admin/rota', 'class' => RotaRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Working hours', 'group' => 'HR & payroll', 'sort' => 2, 'order' => 184, 'icon' => 'o-adjustments-horizontal', 'path' => '/office/working-hours', 'admin' => '/admin/working-hours', 'class' => WorkingHoursRules::class, 'badge' => false, 'create' => false, 'model' => null],
+            ['label' => 'Clock-in devices', 'group' => 'HR & payroll', 'sort' => 2, 'order' => 185, 'icon' => 'o-finger-print', 'path' => '/office/clock-devices', 'admin' => '/admin/clock-devices', 'class' => ClockDevicesRules::class, 'badge' => true, 'create' => false, 'model' => null],
         ];
     }
 }

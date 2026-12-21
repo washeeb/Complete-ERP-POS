@@ -32,7 +32,8 @@ final class VendorLicensing
         'service' => 'Service desk and maintenance (paid add-on: tickets from WhatsApp, e-mail, the web and staff with deadlines; equipment register, maintenance plans and work orders)',
         'iot' => 'Sensors (paid add-on: fridge, cold-room, freezer and room temperature and humidity, power and doors; alarms by WhatsApp / SMS, temperature log for inspections)',
         'offsite_backup' => 'Off-site backups (paid add-on: encrypted copies to cloud storage — AWS S3, Backblaze B2, Wasabi, Google Drive — or another server by SFTP; a folder or USB drive is always included)',
-        'trade_portal' => 'Trade portal (paid add-on: wholesale customers sign in with a code to order at their own prices, follow orders and deliveries, see their statement and rebates and pay by mobile money)'];
+        'trade_portal' => 'Trade portal (paid add-on: wholesale customers sign in with a code to order at their own prices, follow orders and deliveries, see their statement and rebates and pay by mobile money)',
+        'clock_devices' => 'Clock-in devices (paid add-on: face, fingerprint and card terminals — Hikvision, ZKTeco and lookalikes — send each scan to the timesheets; files of scans from any brand)'];
 
     /** Paid add-ons: only when ticked by name; "all features" does not include them (owner decisions 2026-10-20, 2026-11-02). */
     /**
@@ -42,7 +43,7 @@ final class VendorLicensing
     public const PRODUCT_FEATURES = ['zoe' => ['giving' => 'Giving and finance', 'projects' => 'Projects and tasks', 'inventory' => 'Inventory',
         'media' => 'Live stream and podcast', 'member_app' => 'Member app']];
 
-    public const ADDON_FEATURES = ['remote_access', 'integrations', 'crm', 'projects', 'service', 'iot', 'offsite_backup', 'trade_portal'];
+    public const ADDON_FEATURES = ['remote_access', 'integrations', 'crm', 'projects', 'service', 'iot', 'offsite_backup', 'trade_portal', 'clock_devices'];
 
     public function __construct(private readonly AuditLog $audit, private readonly VendorBilling $billing) {}
 
