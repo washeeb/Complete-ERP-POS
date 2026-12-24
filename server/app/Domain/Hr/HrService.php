@@ -86,6 +86,26 @@ final class HrService
         });
     }
 
+    /**
+     * The signed-in person's own payslip password (kept encrypted, never shown; it opens the payslips e-mailed to them).
+     * Only that it was set goes in the audit log.
+     */
+    public function setPayslipPassword(Actor $actor, string $password): bool
+    {
+        $e = $actor->user ? Employee::where('user_id', $actor->user->id)->first() : null;
+        if (! $e) {
+            throw new AccessDenied;
+        }
+
+        return $this->recorder->transaction(function () use ($actor, $e, $password) {
+            $e->forceFill(['payslip_password' => $password, 'payslip_password_set_at' => now()])->saveQuietly();
+            $this->recorder->audit->record($actor, 'employee.payslip_password_set', $e, ['payslip_password' => ['[redacted]', '[set]']], null, $e->branch_id);
+            $this->recorder->outbox->publishRaw($actor, 'employee', $e->id, 1, 'employee.payslip_password_set', []);
+
+            return true;
+        });
+    }
+
     public function saveDepartment(Actor $actor, Department $d, string $code, string $name): Department
     {
         $this->require($actor, 'hr.manage');

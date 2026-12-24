@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Office;
 
 use App\Domain\Clock\ClockFile;
 use App\Domain\Clock\ClockService;
-use App\Domain\Clock\Hikvision;
+use App\Domain\Clock\Fetchers;
 use App\Domain\Imports\SheetFile;
 use App\Domain\Office\ClockDevicesScreen;
 use App\Domain\Org\ArchiveService;
@@ -71,7 +71,7 @@ class ClockDevicesController extends Controller
     }
 
     /** new_address · test (ask the device who it is) · fetch (ask it for scans now) · archive · restore. */
-    public function action(Request $request, string $id, ClockService $clock, Hikvision $hik, ArchiveService $archive): JsonResponse
+    public function action(Request $request, string $id, ClockService $clock, ArchiveService $archive): JsonResponse
     {
         $screen = $this->screen($request, ClockDevicesScreen::canManage());
         $d = $screen->devices()->findOrFail($id);
@@ -89,15 +89,15 @@ class ClockDevicesController extends Controller
         if ($a === 'new_address') {
             return $this->act(fn (Actor $actor) => ['message' => $clock->newAddress($actor, $d) ? 'New address made. Type it into the device.' : '']);
         }
-        abort_unless($d->brand === 'hikvision' && in_array($d->connection, ['fetch', 'both'], true) && in_array('hikvision', ClockService::brands(), true), 422,
-            'Only a Hikvision device this server asks can be tested from here.');
+        $link = Fetchers::for($d);
+        abort_unless($link !== null, 422, 'Only a device this server asks can be tested from here.');
         try {
             if ($a === 'test') {
-                $info = $hik->about($d);
+                $info = $link->about($d);
 
-                return response()->json(['message' => 'The device answered'.($info ? ': '.implode(', ', array_filter([$info['model'] ?? null, $info['firmware'] ?? null])) : '').'.']);
+                return response()->json(['message' => 'The device answered'.($info ? ': '.implode(', ', array_filter([$info['model'] ?? $info['server'] ?? null, $info['firmware'] ?? null])) : '').'.']);
             }
-            $n = $hik->fetch($d);
+            $n = $link->fetch($d);
 
             return response()->json(['message' => $n ? "{$n} new or repeated scans read." : 'No new scans.']);
         } catch (Throwable) {

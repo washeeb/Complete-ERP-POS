@@ -881,7 +881,10 @@ export type LoanList = Sorted & { filters: PeopleOptions; kinds: Option[]; owed:
   form: { employees: Option[]; kinds: Option[]; accounts: Option[]; account: string; first_month: string; today: string } | null }
 export type MyHrData = { shifts: { date: string; text: string; off: boolean; holiday: string | null }[]
   hours: { month: string; worked: string; days: number; overtime: string; approved: string; late: string | null; missing: string[]; overtime_paid: boolean } | null; currency: string; exponent: number; name: string; types: Option[]; balances: { name: string; left: number | null; allowance: number | null }[]
-  requests: LeaveRow[]; payslips: { id: string; month: string | null; net: number; open: string }[] }
+  requests: LeaveRow[]; payslips: { id: string; month: string | null; net: number; open: string }[]
+  payslip_password: { set: boolean; set_on: string | null; birth: boolean } }
+export type PayslipSendRow = { id: string; payslip_id: string; name: string; when: string; by: string; email: string; notice: string; password: string }
+export type PayslipSends = { can_send: boolean; rows: PayslipSendRow[] }
 export type HealthData = { checks: { check: string; status: 'ok' | 'warning' | 'fail'; detail: string }[]; slow_over: string
   slow: { id: string; page: string; times: number; avg: string; max: string; queries: number; last: string }[] }
 export type BackupDestinationRow = { id: string; name: string; type: string; type_label: string; keep: number; active: boolean; error: string | null; last_ok: string | null; config: Record<string, string> }
@@ -2157,6 +2160,11 @@ export const api = {
   loans: (query: string, signal?: AbortSignal) => call<LoanList>(`/office-api/loans?${query}`, { signal }),
   issueLoan: (body: Record<string, unknown>) => call<{ id: string; message: string }>('/office-api/loans', { method: 'POST', body: JSON.stringify(body) }),
   myHr: () => call<MyHrData>('/office-api/my-hr'),
+  myPayslipPassword: (password: string, password_confirmation: string) =>
+    call<{ message: string }>('/office-api/my-hr/payslip-password', { method: 'POST', body: JSON.stringify({ password, password_confirmation }) }),
+  sendPayslips: (id: string, payslips: string[]) =>
+    call<{ message: string; skipped: { name: string; why: string }[] }>(`/office-api/payroll/${id}/send`, { method: 'POST', body: JSON.stringify({ payslips }) }),
+  payslipSends: (id: string) => call<PayslipSends>(`/office-api/payroll/${id}/sends`),
   systemHealth: () => call<HealthData>('/office-api/system/health'),
   backups: () => call<BackupsData>('/office-api/system/backups'),
   backupAction: (action: 'run' | 'verify') => call<{ message: string; good: boolean; backups: BackupsData }>('/office-api/system/backups', { method: 'POST', body: JSON.stringify({ action }) }),

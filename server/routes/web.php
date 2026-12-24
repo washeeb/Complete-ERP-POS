@@ -675,9 +675,12 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('payroll/{id}/export', [OfficeHrController::class, 'runExport'])->whereUuid('id');
     Route::post('payroll/{id}/action', [OfficeHrController::class, 'runAction'])->whereUuid('id');
     Route::post('payroll/{id}/deductions', [OfficeHrController::class, 'runDeductions'])->whereUuid('id');
+    Route::post('payroll/{id}/send', [OfficeHrController::class, 'sendPayslips'])->whereUuid('id');
+    Route::get('payroll/{id}/sends', [OfficeHrController::class, 'payslipSends'])->whereUuid('id');
     Route::get('loans', [OfficeHrController::class, 'loans']);
     Route::post('loans', [OfficeHrController::class, 'loanIssue']);
     Route::get('my-hr', [OfficeHrController::class, 'mine']);
+    Route::post('my-hr/payslip-password', [OfficeHrController::class, 'myPayslipPassword']);
     Route::get('system/health', [OfficeSystemController::class, 'health']);
     Route::get('system/backups', [OfficeSystemController::class, 'backups']);
     Route::post('system/backups', [OfficeSystemController::class, 'backupAction']);

@@ -129,7 +129,7 @@ sudo apt install -y debian-keyring debian-archive-keyring apt-transport-https cu
 curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/gpg.key | sudo gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
 curl -fsSL https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt | sudo tee /etc/apt/sources.list.d/caddy-stable.list
 sudo apt update
-sudo apt install -y caddy unzip git php8.4-fpm php8.4-cli php8.4-pgsql php8.4-intl php8.4-bcmath php8.4-mbstring php8.4-xml php8.4-curl php8.4-zip php8.4-gd
+sudo apt install -y caddy unzip git php8.4-fpm php8.4-cli php8.4-pgsql php8.4-intl php8.4-bcmath php8.4-mbstring php8.4-xml php8.4-curl php8.4-zip php8.4-gd qpdf
 curl -sS https://getcomposer.org/installer | sudo php -- --install-dir=/usr/local/bin --filename=composer
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt install -y nodejs
@@ -137,6 +137,7 @@ sudo apt install -y nodejs
 
 **Why:**
 - **PHP** runs the software, and **PHP-FPM** lets several requests run at the same time. It comes from packages.sury.org, the PHP maintainer's own signed package source (the first four lines add it). The older Launchpad source (`ppa:ondrej/php`) is frozen and makes `apt update` stop with "changed its 'Label' value", so don't add it; the installer removes it from servers set up earlier. packages.sury.org republishes about every hour, and for a while afterwards `apt update` may say "File has unexpected size … Mirror sync in progress?" for it: on a server that already has PHP the installer carries on; on a new server wait a few minutes and run it again.
+- **qpdf** locks the payslips HR sends by e-mail, so only the person they are for can open them (Chapter 12).
 - **Caddy** is the web server that receives the tills' and browsers' requests. It gets and renews https certificates by itself. It comes from its makers' own signed package source.
 - **Composer** and **Node.js** are used during installation.
 

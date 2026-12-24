@@ -11,6 +11,8 @@ import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
 import { Panel, useProcStyles } from './ProcurementParts'
 
+/** Brands this server only asks (never send by themselves). */
+const ASKED = ['suprema', 'anviz']
 const TABS: [string, string][] = [['', 'Devices'], ['scans', 'Scans'], ['file', 'Bring in a file']]
 const TONE: Record<ClockDeviceRow['state'], 'success' | 'warning' | 'danger' | 'informative' | 'subtle'> = { ok: 'success', quiet: 'warning', error: 'danger', waiting: 'informative', off: 'subtle' }
 const COLUMNS: [string, string][] = [['number', 'Person\'s number'], ['time', 'Time (or date and time)'], ['date', 'Date (when the time is on its own)'], ['state', 'In / out (optional)']]
@@ -62,7 +64,7 @@ export function ClockDevicesPage() {
       .catch((e: Error & { headings?: string[] }) => { setLook(null); setFileError(e.message); if (e.headings?.length) setHeadings(e.headings) })
       .finally(() => setBusy(false))
   }
-  const fetchable = (d: ClockDeviceRow) => d.brand === 'hikvision' && d.connection !== 'push' && !d.archived
+  const fetchable = (d: ClockDeviceRow) => d.brand !== 'zkteco' && d.connection !== 'push' && !d.archived
 
   return (
     <div className={page.page}>
@@ -186,21 +188,35 @@ export function ClockDevicesPage() {
 
       {device && (
         <Ask title={device.id ? `Change ${device.name}` : 'Add a device'} go="Save" width={640} onClose={() => setDevice(null)}
-          ready={device.name.trim() !== '' && device.branch_id !== '' && (device.brand !== 'zkteco' || device.serial_no.trim() !== '') && (device.connection === 'push' || device.host.trim() !== '')}
+          ready={device.name.trim() !== '' && device.branch_id !== '' && (device.brand !== 'zkteco' || device.serial_no.trim() !== '') && (device.connection === 'push' || device.brand === 'anviz' || device.host.trim() !== '')
+            && (!ASKED.includes(device.brand) || !!device.id || (device.username.trim() !== '' && device.password !== ''))}
           run={() => api.saveClockDevice(device.id, { ...device, port: device.port || null }).then(finish)}>
           <div className={f.grid}>
             <TextField label="Name" required value={device.name} onChange={(v) => setDevice({ ...device, name: v })} placeholder="Front door, Kejetia" />
             <Choose label="Branch" required options={data.branches} value={device.branch_id} onChange={(v) => setDevice({ ...device, branch_id: v })} />
             <Choose label="Brand" required disabled={!!device.id} options={device.id ? data.all_brands : data.brands} value={device.brand}
-              onChange={(v) => setDevice({ ...device, brand: v, connection: v === 'zkteco' ? 'push' : device.connection })} />
+              onChange={(v) => setDevice({ ...device, brand: v, connection: v === 'zkteco' ? 'push' : ASKED.includes(v) ? 'fetch' : device.connection, kind_from: v === 'anviz' ? 'order' : device.kind_from })} />
             {device.brand === 'hikvision' && <Choose label="How scans arrive" required options={data.connections} value={device.connection} onChange={(v) => setDevice({ ...device, connection: v })} />}
             {device.brand === 'zkteco' && <TextField label="Serial number" required hint="On the label, or Menu → System Info → Device Info." value={device.serial_no} onChange={(v) => setDevice({ ...device, serial_no: v })} />}
-            {device.connection !== 'push' && <>
+            {device.connection !== 'push' && device.brand === 'hikvision' && <>
               <TextField label="Device address in the building" required value={device.host} onChange={(v) => setDevice({ ...device, host: v })} placeholder="192.168.1.64" />
               <TextField label="Port" hint="Empty for the usual (80)." value={device.port} onChange={(v) => setDevice({ ...device, port: v.replace(/\D/g, '') })} />
               <TextField label="Device user" value={device.username} onChange={(v) => setDevice({ ...device, username: v })} placeholder="admin" />
               <TextField label="Device password" type="password" autoComplete="new-password" hint={device.has_password ? 'Kept. Type a new one only to change it.' : 'Kept encrypted; never shown again.'}
                 value={device.password} onChange={(v) => setDevice({ ...device, password: v })} />
+            </>}
+            {device.brand === 'suprema' && <>
+              <TextField label="BioStar 2 server address" required hint="In the building, as staff open BioStar 2 in a browser." value={device.host} onChange={(v) => setDevice({ ...device, host: v })} placeholder="192.168.1.20" />
+              <TextField label="Port" hint="Empty for the usual (443)." value={device.port} onChange={(v) => setDevice({ ...device, port: v.replace(/\D/g, '') })} />
+              <TextField label="BioStar 2 user" required={!device.id} value={device.username} onChange={(v) => setDevice({ ...device, username: v })} placeholder="zionex" />
+              <TextField label="BioStar 2 password" required={!device.id} type="password" autoComplete="new-password" hint={device.has_password ? 'Kept. Type a new one only to change it.' : 'Kept encrypted; never shown again.'}
+                value={device.password} onChange={(v) => setDevice({ ...device, password: v })} />
+            </>}
+            {device.brand === 'anviz' && <>
+              <TextField label="API key" required={!device.id} hint="CrossChex Cloud → Developer mode (Anviz switches it on for the account)." value={device.username} onChange={(v) => setDevice({ ...device, username: v })} />
+              <TextField label="API secret" required={!device.id} type="password" autoComplete="new-password" hint={device.has_password ? 'Kept. Type a new one only to change it.' : 'Kept encrypted; never shown again.'}
+                value={device.password} onChange={(v) => setDevice({ ...device, password: v })} />
+              <TextField label="CrossChex Cloud API address (optional)" hint="Empty: api.ap.crosschexcloud.com. Another region only if Anviz gives you one." value={device.host} onChange={(v) => setDevice({ ...device, host: v })} />
             </>}
             <Choose label="In or out" required options={data.kind_from} value={device.kind_from} onChange={(v) => setDevice({ ...device, kind_from: v })} />
             <TextField label="Only from this internet address (optional)" hint="The branch's fixed address, if it has one: scans from anywhere else are refused." value={device.allowed_ip} onChange={(v) => setDevice({ ...device, allowed_ip: v })} />

@@ -15,7 +15,7 @@ For a product made for one kind of business, the file is named after it, for exa
 3. Choose **Setup A** (this PC is also the till) or **Setup B** (shop server for tills on the network). Leave the server id as **HQ** unless SyncLytics gave you a branch server id (Chapter 10).
 4. **Reached from the internet?** Leave both boxes empty for a server used only in the shop (the usual case). Only if this server has an internet name pointing to it (for example `shop.example.com`, with ports 80 and 443 forwarded to it by your router), type that name and an e-mail address.
    **Why:** with an internet name, a free certificate from Let's Encrypt is fetched and renewed automatically. Without one, the server makes its own certificate for the shop network (4.9).
-5. A blue window shows each step. It downloads PostgreSQL, PHP, Composer and the **Caddy** web server from their official sites (about 450 MB; keep the internet on) and checks each download against its published checksum. It then creates the database with its own random password, the settings, the keys, the tables, and the start-up tasks.
+5. A blue window shows each step. It downloads PostgreSQL, PHP, Composer, the **Caddy** web server and **qpdf** (it locks payslips sent by e-mail) from their official sites (about 450 MB; keep the internet on) and checks each download against its published checksum. It then creates the database with its own random password, the settings, the keys, the tables, and the start-up tasks.
 6. At the end it shows the **backup passphrase** — write it on paper and keep it away from the server (Chapter 12) — and asks for your company name and the owner's account.
 
 **Why:** the installer follows exactly the manual steps below, so you can still read them to understand what was done, or do them by hand on an unusual PC.
@@ -35,7 +35,7 @@ The usual way above needs internet. If the shop has no internet on the day, or t
    powershell -ExecutionPolicy Bypass -File offline-pack.ps1 -Out D:\offline-pack
    ```
 
-   **Why:** it downloads PostgreSQL, PHP, the Caddy web server and Composer (about 450 MB) and checks each one against
+   **Why:** it downloads PostgreSQL, PHP, the Caddy web server, qpdf and Composer (about 460 MB) and checks each one against
    the fingerprint its maker publishes, so a damaged or tampered file is caught before it reaches the shop. It writes
    `offline-pack.json`, the list of files and their fingerprints.
 2. Copy the setup file and the **`offline-pack`** folder **side by side** onto a USB stick, then onto the server PC.

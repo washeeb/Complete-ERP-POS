@@ -19,6 +19,9 @@ return [
     // Requests slower than this are noted for Setup → Health (milliseconds).
     'slow_request_ms' => (int) env('ERP_SLOW_REQUEST_MS', 1000),
 
+    // qpdf locks the payslip PDFs sent by e-mail (AES-256). The installers add it; "qpdf" if it is on the PATH.
+    'qpdf' => env('ERP_QPDF', 'qpdf'),
+
     // Where "Report a problem" and the daily pilot report go when the go-live plan names no support address.
     // Where problem reports and the pilot report go when the go-live plan names no address: the publisher's support by default.
     'support_email' => env('ERP_SUPPORT_EMAIL') ?: (env('BRAND_VENDOR') ? null : 'info@synclyticsenterprisesystems.com'),
