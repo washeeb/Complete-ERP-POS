@@ -8,7 +8,8 @@ import { Panel, useProcStyles } from './ProcurementParts'
 const useStyles = makeStyles({
   row: { display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto', gap: '8px 10px', alignItems: 'start', marginBottom: '10px',
     '@media (max-width: 760px)': { gridTemplateColumns: '1fr 1fr' } },
-  bin: { marginTop: '26px' },
+  item: { '@media (max-width: 760px)': { gridColumn: '1 / -1' } }, // on a phone the name has the whole line
+  bin: { marginTop: '26px', justifySelf: 'start' },
 })
 
 /** Every line has its item and an amount, and does not end before it starts. */
@@ -31,7 +32,7 @@ export function PayLines({ form, lines, onChange }: { form: EmployeeForm; lines:
         const c = choices.find((x) => x.id === l.item)
         return (
           <div key={i} className={own.row}>
-            <Choose label={c?.kind === 'deduction' ? 'Deduction' : c ? 'Allowance' : 'Allowance or deduction'} required value={l.item}
+            <Choose className={own.item} label={c?.kind === 'deduction' ? 'Deduction' : c ? 'Allowance' : 'Allowance or deduction'} required value={l.item}
               options={choices.map((x) => ({ id: x.id, label: x.kind === 'deduction' ? `${x.label} (deduction)` : x.label }))}
               onChange={(x) => { const n = choices.find((y) => y.id === x); put(i, { item: x, value: n && n.percent === c?.percent && l.value ? l.value : n?.value ?? '' }) }} />
             <TextField label={c?.percent ? '% of basic' : 'Amount'} required type="number" min={0} max={c?.percent ? 100 : undefined} step="any" prefix={c?.percent ? '%' : form.currency} value={l.value} onChange={(x) => put(i, { value: x })} />
