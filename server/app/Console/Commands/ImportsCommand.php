@@ -27,6 +27,7 @@ class ImportsCommand extends Command
         }
         try {
             ImportService::abandonStale();
+            ImportService::forgetConfidential();
             while ($next = DataImport::withoutGlobalScopes()->where('status', 'queued')->orderBy('created_at')->first()) {
                 $tenants->set($next->tenant_id);
                 $done = $imports->runQueued($next);

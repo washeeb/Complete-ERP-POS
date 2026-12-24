@@ -11,8 +11,11 @@ use App\Models\Employee;
 use App\Models\EmployeePayItem;
 use App\Models\EmployeeSalary;
 use App\Models\PayItem;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 // Salaries by month, and employees with their pay from a file (owner 2026-12-24).
 beforeEach(function () {
@@ -143,4 +146,21 @@ it('shows an import only to people who may run that kind', function () {
     $this->getJson("/office-api/system/import/{$r->id}")->assertNotFound();
     $this->get("/office-api/system/import/{$r->id}/errors")->assertNotFound();
     expect(DataImport::count())->toBe(1);
+});
+
+it('deletes a staff file that nobody imported', function () {
+    Storage::fake('local');
+    $this->actingAs($this->hrm, 'web');
+    $file = UploadedFile::fake()->createWithContent('staff.csv', "name,basic_salary\nYaw,9000\n");
+    $this->post('/office-api/system/import/upload?type=employees', ['type' => 'employees', 'file' => $file])->assertOk();
+    Storage::disk('local')->put('imports/products.csv', 'x'); // other imports are kept
+    [$kept] = Storage::disk('local')->files(ImportService::CONFIDENTIAL);
+    Artisan::call('erp:imports');
+    Storage::disk('local')->assertExists($kept);
+    touch(Storage::disk('local')->path($kept), now()->subDays(3)->getTimestamp());
+    touch(Storage::disk('local')->path('imports/products.csv'), now()->subDays(3)->getTimestamp());
+    clearstatcache();
+    Artisan::call('erp:imports');
+    Storage::disk('local')->assertMissing($kept);
+    Storage::disk('local')->assertExists('imports/products.csv');
 });

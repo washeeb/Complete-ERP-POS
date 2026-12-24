@@ -7,4 +7,4 @@
 ### Fixed
 - The import history, results and error reports are shown only to people who may run that kind of import. Before, anyone who could import one thing could open the results of all.
 ### Security
-- An import cannot change the bank or MoMo details of someone already employed; that is done on their page, with a check of who is making the change. Employee files are deleted from the server once imported.
+- An import cannot change the bank or MoMo details of someone already employed; that is done on their page, with a check of who is making the change. Employee files are deleted from the server once imported, or after two days if they never are.

@@ -194,7 +194,7 @@ class GoLiveController extends Controller
         } catch (DomainException $e) {
             return response()->json(['error' => $e->errorCode, 'detail' => $e->getMessage()], 422);
         }
-        $stored = $file->store('imports', 'local');
+        $stored = $file->store(ImportService::importer($type)->confidential() ? ImportService::CONFIDENTIAL : 'imports', 'local');
         $token = (string) Str::uuid7();
         Cache::put("office-import:{$request->user()->id}:{$token}", ['path' => $stored, 'name' => $file->getClientOriginalName(), 'hash' => hash_file('sha256', $file->getRealPath())], now()->addDay());
         $i = ImportService::importer($type);

@@ -52,7 +52,7 @@ final class EmployeesImporter extends Importer
     {
         return 'One row per person, matched by employee number, else Ghana Card, else SSNIT number; anyone else is a new employee. Empty cells leave a detail unchanged. '
             .'For a pay rise, download the current data, change the amounts and put the month they start in pay_from: earlier months keep the old pay. '
-            .'Write 0 to stop an allowance or deduction. Bank and MoMo details of people already here are changed on their own page. The file is deleted from the server after it is imported.';
+            .'Write 0 to stop an allowance or deduction. Bank and MoMo details of people already here are changed on their own page. The file is deleted from the server after it is imported, or after two days if it never is.';
     }
 
     public function permission(): string

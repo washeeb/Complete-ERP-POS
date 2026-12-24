@@ -273,7 +273,7 @@ Then open the employee (**People → Employees**), and under **Allowances and de
 - **New staff:** download the template, fill one row for each person, choose the file and press **Check file**. Nothing is saved until you press **Import**. **Why check first:** it lists every mistake with its row, so you can correct the file.
 - **Pay rises for everyone:** download the current data, change the amounts and write the month they start in **pay_from** (for example 2027-01). Your own allowances and deductions are columns too; write 0 to stop one.
 - **Bank and mobile money numbers** of people already employed cannot be changed in a file. Do it on their page. **Why:** the page asks you to prove who you are, so nobody can quietly send wages to another account.
-- Delete your own copy of the file, or keep it somewhere safe: it shows what everyone earns. The system deletes its copy after the import.
+- Delete your own copy of the file, or keep it somewhere safe: it shows what everyone earns. The system deletes its copy after the import, or after two days if you never import it.
 
 **Bonuses and 13th month.** Open **People → Payroll → Bonuses**, choose the month and press **Give a bonus**, or **13th month**, which is already filled in as one full month's basic salary. Choose who gets it: everyone, some branches, departments or employment types, or people you pick. Turn on **Less for people who joined this year** to give new staff the share of the months they worked. Then prepare that month's payroll, or press **Recalculate** if it is already prepared.
 

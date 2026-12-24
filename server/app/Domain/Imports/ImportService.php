@@ -34,6 +34,7 @@ use App\Support\Words;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -72,6 +73,11 @@ final class ImportService
 
     /** Rows per transaction: a few seconds at most, so sales and other changes get through in between. */
     public const BATCH = 50;
+
+    /** Where uploaded files with private details wait, apart from the others, and for how long at most. */
+    public const CONFIDENTIAL = 'imports/confidential';
+
+    public const CONFIDENTIAL_DAYS = 2;
 
     /** Files with more rows than this run in the background (erp:imports), never inside a web request. */
     public static int $backgroundFrom = 500;
@@ -283,6 +289,17 @@ final class ImportService
     {
         DataImport::withoutGlobalScopes()->where('status', 'running')->where('updated_at', '<', now()->subHours(3))
             ->update(['status' => 'failed', 'completed_at' => now(), 'errors' => json_encode([['row' => 0, 'ref' => 'whole file', 'message' => 'It stopped before finishing (the server restarted). Nothing past the last saved batch was kept: check the products, then import again.', 'values' => []]])]);
+    }
+
+    /** Files with private details that nobody imported: deleted after CONFIDENTIAL_DAYS, so pay never stays behind. */
+    public static function forgetConfidential(): void
+    {
+        $disk = Storage::disk('local');
+        foreach ($disk->files(self::CONFIDENTIAL) as $f) {
+            if ($disk->lastModified($f) < now()->subDays(self::CONFIDENTIAL_DAYS)->getTimestamp()) {
+                $disk->delete($f);
+            }
+        }
     }
 
     /** The rows in batches, each its own transaction: kept when $commit, otherwise undone. */
