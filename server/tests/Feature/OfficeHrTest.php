@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Models\PayItem;
 use App\Models\PayrollRun;
 use App\Models\Till;
 use App\Security\ScopeType;
@@ -35,11 +36,12 @@ it('adds an employee, changes them, ends their employment and keeps pay details 
     expect($form['values'])->toMatchArray(['employment_type' => 'permanent', 'pay_method' => 'bank', 'overtime_rate' => '1.5', 'standard_day_hours' => '', 'overtime_paid' => true])->and($form['company_day_hours'])->toBe(8)->and($form['users'])->not->toBeEmpty();
     $base = ['name' => 'Esi Cashier', 'branch_id' => $this->hq->id, 'employment_type' => 'permanent', 'hire_date' => '2026-01-05', 'basic_salary' => '2000', 'pay_method' => 'bank'];
     $this->postJson('/office-api/employees', $base)->assertStatus(422); // a bank account is needed
-    $id = $this->postJson('/office-api/employees', $base + ['bank_name' => 'GCB', 'bank_account_no' => '1020304050', 'transport_allowance' => '200', 'user_id' => $this->cashier->id,
+    $id = $this->postJson('/office-api/employees', $base + ['bank_name' => 'GCB', 'bank_account_no' => '1020304050', 'pay_items' => [['item' => PayItem::where('code', 'TRANSPORT')->sole()->id, 'value' => '200', 'from' => '2026-01']], 'user_id' => $this->cashier->id,
         'tier3_pct' => '5', 'overtime_junior' => true])->assertOk()->json('id');
     $e = Employee::find($id);
-    expect($e)->basic_salary_minor->toBe(200000)->transport_allowance_minor->toBe(20000)->tier3_bp->toBe(500)->overtime_junior->toBeTrue()->number->toStartWith('EMP-');
+    expect($e)->basic_salary_minor->toBe(200000)->tier3_bp->toBe(500)->overtime_junior->toBeTrue()->number->toStartWith('EMP-');
     $one = $this->getJson("/office-api/employees/{$id}/form")->assertOk()->json();
+    expect($one['pay_items']['rows'][0])->toMatchArray(['value' => '200.00', 'from' => '2026-01', 'to' => '']);
     expect($one['values'])->toMatchArray(['basic_salary' => '2000.00', 'bank_account_no' => '1020304050', 'tier3_pct' => '5']);
     $this->postJson("/office-api/employees/{$id}", array_merge($one['values'], ['pay_method' => 'momo', 'momo_number' => '0244000000', 'basic_salary' => '2100']))->assertOk();
     expect(Employee::find($id))->basic_salary_minor->toBe(210000)->pay_method->toBe('momo')->bank_account_no->toBe('1020304050'); // kept, as the current form

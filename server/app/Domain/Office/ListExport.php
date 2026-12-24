@@ -575,15 +575,21 @@ final class ListExport
             ? ['Gross' => 'gross_minor', 'SSNIT' => 'ssnit_employee_minor', 'PAYE' => 'paye_minor', 'Net pay' => 'net_minor']
             : ['Basic' => 'basic_minor', 'Gross' => 'gross_minor', 'Taxable' => 'taxable_minor', 'SSNIT (employee)' => 'ssnit_employee_minor', 'PAYE' => 'paye_minor', 'Tier 3' => 'tier3_minor',
                 'Welfare' => 'welfare_minor', 'Loans' => 'loans_minor', 'Net pay' => 'net_minor', 'SSNIT (employer)' => 'ssnit_employer_minor', 'Tier 1' => 'tier1_minor', 'Tier 2' => 'tier2_minor'];
+        if (! $short) { // each allowance and deduction of its own, beside the amounts every payroll has
+            $own = fn (string $kind) => $rows->flatMap(fn ($r) => $r['slip']->lines)->filter(fn ($l) => $l['kind'] === $kind && (isset($l['item']) || in_array($l['code'], ['TRANSPORT', 'MEAL'], true)))
+                ->unique('code')->sortBy('label')->mapWithKeys(fn ($l) => [isset($columns[$n = $l['name'] ?? $l['label']]) ? "{$n} ({$l['code']})" : $n => 'line:'.$l['code']])->all();
+            $columns = ['Basic' => 'basic_minor'] + $own('earning') + array_slice($columns, 1, 6) + $own('deduction') + $columns;
+        }
+        $value = fn ($slip, string $c) => str_starts_with($c, 'line:') ? (int) collect($slip->lines)->where('code', substr($c, 5))->sum('amount_minor') : (int) $slip->{$c};
         $who = $short ? ['Number', 'Name', 'Branch', 'Department', 'Type'] : ['Number', 'Name', 'Job title', 'Branch', 'Department', 'Type', 'SSNIT no.', 'Ghana Card', 'Days worked', 'Overtime hours'];
-        $line = function (array $r) use ($columns, $short) {
+        $line = function (array $r) use ($columns, $short, $value) {
             [$slip, $e] = [$r['slip'], $r['slip']->employee];
             $first = $short ? [$r['number'], $r['name'], $r['branch'], $r['department'], $r['type']]
                 : [$r['number'], $r['name'], $r['job_title'], $r['branch'], $r['department'], $r['type'], $e['ssnit_no'] ?? '', $e['ghana_card_no'] ?? '', $slip->days_worked, number_format($slip->overtime_hours, 2)];
 
-            return array_map('strval', [...$first, ...array_map(fn ($c) => $this->money((int) $slip->{$c}), array_values($columns)), $r['pay']]);
+            return array_map('strval', [...$first, ...array_map(fn ($c) => $this->money($value($slip, $c)), array_values($columns)), $r['pay']]);
         };
-        $total = fn ($some, string $label) => array_map('strval', ['', $label, ...array_fill(0, count($who) - 2, ''), ...array_map(fn ($c) => $this->money((int) $some->sum(fn ($r) => $r['slip']->{$c})), array_values($columns)), '']);
+        $total = fn ($some, string $label) => array_map('strval', ['', $label, ...array_fill(0, count($who) - 2, ''), ...array_map(fn ($c) => $this->money((int) $some->sum(fn ($r) => $value($r['slip'], $c))), array_values($columns)), '']);
         $group = PayslipList::group($p);
         $out = [];
         foreach ($group ? $rows->groupBy($group) : [$rows] as $name => $some) {

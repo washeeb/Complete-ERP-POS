@@ -11,9 +11,11 @@ use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\EmployeeLoan;
+use App\Models\EmployeePayItem;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\Message;
+use App\Models\PayItem;
 use App\Models\PayrollProfile;
 use App\Models\PayrollRun;
 use App\Models\Payslip;
@@ -24,6 +26,7 @@ use App\Office\Rules\EmployeeLoanRules;
 use App\Office\Rules\EmployeeRules;
 use App\Office\Rules\LeaveRequestRules;
 use App\Office\Rules\MyHrRules;
+use App\Office\Rules\PayItemRules;
 use App\Office\Rules\PayrollRunRules;
 use App\Support\Erp;
 use App\Support\IndustryContext;
@@ -174,16 +177,28 @@ final class HrScreen
         return $this->m() + ['clock' => ClockService::enabled() && Erp::canAnywhere('clock.manage'), 'id' => $e?->id, 'number' => $e?->number, 'status' => $e?->status ?? 'active', 'can_terminate' => $e && $e->status === 'active' && Erp::canAnywhere('hr.manage'),
             'values' => $v + ['date_of_birth' => (string) $e?->date_of_birth?->toDateString(), 'hire_date' => $e?->hire_date?->toDateString() ?? now()->toDateString(),
                 'contract_end' => (string) $e?->contract_end?->toDateString(), 'basic_salary' => $this->amount($e?->basic_salary_minor),
-                'transport_allowance' => $this->amount($e?->transport_allowance_minor), 'meal_allowance' => $this->amount($e?->meal_allowance_minor),
                 'welfare' => $this->amount($e?->welfare_minor), 'overtime_rate' => $e ? (string) ($e->overtime_rate_bp / 10000) : '1.5',
                 'tier3_pct' => $e ? (string) ($e->tier3_bp / 100) : '0', 'commission_pct' => $e ? (string) ($e->commission_bp / 100) : '0',
                 'standard_day_hours' => (string) ($e?->standard_day_hours ?? ''), 'overtime_paid' => (bool) ($e?->overtime_paid ?? true),
                 'overtime_junior' => (bool) $e?->overtime_junior, 'ssnit_exempt' => (bool) $e?->ssnit_exempt, 'takes_appointments' => (bool) $e?->takes_appointments],
+            'pay_items' => $this->payItems($e), 'can_add_items' => PayItemRules::canManage(),
             'company_day_hours' => (int) (PayrollProfile::inForce()?->rules['standard_day_hours'] ?? 8),
             'genders' => self::choices(['female' => 'Female', 'male' => 'Male']), 'users' => self::choices($users), 'branches' => self::choices(FinanceUi::branches()),
             'departments' => self::choices(Department::where(fn ($q) => $q->whereNull('archived_at')->orWhere('id', $e?->department_id))->orderBy('name')->pluck('name', 'id')->all()),
             'types' => self::choices(Employee::TYPES), 'pay_methods' => self::choices(Employee::PAY_METHODS)]
             + ($e ? (new CompanyScreen($this->user))->archiveOf($e) : ['archived' => false, 'can_archive' => false, 'archive_blockers' => [], 'can_restore' => false]);
+    }
+
+    /** The allowances and deductions this employee has, and the ones that can be given. */
+    private function payItems(?Employee $e): array
+    {
+        $rows = $e ? EmployeePayItem::with('payItem')->where('employee_id', $e->id)->get()->sortBy(fn ($r) => [$r->payItem->kind, mb_strtolower($r->payItem->name), (string) $r->starts_on?->toDateString()]) : collect();
+
+        return ['rows' => $rows->map(fn ($r) => ['id' => $r->id, 'item' => $r->pay_item_id, 'value' => $r->percent_bp !== null ? (string) ($r->percent_bp / 100) : $this->amount($r->amount_minor),
+            'from' => (string) $r->starts_on?->format('Y-m'), 'to' => (string) $r->ends_on?->format('Y-m')])->values()->all(),
+            'choices' => PayItem::where(fn ($q) => $q->whereNull('archived_at')->orWhereIn('id', $rows->pluck('pay_item_id')))->orderBy('kind')->orderBy('name')->get()
+                ->map(fn (PayItem $i) => ['id' => $i->id, 'label' => $i->name, 'kind' => $i->kind, 'percent' => $i->basis === 'percent',
+                    'value' => $i->default_bp ? (string) ($i->default_bp / 100) : ($i->default_minor ? $this->amount($i->default_minor) : '')])->all()];
     }
 
     // -------------------------------------------------------------------------------------------- Leave
@@ -302,7 +317,7 @@ final class HrScreen
 
         return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'sort' => $sort, 'dir' => $dir, 'statuses' => self::choices(PayrollRun::STATUSES),
             'years' => PayrollRun::distinct()->orderByDesc('year')->pluck('year')->map(fn ($y) => ['id' => (string) $y, 'label' => (string) $y])->all(),
-            'can_prepare' => Erp::canAnywhere('payroll.prepare'), 'months' => self::choices(collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => date('F', mktime(0, 0, 0, $m, 1))])->all()),
+            'can_items' => PayItemRules::canAccess(), 'can_prepare' => Erp::canAnywhere('payroll.prepare'), 'months' => self::choices(collect(range(1, 12))->mapWithKeys(fn ($m) => [$m => date('F', mktime(0, 0, 0, $m, 1))])->all()),
             'now' => ['month' => (string) now()->month, 'year' => (string) now()->year, 'pay_date' => now()->endOfMonth()->toDateString()],
             'rows' => $q->forPage($page, $per)->get()->map(fn (PayrollRun $r) => ['id' => $r->id, 'number' => $r->number,
                 'month' => $r->period_start?->format('F Y'), 'people' => (int) ($r->totals['n'] ?? 0), 'gross' => $t($r, 'gross_minor'), 'paye' => $t($r, 'paye_minor'),
@@ -329,11 +344,33 @@ final class HrScreen
             'payslips' => $rows->map(fn (array $x) => ['id' => $x['slip']->id, 'employee' => $x['name'], 'number' => $x['number'], 'job_title' => $x['job_title'], 'branch' => $x['branch'],
                 'department' => $x['department'], 'type' => $x['type'], 'left' => $x['status'] !== 'active', 'gross' => $x['gross'], 'ssnit' => $x['ssnit'], 'paye' => $x['paye'], 'net' => $x['net'],
                 'paid_by' => $x['pay'], 'in_group' => ($g = PayslipList::group($p)) ? $x[$g] : '', 'open' => "/print/payslip/{$x['slip']->id}"])->all(),
-            'attendance' => $this->attendance($r),
+            'attendance' => $this->attendance($r), 'changes' => $this->payChanges($r),
             'actions' => ['recalculate' => $r->status === 'draft' && Erp::canAnywhere('payroll.prepare'),
                 'approve' => $r->status === 'draft' && Erp::canAnywhere('payroll.approve') && $r->prepared_by !== $this->user->id,
                 'pay' => $pay ? ['accounts' => self::choices(FinanceUi::moneyAccounts()), 'bank' => (string) Account::where('system_key', 'bank')->value('id'),
                     'cash' => (string) Account::where('system_key', 'cash_office')->value('id'), 'today' => now()->toDateString()] : null]];
+    }
+
+    /**
+     * What differs from the payroll before it: who is new or gone, and each salary, allowance or deduction that changed, so
+     * whoever approves sees every change without comparing two months by hand.
+     */
+    private function payChanges(PayrollRun $r): ?array
+    {
+        $before = PayrollRun::where('period_start', '<', $r->period_start)->orderByDesc('period_start')->first();
+        if (! $before) {
+            return null;
+        }
+        $pay = fn (PayrollRun $x) => $x->payslips()->get(['employee_id', 'employee', 'lines'])->keyBy('employee_id')->map(fn ($p) => ['name' => (string) ($p->employee['name'] ?? ''),
+            'lines' => collect($p->lines)->filter(fn ($l) => isset($l['item']) || in_array($l['code'], ['BASIC', 'TRANSPORT', 'MEAL', 'WELFARE'], true))
+                ->mapWithKeys(fn ($l) => [$l['code'] => ['what' => $l['name'] ?? $l['label'], 'amount' => (int) $l['amount_minor']]])]);
+        [$old, $new] = [$pay($before), $pay($r)];
+        $rows = $new->intersectByKeys($old)->flatMap(fn ($n, $id) => $n['lines']->keys()->merge($old[$id]['lines']->keys())->unique()
+            ->map(fn ($c) => ['name' => $n['name'], 'what' => ($n['lines'][$c] ?? $old[$id]['lines'][$c])['what'], 'before' => $old[$id]['lines'][$c]['amount'] ?? null, 'after' => $n['lines'][$c]['amount'] ?? null])
+            ->filter(fn ($x) => $x['before'] !== $x['after']))->sortBy([['name', 'asc'], ['what', 'asc']])->values();
+
+        return ['since' => $before->period_start->format('F Y'), 'total' => $rows->count(), 'rows' => $rows->take(200)->all(),
+            'joined' => $new->diffKeys($old)->pluck('name')->sort()->values()->all(), 'left' => $old->diffKeys($new)->pluck('name')->sort()->values()->all()];
     }
 
     /**

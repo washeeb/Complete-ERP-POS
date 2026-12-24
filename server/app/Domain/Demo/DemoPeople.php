@@ -5,6 +5,7 @@ namespace App\Domain\Demo;
 use App\Domain\Clock\ClockService;
 use App\Domain\Hr\AttendanceService;
 use App\Domain\Hr\HrService;
+use App\Domain\Hr\PayItems;
 use App\Domain\Hr\Timesheet;
 use App\Domain\Hr\WorkTimeService;
 use App\Domain\Support\Actor;
@@ -16,6 +17,7 @@ use App\Models\Device;
 use App\Models\Employee;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Models\PayItem;
 use App\Models\User;
 use App\Models\WorkPattern;
 use App\Models\WorkShift;
@@ -75,7 +77,7 @@ final class DemoPeople
     private array $clocks = [];
 
     public function __construct(private readonly HrService $service, private readonly AttendanceService $attendance, private readonly WorkTimeService $time,
-        private readonly ClockService $clock)
+        private readonly ClockService $clock, private readonly PayItems $items)
     {
         $this->dice = new DemoClock(101);
     }
@@ -90,7 +92,10 @@ final class DemoPeople
         foreach (['MGMT' => 'Management', 'FIN' => 'Finance and HR', 'SHOP' => 'Shop floor', 'OPS' => 'Operations'] as $code => $name) {
             $departments[$code] = $this->service->saveDepartment($this->hr, new Department, $code, $name)->id;
         }
-        $hire = function (string $name, Branch $branch, string $title, string $department, int $pay, ?User $user = null, array $more = []) use ($departments, $start): Employee {
+        // The company's own types beside transport and meal, as a client would add them.
+        $housing = $this->items->save($this->hr, new PayItem, ['name' => 'Housing allowance', 'kind' => 'allowance', 'basis' => 'percent', 'default_bp' => 1000, 'follows_leave' => true])->id;
+        $union = $this->items->save($this->hr, new PayItem, ['name' => 'Staff union dues', 'kind' => 'deduction', 'basis' => 'percent', 'default_bp' => 100])->id;
+        $hire = function (string $name, Branch $branch, string $title, string $department, int $pay, ?User $user = null, array $more = []) use ($departments, $start, $housing, $union): Employee {
             $n = count($this->staff) + 1;
             $method = $pay >= 2000 ? 'bank' : ($n % 5 === 0 ? 'cash' : 'momo');
             $contract = $n % 9 === 0;
@@ -106,8 +111,9 @@ final class DemoPeople
                 'phone' => sprintf('0200 000 %03d', $n), 'ssnit_no' => sprintf('DEMO%08d', $n), 'ghana_card_no' => sprintf('GHA-%09d-%d', $n, $n % 10),
                 'pay_method' => $method, 'bank_name' => $method === 'bank' ? self::BANKS[$n % count(self::BANKS)] : null,
                 'bank_account_no' => $method === 'bank' ? sprintf('000000%07d', $n) : null, 'momo_number' => $method === 'momo' ? sprintf('0200000%03d', $n) : null,
-                'basic_salary_minor' => $pay * 100, 'transport_allowance_minor' => $pay >= 4000 ? 60000 : 20000, 'meal_allowance_minor' => $pay >= 4000 ? 0 : 15000,
-                'welfare_minor' => 2000]);
+                'basic_salary_minor' => $pay * 100, 'welfare_minor' => 2000,
+                'pay_items' => array_merge([['code' => 'TRANSPORT', 'amount_minor' => $pay >= 4000 ? 60000 : 20000]], $pay >= 4000 ? [['pay_item_id' => $housing, 'percent_bp' => 1000]] : [['code' => 'MEAL', 'amount_minor' => 15000]],
+                    $n % 3 === 0 ? [['pay_item_id' => $union, 'percent_bp' => 100]] : [])]);
         };
 
         $hq = Branch::where('is_hq', true)->firstOrFail();

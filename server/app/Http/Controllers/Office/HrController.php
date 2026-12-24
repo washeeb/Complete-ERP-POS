@@ -17,6 +17,7 @@ use App\Models\Employee;
 use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Models\PayItem;
 use App\Models\PayrollRun;
 use App\Office\Rules\EmployeeRules;
 use App\Support\Erp;
@@ -68,11 +69,14 @@ class HrController extends Controller
             'ghana_card_no' => ['nullable', 'string', 'max:30'], 'ssnit_no' => ['nullable', 'string', 'max:30'], 'user_id' => ['nullable', 'uuid'],
             'branch_id' => ['required', Rule::in(array_keys(FinanceUi::branches()))], 'department_id' => ['nullable', 'uuid'], 'job_title' => ['nullable', 'string', 'max:255'],
             'employment_type' => ['required', Rule::in(array_keys(Employee::TYPES))], 'hire_date' => ['required', 'date_format:Y-m-d'], 'contract_end' => ['nullable', 'date_format:Y-m-d'],
-            'basic_salary' => ['required', 'numeric', 'min:0'], 'transport_allowance' => $money, 'meal_allowance' => $money, 'welfare' => $money,
+            'basic_salary' => ['required', 'numeric', 'min:0'], 'welfare' => $money,
+            'pay_items' => ['sometimes', 'array', 'max:60'], 'pay_items.*.id' => ['nullable', 'uuid'], 'pay_items.*.item' => ['required', 'uuid'], 'pay_items.*.value' => ['required', 'numeric', 'gt:0'],
+            'pay_items.*.from' => ['nullable', 'date_format:Y-m'], 'pay_items.*.to' => ['nullable', 'date_format:Y-m'],
             'overtime_rate' => ['nullable', 'numeric', 'min:1'], 'standard_day_hours' => ['nullable', 'integer', 'min:1', 'max:24'], 'overtime_paid' => ['boolean'], 'overtime_junior' => ['boolean'], 'ssnit_exempt' => ['boolean'], 'tier3_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'commission_pct' => ['nullable', 'numeric', 'min:0', 'max:100'], 'takes_appointments' => ['boolean'], 'pay_method' => ['required', Rule::in(array_keys(Employee::PAY_METHODS))],
             'bank_name' => ['nullable', 'string', 'max:255'], 'bank_account_no' => ['nullable', 'string', 'max:40'], 'momo_number' => ['nullable', 'string', 'max:20'], 'notes' => ['nullable', 'string', 'max:5000'], 'clock_no' => ['nullable', 'string', 'max:32']],
             ['name.*' => 'Enter the name.', 'branch_id.*' => 'Choose the branch.', 'hire_date.*' => 'Enter the start date.', 'basic_salary.*' => 'Enter the basic salary.',
+                'pay_items.*.item.*' => 'Choose the allowance or deduction.', 'pay_items.*.value.*' => 'Enter how much each allowance and deduction is (above zero).', 'pay_items.*.*' => 'Choose the month.',
                 'standard_day_hours.*' => 'Standard hours a day: a whole number from 1 to 24, or empty for the company\'s.']);
         $e = $id ? $screen->employeesQuery()->findOrFail($id) : new Employee;
         $blank = fn ($k) => ($d[$k] ?? '') === '' ? null : $d[$k];
@@ -88,6 +92,11 @@ class HrController extends Controller
 
         $clockNo = array_key_exists('clock_no', $d) ? trim((string) $d['clock_no']) : null;
         unset($d['clock_no']);
+        if (array_key_exists('pay_items', $d)) {
+            $percent = PayItem::where('basis', 'percent')->pluck('id')->flip();
+            $d['pay_items'] = array_map(fn ($r) => ['id' => $r['id'] ?? null, 'pay_item_id' => $r['item'], 'starts_on' => ($r['from'] ?? null) ? $r['from'].'-01' : null, 'ends_on' => ($r['to'] ?? null) ? $r['to'].'-01' : null]
+                + ($percent->has($r['item']) ? ['percent_bp' => (int) round((float) $r['value'] * 100)] : ['amount_minor' => FinanceUi::toMinor($r['value'])]), $d['pay_items'] ?? []);
+        }
 
         return $this->act(function (Actor $actor) use ($hr, $e, $d, $clockNo, $clock) {
             $saved = $hr->saveEmployee($actor, $e, EmployeeRules::toDomain($d));

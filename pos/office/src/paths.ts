@@ -20,6 +20,7 @@ const REBUILT: { admin: RegExp; app: (m: RegExpMatchArray, query: URLSearchParam
   { admin: /^\/admin\/multi-factor-authentication\/set-up\/?$/, app: () => `${APP}/two-factor-setup` },
   { admin: /^\/admin\/today\/?$/, app: (_, q) => `${APP}/today${q.get('yesterday') === '1' ? '?yesterday=1' : ''}` },
   { admin: /^\/admin\/departments\/?$/, app: () => `${APP}/departments` },
+  { admin: /^\/admin\/pay-items\/?$/, app: () => `${APP}/pay-items` },
   { admin: /^\/admin\/payroll-rules\/?$/, app: () => `${APP}/payroll-rules` },
   { admin: /^\/admin\/setup-wizard\/?$/, app: () => `${APP}/setup-wizard` },
   { admin: /^\/admin\/profile\/?$/, app: () => `${APP}/profile` },
@@ -304,7 +305,7 @@ export type Route = { page: 'home' } | { page: 'module'; key: string; id: string
  
   | { page: 'projects' } | { page: 'project'; id: string | null } | { page: 'my-time' } | { page: 'time-approvals' } | { page: 'project-rates' }
   | { page: 'tickets' } | { page: 'ticket-new' } | { page: 'ticket'; id: string } | { page: 'service-levels' }
-  | { page: 'ask' } | { page: 'alerts' } | { page: 'ai-usage' } | { page: 'entry-checks' } | { page: 'today' } | { page: 'departments' } | { page: 'payroll-rules' } | { page: 'setup-wizard' } | { page: 'profile' } | { page: 'confirm-its-you' }
+  | { page: 'ask' } | { page: 'alerts' } | { page: 'ai-usage' } | { page: 'entry-checks' } | { page: 'today' } | { page: 'departments' } | { page: 'pay-items' } | { page: 'payroll-rules' } | { page: 'setup-wizard' } | { page: 'profile' } | { page: 'confirm-its-you' }
  
   | { page: 'mnt-equipment' } | { page: 'mnt-asset'; id: string | null } | { page: 'mnt-orders' } | { page: 'mnt-order-new' } | { page: 'mnt-order'; id: string }
   | { page: 'iot-sensors' } | { page: 'iot-sensor'; id: string | null } | { page: 'iot-alarms' } | { page: 'iot-log' } | { page: 'iot-clouds' }
@@ -469,6 +470,7 @@ export function routeOf(path: string, search = ''): Route {
   if (/^\/office\/ask\/?$/.test(path)) return { page: 'ask' }
   if (/^\/office\/today\/?$/.test(path)) return { page: 'today' }
   if (/^\/office\/departments\/?$/.test(path)) return { page: 'departments' }
+  if (/^\/office\/pay-items\/?$/.test(path)) return { page: 'pay-items' }
   if (/^\/office\/payroll-rules\/?$/.test(path)) return { page: 'payroll-rules' }
   if (/^\/office\/setup-wizard\/?$/.test(path)) return { page: 'setup-wizard' }
   if (/^\/office\/profile\/?$/.test(path)) return { page: 'profile' }
@@ -710,6 +712,7 @@ export function adminEquivalent(route: Route): string | null {
     case 'ask': return '/admin/copilot'
     case 'today': return '/admin/today'
     case 'departments': return '/admin/departments'
+    case 'pay-items': return '/admin/pay-items'
     case 'payroll-rules': return '/admin/payroll-rules'
     case 'setup-wizard': return '/admin/setup-wizard'
     case 'profile': return '/admin/profile'
@@ -813,6 +816,7 @@ export function findPages(menu: Menu, query: string, limit = 8) {
 /** Pages opened from another page rather than the menu, and the menu page they belong under (for the area lit). */
 const PARENTS: [RegExp, string][] = [
   [/^\/office\/departments(\/|$)/, '/office/employees'],
+  [/^\/office\/pay-items(\/|$)/, '/office/payroll'],
   [/^\/office\/payroll-rules(\/|$)/, '/office/payroll'],
   [/^\/office\/asset-kinds(\/|$)/, '/office/fixed-assets'],
 ]

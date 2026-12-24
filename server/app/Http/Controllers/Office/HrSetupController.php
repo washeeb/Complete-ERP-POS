@@ -3,20 +3,26 @@
 namespace App\Http\Controllers\Office;
 
 use App\Domain\Hr\HrService;
+use App\Domain\Hr\PayItems;
 use App\Domain\Office\CompanyScreen;
 use App\Domain\Org\ArchiveService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
+use App\Models\Account;
 use App\Models\Department;
+use App\Models\PayItem;
 use App\Models\PayrollProfile;
 use App\Office\Rules\DepartmentRules;
+use App\Office\Rules\PayItemRules;
 use App\Office\Rules\PayrollProfileRules;
-use App\Support\Erp;
+use App\Office\Rules\PayrollRunRules;
 use App\Support\Exports\Exporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -62,6 +68,61 @@ class HrSetupController extends Controller
 
         return $this->act(function (Actor $actor) use ($svc, $d, $v) {
             ($v['restore'] ?? false) ? $svc->restore($actor, $d) : $svc->archive($actor, $d, $v['reason']);
+
+            return ['message' => ($v['restore'] ?? false) ? 'Restored.' : 'Archived.'];
+        });
+    }
+
+    // -------------------------------------------------------------------------------------------- Allowances and deductions
+
+    public function payItems(Request $request): JsonResponse
+    {
+        $this->allowed(PayItemRules::canAccess());
+        $q = PayItem::with('account')->orderBy('kind')->orderBy('name');
+        match ((string) $request->query('show', '')) {
+            'archived' => $q->whereNotNull('archived_at'), 'both' => null, default => $q->whereNull('archived_at')
+        };
+        $month = now()->startOfMonth()->toDateString();
+        $people = DB::table('employee_pay_items')->join('employees', 'employees.id', '=', 'employee_pay_items.employee_id')->whereNull('employees.termination_date')->whereNull('employees.archived_at')
+            ->where(fn ($w) => $w->whereNull('ends_on')->orWhere('ends_on', '>=', $month))->groupBy('pay_item_id')->selectRaw('pay_item_id, COUNT(DISTINCT employee_id) AS n')->pluck('n', 'pay_item_id');
+        $archive = new CompanyScreen($request->user());
+        $money = fn (?int $minor) => $minor ? number_format($minor / 100, 2, '.', '') : '';
+
+        return response()->json(['can_manage' => $can = PayItemRules::canManage(), 'kinds' => self::choices(PayItem::KINDS), 'bases' => self::choices(PayItem::BASES),
+            'accounts' => $can ? Account::where('type', 'liability')->where('is_header', false)->whereNull('control')->whereNull('archived_at')->orderBy('code')->get()
+                ->map(fn (Account $a) => ['id' => $a->id, 'label' => $a->label()])->all() : [],
+            'rows' => $q->get()->map(fn (PayItem $i) => ['id' => $i->id, 'code' => $i->code, 'name' => $i->name, 'kind' => $i->kind, 'basis' => $i->basis, 'taxable' => $i->taxable, 'follows_leave' => $i->follows_leave,
+                'value' => $i->basis === 'percent' ? ($i->default_bp ? self::pct($i->default_bp) : '') : $money($i->default_minor), 'account_id' => (string) $i->account_id, 'account' => $i->account?->label(),
+                'people' => (int) ($people[$i->id] ?? 0), 'can_edit' => $can && ! $i->archived_at] + $archive->archiveOf($i))->all()]);
+    }
+
+    /** @param  array<string, string>  $map */
+    private static function choices(array $map): array
+    {
+        return array_map(fn ($k, $v) => ['id' => $k, 'label' => $v], array_keys($map), $map);
+    }
+
+    public function payItemSave(Request $request, PayItems $svc, ?string $id = null): JsonResponse
+    {
+        $this->allowed(PayItemRules::canManage());
+        $d = $request->validate(['name' => ['required', 'string', 'max:60'], 'kind' => ['required', Rule::in(array_keys(PayItem::KINDS))], 'basis' => ['required', Rule::in(array_keys(PayItem::BASES))],
+            'value' => ['nullable', 'numeric', 'min:0', 'max:1000000000'], 'taxable' => ['boolean'], 'follows_leave' => ['boolean'], 'account_id' => ['nullable', 'uuid']],
+            ['name.*' => 'Enter the name (at most 60 letters).', 'kind.*' => 'Choose whether it is added to pay or taken from it.', 'basis.*' => 'Choose how it is worked out.', 'value.*' => 'Enter the usual amount, or leave it empty.']);
+        $value = (int) round((float) ($d['value'] ?? 0) * 100);
+        $item = $id ? PayItem::whereNull('archived_at')->findOrFail($id) : new PayItem;
+
+        return $this->act(fn (Actor $actor) => ['id' => $svc->save($actor, $item, [$d['basis'] === 'percent' ? 'default_bp' : 'default_minor' => $value] + $d)->id, 'message' => 'Saved.']);
+    }
+
+    public function payItemArchive(Request $request, string $id, ArchiveService $svc): JsonResponse
+    {
+        $this->allowed(PayItemRules::canManage());
+        $item = PayItem::findOrFail($id);
+        $v = $request->validate(['restore' => ['boolean'], 'reason' => ['required_unless:restore,true', 'nullable', 'string', 'min:3', 'max:255']], ['reason.*' => 'Say why (at least 3 letters).']);
+        $this->allowed($svc->allowed($request->user(), $item));
+
+        return $this->act(function (Actor $actor) use ($svc, $item, $v) {
+            ($v['restore'] ?? false) ? $svc->restore($actor, $item) : $svc->archive($actor, $item, $v['reason']);
 
             return ['message' => ($v['restore'] ?? false) ? 'Restored.' : 'Archived.'];
         });
@@ -113,14 +174,14 @@ class HrSetupController extends Controller
         $this->allowed(PayrollProfileRules::canAccess());
         $p = self::profile($request);
         if (! $p) {
-            return response()->json(['profile' => null, 'can_verify' => false, 'sets' => []]);
+            return response()->json(['profile' => null, 'can_verify' => false, 'can_payroll' => PayrollRunRules::canViewAny(), 'sets' => []]);
         }
         $r = $p->rules;
         $sets = PayrollProfile::orderByDesc('effective_from')->get();
         $now = PayrollProfile::inForce()?->id;
         $used = $p->usedBy();
 
-        return response()->json(['can_verify' => Erp::canAnywhere('payroll.approve'),
+        return response()->json(['can_verify' => PayrollProfileRules::canConfirm(), 'can_payroll' => PayrollRunRules::canViewAny(),
             'sets' => $sets->map(fn ($x) => ['id' => $x->id, 'from' => $x->effective_from->format('F Y'), 'current' => $x->id === $now, 'checked' => $x->verified_at !== null])->all(),
             'profile' => ['id' => $p->id, 'name' => $p->name, 'from' => $p->effective_from->format('Y-m'), 'current' => $p->id === $now,
                 'used' => $used?->period_start->format('F Y'), 'own' => str_starts_with($p->code, 'OWN-'),
@@ -136,7 +197,7 @@ class HrSetupController extends Controller
     /** Check and confirm: the accountant's figures replace the rules (unless a payroll used them), and they are recorded as the person who checked them. */
     public function verify(Request $request, HrService $svc): JsonResponse
     {
-        $this->allowed(PayrollProfileRules::canAccess() && Erp::canAnywhere('payroll.approve'));
+        $this->allowed(PayrollProfileRules::canAccess() && PayrollProfileRules::canConfirm());
         $p = self::profile($request) ?? abort(404);
         [$rules, $from] = self::figures($request, $p->rules, false);
 
@@ -146,7 +207,7 @@ class HrSetupController extends Controller
     /** New rules: another set of figures from the month it starts, copied from the set on screen and changed. */
     public function addRules(Request $request, HrService $svc): JsonResponse
     {
-        $this->allowed(PayrollProfileRules::canAccess() && Erp::canAnywhere('payroll.approve'));
+        $this->allowed(PayrollProfileRules::canAccess() && PayrollProfileRules::canConfirm());
         $p = self::profile($request) ?? abort(404);
         [$rules, $from] = self::figures($request, $p->rules, true);
 

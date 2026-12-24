@@ -1,5 +1,5 @@
 import { Button, Dropdown, MessageBar, MessageBarBody, Option, Text } from '@fluentui/react-components'
-import { CalculatorRegular, ScalesRegular } from '@fluentui/react-icons'
+import { CalculatorRegular, ReceiptAddRegular, ScalesRegular } from '@fluentui/react-icons'
 import { useRef, useState } from 'react'
 import { api, type PayrollList, type PayrollRow } from '../api'
 import { Ask } from '../form/Ask'
@@ -42,6 +42,7 @@ export function PayrollPage() {
         )}
         <span className={s.grow} />
         <ExportMenu list="payroll" query={serialize(params)} total={data?.total ?? null} />
+        {data?.can_items && <Button icon={<ReceiptAddRegular />} onClick={() => navigate('/office/pay-items')}>Allowances and deductions</Button>}
         <Button icon={<ScalesRegular />} onClick={() => navigate('/office/payroll-rules')}>Tax and SSNIT rules</Button>
         {data?.can_prepare && <Button appearance="primary" icon={<CalculatorRegular />} onClick={() => setPrep({ ...data.now })}>Prepare payroll</Button>}
       </div>

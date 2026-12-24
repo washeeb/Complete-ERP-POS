@@ -115,6 +115,7 @@
     {"key": "loans.manage", "label": "Give staff loans and salary advances", "min_level": 4},
     {"key": "payroll.prepare", "label": "Prepare and recalculate the monthly payroll", "min_level": 3},
     {"key": "payroll.approve", "label": "Approve the payroll (not one you prepared) and confirm the PAYE/SSNIT rules", "min_level": 5},
+    {"key": "payroll.rules", "label": "See and confirm the PAYE and SSNIT rules (not anyone's pay)", "min_level": 4},
     {"key": "payroll.pay", "label": "Record that salaries were paid", "min_level": 4},    {"key": "sync.review", "label": "Review and resolve offline and sync exceptions", "min_level": 4},
     {"key": "sync.manage", "label": "Run sync, manage sync peers and settings, import/export sync files", "min_level": 4, "technical": true},
     {"key": "admin.users.view", "label": "View users and their access", "min_level": 3, "technical": true},

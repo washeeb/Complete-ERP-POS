@@ -69,6 +69,7 @@ final class PayrollService
             $earlier = OvertimeApproval::whereIn('employee_id', $employees->pluck('id'))->where('status', 'approved')->whereNull('payroll_run_id')->where('work_date', '<', $start->toDateString())
                 ->when($rules['overtime_from'], fn ($q, $from) => $q->where('work_date', '>=', $from))->get()->groupBy('employee_id');
             $decided = AttendanceDeduction::where('payroll_run_id', $run->id)->get()->keyBy(fn ($d) => $d->employee_id.$d->kind);
+            $items = PayItems::forMonth($employees->pluck('id'), $start, $end);
             foreach ($employees as $e) {
                 // Days outside employment this month, and approved unpaid leave, are not paid.
                 $outside = $e->hire_date->gt($start) ? HrService::workingDays($start->toDateString(), $e->hire_date->copy()->subDay()->toDateString()) : 0;
@@ -79,12 +80,12 @@ final class PayrollService
                 $loans = EmployeeLoan::where('employee_id', $e->id)->where('first_month', '<=', $start)->orderBy('issued_on')->get()
                     ->map(fn ($l) => ['id' => $l->id, 'monthly_minor' => $l->monthly_minor, 'balance_minor' => $l->principal_minor - $l->repaidMinor()])
                     ->filter(fn ($l) => $l['balance_minor'] > 0)->values()->all();
-                $c = PayrollCalculator::compute($e->only(['basic_salary_minor', 'transport_allowance_minor', 'meal_allowance_minor', 'overtime_rate_bp', 'standard_day_hours', 'overtime_paid', 'overtime_junior',
+                $c = PayrollCalculator::compute($e->only(['basic_salary_minor', 'overtime_rate_bp', 'standard_day_hours', 'overtime_paid', 'overtime_junior',
                     'tier3_bp', 'welfare_minor', 'ssnit_exempt']), $profile->rules, ['working_days' => $working, 'unpaid_days' => $unpaid,
                         'overtime_centi_hours' => $attendance['overtime']['normal'], 'overtime_rest_centi' => $attendance['overtime']['rest'], 'overtime_holiday_centi' => $attendance['overtime']['holiday'],
                         'rest_rate_bp' => $rules['rest_rate_bp'], 'holiday_rate_bp' => $rules['holiday_rate_bp'], 'planned_minutes' => $sheet['planned_minutes'],
                         'absent_days' => $attendance['absent']['deducted'] ? $sheet['absent_days'] : 0, 'absent_minutes' => $attendance['absent']['deducted'] ? $sheet['absent_minutes'] : 0,
-                        'late_minutes' => $attendance['late']['deducted'] ? $sheet['late_minutes'] : 0, 'loans' => $loans, 'tips_minor' => $this->tips($e->user_id, $start, $end, $tz),
+                        'late_minutes' => $attendance['late']['deducted'] ? $sheet['late_minutes'] : 0, 'items' => $items->get($e->id) ?? [], 'loans' => $loans, 'tips_minor' => $this->tips($e->user_id, $start, $end, $tz),
                         'commission_minor' => CommissionService::total($e->id, $start, $end, $tz)]);
                 Payslip::create(['id' => (string) Str::uuid7(), 'tenant_id' => $e->tenant_id, 'payroll_run_id' => $run->id, 'employee_id' => $e->id, 'branch_id' => $e->branch_id,
                     'employee' => ['name' => $e->name, 'number' => $e->number, 'job_title' => $e->job_title, 'department' => $e->department?->name, 'employment_type' => $e->employment_type,

@@ -72,6 +72,7 @@ final class HrBaseline
                 DB::table('payroll_profiles')->insert($row() + ['id' => (string) Str::uuid7(), 'code' => 'GH-2024', 'name' => 'Ghana PAYE and SSNIT (2024 bands)',
                     'effective_from' => '2024-01-01', 'rules' => json_encode(self::GHANA_2024)]);
             }
+            PayItems::ensure($tenant);
             foreach ($tenant->country_code === 'GH' ? self::GHANA_CHANGES : [] as $c) {
                 $have = fn () => DB::table('payroll_profiles')->where('tenant_id', $tenant->id);
                 if ($have()->where(fn ($q) => $q->where('code', $c['code'])->orWhere('effective_from', $c['from']))->exists()) {

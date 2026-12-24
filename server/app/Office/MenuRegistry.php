@@ -84,6 +84,7 @@ use App\Office\Rules\MyHrRules;
 use App\Office\Rules\MyTimeRules;
 use App\Office\Rules\OfficeReturnRules;
 use App\Office\Rules\OwnerTodayRules;
+use App\Office\Rules\PayrollProfileRules;
 use App\Office\Rules\PayrollRunRules;
 use App\Office\Rules\PossibleDuplicatesRules;
 use App\Office\Rules\PriceListExportRules;
@@ -322,6 +323,7 @@ final class MenuRegistry
             ['label' => 'Rota', 'group' => 'HR & payroll', 'sort' => 2, 'order' => 183, 'icon' => 'o-calendar-days', 'path' => '/office/rota', 'admin' => '/admin/rota', 'class' => RotaRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Working hours', 'group' => 'HR & payroll', 'sort' => 2, 'order' => 184, 'icon' => 'o-adjustments-horizontal', 'path' => '/office/working-hours', 'admin' => '/admin/working-hours', 'class' => WorkingHoursRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Clock-in devices', 'group' => 'HR & payroll', 'sort' => 2, 'order' => 185, 'icon' => 'o-finger-print', 'path' => '/office/clock-devices', 'admin' => '/admin/clock-devices', 'class' => ClockDevicesRules::class, 'badge' => true, 'create' => false, 'model' => null],
+            ['label' => 'Tax and SSNIT rules', 'group' => 'HR & payroll', 'sort' => 4, 'order' => 197, 'icon' => 'o-scale', 'path' => '/office/payroll-rules', 'admin' => '/admin/payroll-rules', 'class' => PayrollProfileRules::class, 'badge' => false, 'create' => false, 'model' => null],
         ];
     }
 }

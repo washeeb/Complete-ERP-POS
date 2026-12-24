@@ -9,15 +9,19 @@ class PayrollProfileRules
 {
     public static function canAccess(): bool
     {
-        return (Erp::canAnywhere('payroll.prepare') || Erp::canAnywhere('payroll.approve')) && config('erp.node.role') !== 'branch';
+        return (Erp::canAnywhere('payroll.prepare') || self::canConfirm()) && config('erp.node.role') !== 'branch';
     }
 
-    protected static bool $shouldRegisterNavigation = false;
+    /** The accountant confirms the rules without seeing anyone's pay (owner 2026-12-24); whoever approves payroll may too. */
+    public static function canConfirm(): bool
+    {
+        return Erp::canAnywhere('payroll.rules') || Erp::canAnywhere('payroll.approve');
+    }
 
-    /** The classic framework's default. */
+    /** Reached from Payroll; in the menu only for people who cannot open Payroll. */
     public static function shouldRegisterNavigation(): bool
     {
-        return static::$shouldRegisterNavigation;
+        return static::canAccess() && ! PayrollRunRules::canViewAny();
     }
 
     /** The classic framework's default. */

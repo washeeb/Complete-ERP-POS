@@ -256,6 +256,16 @@ For people whose days change, the branch manager uses **People → Rota**: tap t
 
 Leave **Direction** on **Automatic** unless you want portrait or landscape yourself. In the printer's window choose the same paper size and **100%** (actual size). **Pay sheet**, **Bank / MoMo list** and **Export** also take only the people shown or ticked; a bank list that is not everybody has **part** in its file name. **Why:** every person gets only their own payslip, so nobody sees a colleague's pay, and a part list is not mistaken for the whole month's payment. Who printed or downloaded pay is kept in the audit log.
 
+**Allowances and deductions.** Open **People → Payroll → Allowances and deductions** and press **New allowance or deduction**. Give it a name (*Housing allowance*, *Union dues*), say whether it is added to pay or taken from it, and whether it is an amount or a % of basic salary. **Why:** each company pays different things, so you make your own list.
+
+- **Taxed (PAYE)** is on for a new allowance. **Why:** most cash allowances are taxed; ask your accountant before turning it off.
+- **Less when someone takes unpaid leave** is off. Turn it on for an allowance that should shrink with the salary.
+- **Owed on this account** (deductions). **Why:** you took the money from staff for someone else, so the books show it as owed until you pay the union or credit union.
+
+Then open the employee (**People → Employees**), and under **Allowances and deductions** press **Add allowance or deduction**. **To raise an amount from a certain month**, give the old line a last month and add a new line from the next one. **Why:** payroll picks the right amount for each month by itself. When you approve a payroll, **Pay changed since** (the month before) lists every change, so a mistake is caught before anyone is paid.
+
+**Your accountant and the tax rules.** Someone with the Accountant role finds **People → Tax and SSNIT rules** in their menu. They can check and confirm the rules there but cannot see anyone's pay.
+
 **Sending payslips.** When the payroll is paid, **People → Payroll** shows **Send payslips**. It sends to everyone in the month, or only the people you ticked. Each person gets:
 
 - an **e-mail** with their payslip as a **locked PDF**. It opens only with their own **payslip password**, or until they set one, their **date of birth** written as DDMMYYYY (14 March 1990 is `14031990`). The e-mail says which one, never the password itself;
