@@ -55,7 +55,7 @@ function buildForReal(): void
 
 it('builds the sales demo: every industry in two or more branches, every add-on and paid option, the sign-ins and each business\'s range', function () {
     buildForReal();
-    config(['demo.enabled' => true]);
+    config(['demo.enabled' => true, 'clock.brands' => ['hikvision', 'zkteco']]); // as ERP_DEMO switches them on
     // Always seen from the same Sunday evening: what is left for the presenter depends on the last working day.
     $today = CarbonImmutable::parse('2026-12-20 19:30', 'UTC');
     CarbonImmutable::setTestNow($today);
@@ -139,6 +139,12 @@ it('builds the sales demo: every industry in two or more branches, every add-on 
         expect(DB::table($table)->count())->toBeGreaterThan(0, $table);
     }
     expect(DB::table('messages')->whereIn('status', ['sent', 'delivered', 'queued'])->count())->toBe(0); // no one's phone rings
+
+    // Clock-in devices: staff without a sign-in scan in at the factory and the warehouse; one casual's number waits for HR.
+    expect(DB::table('clock_devices')->orderBy('brand')->pluck('brand')->all())->toBe(['hikvision', 'zkteco'])
+        ->and(DB::table('clock_scans')->where('status', 'counted')->count())->toBeGreaterThan(10)
+        ->and(DB::table('clock_scans')->where('status', 'unknown')->distinct()->pluck('clock_no')->all())->toBe(['1099'])
+        ->and(DB::table('attendance_events')->whereNull('user_id')->whereNotNull('employee_id')->where('source', 'clock')->exists())->toBeTrue();
 
     // What is left for the presenter: goods on the road, cash to count, a list to pick and one to send, a portal order on hold.
     expect(DB::table('delivery_jobs')->distinct()->pluck('status')->all())->toContain('waiting', 'planned', 'out', 'delivered')

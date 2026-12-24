@@ -2,6 +2,7 @@
 
 namespace App\Domain\Demo;
 
+use App\Domain\Clock\ClockService;
 use App\Domain\Hr\AttendanceService;
 use App\Domain\Hr\HrService;
 use App\Domain\Hr\Timesheet;
@@ -9,6 +10,7 @@ use App\Domain\Hr\WorkTimeService;
 use App\Domain\Support\Actor;
 use App\Models\Account;
 use App\Models\Branch;
+use App\Models\ClockDevice;
 use App\Models\Department;
 use App\Models\Device;
 use App\Models\Employee;
@@ -66,7 +68,14 @@ final class DemoPeople
     /** @var array<string, string> name => id */
     private array $shifts = [];
 
-    public function __construct(private readonly HrService $service, private readonly AttendanceService $attendance, private readonly WorkTimeService $time)
+    /** @var list<array{0: Employee, 1: ClockDevice}> staff without a sign-in who scan in at a clock-in device (add-on) */
+    private array $scanners = [];
+
+    /** @var list<ClockDevice> */
+    private array $clocks = [];
+
+    public function __construct(private readonly HrService $service, private readonly AttendanceService $attendance, private readonly WorkTimeService $time,
+        private readonly ClockService $clock)
     {
         $this->dice = new DemoClock(101);
     }
@@ -127,6 +136,36 @@ final class DemoPeople
             }
         }
         $this->hours($start);
+        $this->clocks($businesses);
+    }
+
+    /**
+     * Where the add-on is on: a Hikvision face terminal at the factory and a ZKTeco fingerprint reader at the wholesale
+     * warehouse. The staff there without a sign-in scan in and out on them; a new casual's number waits for HR to link it.
+     *
+     * @param  array<string, array{branches: list<Branch>}>  $businesses
+     */
+    private function clocks(array $businesses): void
+    {
+        if (! ClockService::enabled()) {
+            return;
+        }
+        $at = ['manufacturing' => ['Staff door (face)', 'hikvision'], 'retail_wholesale' => ['Warehouse gate (fingerprint)', 'zkteco']];
+        $no = 1001;
+        foreach ($at as $module => [$name, $brand]) {
+            $branch = collect($businesses[$module]['branches'] ?? [])->last();
+            if (! $branch || ! in_array($brand, ClockService::brands(), true)) {
+                continue;
+            }
+            $device = $this->clocks[] = $this->clock->save($this->hr, new ClockDevice, ['name' => $name, 'brand' => $brand, 'branch_id' => $branch->id,
+                'connection' => 'push', 'serial_no' => $brand === 'zkteco' ? 'DEMO'.strtoupper(substr($branch->code, 0, 4)).'01' : null, 'kind_from' => $brand === 'zkteco' ? 'order' : 'device']);
+            foreach ($this->staff as $e) {
+                if ($e->branch_id === $branch->id && $e->user_id === null) {
+                    $this->clock->link($this->hr, $e, (string) $no++);
+                    $this->scanners[] = [$e->fresh(), $device];
+                }
+            }
+        }
     }
 
     /** Shifts and the weekly hours of the branch managers, who clock in without a till shift. */
@@ -196,6 +235,7 @@ final class DemoPeople
         if ($day->isSunday()) {
             return;
         }
+        $this->scans($day, $until);
         foreach ($this->managers as [$user, $device, $employee]) {
             if ($this->away($employee, $day)) {
                 continue;
@@ -204,6 +244,35 @@ final class DemoPeople
             $this->clock($device, $user, 'in', $day->setTime(7, 50)->addMinutes($this->dice->between(0, 12) + $late), $until);
             $out = $day->day >= 28 ? $day->setTime(18, 0) : $day->setTime(15, 50); // month-end stock-taking runs late
             $this->clock($device, $user, 'out', $out->addMinutes($this->dice->between(0, 15)), $until);
+        }
+    }
+
+    /** The day's scans on the clock-in devices; the last three days a casual nobody has linked yet scans in too. */
+    private function scans(CarbonImmutable $day, CarbonImmutable $until): void
+    {
+        $by = [];
+        foreach ($this->scanners as [$e, $device]) {
+            if ($this->away($e, $day)) {
+                continue;
+            }
+            $in = $day->setTime(7, 25)->addMinutes($this->dice->between(0, 30) + ($this->dice->rand() < 0.05 ? $this->dice->between(25, 50) : 0));
+            $by[$device->id][] = ['clock_no' => $e->clock_no, 'at' => $in, 'state' => 'in', 'verify' => $device->brand === 'zkteco' ? '1' : 'face'];
+            if ($this->dice->rand() < 0.08) { // scanned twice to be sure
+                $by[$device->id][] = ['clock_no' => $e->clock_no, 'at' => $in->addSeconds(40), 'state' => 'in', 'verify' => $device->brand === 'zkteco' ? '1' : 'face'];
+            }
+            $by[$device->id][] = ['clock_no' => $e->clock_no, 'at' => $day->setTime(16, 30)->addMinutes($this->dice->between(0, 25)), 'state' => 'out', 'verify' => $device->brand === 'zkteco' ? '1' : 'face'];
+        }
+        $first = $this->clocks[0] ?? null;
+        if ($first && (int) $day->diffInDays($until->startOfDay()) <= 3) {
+            $by[$first->id][] = ['clock_no' => '1099', 'name' => 'Kwesi (casual)', 'at' => $day->setTime(7, 40)->addMinutes($this->dice->between(0, 10)), 'state' => 'in', 'verify' => 'face'];
+        }
+        foreach ($this->clocks as $device) {
+            $scans = array_values(array_filter($by[$device->id] ?? [], fn ($s) => $s['at']->lte($until)));
+            if ($scans) {
+                DemoClock::at(max(array_column($scans, 'at')));
+                $this->clock->record(Actor::system($device->tenant_id, $device->name, 'device'), $device, $device->branch_id, $scans);
+                ClockService::seen($device->fresh());
+            }
         }
     }
 
@@ -217,7 +286,7 @@ final class DemoPeople
 
     public function summary(): string
     {
-        return count($this->staff)." employees, {$this->leaves} leave requests";
+        return count($this->staff)." employees, {$this->leaves} leave requests".($this->clocks ? ', '.count($this->clocks).' clock-in devices' : '');
     }
 
     private function away(Employee $e, CarbonImmutable $day): bool
