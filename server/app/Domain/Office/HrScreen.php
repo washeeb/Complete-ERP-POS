@@ -7,12 +7,14 @@ use App\Domain\Hr\AttendanceService;
 use App\Domain\Hr\Bonuses;
 use App\Domain\Hr\HrService;
 use App\Domain\Hr\PayslipList;
+use App\Domain\Hr\Salaries;
 use App\Models\Account;
 use App\Models\Branch;
 use App\Models\Department;
 use App\Models\Employee;
 use App\Models\EmployeeLoan;
 use App\Models\EmployeePayItem;
+use App\Models\EmployeeSalary;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\Message;
@@ -179,17 +181,29 @@ final class HrScreen
 
         return $this->m() + ['clock' => ClockService::enabled() && Erp::canAnywhere('clock.manage'), 'id' => $e?->id, 'number' => $e?->number, 'status' => $e?->status ?? 'active', 'can_terminate' => $e && $e->status === 'active' && Erp::canAnywhere('hr.manage'),
             'values' => $v + ['date_of_birth' => (string) $e?->date_of_birth?->toDateString(), 'hire_date' => $e?->hire_date?->toDateString() ?? now()->toDateString(),
-                'contract_end' => (string) $e?->contract_end?->toDateString(), 'basic_salary' => $this->amount($e?->basic_salary_minor),
+                'contract_end' => (string) $e?->contract_end?->toDateString(), 'basic_salary' => $this->amount($e ? Salaries::of($e, max(today(), $e->hire_date)) : null),
                 'welfare' => $this->amount($e?->welfare_minor), 'overtime_rate' => $e ? (string) ($e->overtime_rate_bp / 10000) : '1.5',
                 'tier3_pct' => $e ? (string) ($e->tier3_bp / 100) : '0', 'commission_pct' => $e ? (string) ($e->commission_bp / 100) : '0',
                 'standard_day_hours' => (string) ($e?->standard_day_hours ?? ''), 'overtime_paid' => (bool) ($e?->overtime_paid ?? true),
                 'overtime_junior' => (bool) $e?->overtime_junior, 'ssnit_exempt' => (bool) $e?->ssnit_exempt, 'takes_appointments' => (bool) $e?->takes_appointments],
+            'salaries' => $e ? $this->salaries($e) : [], 'salary_from' => Salaries::openMonth($e)->format('Y-m'),
             'pay_items' => $this->payItems($e), 'can_add_items' => PayItemRules::canManage(),
             'company_day_hours' => (int) (PayrollProfile::inForce()?->rules['standard_day_hours'] ?? 8),
             'genders' => self::choices(['female' => 'Female', 'male' => 'Male']), 'users' => self::choices($users), 'branches' => self::choices(FinanceUi::branches()),
             'departments' => self::choices(Department::where(fn ($q) => $q->whereNull('archived_at')->orWhere('id', $e?->department_id))->orderBy('name')->pluck('name', 'id')->all()),
             'types' => self::choices(Employee::TYPES), 'pay_methods' => self::choices(Employee::PAY_METHODS)]
             + ($e ? (new CompanyScreen($this->user))->archiveOf($e) : ['archived' => false, 'can_archive' => false, 'archive_blockers' => [], 'can_restore' => false]);
+    }
+
+    /** Their basic salary over time, the newest first. */
+    private function salaries(Employee $e): array
+    {
+        $rows = EmployeeSalary::where('employee_id', $e->id)->orderByDesc('starts_on')->get();
+        $now = $rows->first(fn ($r) => $r->starts_on->lte(today()))?->id;
+        $paid = Salaries::openMonth();
+
+        return $rows->map(fn (EmployeeSalary $r) => ['id' => $r->id, 'from' => $r->starts_on->format('F Y'), 'amount' => $r->amount_minor, 'reason' => $r->reason, 'by' => $r->created_by_name,
+            'when' => $r->id === $now ? 'now' : ($r->starts_on->gt(today()) ? 'later' : 'past'), 'can_remove' => $r->starts_on->gte($paid) && $r->isNot($rows->last())])->all();
     }
 
     /** The allowances and deductions this employee has, and the ones that can be given. */

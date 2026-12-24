@@ -194,7 +194,7 @@ class GoLiveController extends Controller
         } catch (DomainException $e) {
             return response()->json(['error' => $e->errorCode, 'detail' => $e->getMessage()], 422);
         }
-        $stored = $file->store('imports', 'local');
+        $stored = $file->store(ImportService::importer($type)->confidential() ? ImportService::CONFIDENTIAL : 'imports', 'local');
         $token = (string) Str::uuid7();
         Cache::put("office-import:{$request->user()->id}:{$token}", ['path' => $stored, 'name' => $file->getClientOriginalName(), 'hash' => hash_file('sha256', $file->getRealPath())], now()->addDay());
         $i = ImportService::importer($type);
@@ -268,7 +268,7 @@ class GoLiveController extends Controller
     public function importShow(Request $request, string $id): JsonResponse
     {
         $screen = $this->screen($request, GoLiveScreen::canImport());
-        $r = DataImport::findOrFail($id);
+        $r = $screen->importRecord($id);
 
         return response()->json(['import' => $screen->import($r), 'message' => in_array($r->status, ['queued', 'running'], true) ? null : self::said($r)]);
     }
@@ -277,7 +277,7 @@ class GoLiveController extends Controller
     public function importChecked(Request $request, string $id, ImportService $svc): JsonResponse
     {
         $screen = $this->screen($request, GoLiveScreen::canImport());
-        $r = DataImport::findOrFail($id);
+        $r = $screen->importRecord($id);
         $skip = $request->boolean('skip_errors');
         @set_time_limit(1800);
 
@@ -294,8 +294,8 @@ class GoLiveController extends Controller
     /** The rows that failed, with the reason in the first column, to fix and import again. */
     public function errors(Request $request, string $id, Exporter $ex): StreamedResponse|JsonResponse
     {
-        $this->screen($request, GoLiveScreen::canImport());
-        $r = DataImport::findOrFail($id);
+        $screen = $this->screen($request, GoLiveScreen::canImport());
+        $r = $screen->importRecord($id);
         $headings = array_keys($r->errors[0]['values'] ?? []);
 
         return $this->export($request, $ex, 'csv', 'Import errors '.$r->file_name, [['title' => 'Errors', 'headings' => ['row', 'error', ...$headings],

@@ -6,6 +6,7 @@ use App\Domain\Clock\ClockService;
 use App\Domain\Hr\AttendanceService;
 use App\Domain\Hr\HrService;
 use App\Domain\Hr\PayItems;
+use App\Domain\Hr\Salaries;
 use App\Domain\Hr\Timesheet;
 use App\Domain\Hr\WorkTimeService;
 use App\Domain\Support\Actor;
@@ -77,7 +78,7 @@ final class DemoPeople
     private array $clocks = [];
 
     public function __construct(private readonly HrService $service, private readonly AttendanceService $attendance, private readonly WorkTimeService $time,
-        private readonly ClockService $clock, private readonly PayItems $items)
+        private readonly ClockService $clock, private readonly PayItems $items, private readonly Salaries $salaries)
     {
         $this->dice = new DemoClock(101);
     }
@@ -100,7 +101,7 @@ final class DemoPeople
             $method = $pay >= 2000 ? 'bank' : ($n % 5 === 0 ? 'cash' : 'momo');
             $contract = $n % 9 === 0;
 
-            return $this->staff[] = $this->service->saveEmployee($this->hr, new Employee, $more + [
+            $e = $this->staff[] = $this->service->saveEmployee($this->hr, new Employee, $more + [
                 'name' => $name, 'branch_id' => $branch->id, 'department_id' => $departments[$department], 'job_title' => $title, 'user_id' => $user?->id,
                 'employment_type' => $contract ? 'contract' : 'permanent', 'contract_end' => $contract ? $start->addMonths(18)->toDateString() : null,
                 'hire_date' => $start->subMonths($this->dice->between(4, 60))->startOfMonth()->toDateString(),
@@ -114,6 +115,11 @@ final class DemoPeople
                 'basic_salary_minor' => $pay * 100, 'welfare_minor' => 2000,
                 'pay_items' => array_merge([['code' => 'TRANSPORT', 'amount_minor' => $pay >= 4000 ? 60000 : 20000]], $pay >= 4000 ? [['pay_item_id' => $housing, 'percent_bp' => 1000]] : [['code' => 'MEAL', 'amount_minor' => 15000]],
                     $n % 3 === 0 ? [['pay_item_id' => $union, 'percent_bp' => 100]] : [])]);
+            if ($n % 4 === 0) { // a rise from the second month, so the salary history has something to show
+                $this->salaries->set($this->hr, $e, (int) round($pay * 1.08 / 10) * 1000, $start->addMonth()->startOfMonth()->toDateString(), 'Yearly review');
+            }
+
+            return $e;
         };
 
         $hq = Branch::where('is_hq', true)->firstOrFail();

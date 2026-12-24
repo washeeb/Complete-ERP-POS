@@ -1,5 +1,5 @@
 import { Button, Dropdown, MessageBar, MessageBarBody, Option, SearchBox, Text } from '@fluentui/react-components'
-import { AddRegular, PeopleTeamRegular } from '@fluentui/react-icons'
+import { AddRegular, ArrowUploadRegular, PeopleTeamRegular } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
 import { api, type EmployeeRow } from '../api'
 import { DataTable, Pager } from '../list/DataTable'
@@ -44,6 +44,7 @@ export function EmployeesPage() {
         <span className={s.grow} />
         <ExportMenu list="employees" query={serialize(params)} total={data?.total ?? null} />
         {data?.can_manage && <Button icon={<PeopleTeamRegular />} onClick={() => navigate('/office/departments')}>Departments</Button>}
+        {data?.can_create && <Button icon={<ArrowUploadRegular />} onClick={() => navigate('/office/import?type=employees')}>Import from Excel</Button>}
         {data?.can_create && <Button appearance="primary" icon={<AddRegular />} onClick={() => navigate('/office/employees/new')}>Add employee</Button>}
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}

@@ -31,6 +31,18 @@ abstract class Importer
     /** @return 'created'|'updated'|'added'|'unchanged' */
     abstract public function apply(Actor $actor, array $row, array $options, ?Model $context): string;
 
+    /** Whether this installation can use it at all (a branch server keeps no personnel records). */
+    public function available(): bool
+    {
+        return true;
+    }
+
+    /** The file holds private details (pay, bank accounts): the server's copy is deleted once it is imported. */
+    public function confidential(): bool
+    {
+        return false;
+    }
+
     /** Which record a file goes into, if any: 'stock_count' | 'stock_adjustment'. */
     public function contextType(): ?string
     {

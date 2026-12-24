@@ -30,7 +30,7 @@ use Illuminate\Support\Str;
  */
 final class HrService
 {
-    public function __construct(private readonly Recorder $recorder, private readonly Authorizer $authz, private readonly DocumentNumbers $numbers, private readonly PayItems $items) {}
+    public function __construct(private readonly Recorder $recorder, private readonly Authorizer $authz, private readonly DocumentNumbers $numbers, private readonly PayItems $items, private readonly Salaries $salaries) {}
 
     public function saveEmployee(Actor $actor, Employee $e, array $data): Employee
     {
@@ -68,7 +68,7 @@ final class HrService
             throw new DomainException('That sign-in already belongs to another employee.');
         }
         $fields = ['name', 'gender', 'date_of_birth', 'phone', 'email', 'address', 'ghana_card_no', 'ssnit_no', 'department_id', 'branch_id', 'job_title', 'employment_type',
-            'hire_date', 'contract_end', 'pay_method', 'bank_name', 'bank_account_no', 'momo_number', 'basic_salary_minor',
+            'hire_date', 'contract_end', 'pay_method', 'bank_name', 'bank_account_no', 'momo_number',
             'overtime_rate_bp', 'standard_day_hours', 'overtime_paid', 'overtime_junior', 'tier3_bp', 'welfare_minor', 'ssnit_exempt', 'notes', 'user_id', 'takes_appointments', 'commission_bp'];
 
         return $this->recorder->transaction(function () use ($actor, $e, $data, $fields) {
@@ -79,12 +79,22 @@ final class HrService
                 }
             }
             $e->forceFill($values + ['tenant_id' => $actor->tenantId]);
-            if (! $e->exists) {
+            $joined = ! $e->exists;
+            if ($joined) {
                 $e->number = $this->numbers->next($actor->tenantId, 'employee');
                 $e->status = 'active';
             }
 
             $this->recorder->save($actor, $e, $e->exists ? 'employee.updated' : 'employee.hired', branchId: $e->branch_id);
+            // Basic salary: a new employee's holds from when they joined; a change starts in the first month not paid yet.
+            if ($joined) {
+                $this->salaries->set($actor, $e, (int) ($data['basic_salary_minor'] ?? 0));
+            } else {
+                $this->salaries->joinedEarlier($actor, $e);
+                if (isset($data['basic_salary_minor']) && Salaries::of($e, max(today(), $e->hire_date)) !== (int) $data['basic_salary_minor']) {
+                    $this->salaries->set($actor, $e, (int) $data['basic_salary_minor']);
+                }
+            }
             if (array_key_exists('pay_items', $data)) {
                 $this->items->give($actor, $e, $data['pay_items'] ?? []);
             }

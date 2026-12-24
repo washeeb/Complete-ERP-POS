@@ -11,6 +11,7 @@ import { navigate } from '../nav'
 import { Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
 import { PayLines, linesReady } from './PayLines'
+import { SalaryPanel } from './SalaryPanel'
 import { BackLink } from '../list/BackLink'
 
 type Dialog = 'terminate' | 'archive' | 'restore' | null
@@ -47,7 +48,8 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
   const save = () => {
     setBusy(true)
     setError('')
-    api.saveEmployee(form.id, { ...v, pay_items: lines }).then(() => navigate('/office/employees', true))
+    api.saveEmployee(form.id, { ...v, ...(form.id ? { basic_salary: null } : {}), pay_items: lines }) // a salary is changed on its own panel, from a month
+      .then(() => navigate('/office/employees', true))
       .catch((e: unknown) => { setError(e instanceof Error ? e.message : String(e)); top.current?.scrollIntoView({ behavior: 'smooth' }) }).finally(() => setBusy(false))
   }
   const money = (k: string, label: string, required = false) => <TextField label={label} required={required} type="number" min={0} step="any" prefix={form.currency} value={t(k)} onChange={put(k)} />
@@ -92,9 +94,10 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
           <TextField label="Contract ends" type="date" value={t('contract_end')} onChange={put('contract_end')} />
         </div>
       </Panel>
+      {form.id && <SalaryPanel form={form} onForm={(x) => setForm((o) => (o ? { ...o, salaries: x.salaries, salary_from: x.salary_from } : o))} />}
       <Panel title="Pay (per month)">
         <div className={f.grid}>
-          {money('basic_salary', 'Basic salary', true)}
+          {!form.id && money('basic_salary', 'Basic salary', true)}
           <TextField label="Standard hours a day" type="number" min={1} max={24} step="1" value={t('standard_day_hours')} onChange={put('standard_day_hours')}
             hint={`Empty: ${form.company_day_hours}, the company's. For someone who works a straight day, enter their agreed hours, e.g. 12. Overtime starts after it.`} />
           <TextField label="Overtime rate (× hourly)" type="number" min={1} step="any" value={t('overtime_rate')} onChange={put('overtime_rate')} disabled={!v.overtime_paid} />
