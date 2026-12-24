@@ -100,6 +100,9 @@ final class DemoPeople
                 'employment_type' => $contract ? 'contract' : 'permanent', 'contract_end' => $contract ? $start->addMonths(18)->toDateString() : null,
                 'hire_date' => $start->subMonths($this->dice->between(4, 60))->startOfMonth()->toDateString(),
                 'date_of_birth' => $start->subYears($this->dice->between(23, 52))->subDays($this->dice->between(0, 360))->toDateString(),
+                // Payslips by e-mail: made-up addresses that can never be delivered (the demo sends nothing anyway); every
+                // seventh person without a sign-in has none, so the sent list shows why one went by message only.
+                'email' => $user?->email ?? ($n % 7 === 0 ? null : Str::slug($name, '.').'@demo.zionex.test'),
                 'phone' => sprintf('0200 000 %03d', $n), 'ssnit_no' => sprintf('DEMO%08d', $n), 'ghana_card_no' => sprintf('GHA-%09d-%d', $n, $n % 10),
                 'pay_method' => $method, 'bank_name' => $method === 'bank' ? self::BANKS[$n % count(self::BANKS)] : null,
                 'bank_account_no' => $method === 'bank' ? sprintf('000000%07d', $n) : null, 'momo_number' => $method === 'momo' ? sprintf('0200000%03d', $n) : null,

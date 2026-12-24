@@ -241,6 +241,7 @@ export function SignInApp() {
               </Dropdown>
             </Field>
           )}
+          {st.demo?.tills && st.demo.tills.length > 0 && <DemoTill tills={st.demo.tills} onError={setError} />}
           <Text className={s.or}>or</Text>
           <Button icon={<FingerprintRegular />} disabled={busy} onClick={passkey}>Sign in with a passkey</Button>
         </form>
@@ -338,5 +339,33 @@ export function TwoFactorSetupApp() {
       )}
       <Button appearance="subtle" icon={<SignOutRegular />} onClick={() => void api.signOut()}>Sign out</Button>
     </Frame>
+  )
+}
+
+/**
+ * The sales demo: "Open this branch's till" pairs this browser with the branch's spare till in one click (a new tab;
+ * the till enrols with the one-time code by itself). Real installs have no such button: there the code is typed.
+ */
+function DemoTill({ tills, onError }: { tills: { code: string; name: string }[]; onError: (m: string) => void }) {
+  const [branch, setBranch] = useState(tills[0]?.code ?? '')
+  const [busy, setBusy] = useState(false)
+  const open = () => {
+    const tab = window.open('', '_blank') // opened now, while the click counts, so the browser does not block it
+    setBusy(true)
+    api.demoTill(branch).then((x) => { if (tab) tab.location.href = x.open; else window.location.href = x.open })
+      .catch((e: unknown) => { tab?.close(); onError(e instanceof Error ? e.message : String(e)) }).finally(() => setBusy(false))
+  }
+  const name = tills.find((t) => t.code === branch)?.name ?? ''
+
+  return (
+    <Field label="Demo: open a branch's till" hint="Pairs this browser with that branch's till in a new tab. The till then asks for a teller's username and PIN.">
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <Dropdown aria-label="Branch" value={name} selectedOptions={[branch]} style={{ minWidth: 0, flex: '1 1 180px' }}
+          listbox={{ style: { maxHeight: 'min(300px, 40vh)' } }} onOptionSelect={(_, x) => x.optionValue && setBranch(x.optionValue)}>
+          {tills.map((t) => <Option key={t.code} value={t.code}>{t.name}</Option>)}
+        </Dropdown>
+        <Button disabled={busy || !branch} onClick={open}>{busy ? 'Opening…' : "Open this branch's till"}</Button>
+      </div>
+    </Field>
   )
 }

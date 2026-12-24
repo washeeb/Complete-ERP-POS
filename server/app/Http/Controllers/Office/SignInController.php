@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Access\AccessService;
 use App\Domain\Branding\Branding;
 use App\Domain\Demo\DemoMode;
+use App\Domain\Demo\DemoTill;
+use App\Domain\Support\DomainException;
 use App\Domain\Support\DomainException as RuleBroken;
 use App\Http\Controllers\Controller;
 use App\Http\Middleware\SignOutWhenIdle;
@@ -109,6 +111,18 @@ class SignInController extends Controller
     }
 
     /** Step 1: the e-mail or username and the password. */
+    /** The sales demo's "Open this branch's till": the till page with a one-time code for that branch's spare till. */
+    public function demoTill(Request $request, DemoTill $tills): JsonResponse
+    {
+        abort_unless(DemoMode::signIns($request->getHost()) !== null, 404);
+        $branch = (string) $request->validate(['branch' => ['required', 'string', 'max:40']], ['branch.*' => 'Choose the branch.'])['branch'];
+        try {
+            return response()->json(['open' => '/pos/#pair='.$tills->code($branch)]);
+        } catch (DomainException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+    }
+
     public function signIn(Request $request): JsonResponse
     {
         $d = $request->validate(['login' => ['required', 'string', 'max:255'], 'password' => ['required', 'string', 'max:255'], 'remember' => ['boolean']],
