@@ -32,4 +32,13 @@ class PayrollRun extends Model
     {
         return $this->belongsTo(PayrollProfile::class, 'payroll_profile_id');
     }
+
+    /** The tax and SSNIT rules for its month are others, or were changed, since its payslips were worked out. */
+    public function rulesChanged(): bool
+    {
+        $now = PayrollProfile::inForce($this->period_end);
+
+        return $now?->id !== $this->payroll_profile_id
+            || ($now->rules_changed_at && $this->payslips()->where('created_at', '<', $now->rules_changed_at)->exists());
+    }
 }

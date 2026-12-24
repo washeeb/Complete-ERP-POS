@@ -50,7 +50,7 @@ it('shows the tax and SSNIT rules, has them checked and confirmed, and exports t
     $this->postJson('/office-api/payroll-rules/verify', $bad)->assertStatus(422); // only the last band is open-ended
     $v['employee'] = '5.5';
     $this->postJson('/office-api/payroll-rules/verify', $v)->assertOk();
-    $p = PayrollProfile::sole();
+    $p = PayrollProfile::inForce();
     expect($p->verified_by_name)->toBe('Kwame')->and($p->rules['ssnit']['employee_bp'])->toBe(550)
         ->and($p->rules['ssnit']['tier2_bp'])->toBe(550 + $p->rules['ssnit']['employer_bp'] - $p->rules['ssnit']['tier1_bp'])
         ->and($this->getJson('/office-api/payroll-rules')->json('profile.verified'))->toStartWith('Checked by Kwame on ');

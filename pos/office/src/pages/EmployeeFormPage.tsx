@@ -104,7 +104,7 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
             hint="Share of the price before tax of the services they do (a product can set its own rate). Paid with payroll." />
           <Toggle label="Overtime is paid" value={!!v.overtime_paid} onChange={put('overtime_paid')}
             hint="Off when their salary already covers the long day. Timesheets still show the extra hours." />
-          <Toggle label="Qualifying junior staff (overtime taxed at 5 % / 10 %)" value={!!v.overtime_junior} onChange={put('overtime_junior')} />
+          <Toggle label="Qualifying junior staff (overtime taxed at 5 % / 10 %)" value={!!v.overtime_junior} onChange={put('overtime_junior')} hint="GRA: only for junior staff who earn up to GHS 18,000 a year from the job." />
           <Toggle label="Not in SSNIT (e.g. pensioner)" value={!!v.ssnit_exempt} onChange={put('ssnit_exempt')} />
           <Toggle label="Takes appointments (Services)" value={!!v.takes_appointments} onChange={put('takes_appointments')} hint="Shows them in the staff calendar and the till's &quot;done by&quot; list." />
         </div>

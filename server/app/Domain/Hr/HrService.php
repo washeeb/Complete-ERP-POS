@@ -16,11 +16,13 @@ use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\PayrollProfile;
+use App\Models\PayrollRun;
 use App\Security\Authorizer;
 use App\Security\Reconfirm;
 use App\Support\Codes;
 use App\Support\Words;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * Employees, leave (owner decision 2026-10-14: Ghana statutory defaults, approved by the line manager) and staff
@@ -256,18 +258,75 @@ final class HrService
         });
     }
 
-    /** The accountant confirms the statutory rules (PAYE bands, SSNIT rates) are current. */
-    public function verifyProfile(Actor $actor, PayrollProfile $p, array $rules): PayrollProfile
+    /**
+     * The accountant confirms the statutory rules (PAYE bands, SSNIT rates) are current. Rules a payroll was approved with
+     * can be confirmed but not changed: a change in the law is a new set from the month it starts (addProfile).
+     */
+    public function verifyProfile(Actor $actor, PayrollProfile $p, array $rules, ?string $from = null): PayrollProfile
     {
         $this->require($actor, 'payroll.approve');
+        self::checkRules($rules);
+
+        return $this->recorder->transaction(function () use ($actor, $p, $rules, $from) {
+            $p = PayrollProfile::lockForUpdate()->findOrFail($p->id);
+            $moved = $from !== null && $from !== $p->effective_from->toDateString();
+            if (($moved || $p->rules != $rules) && ($used = $p->usedBy())) {
+                throw new DomainException("The payroll of {$used->period_start->format('F Y')} was approved with these rules, so they stay as they are. Press New rules and give the month the new figures start.", 'rules_used');
+            }
+            if ($moved) {
+                self::checkStart($from, $p);
+                $p->forceFill(['effective_from' => $from, 'name' => self::rulesName($from)]);
+            }
+            if ($moved || $p->rules != $rules) {
+                $p->rules_changed_at = now();
+            }
+            $p->forceFill(['rules' => $rules, 'verified_by_name' => $actor->name, 'verified_at' => now()]);
+
+            return $this->recorder->save($actor, $p, 'payroll_profile.verified');
+        });
+    }
+
+    /** New tax and SSNIT rules from the month they start; the months before keep theirs. */
+    public function addProfile(Actor $actor, string $from, array $rules): PayrollProfile
+    {
+        $this->require($actor, 'payroll.approve');
+        self::checkRules($rules);
+
+        return $this->recorder->transaction(function () use ($actor, $from, $rules) {
+            self::checkStart($from);
+
+            return $this->recorder->save($actor, (new PayrollProfile)->forceFill(['tenant_id' => $actor->tenantId, 'code' => 'OWN-'.substr((string) Str::uuid7(), -12),
+                'name' => self::rulesName($from), 'effective_from' => $from, 'rules' => $rules, 'verified_by_name' => $actor->name, 'verified_at' => now()]), 'payroll_profile.added');
+        });
+    }
+
+    private static function rulesName(string $from): string
+    {
+        return 'Tax and SSNIT rules from '.Carbon::parse($from)->format('F Y');
+    }
+
+    /** Payroll is monthly, so rules start on the first of a month nobody has been paid for yet. */
+    private static function checkStart(string $from, ?PayrollProfile $self = null): void
+    {
+        $day = Carbon::parse($from);
+        if ($day->day !== 1) {
+            throw new DomainException('New rules start on the first day of a month.');
+        }
+        if (PayrollProfile::whereDate('effective_from', $from)->when($self, fn ($q) => $q->whereKeyNot($self->id))->exists()) {
+            throw new DomainException("There are already rules from {$day->format('F Y')}. Open them and press Check and confirm.");
+        }
+        if ($run = PayrollRun::where('status', '!=', 'draft')->where('period_start', '>=', $from)->orderByDesc('period_start')->first()) {
+            throw new DomainException("The payroll of {$run->period_start->format('F Y')} is already {$run->status}. New rules can start only after it.");
+        }
+    }
+
+    private static function checkRules(array $rules): void
+    {
         foreach ($rules['paye_bands'] ?? [] as $i => [$width, $bp]) {
             if (($width !== null && (int) $width <= 0) || (int) $bp < 0 || (int) $bp > 10000 || ($width === null && $i !== count($rules['paye_bands']) - 1)) {
                 throw new DomainException('Each PAYE band needs a width above zero and a rate from 0 to 100 %; only the last band is open-ended.');
             }
         }
-        $p->forceFill(['rules' => $rules, 'verified_by_name' => $actor->name, 'verified_at' => now()]);
-
-        return $this->recorder->save($actor, $p, 'payroll_profile.verified');
     }
 
     private function require(Actor $actor, string $permission): void

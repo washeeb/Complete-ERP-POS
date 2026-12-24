@@ -869,7 +869,7 @@ export type PayTotals = { people: number; gross: number; ssnit: number; paye: nu
 export type PayslipRow = { id: string; employee: string; number: string; job_title: string; branch: string; department: string; type: string; left: boolean
   gross: number; ssnit: number; paye: number; net: number; paid_by: string; in_group: string; open: string }
 export type PayrollDetail = { currency: string; exponent: number; id: string; number: string; month: string | null; status: string; status_label: string; tone: string; pay_date: string | null
-  gross: number; paye: number; ssnit: number; net: number; prepared_by: string | null; approved_by: string | null; paid: string | null; profile: string | null; checked: string | null
+  gross: number; paye: number; ssnit: number; net: number; prepared_by: string | null; approved_by: string | null; paid: string | null; profile: string | null; checked: string | null; rules_changed: boolean
   print: { payslips: string; sheet: string; list: string }
   people: number; shown: PayTotals; group: string; groups: (PayTotals & { name: string })[]; sort: string; dir: 'asc' | 'desc'
   filters: PeopleOptions & { pay: Option[]; statuses: Option[]; groups: Option[] }; payslips: PayslipRow[]
@@ -1150,8 +1150,9 @@ export type ProfileSave = { name: string; email: string; look: string; prefs: Pr
 export type DepartmentRow = Archivable & { id: string; code: string; name: string; can_edit: boolean }
 export type DepartmentList = { can_create: boolean; rows: DepartmentRow[] }
 export type PayrollRuleValues = { bands: { width: string; rate: string }[]; employee: string; employer: string; tier1: string; tier3_relief: string; ot_threshold: string
-  ot_low: string; ot_high: string; hours: string }
-export type PayrollRules = { can_verify: boolean; profile: { name: string; verified: string | null; bands: { band: string; rate: string }[]; note: string; values: PayrollRuleValues } | null }
+  ot_low: string; ot_high: string; hours: string; max_basic: string }
+export type PayrollRules = { can_verify: boolean; sets: { id: string; from: string; current: boolean; checked: boolean }[]
+  profile: { id: string; name: string; from: string; current: boolean; used: string | null; own: boolean; verified: string | null; bands: { band: string; rate: string }[]; note: string; values: PayrollRuleValues } | null }
 export type SetupBranch = { name: string; is_hq: boolean; tills: string; modules: string[] }
 export type SetupValues = { deployment_mode: string; company: { name: string; country_code: string; currency_code: string; timezone: string }
   legal_entity: { name: string; tin: string; vat_no: string }; brand: { color: string; receipt_logo: boolean }; branches: SetupBranch[] }
@@ -2433,8 +2434,9 @@ export const api = {
     call<{ id: string; message: string }>(`/office-api/departments${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify({ name }) }),
   departmentArchive: (id: string, restore: boolean, reason: string) =>
     call<{ message: string }>(`/office-api/departments/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
-  payrollRules: () => call<PayrollRules>('/office-api/payroll-rules'),
-  verifyPayrollRules: (body: PayrollRuleValues) => call<{ message: string }>('/office-api/payroll-rules/verify', { method: 'POST', body: JSON.stringify(body) }),
+  payrollRules: (id = '') => call<PayrollRules>(`/office-api/payroll-rules${id ? `?id=${id}` : ''}`),
+  addPayrollRules: (body: PayrollRuleValues & { id: string; from: string }) => call<{ message: string; id: string }>('/office-api/payroll-rules', { method: 'POST', body: JSON.stringify(body) }),
+  verifyPayrollRules: (body: PayrollRuleValues & { id: string; from: string }) => call<{ message: string }>('/office-api/payroll-rules/verify', { method: 'POST', body: JSON.stringify(body) }),
   setupWizard: () => call<SetupWizardData>('/office-api/setup-wizard'),
   profile: () => call<ProfileData>('/office-api/profile'),
   saveProfile: (body: ProfileSave) => call<{ message: string }>('/office-api/profile', { method: 'POST', body: JSON.stringify(body) }),

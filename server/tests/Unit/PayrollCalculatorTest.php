@@ -46,3 +46,27 @@ it('docks unpaid days, taxes junior staff overtime separately and never takes lo
         ['working_days' => 22, 'loans' => [['id' => 'a', 'monthly_minor' => 100000, 'balance_minor' => 100000], ['id' => 'b', 'monthly_minor' => 5000, 'balance_minor' => 5000]]]);
     expect($loan['net_minor'])->toBe(0)->and($loan['loan_deductions'])->toHaveCount(1)->and($loan['loans_minor'])->toBe(60000 - 3300 - $loan['paye_minor']);
 });
+
+it('uses the bands of Act 1178 from September 2026, as GRA lists them', function () {
+    [$jan, $sep] = HrBaseline::GHANA_CHANGES;
+    $bands = $sep['paye_bands'];
+    expect(array_sum(array_column($bands, 0)))->toBe(5000000) // the 35 % band starts above GHS 50,000
+        ->and(PayrollCalculator::paye(58800, $bands))->toBe(0)
+        ->and(PayrollCalculator::paye(66800, $bands))->toBe(400)
+        ->and(PayrollCalculator::paye(76800, $bands))->toBe(1400)
+        ->and(PayrollCalculator::paye(366800, $bands))->toBe(52150)
+        ->and(PayrollCalculator::paye(1966800, $bands))->toBe(452150)
+        ->and(PayrollCalculator::paye(5000000, $bands))->toBe(1362110)
+        ->and(PayrollCalculator::paye(5100000, $bands))->toBe(1397110);
+    // basic 3,000: SSNIT 165, taxable 2,835, tax 14 + 17.5 % of 2,067 = 375.73
+    $r = PayrollCalculator::compute(emp(), HrBaseline::changed(HrBaseline::GHANA_2024, $sep), ['working_days' => 22]);
+    expect($r['paye_minor'])->toBe(37573)->and($r['net_minor'])->toBe(245927);
+});
+
+it('stops SSNIT at the maximum insurable earnings', function () {
+    $rules = HrBaseline::changed(HrBaseline::GHANA_2024, HrBaseline::GHANA_CHANGES[0]);
+    $r = PayrollCalculator::compute(emp(['basic_salary_minor' => 8000000]), $rules, ['working_days' => 22]);
+    expect($r['tier1_minor'])->toBe(931500) // SSNIT's own figure: GHS 9,315.00
+        ->and($r['ssnit_employee_minor'])->toBe(379500)->and($r['tier1_minor'] + $r['tier2_minor'])->toBe($r['ssnit_employee_minor'] + $r['ssnit_employer_minor']);
+    expect(PayrollCalculator::compute(emp(['basic_salary_minor' => 6900000]), $rules, ['working_days' => 22])['tier1_minor'])->toBe(931500);
+});
