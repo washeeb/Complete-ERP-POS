@@ -6,6 +6,7 @@ use App\Domain\Clock\ClockService;
 use App\Domain\Hr\HrService;
 use App\Domain\Hr\PayrollService;
 use App\Domain\Hr\PayslipSender;
+use App\Domain\Hr\Salaries;
 use App\Domain\Office\HrScreen;
 use App\Domain\Office\ListExport;
 use App\Domain\Org\ArchiveService;
@@ -15,6 +16,7 @@ use App\Http\Controllers\Office\Concerns\ActsOnAccess;
 use App\Models\Account;
 use App\Models\Employee;
 use App\Models\EmployeeLoan;
+use App\Models\EmployeeSalary;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\PayItem;
@@ -69,7 +71,7 @@ class HrController extends Controller
             'ghana_card_no' => ['nullable', 'string', 'max:30'], 'ssnit_no' => ['nullable', 'string', 'max:30'], 'user_id' => ['nullable', 'uuid'],
             'branch_id' => ['required', Rule::in(array_keys(FinanceUi::branches()))], 'department_id' => ['nullable', 'uuid'], 'job_title' => ['nullable', 'string', 'max:255'],
             'employment_type' => ['required', Rule::in(array_keys(Employee::TYPES))], 'hire_date' => ['required', 'date_format:Y-m-d'], 'contract_end' => ['nullable', 'date_format:Y-m-d'],
-            'basic_salary' => ['required', 'numeric', 'min:0'], 'welfare' => $money,
+            'basic_salary' => [$id ? 'nullable' : 'required', 'numeric', 'min:0'], 'welfare' => $money,
             'pay_items' => ['sometimes', 'array', 'max:60'], 'pay_items.*.id' => ['nullable', 'uuid'], 'pay_items.*.item' => ['required', 'uuid'], 'pay_items.*.value' => ['required', 'numeric', 'gt:0'],
             'pay_items.*.from' => ['nullable', 'date_format:Y-m'], 'pay_items.*.to' => ['nullable', 'date_format:Y-m'],
             'overtime_rate' => ['nullable', 'numeric', 'min:1'], 'standard_day_hours' => ['nullable', 'integer', 'min:1', 'max:24'], 'overtime_paid' => ['boolean'], 'overtime_junior' => ['boolean'], 'ssnit_exempt' => ['boolean'], 'tier3_pct' => ['nullable', 'numeric', 'min:0', 'max:100'],
@@ -99,7 +101,11 @@ class HrController extends Controller
         }
 
         return $this->act(function (Actor $actor) use ($hr, $e, $d, $clockNo, $clock) {
-            $saved = $hr->saveEmployee($actor, $e, EmployeeRules::toDomain($d));
+            $data = EmployeeRules::toDomain($d);
+            if (($d['basic_salary'] ?? null) === null) {
+                unset($data['basic_salary_minor']); // changed with its own button, from a month
+            }
+            $saved = $hr->saveEmployee($actor, $e, $data);
             // The number on the clock-in devices (add-on): through ClockService, so scans already waiting with it count.
             $n = $clockNo !== null && ClockService::enabled() && Erp::canAnywhere('clock.manage') && $clockNo !== (string) $saved->clock_no ? $clock->link($actor, $saved, $clockNo) : 0;
 
@@ -213,6 +219,34 @@ class HrController extends Controller
             ['month.*' => 'Choose the month.', 'year.*' => 'Enter the year.']);
 
         return $this->act(fn (Actor $actor) => ['id' => $svc->prepare($actor, (int) $d['year'], (int) $d['month'], ($d['pay_date'] ?? '') ?: null)->id, 'message' => 'Payroll calculated.']);
+    }
+
+    /** A new basic salary from a month, for someone already here. */
+    public function salarySet(Request $request, string $id, Salaries $svc): JsonResponse
+    {
+        $screen = $this->screen($request, HrScreen::canEmployees() && Erp::canAnywhere('hr.manage'));
+        $d = $request->validate(['amount' => ['required', 'numeric', 'min:0', 'max:1000000000'], 'from' => ['required', 'date_format:Y-m'], 'reason' => ['nullable', 'string', 'max:255']],
+            ['amount.*' => 'Enter the new salary.', 'from.*' => 'Choose the month it starts.']);
+        $e = $screen->employeesQuery()->findOrFail($id);
+
+        return $this->act(function (Actor $actor) use ($svc, $screen, $e, $d) {
+            $svc->set($actor, $e, FinanceUi::toMinor($d['amount']), $d['from'].'-01', $d['reason'] ?? null);
+
+            return ['message' => 'Saved.', 'form' => $screen->employeeForm($e->fresh())];
+        });
+    }
+
+    public function salaryRemove(Request $request, string $id, string $salary, Salaries $svc): JsonResponse
+    {
+        $screen = $this->screen($request, HrScreen::canEmployees() && Erp::canAnywhere('hr.manage'));
+        $e = $screen->employeesQuery()->findOrFail($id);
+        $row = EmployeeSalary::where('employee_id', $e->id)->findOrFail($salary);
+
+        return $this->act(function (Actor $actor) use ($svc, $screen, $e, $row) {
+            $svc->remove($actor, $row);
+
+            return ['message' => 'Removed.', 'form' => $screen->employeeForm($e->fresh())];
+        });
     }
 
     /** Accept or remove deductions for lateness and absence in a draft payroll. */

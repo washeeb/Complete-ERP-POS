@@ -5,6 +5,7 @@ namespace App\Domain\Imports;
 use App\Domain\Imports\Importers\AccountsImporter;
 use App\Domain\Imports\Importers\CustomerBalancesImporter;
 use App\Domain\Imports\Importers\CustomersImporter;
+use App\Domain\Imports\Importers\EmployeesImporter;
 use App\Domain\Imports\Importers\GiftCardsImporter;
 use App\Domain\Imports\Importers\LoyaltyPointsImporter;
 use App\Domain\Imports\Importers\OpeningBalancesImporter;
@@ -54,6 +55,7 @@ final class ImportService
         'prices' => PricesImporter::class,
         'customers' => CustomersImporter::class,
         'suppliers' => SuppliersImporter::class,
+        'employees' => EmployeesImporter::class,
         'opening_stock' => OpeningStockImporter::class,
         'stock_adjustment' => StockAdjustmentImporter::class,
         'opening_batches' => OpeningBatchesImporter::class,
@@ -89,7 +91,7 @@ final class ImportService
         $out = [];
         foreach (array_keys(self::TYPES) as $type) {
             $i = self::importer($type);
-            if ($this->authz->allowsAnywhere($user, $i->permission())) {
+            if ($i->available() && $this->authz->allowsAnywhere($user, $i->permission())) {
                 $out[$type] = $i->label();
             }
         }
@@ -158,7 +160,7 @@ final class ImportService
 
         $status = ! $commit ? 'checked' : ($keep ? 'imported' : 'failed');
 
-        return DB::transaction(function () use ($actor, $type, $fileName, $path, $status, $options, $contextId, $givenContextId, $csv, $errors, $counts, $ignored, $results, $importer, $hash, $record, $mapping) {
+        $saved = DB::transaction(function () use ($actor, $type, $fileName, $path, $status, $options, $contextId, $givenContextId, $csv, $errors, $counts, $ignored, $results, $importer, $hash, $record, $mapping) {
             $values = ['tenant_id' => $actor->tenantId, 'type' => $type, 'file_name' => mb_substr($fileName, 0, 255),
                 'stored_path' => $path, 'file_hash' => $hash, 'status' => $status, 'options' => $options + ($mapping ? ['_mapping' => $mapping] : []), 'context_id' => $status === 'imported' ? $contextId : $givenContextId,
                 'rows_total' => count($csv['rows']), 'rows_ok' => count($csv['rows']) - count($errors), 'rows_error' => count($errors),
@@ -171,6 +173,11 @@ final class ImportService
 
             return $import;
         });
+        if ($status === 'imported' && $importer->confidential()) {
+            @unlink($path);
+        }
+
+        return $saved;
     }
 
     /**

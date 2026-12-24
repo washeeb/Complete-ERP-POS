@@ -266,6 +266,15 @@ Then open the employee (**People → Employees**), and under **Allowances and de
 
 **Your accountant and the tax rules.** Someone with the Accountant role finds **People → Tax and SSNIT rules** in their menu. They can check and confirm the rules there but cannot see anyone's pay.
 
+**Pay rises.** Open the employee (**People → Employees**) and press **Change salary**. Enter the new basic salary, the first month it is paid and the reason. The table shows every salary with the month it started. **Why a month:** you can enter a rise as soon as it is agreed, and payroll starts paying it by itself in the right month. Months already approved keep the old salary. To pay a rise backwards, give an allowance (for example *Salary arrears*) with the same first and last month.
+
+**Many employees at once.** Press **Import from Excel** on **People → Employees**.
+
+- **New staff:** download the template, fill one row for each person, choose the file and press **Check file**. Nothing is saved until you press **Import**. **Why check first:** it lists every mistake with its row, so you can correct the file.
+- **Pay rises for everyone:** download the current data, change the amounts and write the month they start in **pay_from** (for example 2027-01). Your own allowances and deductions are columns too; write 0 to stop one.
+- **Bank and mobile money numbers** of people already employed cannot be changed in a file. Do it on their page. **Why:** the page asks you to prove who you are, so nobody can quietly send wages to another account.
+- Delete your own copy of the file, or keep it somewhere safe: it shows what everyone earns. The system deletes its copy after the import.
+
 **Bonuses and 13th month.** Open **People → Payroll → Bonuses**, choose the month and press **Give a bonus**, or **13th month**, which is already filled in as one full month's basic salary. Choose who gets it: everyone, some branches, departments or employment types, or people you pick. Turn on **Less for people who joined this year** to give new staff the share of the months they worked. Then prepare that month's payroll, or press **Recalculate** if it is already prepared.
 
 - **Tax:** bonuses are taxed at 5% until they reach 15% of the person's yearly basic salary; anything above is taxed like salary. The system adds up the whole year for you. **Why:** GRA counts all the bonuses of a year together, not each one alone.

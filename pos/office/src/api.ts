@@ -821,9 +821,10 @@ type Sorted = { sort: string; dir: 'asc' | 'desc' }
 type PeopleOptions = { branches: Option[]; departments: Option[]; types: Option[] }
 export type EmployeeList = Sorted & { total: number; page: number; per: number; status: string; filters: PeopleOptions; checks: Option[]; can_create: boolean; can_manage: boolean; rows: EmployeeRow[] }
 export type EmployeeValues = Record<string, string | boolean>
+export type SalaryRow = { id: string; from: string; amount: number; reason: string | null; by: string | null; when: 'now' | 'later' | 'past'; can_remove: boolean }
 export type EmployeeForm = Archivable & { clock?: boolean; id: string | null; number: string | null; status: string; can_terminate: boolean; currency: string; exponent: number; values: EmployeeValues
   pay_items: { rows: PayLine[]; choices: (Option & { kind: string; percent: boolean; value: string })[] }; can_add_items: boolean
-  company_day_hours: number; genders: Option[]; users: Option[]; branches: Option[]; departments: Option[]; types: Option[]; pay_methods: Option[] }
+  salaries: SalaryRow[]; salary_from: string; company_day_hours: number; genders: Option[]; users: Option[]; branches: Option[]; departments: Option[]; types: Option[]; pay_methods: Option[] }
 export type TimesheetRow = { id: string; name: string; number: string; branch: string | null; department: string | null; left: boolean; days: number; hours: string; planned: string | null; late_days: number; late_minutes: number
   early_minutes: number; absent_days: number; leave_days: number; overtime: string; waiting: string; approved: string; overtime_paid: boolean; missing: number; on_duty: string | null; mine: boolean }
 export type TimesheetDay = { date: string; plan: string | null; times: string; hours: string; notes: string[]; problem: boolean
@@ -2119,6 +2120,9 @@ export const api = {
   employees: (query: string, signal?: AbortSignal) => call<EmployeeList>(`/office-api/employees?${query}`, { signal }),
   employeeForm: (id: string | null) => call<EmployeeForm>(id ? `/office-api/employees/${id}/form` : '/office-api/employees/form'),
   saveEmployee: (id: string | null, body: Record<string, unknown>) => call<{ id: string; message: string }>(id ? `/office-api/employees/${id}` : '/office-api/employees', { method: 'POST', body: JSON.stringify(body) }),
+  setSalary: (id: string, body: { amount: string; from: string; reason: string }) =>
+    call<{ message: string; form: EmployeeForm }>(`/office-api/employees/${id}/salary`, { method: 'POST', body: JSON.stringify(body) }),
+  removeSalary: (id: string, salary: string) => call<{ message: string; form: EmployeeForm }>(`/office-api/employees/${id}/salary/${salary}/remove`, { method: 'POST', body: '{}' }),
   employeeAction: (id: string, action: 'terminate' | 'archive' | 'restore', body: Record<string, unknown> = {}) =>
     call<{ message: string }>(`/office-api/employees/${id}/action`, { method: 'POST', body: JSON.stringify({ action, ...body }) }),
   timesheets: (query: string, signal?: AbortSignal) => call<TimesheetData>(`/office-api/timesheets?${query}`, { signal }),

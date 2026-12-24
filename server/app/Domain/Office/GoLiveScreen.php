@@ -120,6 +120,12 @@ final class GoLiveScreen
         return app(ImportService::class)->available($this->user);
     }
 
+    /** An import of a kind this person may run: its results and errors show what was in the file. */
+    public function importRecord(string $id): DataImport
+    {
+        return DataImport::whereIn('type', array_keys($this->types()))->findOrFail($id);
+    }
+
     public function warehouses(): array
     {
         $ids = Erp::branchIds('stock.adjust') ?? Erp::branchIds('stock.count');
@@ -194,11 +200,11 @@ final class GoLiveScreen
             'asks_as_of' => array_key_exists('as_of', $i->optionDefaults()), 'as_of' => GoLivePlan::first()?->go_live_on?->toDateString() ?? now()->toDateString(),
             'context' => $ctx, 'contexts' => self::choices($this->contexts($type)), 'warehouses' => self::choices($this->warehouses()),
             'reasons' => self::choices(InventoryService::ADJUSTMENT_REASONS), 'categories' => self::choices(Category::orderBy('name')->pluck('name', 'id')->all()),
-            'current' => in_array($type, ['products_update', 'prices', 'customers', 'suppliers', 'accounts'], true) ? 'data' : ($ctx ?? null),
+            'current' => in_array($type, ['products_update', 'prices', 'customers', 'suppliers', 'employees', 'accounts'], true) ? 'data' : ($ctx ?? null),
             'products' => in_array($type, ['products', 'products_update'], true), 'new_products' => $type === 'products',
             'columns' => array_map(fn ($c) => ['name' => $c['name'], 'required' => $c['required'] === true ? 'Yes' : ($c['required'] === 'new' ? 'New records' : ''), 'help' => $c['help'],
                 'example' => $c['example']], $i->columns()),
-            'history' => DataImport::orderByDesc('created_at')->limit(20)->get()->map(fn (DataImport $h) => ['id' => $h->id, 'when' => $h->created_at?->format('j M Y H:i'),
+            'history' => DataImport::whereIn('type', array_keys($types))->orderByDesc('created_at')->limit(20)->get()->map(fn (DataImport $h) => ['id' => $h->id, 'when' => $h->created_at?->format('j M Y H:i'),
                 'who' => $h->user_name, 'what' => ImportService::importer($h->type)->label(), 'file' => $h->file_name, 'status' => DataImport::STATUSES[$h->status] ?? $h->status,
                 'rows' => (int) $h->rows_total, 'errors' => (int) $h->rows_error, 'checked' => $h->status === 'checked'])->all()];
     }

@@ -53,6 +53,7 @@ final class Bonuses
         return $this->recorder->transaction(function () use ($actor, $people, $name, $year, $month, $basis, $value, $share, $start, $end, $money) {
             $this->open($year, $month);
             $has = PayrollBonus::where('year', $year)->where('month', $month)->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->pluck('employee_id')->flip();
+            $salaries = Salaries::on($people->pluck('id'), $end);
             $n = ['given' => 0, 'had' => 0, 'none' => 0];
             foreach ($people as $e) {
                 if ($has->has($e->id)) {
@@ -60,15 +61,16 @@ final class Bonuses
 
                     continue;
                 }
+                $basic = $salaries->get($e->id, 0);
                 $worked = min($month, max(0, $e->hire_date->year < $year ? $month : ($e->hire_date->year > $year ? 0 : $month - $e->hire_date->month + 1)));
-                $amount = $basis === 'percent' ? Qty::divRound($e->basic_salary_minor * $value, 10000) : $value;
+                $amount = $basis === 'percent' ? Qty::divRound($basic * $value, 10000) : $value;
                 $amount = $share ? Qty::divRound($amount * $worked, $month) : $amount;
                 if ($amount <= 0 || $e->hire_date->gt($end) || ($e->termination_date && $e->termination_date->lt($start))) {
                     $n['none']++; // no basic salary, or not employed that month
 
                     continue;
                 }
-                $how = $basis === 'percent' ? ($value / 100).'% of '.$money($e->basic_salary_minor) : null;
+                $how = $basis === 'percent' ? ($value / 100).'% of '.$money($basic) : null;
                 if ($share && $worked < $month) {
                     $how = ($how ?? $money($value)).", {$worked} of {$month} months";
                 }

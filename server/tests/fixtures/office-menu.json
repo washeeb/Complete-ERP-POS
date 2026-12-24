@@ -4918,6 +4918,27 @@
                         ]
                     }
                 ]
+            },
+            {
+                "label": "Setup",
+                "sections": [
+                    {
+                        "label": "System",
+                        "groups": [
+                            {
+                                "label": null,
+                                "items": [
+                                    {
+                                        "label": "Import data (CSV / Excel)",
+                                        "url": "/office/import",
+                                        "icon": "o-arrow-up-tray",
+                                        "badge": null
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
             }
         ],
         "create": {

@@ -26,7 +26,7 @@ class Employee extends Model
     protected function casts(): array
     {
         return ['date_of_birth' => 'date', 'hire_date' => 'date', 'contract_end' => 'date', 'termination_date' => 'date', 'overtime_junior' => 'boolean',
-            'ssnit_exempt' => 'boolean', 'basic_salary_minor' => 'integer',
+            'ssnit_exempt' => 'boolean',
             'welfare_minor' => 'integer', 'tier3_bp' => 'integer', 'overtime_rate_bp' => 'integer', 'standard_day_hours' => 'integer', 'overtime_paid' => 'boolean', 'takes_appointments' => 'boolean', 'commission_bp' => 'integer',
             'payslip_password' => 'encrypted', 'payslip_password_set_at' => 'datetime'];
     }

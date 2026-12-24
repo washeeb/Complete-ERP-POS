@@ -642,6 +642,8 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::post('employees', [OfficeHrController::class, 'employeeSave']);
     Route::get('employees/{id}/form', [OfficeHrController::class, 'employeeForm'])->whereUuid('id');
     Route::post('employees/{id}', [OfficeHrController::class, 'employeeSave'])->whereUuid('id');
+    Route::post('employees/{id}/salary', [OfficeHrController::class, 'salarySet'])->whereUuid('id');
+    Route::post('employees/{id}/salary/{salary}/remove', [OfficeHrController::class, 'salaryRemove'])->whereUuid(['id', 'salary']);
     Route::post('employees/{id}/action', [OfficeHrController::class, 'employeeAction'])->whereUuid('id');
     // Working time: timesheets, the rota per branch, and the shifts, fixed weeks, holidays and rules behind them.
     Route::get('timesheets', [OfficeWorkTimeController::class, 'timesheets']);

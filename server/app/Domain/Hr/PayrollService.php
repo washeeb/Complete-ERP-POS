@@ -62,11 +62,12 @@ final class PayrollService
             $bonuses = PayrollBonus::where('year', $year)->where('month', $month)->orderBy('name')->get()->groupBy('employee_id');
             $bonusUsed = $bonuses->isEmpty() ? collect() : Bonuses::usedThisYear($year, $run->id);
             $employees = Employee::where('hire_date', '<=', $end)->where(fn ($q) => $q->whereNull('termination_date')->orWhere('termination_date', '>=', $start))
-                ->where(fn ($q) => $q->where('basic_salary_minor', '>', 0) // and commission-only staff who earned commission or get a bonus this month
+                ->where(fn ($q) => $q->whereExists(fn ($s) => $s->from('employee_salaries')->whereColumn('employee_salaries.employee_id', 'employees.id')->where('amount_minor', '>', 0)->where('starts_on', '<=', $end)) // and commission-only staff who earned commission or get a bonus this month
                     ->orWhereIn('id', $bonuses->keys())
                     ->orWhereExists(fn ($c) => $c->from('commissions')->whereColumn('commissions.employee_id', 'employees.id')
                         ->whereBetween('commissions.occurred_at', [$start->copy()->subDay(), $end->copy()->addDays(2)])))
                 ->with('department')->orderBy('number')->get();
+            $salaries = Salaries::on($employees->pluck('id'), $end);
             $sheets = new Timesheet($employees, $start->toDateString(), $end->toDateString(), $tz);
             $rules = $sheets->rules;
             // Overtime of earlier months approved after their payroll: paid now, once.
@@ -79,12 +80,13 @@ final class PayrollService
                 $outside = $e->hire_date->gt($start) ? HrService::workingDays($start->toDateString(), $e->hire_date->copy()->subDay()->toDateString()) : 0;
                 $outside += $e->termination_date && $e->termination_date->lt($end) ? HrService::workingDays($e->termination_date->copy()->addDay()->toDateString(), $end->toDateString()) : 0;
                 $unpaid = $outside + $this->unpaidLeaveDays($e, $start, $end);
+                $basic = $salaries->get($e->id, 0);
                 $sheet = $sheets->of($e->id);
-                $attendance = $this->attendance($e, $sheet, $earlier->get($e->id) ?? collect(), $decided, $rules, $working * $e->dayHours($profile->rules) * 60);
+                $attendance = $this->attendance($e, $basic, $sheet, $earlier->get($e->id) ?? collect(), $decided, $rules, $working * $e->dayHours($profile->rules) * 60);
                 $loans = EmployeeLoan::where('employee_id', $e->id)->where('first_month', '<=', $start)->orderBy('issued_on')->get()
                     ->map(fn ($l) => ['id' => $l->id, 'monthly_minor' => $l->monthly_minor, 'balance_minor' => $l->principal_minor - $l->repaidMinor()])
                     ->filter(fn ($l) => $l['balance_minor'] > 0)->values()->all();
-                $c = PayrollCalculator::compute($e->only(['basic_salary_minor', 'overtime_rate_bp', 'standard_day_hours', 'overtime_paid', 'overtime_junior',
+                $c = PayrollCalculator::compute(['basic_salary_minor' => $basic] + $e->only(['overtime_rate_bp', 'standard_day_hours', 'overtime_paid', 'overtime_junior',
                     'tier3_bp', 'welfare_minor', 'ssnit_exempt']), $profile->rules, ['working_days' => $working, 'unpaid_days' => $unpaid,
                         'overtime_centi_hours' => $attendance['overtime']['normal'], 'overtime_rest_centi' => $attendance['overtime']['rest'], 'overtime_holiday_centi' => $attendance['overtime']['holiday'],
                         'rest_rate_bp' => $rules['rest_rate_bp'], 'holiday_rate_bp' => $rules['holiday_rate_bp'], 'planned_minutes' => $sheet['planned_minutes'],
@@ -108,7 +110,7 @@ final class PayrollService
      * What the month's attendance means for one payslip: the approved overtime it pays (and which approvals), overtime
      * still waiting for a manager, and lateness and absence with what happens to them (AttendanceRule::MODES).
      */
-    private function attendance(Employee $e, array $sheet, Collection $earlier, Collection $decided, array $rules, int $usualMinutes): array
+    private function attendance(Employee $e, int $basic, array $sheet, Collection $earlier, Collection $decided, array $rules, int $usualMinutes): array
     {
         $overtime = ['normal' => 0, 'rest' => 0, 'holiday' => 0];
         $ids = [];
@@ -124,7 +126,7 @@ final class PayrollService
                 $ids[] = $a->id;
             }
         }
-        $deduction = function (string $kind, int $minutes) use ($e, $sheet, $decided, $rules, $usualMinutes) {
+        $deduction = function (string $kind, int $minutes) use ($basic, $e, $sheet, $decided, $rules, $usualMinutes) {
             $mode = $minutes > 0 ? $rules["{$kind}_mode"] : 'report';
             $d = $decided->get($e->id.$kind);
             $status = match (true) {
@@ -135,7 +137,7 @@ final class PayrollService
             };
 
             return ['minutes' => $minutes, 'status' => $status, 'deducted' => $status === 'deducted', 'by' => $d?->decided_by_name,
-                'amount_minor' => PayrollCalculator::missed($e->basic_salary_minor, $minutes, $sheet['planned_minutes'], $usualMinutes)];
+                'amount_minor' => PayrollCalculator::missed($basic, $minutes, $sheet['planned_minutes'], $usualMinutes)];
         };
 
         return ['overtime' => $overtime, 'overtime_ids' => $ids, 'waiting_centi' => $sheet['waiting_centi'], 'absent_days' => $sheet['absent_days'], 'late_days' => $sheet['late_days'],
@@ -193,6 +195,9 @@ final class PayrollService
             }
             if ($run->payslips()->count() === 0) {
                 throw new DomainException('This payroll has no payslips.');
+            }
+            if (Salaries::changedSince($run)) {
+                throw new DomainException('A salary has changed since. Recalculate this payroll first.');
             }
             if (Bonuses::changedSince($run)) {
                 throw new DomainException('Bonuses for this month, or this year\'s bonus tax limit, have changed since. Recalculate this payroll first.');
