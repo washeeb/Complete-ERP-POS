@@ -72,7 +72,7 @@ it('sends a locked PDF by e-mail and a notice without amounts, once the payroll 
     $amaPdf = Storage::disk('local')->path($mails['ama@example.test']->attachment_path);
     expect(file_get_contents($esiPdf))->toContain('/Encrypt')->and(opensWith($esiPdf, 'mango-77'))->toBeTrue()->and(opensWith($esiPdf, '14031990'))->toBeFalse()
         ->and(opensWith($amaPdf, '02111985'))->toBeTrue()->and(opensWith($amaPdf, 'wrong'))->toBeFalse()
-        ->and(glob(dirname($esiPdf).'/*.open.pdf'))->toBe([])->and(glob(dirname($esiPdf).'/*.args'))->toBe([]); // no unlocked copy, no password file left
+        ->and(glob(dirname($esiPdf).'/*.open.pdf'))->toBe([])->and(glob(dirname($esiPdf).'/*.json'))->toBe([]); // no unlocked copy, no password file left
 
     // The notices never carry amounts; Kojo (no e-mail) is told to ask HR.
     $sms = Message::where('channel', 'sms')->where('template_key', 'payslip')->get()->keyBy('to');

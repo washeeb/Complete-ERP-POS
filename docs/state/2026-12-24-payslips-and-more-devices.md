@@ -1,7 +1,7 @@
 # HR part 4: payslip sending, Suprema and Anviz (2026-12-24)
 
 Done (branch hr-part4):
-- `App\Domain\Hr\PayslipSender`: paid runs only; payroll.prepare or payroll.pay; dompdf → `print.payslip-pdf` → qpdf `--encrypt … 256` (password passed in an @args file, deleted with the unlocked copy). Rows in `payslip_sends`; messages through `Messenger::queue` (now takes an attachment). Audit `payroll.payslips_sent` + outbox.
+- `App\Domain\Hr\PayslipSender`: paid runs only; payroll.prepare or payroll.pay; dompdf → `print.payslip-pdf` → qpdf with a QPDFJob JSON file (`--job-json-file`; password never on the command line; the file is deleted with the unlocked copy). An @file of arguments did not work with Ubuntu's qpdf 11. Rows in `payslip_sends`; messages through `Messenger::queue` (now takes an attachment). Audit `payroll.payslips_sent` + outbox.
 - Employee `payslip_password` (encrypted cast, hidden), set by `HrService::setPayslipPassword` (own record only).
 - Routes: `POST office-api/payroll/{id}/send`, `GET office-api/payroll/{id}/sends`, `POST office-api/my-hr/payslip-password`.
 - `App\Domain\Clock\Suprema`, `Anviz`, `Fetchers` (brand → fetcher; `clock:fetch` and the Test button use it).
