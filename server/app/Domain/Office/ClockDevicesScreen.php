@@ -2,6 +2,7 @@
 
 namespace App\Domain\Office;
 
+use App\Domain\Clock\Anviz;
 use App\Domain\Clock\ClockService;
 use App\Models\ClockDevice;
 use App\Models\ClockScan;
@@ -108,6 +109,17 @@ final class ClockDevicesScreen
                 'Turn on "Enable domain name" if the address is a name rather than numbers; turn off "HTTPS" unless the device offers it and this server has a certificate.',
                 'Check the serial number here matches the device (Menu → System Info → Device Info).', 'Save, then restart the device. It appears here as Working within a minute.'],
                 'fields' => [['label' => 'Server address', 'value' => $host], ['label' => 'Server port', 'value' => (string) $port], ['label' => 'Serial number', 'value' => (string) $d->serial_no]]];
+        }
+        if ($d->brand === 'suprema') {
+            return ['steps' => ['This server asks the BioStar 2 server every 5 minutes at '.$d->host.($d->port ? ':'.$d->port : '').' (https), with the user and password entered here.',
+                'In BioStar 2: Settings → Account → add a user for this server (an operator who can see the event log is enough).',
+                'In BioStar 2: Settings → T&A key on each reader, so staff press in or out (else the order of the day counts).',
+                'Give each employee the same User ID as in BioStar 2 as their clock-in number here.'], 'fields' => []];
+        }
+        if ($d->brand === 'anviz') {
+            return ['steps' => ['In CrossChex Cloud: ask Anviz to switch on Developer mode for the account, then copy the API key and secret into this device here.',
+                'This server asks CrossChex Cloud every 5 minutes for new records ('.Anviz::host($d).').',
+                'Give each employee the same work number (Person ID) as in CrossChex Cloud as their clock-in number here.'], 'fields' => []];
         }
         $push = route('clock.hikvision', ['token' => $d->token]);
         $p = parse_url($push);

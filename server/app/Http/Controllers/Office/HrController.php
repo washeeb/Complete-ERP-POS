@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Clock\ClockService;
 use App\Domain\Hr\HrService;
 use App\Domain\Hr\PayrollService;
+use App\Domain\Hr\PayslipSender;
 use App\Domain\Office\HrScreen;
 use App\Domain\Office\ListExport;
 use App\Domain\Org\ArchiveService;
@@ -21,6 +22,7 @@ use App\Office\Rules\EmployeeRules;
 use App\Support\Erp;
 use App\Support\Exports\Exporter;
 use App\Support\Ui\FinanceUi;
+use App\Support\Words;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -234,6 +236,37 @@ class HrController extends Controller
 
             return ['message' => ['recalculate' => 'Payroll calculated.', 'approve' => 'Payroll approved.', 'pay' => 'Payroll paid.'][$a], 'run' => $screen->run($done->fresh())];
         });
+    }
+
+    /** Send the payslips of a paid payroll: everyone, or the ones ticked (payslip ids). */
+    public function sendPayslips(Request $request, string $id, PayslipSender $sender): JsonResponse
+    {
+        $this->screen($request, HrScreen::canPayroll() && (Erp::canAnywhere('payroll.prepare') || Erp::canAnywhere('payroll.pay')));
+        $d = $request->validate(['payslips' => ['nullable', 'array'], 'payslips.*' => ['uuid']]);
+
+        return $this->act(function (Actor $actor) use ($sender, $id, $d) {
+            $t = $sender->send($actor, PayrollRun::findOrFail($id), ($d['payslips'] ?? []) ?: null);
+            $parts = array_filter([$t['emailed'] ? Words::count($t['emailed'], 'payslip').' e-mailed' : null, $t['noticed'] ? Words::count($t['noticed'], 'notice').' sent' : null,
+                $t['skipped'] ? count($t['skipped']).' not sent' : null]);
+
+            return ['message' => ($parts ? ucfirst(implode(', ', $parts)) : 'Nothing was sent').'.', 'skipped' => $t['skipped']];
+        });
+    }
+
+    /** Who was sent what for one payroll, and how it went. */
+    public function payslipSends(Request $request, string $id): JsonResponse
+    {
+        return response()->json($this->screen($request, HrScreen::canPayroll())->payslipSends(PayrollRun::findOrFail($id)));
+    }
+
+    /** Your own payslip password, which opens the payslips sent to you by e-mail. */
+    public function myPayslipPassword(Request $request, HrService $hr): JsonResponse
+    {
+        $this->screen($request, HrScreen::canMine());
+        $d = $request->validate(['password' => ['required', 'string', 'min:6', 'max:64', 'confirmed']],
+            ['password.min' => 'Use at least 6 characters.', 'password.confirmed' => 'The two passwords are not the same.', 'password.*' => 'Enter a password of 6 to 64 characters.']);
+
+        return $this->act(fn (Actor $actor) => ['message' => $hr->setPayslipPassword($actor, (string) $d['password']) ? 'Saved. Payslips e-mailed to you from now on open with it.' : '']);
     }
 
     // -------------------------------------------------------------------------------------------- Loans & advances

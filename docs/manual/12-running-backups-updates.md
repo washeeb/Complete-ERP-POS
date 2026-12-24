@@ -242,7 +242,7 @@ What's there:
 
 For people whose days change, the branch manager uses **People → Rota**: tap the days, choose the shift at the foot of the page, or press **Copy the week before**. Then press **Publish**. **Why:** until you publish, the week is a draft; staff do not see it and lateness does not count against it.
 
-**Clock-in devices.** With the add-on, staff can clock in on a face, fingerprint or card terminal (Hikvision, ZKTeco), or HR brings in a file of scans from any device. Setting them up is in **9.15**.
+**Clock-in devices.** With the add-on, staff can clock in on a face, fingerprint or card terminal (Hikvision, ZKTeco, Suprema through BioStar 2, Anviz through CrossChex Cloud), or HR brings in a file of scans from any device. Setting them up is in **9.15**.
 
 **Approving overtime.** **People → Timesheets** shows each person's hours against the plan, and who was late, absent or forgot to clock out. Press a name to see each day. Payroll pays **only the overtime a manager approved** there, so approve it before HR prepares the payroll; the draft payroll says if some is still waiting. Approved later, it is paid with the next payroll. Nobody approves their own. **Why:** staying late is not the same as being asked to work, and the cost is agreed before it is paid.
 
@@ -255,6 +255,17 @@ For people whose days change, the branch manager uses **People → Rota**: tap t
 - **A4, two people a page:** cut along the dotted line; it uses half the paper.
 
 Leave **Direction** on **Automatic** unless you want portrait or landscape yourself. In the printer's window choose the same paper size and **100%** (actual size). **Pay sheet**, **Bank / MoMo list** and **Export** also take only the people shown or ticked; a bank list that is not everybody has **part** in its file name. **Why:** every person gets only their own payslip, so nobody sees a colleague's pay, and a part list is not mistaken for the whole month's payment. Who printed or downloaded pay is kept in the audit log.
+
+**Sending payslips.** When the payroll is paid, **People → Payroll** shows **Send payslips**. It sends to everyone in the month, or only the people you ticked. Each person gets:
+
+- an **e-mail** with their payslip as a **locked PDF**. It opens only with their own **payslip password**, or until they set one, their **date of birth** written as DDMMYYYY (14 March 1990 is `14031990`). The e-mail says which one, never the password itself;
+- a **WhatsApp or SMS** saying the payslip is ready, **without amounts** (WhatsApp when it is set up for messages, else SMS).
+
+Staff set their payslip password under **My leave & payslips → Set payslip password**. It is not their sign-in password, and HR never sees it. **Why:** pay is private: a payslip forwarded by mistake, or read on a shared e-mail, cannot be opened by anyone else, and a message on a phone's lock screen shows no amounts.
+
+Below the payslips, **Payslips sent** lists each person: the e-mail and the message, whether they went, and what the PDF opens with. Someone with no e-mail address or no date of birth gets only the message, and the list says why. Add what is missing in **People → Employees** and send to them again by ticking them. The wording of both messages is under **Messaging → Templates** (*Payslip sent to a member of staff*).
+
+The server needs the free program **qpdf** to lock the PDFs; the installers add it (chapters 4 and 5). If it is missing, payslips are **not** e-mailed and the list says so. **Why:** an unlocked payslip is never sent.
 
 **System pages (rebuilt).** **Setup → Health** shows the live checks (all should say OK) and any slow pages. **Backups**: add a destination you can take away (a USB drive folder; cloud storage is an add-on) — it is tested when saved; **Back up now** makes one at once and **Check the newest backup** proves it restores. **Licence** shows what is allowed and the installation code to send for a new key; **Enter licence key** activates it. **Audit log** lists every change with who and from where; **Verify chain** proves none was altered. **Problem reports** are what staff sent with "Report a problem": open one, fix it, **Close** it. **Why:** a backup you cannot restore is not a backup, and every change can be traced.
 

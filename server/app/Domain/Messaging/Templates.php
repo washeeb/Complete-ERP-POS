@@ -78,6 +78,11 @@ final class Templates
             'whatsapp' => [null, 'Hello {name}, your {company} username is {username}. Sign in at {link}', true, 'signin_username'],
             'email' => ['Your username for {company}', "Hello {name},\n\nYour username is {username}. Sign in at {link}\n\nIf you did not ask for it, you can ignore this message.\n\n{company}", true, null],
         ]],
+        'payslip' => ['Payslip sent to a member of staff', '{company} {name} {month} {password_hint} {how}', [
+            'email' => ['Your payslip for {month}', "Hello {name},\n\nYour payslip for {month} is attached. It is locked: open it with {password_hint}.\n\nIf anything on it looks wrong, speak to HR.\n\n{company}", true, null],
+            'whatsapp' => [null, 'Hello {name}, your payslip for {month} from {company} is ready. {how}', true, 'payslip_ready'],
+            'sms' => [null, '{company}: hello {name}, your payslip for {month} is ready. {how}', true, null],
+        ]],
         'purchase_order' => ['Purchase order sent to a supplier', '{company} {supplier} {number} {total} {deliver_by} {note} {link}', [
             'email' => ['Purchase order {number} from {company}', "Dear {supplier},\n\nPlease find attached our purchase order {number} for {total}.{deliver_by}\n\n{note}\n\nPlease quote {number} on your delivery note and invoice, and deliver only the items and quantities on the order.\n\nThank you.\n{company}", true, null],
             'whatsapp' => [null, '{company}: purchase order {number} for {total}. Download it here: {link}', true, 'purchase_order'],

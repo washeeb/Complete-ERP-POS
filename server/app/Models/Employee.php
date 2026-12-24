@@ -20,11 +20,15 @@ class Employee extends Model
 
     protected $guarded = [];
 
+    /** The payslip password the person set (encrypted), never sent to a screen. */
+    protected $hidden = ['payslip_password'];
+
     protected function casts(): array
     {
         return ['date_of_birth' => 'date', 'hire_date' => 'date', 'contract_end' => 'date', 'termination_date' => 'date', 'overtime_junior' => 'boolean',
             'ssnit_exempt' => 'boolean', 'basic_salary_minor' => 'integer', 'transport_allowance_minor' => 'integer', 'meal_allowance_minor' => 'integer',
-            'welfare_minor' => 'integer', 'tier3_bp' => 'integer', 'overtime_rate_bp' => 'integer', 'standard_day_hours' => 'integer', 'overtime_paid' => 'boolean', 'takes_appointments' => 'boolean', 'commission_bp' => 'integer'];
+            'welfare_minor' => 'integer', 'tier3_bp' => 'integer', 'overtime_rate_bp' => 'integer', 'standard_day_hours' => 'integer', 'overtime_paid' => 'boolean', 'takes_appointments' => 'boolean', 'commission_bp' => 'integer',
+            'payslip_password' => 'encrypted', 'payslip_password_set_at' => 'datetime'];
     }
 
     /** Hours a day before overtime: their own (straight-day staff), else the payroll rules'. */

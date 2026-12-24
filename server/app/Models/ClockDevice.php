@@ -13,7 +13,8 @@ class ClockDevice extends Model
 {
     use Archivable, BelongsToTenant, HasUuids;
 
-    public const BRANDS = ['hikvision' => 'Hikvision', 'zkteco' => 'ZKTeco (and devices using its ADMS / push: eSSL, and others)'];
+    public const BRANDS = ['hikvision' => 'Hikvision', 'zkteco' => 'ZKTeco (and devices using its ADMS / push: eSSL, and others)',
+        'suprema' => 'Suprema (through the BioStar 2 server)', 'anviz' => 'Anviz (through CrossChex Cloud)'];
 
     public const CONNECTIONS = ['push' => 'The device sends each scan to this server', 'fetch' => 'This server asks the device (same building)', 'both' => 'Both'];
 
