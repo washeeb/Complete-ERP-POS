@@ -3,6 +3,7 @@
 namespace App\Domain\Analytics;
 
 use App\Domain\Messaging\PhonePush;
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Domain\Support\Recorder;
@@ -367,7 +368,7 @@ final class EntryChecks
                 'branch_id' => $a->branch_id, 'subject_type' => 'stock_adjustment', 'subject_id' => $a->id, 'user_id' => null, 'user_name' => $a->created_by_name,
                 'occurred_at' => $a->posted_at, 'amount_minor' => $v,
                 'title' => "Stock adjustment {$a->number} worth ".$this->money($c, $v),
-                'detail' => 'Reason: '.($a->reason_code ?: 'none').($a->note ? " — \"{$a->note}\"" : '').". Entered by {$a->created_by_name}, posted by {$a->posted_by_name}."];
+                'detail' => 'Reason: '.($a->reason_code ? OwnLists::label('adjustment_reasons', $a->reason_code) : 'none').($a->note ? " — \"{$a->note}\"" : '').". Entered by {$a->created_by_name}, posted by {$a->posted_by_name}."];
         }
         foreach (DB::table('stock_counts')->where('tenant_id', $c['tenant'])->where('status', 'posted')->where('posted_at', '>=', $c['from'])->where('posted_at', '<', $c['to'])
             ->whereRaw('ABS(variance_value_minor) >= ?', [$c['stock_value']])->get(['id', 'number', 'branch_id', 'variance_value_minor', 'submitted_by_name', 'posted_by_name', 'posted_at']) as $s) {

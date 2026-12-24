@@ -4,9 +4,9 @@ namespace App\Domain\Office;
 
 use App\Domain\Imports\ImportService;
 use App\Domain\Imports\ImportSources;
-use App\Domain\Inventory\InventoryService;
 use App\Domain\Launch\GoLiveService;
 use App\Domain\Launch\PracticeCompany;
+use App\Domain\Org\OwnLists;
 use App\Models\BackupRun;
 use App\Models\Branch;
 use App\Models\Category;
@@ -152,7 +152,7 @@ final class GoLiveScreen
     /** The records a file can go into (open counts, draft adjustments). */
     public function contexts(string $type): array
     {
-        $reasons = InventoryService::ADJUSTMENT_REASONS;
+        $reasons = OwnLists::labels('adjustment_reasons');
 
         return match (ImportService::importer($type)->contextType()) {
             'stock_count' => StockCount::with('warehouse')->where('status', 'counting')->orderByDesc('started_at')->get()
@@ -199,7 +199,7 @@ final class GoLiveScreen
             'asks_industry' => $this->asksIndustry($type), 'industries' => self::choices($this->industries($type)), 'industry' => (string) IndustryContext::selected(),
             'asks_as_of' => array_key_exists('as_of', $i->optionDefaults()), 'as_of' => GoLivePlan::first()?->go_live_on?->toDateString() ?? now()->toDateString(),
             'context' => $ctx, 'contexts' => self::choices($this->contexts($type)), 'warehouses' => self::choices($this->warehouses()),
-            'reasons' => self::choices(InventoryService::ADJUSTMENT_REASONS), 'categories' => self::choices(Category::orderBy('name')->pluck('name', 'id')->all()),
+            'reasons' => self::choices(OwnLists::choices('adjustment_reasons')), 'categories' => self::choices(Category::orderBy('name')->pluck('name', 'id')->all()),
             'current' => in_array($type, ['products_update', 'prices', 'customers', 'suppliers', 'employees', 'accounts'], true) ? 'data' : ($ctx ?? null),
             'products' => in_array($type, ['products', 'products_update'], true), 'new_products' => $type === 'products',
             'columns' => array_map(fn ($c) => ['name' => $c['name'], 'required' => $c['required'] === true ? 'Yes' : ($c['required'] === 'new' ? 'New records' : ''), 'help' => $c['help'],

@@ -129,6 +129,7 @@ final class Look
         'lead' => ['leads'], 'deal' => ['deals', 'pipeline'], 'prospect' => ['leads'], 'follow' => ['follow-ups'], 'campaign' => ['campaigns'], 'crm' => ['pipeline'],
         'job' => ['projects'], 'timesheet' => ['my time'], 'hours' => ['my time'], 'timer' => ['my time'],
         'ticket' => ['tickets'], 'complaint' => ['tickets'], 'helpdesk' => ['tickets'], 'warranty' => ['tickets'], 'repair' => ['work orders'],
+        'reason' => ['your own lists'], 'list' => ['your own lists'], 'leave type' => ['your own lists'],
         'generator' => ['equipment'], 'asset' => ['equipment'], 'breakdown' => ['work orders'], 'servicing' => ['work orders'],
         'fridge' => ['sensors'], 'temperature' => ['sensors', 'temperature log'], 'cold chain' => ['sensors'], 'alarm' => ['sensor alarms']];
 

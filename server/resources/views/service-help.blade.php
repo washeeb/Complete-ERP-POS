@@ -41,10 +41,9 @@
             <p class="muted">A phone number or an e-mail address, so we can answer.</p>
             <label for="kind">It is about</label>
             <select id="kind" name="kind">
-                <option value="support">A question or help</option>
-                <option value="complaint" @selected(old('kind') === 'complaint')>A complaint</option>
-                <option value="return" @selected(old('kind') === 'return')>Returning something</option>
-                <option value="warranty" @selected(old('kind') === 'warranty')>Something under warranty</option>
+                @foreach ($kinds as $code => $name)
+                    <option value="{{ $code }}" @selected(old('kind', 'support') === $code)>{{ $name }}</option>
+                @endforeach
             </select>
             <label for="receipt">Receipt number (if it is about something you bought)</label><input id="receipt" name="receipt_no" maxlength="40" value="{{ old('receipt_no') }}">
             <label for="subject">In a few words</label><input id="subject" name="subject" required maxlength="200" value="{{ old('subject') }}">

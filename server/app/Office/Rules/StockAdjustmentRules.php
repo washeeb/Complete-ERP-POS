@@ -2,8 +2,8 @@
 
 namespace App\Office\Rules;
 
-use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockAdjustmentService;
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\DomainException;
 use App\Models\StockAdjustment;
 use App\Support\Erp;
@@ -54,7 +54,7 @@ class StockAdjustmentRules
             foreach ($r->lines()->with('product', 'unit.uom')->get() as $l) {
                 $rows[] = [$l->line_no, $l->product->sku, $l->product->name, StockAdjustment::MODES[$l->mode], self::q($l->qty).' '.$l->unit->uom->code,
                     self::q($l->on_hand_before), self::q($l->change_qty), self::q(Qty::format(Qty::toMilli((string) $l->on_hand_before) + Qty::toMilli((string) $l->change_qty))),
-                    $l->batch_no ?? '', InventoryService::ADJUSTMENT_REASONS[$l->reason_code ?? $r->reason_code] ?? '', $l->note ?? ''];
+                    $l->batch_no ?? '', OwnLists::label('adjustment_reasons', $l->reason_code ?? $r->reason_code), $l->note ?? ''];
             }
             $total = $r->value_minor;
         } else {
@@ -63,7 +63,7 @@ class StockAdjustmentRules
                 $l = $x['line'];
                 $rows[] = [$l->line_no, $l->product->sku, $l->product->name, StockAdjustment::MODES[$l->mode], self::q($l->qty).' '.$l->unit->uom->code,
                     Qty::format($x['before']), Qty::format($x['change']), Qty::format($x['after']), $l->batch_no ?? '',
-                    InventoryService::ADJUSTMENT_REASONS[$l->reason_code ?? $r->reason_code] ?? '', $l->note ?? ''];
+                    OwnLists::label('adjustment_reasons', $l->reason_code ?? $r->reason_code), $l->note ?? ''];
             }
             $total = $p['value'];
         }
@@ -82,7 +82,7 @@ class StockAdjustmentRules
         $t = self::lineRows($r);
         $sheet = ['title' => "Stock adjustment {$r->number}", 'headings' => $t['headings'], 'rows' => $t['rows'],
             'note' => sprintf('%s · %s · Reason: %s%s · Status: %s · Prepared by %s%s · Value at average cost: %s. Signed (approved by): ______________________',
-                $r->warehouse->code, $r->warehouse->name, InventoryService::ADJUSTMENT_REASONS[$r->reason_code] ?? $r->reason_code, $r->reference ? " ({$r->reference})" : '',
+                $r->warehouse->code, $r->warehouse->name, OwnLists::label('adjustment_reasons', $r->reason_code), $r->reference ? " ({$r->reference})" : '',
                 StockAdjustment::STATUSES[$r->status], $r->created_by_name, $r->posted_by_name ? ", posted by {$r->posted_by_name}" : '', Money::format($t['total'], $t['currency']))];
 
         try {

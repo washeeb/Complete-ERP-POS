@@ -2,6 +2,7 @@
 
 namespace App\Domain\Inventory;
 
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DocumentNumbers;
@@ -107,7 +108,7 @@ final class StockCountService
     }
 
     /**
-     * Why a line is short or over (owner 2026-12-03): a reason from StockCountLine::REASONS and an optional note ("other"
+     * Why a line is short or over (owner 2026-12-03): a reason from the list (OwnLists) and an optional note ("other"
      * needs one). While counting or waiting for approval, by a counter or an approver; an empty reason clears it.
      */
     public function explain(Actor $actor, StockCount $count, StockCountLine $line, ?string $reason, ?string $note = null): StockCountLine
@@ -124,7 +125,7 @@ final class StockCountService
         }
         $reason = filled($reason) ? $reason : null;
         $note = filled($note) ? trim((string) $note) : null;
-        if ($reason !== null && ! isset(StockCountLine::REASONS[$reason])) {
+        if ($reason !== null && ! OwnLists::has('count_reasons', $reason)) {
             throw new DomainException('Choose a reason from the list.');
         }
         if ($reason === 'other' && $note === null) {
@@ -204,7 +205,7 @@ final class StockCountService
                 }
                 $product = Product::findOrFail($l->product_id);
                 $base = ProductUom::where('product_id', $product->id)->where('is_base', true)->firstOrFail();
-                $why = $l->reason ? ' · '.(StockCountLine::REASONS[$l->reason] ?? $l->reason).($l->reason_note ? ": {$l->reason_note}" : '') : '';
+                $why = $l->reason ? ' · '.OwnLists::label('count_reasons', $l->reason).($l->reason_note ? ": {$l->reason_note}" : '') : '';
                 $entries[] = ['product' => $product, 'unit' => $base, 'qty_milli' => $diff, 'bin_id' => $l->bin_id,
                     'reason' => Str::limit("Stock count {$count->number}{$why}", 250)]; // the stock ledger says why, line by line
                 $avg = DB::table('stock_levels')->where('warehouse_id', $warehouse->id)->where('product_id', $product->id)->value('avg_cost_minor');

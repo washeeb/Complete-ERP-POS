@@ -7,6 +7,7 @@ use App\Domain\Inventory\StockBatches;
 use App\Domain\Inventory\StockChecks;
 use App\Domain\Inventory\WaybillService;
 use App\Domain\Org\ArchiveService;
+use App\Domain\Org\OwnLists;
 use App\Domain\Purchasing\ReorderService;
 use App\Models\Bin;
 use App\Models\Delivery;
@@ -108,7 +109,7 @@ final class StockFloorScreen
             'statuses' => self::choices(SupplierReturn::STATUSES), 'settlements' => self::choices(SupplierReturn::SETTLEMENTS),
             'suppliers' => self::choices(Supplier::orderBy('name')->pluck('name', 'id')->all()),
             'rows' => $q->orderByDesc('supplier_returns.created_at')->forPage($page, $per)->get()->map(fn (SupplierReturn $r) => ['id' => $r->id, 'number' => $r->number,
-                'date' => $r->created_at?->toDateString(), 'supplier' => $r->supplier?->name, 'store' => $r->warehouse?->code, 'reason' => SupplierReturn::REASONS[$r->reason] ?? $r->reason,
+                'date' => $r->created_at?->toDateString(), 'supplier' => $r->supplier?->name, 'store' => $r->warehouse?->code, 'reason' => OwnLists::label('supplier_return_reasons', $r->reason),
                 'settlement' => SupplierReturn::SETTLEMENTS[$r->settlement] ?? $r->settlement,
                 'settled' => $r->status === 'posted' ? ($r->settled_at ? 'settled: '.$r->settlement_ref : 'waiting for the supplier') : null,
                 'lines' => (int) $r->lines_count, 'value' => (int) $r->total_minor, 'status' => $r->status, 'status_label' => SupplierReturn::STATUSES[$r->status] ?? $r->status])->all()];
@@ -125,7 +126,7 @@ final class StockFloorScreen
 
         return $this->money() + ['id' => $r->id, 'number' => $r->number, 'status' => $r->status, 'status_label' => SupplierReturn::STATUSES[$r->status] ?? $r->status,
             'supplier' => $r->supplier?->name, 'supplier_open' => SuppliersScreen::canView() ? "/office/suppliers/{$r->supplier_id}" : null, 'store' => $r->warehouse?->name,
-            'reason' => SupplierReturn::REASONS[$r->reason] ?? $r->reason, 'settlement' => $r->settlement, 'settlement_label' => SupplierReturn::SETTLEMENTS[$r->settlement] ?? $r->settlement,
+            'reason' => OwnLists::label('supplier_return_reasons', $r->reason), 'settlement' => $r->settlement, 'settlement_label' => SupplierReturn::SETTLEMENTS[$r->settlement] ?? $r->settlement,
             'value' => (int) $r->total_minor, 'prepared_by' => $r->prepared_by_name, 'renamed' => People::renamed(['prepared_by' => [$r->prepared_by, $r->prepared_by_name], 'approved_by' => [$r->approved_by, $r->approved_by_name]]), 'prepared_at' => $r->created_at?->toIso8601String(),
             'approved_by' => $r->approved_by_name, 'approved_at' => $r->posted_at?->toIso8601String(), 'settlement_ref' => $r->settlement_ref,
             'settled' => $r->settled_at ? "{$r->settled_by_name}, {$r->settled_at->format('j M Y')}" : null,

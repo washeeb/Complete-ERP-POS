@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Office;
 
 use App\Domain\Inventory\StockCostRuns;
 use App\Domain\Office\CostingScreen;
+use App\Domain\Org\OwnLists;
 use App\Domain\Purchasing\LandedCostService;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -60,7 +61,7 @@ class CostingController extends Controller
     {
         $this->screen($request, CostingScreen::canSpread());
         $d = $request->validate(['receipts' => ['required', 'array', 'min:1'], 'receipts.*' => ['uuid'], 'method' => ['required', Rule::in(array_keys(LandedCost::METHODS))],
-            'charges' => ['required', 'array', 'min:1', 'max:50'], 'charges.*.kind' => ['required', Rule::in(array_keys(LandedCost::KINDS))],
+            'charges' => ['required', 'array', 'min:1', 'max:50'], 'charges.*.kind' => ['required', Rule::in(array_keys(OwnLists::labels('import_costs')))],
             'charges.*.description' => ['required', 'string', 'max:255'], 'charges.*.amount' => ['required', 'numeric'], 'note' => ['nullable', 'string', 'max:255']],
             ['receipts.*' => 'Choose the deliveries the charges belong to.', 'charges.required' => 'Add at least one charge.',
                 'charges.*.description.*' => 'Describe every charge.', 'charges.*.amount.*' => 'Enter the amount of every charge.']);

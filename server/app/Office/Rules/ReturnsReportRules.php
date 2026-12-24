@@ -2,7 +2,7 @@
 
 namespace App\Office\Rules;
 
-use App\Domain\Pos\ReturnService;
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\Actor;
 use App\Models\Sale;
 use App\Models\SalePayment;
@@ -30,7 +30,7 @@ class ReturnsReportRules
                 'rows' => $sale->lines->map(fn ($l) => [$l->name, rtrim(rtrim(ltrim((string) $l->qty, '-'), '0'), '.').' '.$l->uom_code, $l->returned_to === 'quarantine' ? 'Quarantine' : 'Shelf', $m(-(int) $l->line_total_minor)])->all(),
                 'foot' => ['Refund', '', '', $m(-(int) $sale->total_minor)]],
         ], [], 'portrait', [
-            'facts' => array_filter(['Original receipt' => $original?->receipt_no, 'Date' => $sale->occurred_at->format('j M Y, H:i'), 'Reason' => (ReturnService::REASONS[$sale->return_reason_code] ?? null) ?: $sale->return_reason,
+            'facts' => array_filter(['Original receipt' => $original?->receipt_no, 'Date' => $sale->occurred_at->format('j M Y, H:i'), 'Reason' => $sale->return_reason_code ? OwnLists::label('return_reasons', $sale->return_reason_code) : $sale->return_reason,
                 'Refunded as' => $sale->payments->pluck('method')->unique()->map(fn ($p) => SalePayment::METHODS[$p] ?? $p)->implode(' + '), 'Taken by' => $sale->cashier_name, 'Approved by' => $sale->discount_approved_by_name]),
             'sign' => ['Customer', "Taken by: {$sale->cashier_name}", 'Approved by'],
         ], $sale->branch_id);

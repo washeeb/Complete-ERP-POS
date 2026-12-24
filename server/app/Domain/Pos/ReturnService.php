@@ -8,6 +8,7 @@ use App\Domain\Customers\StoredValues;
 use App\Domain\Hr\CommissionService;
 use App\Domain\Inventory\SerialRegistry;
 use App\Domain\Inventory\StockLedger;
+use App\Domain\Org\OwnLists;
 use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\TaxCalculator;
 use App\Domain\Purchasing\ConsignmentService;
@@ -55,9 +56,6 @@ final class ReturnService
 {
     public const REASONS = ['wrong_item' => 'Wrong item', 'damaged' => 'Damaged', 'expired' => 'Expired or short-dated', 'changed_mind' => 'Customer changed their mind',
         'doctor_changed' => 'Doctor changed the treatment', 'cashier_error' => 'Cashier\'s mistake', 'other' => 'Other'];
-
-    /** These may not go back on sale, whatever the product. */
-    private const NOT_RESALEABLE = ['damaged', 'expired'];
 
     public function __construct(
         private readonly Recorder $recorder,
@@ -116,7 +114,7 @@ final class ReturnService
         if ($reason === '') {
             throw new DomainException('Give the reason for the return.');
         }
-        $code = array_key_exists($p['reason_code'] ?? '', self::REASONS) ? $p['reason_code'] : 'other';
+        $code = OwnLists::has('return_reasons', $p['reason_code'] ?? null) ? $p['reason_code'] : 'other';
         $original = ! empty($p['original_sale_id']) ? Sale::with('lines', 'payments')->where('kind', 'sale')->findOrFail($p['original_sale_id']) : null;
         $info = $original ? $this->returnable($original) : null;
         $withReceipt = $original && $info['within_period'];
@@ -272,7 +270,7 @@ final class ReturnService
         };
         $user = $actor->user;
         $result = $this->book(null, null, null, $user, $original, $lines, $total, [$refund], $original->customer_id ? Customer::find($original->customer_id) : null, Branch::findOrFail($doc->branch_id),
-            Warehouse::findOrFail($doc->warehouse_id), $receiptNo, $actor, now(), ['id' => (string) Str::uuid7(), 'device_seq' => null, 'hash' => hash('sha256', $doc->id), 'reason' => $doc->reason ?: self::REASONS[$doc->reason_code],
+            Warehouse::findOrFail($doc->warehouse_id), $receiptNo, $actor, now(), ['id' => (string) Str::uuid7(), 'device_seq' => null, 'hash' => hash('sha256', $doc->id), 'reason' => $doc->reason ?: OwnLists::label('return_reasons', $doc->reason_code),
                 'code' => $doc->reason_code, 'approved_by' => $user->name, 'inclusive' => (bool) $original->prices_include_tax, 'unsigned' => false]);
 
         return $result['sale'];
@@ -281,7 +279,7 @@ final class ReturnService
     /** Where this comes back to: quarantine, or the shelf it was sold from. */
     private function goesToQuarantine(array $line, string $code, string $tenantId): bool
     {
-        return ! empty($line['damaged']) || in_array($code, self::NOT_RESALEABLE, true)
+        return ! empty($line['damaged']) || in_array($code, OwnLists::that('return_reasons', 'quarantine'), true)
             || ($line['product']->drug_schedule && (bool) $this->settings->get('returns.medicines_to_quarantine', $tenantId));
     }
 

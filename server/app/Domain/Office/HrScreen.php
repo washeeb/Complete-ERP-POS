@@ -30,6 +30,7 @@ use App\Office\Rules\EmployeeLoanRules;
 use App\Office\Rules\EmployeeRules;
 use App\Office\Rules\LeaveRequestRules;
 use App\Office\Rules\MyHrRules;
+use App\Office\Rules\OwnListsRules;
 use App\Office\Rules\PayItemRules;
 use App\Office\Rules\PayrollRunRules;
 use App\Support\Erp;
@@ -284,7 +285,7 @@ final class HrScreen
 
         return ['total' => $total, 'waiting' => $waiting, 'page' => $page, 'per' => $per, 'sort' => $sort, 'dir' => $dir, 'statuses' => self::choices(LeaveRequest::STATUSES),
             'filters' => PeopleFilter::options($manage ? null : Erp::branchIds('leave.approve')), 'kinds' => self::choices(LeaveType::orderBy('name')->pluck('name', 'id')->all()),
-            'can_record' => $manage, 'rows' => $q->forPage($page, $per)->get()->map(fn (LeaveRequest $r) => $this->leaveRow($r))->all()];
+            'can_record' => $manage, 'can_types' => OwnListsRules::canLeaveTypes(), 'rows' => $q->forPage($page, $per)->get()->map(fn (LeaveRequest $r) => $this->leaveRow($r))->all()];
     }
 
     private function leaveRow(LeaveRequest $r): array

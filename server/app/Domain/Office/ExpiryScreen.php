@@ -3,6 +3,7 @@
 namespace App\Domain\Office;
 
 use App\Domain\Inventory\ExpiryService;
+use App\Domain\Org\OwnLists;
 use App\Models\Supplier;
 use App\Models\SupplierReturn;
 use App\Models\User;
@@ -54,8 +55,8 @@ final class ExpiryScreen
         return ['statuses' => self::pairs(['expired' => 'Expired', '30' => 'Expired or expiring within 30 days', 'soon' => 'Expired or expiring within '.$this->alertDays().' days',
             'all' => 'Every batch with an expiry date']), 'warehouses' => self::pairs($warehouses),
             'suppliers' => self::pairs(Supplier::where('is_active', true)->orderBy('name')->pluck('name', 'id')->all()),
-            'settlements' => self::pairs(SupplierReturn::SETTLEMENTS), 'reasons' => self::pairs(SupplierReturn::REASONS),
-            'methods' => self::pairs(ExpiryService::DISPOSAL_METHODS), 'evidence' => $evidence, 'today' => now()->toDateString(),
+            'settlements' => self::pairs(SupplierReturn::SETTLEMENTS), 'reasons' => self::pairs(OwnLists::choices('supplier_return_reasons')),
+            'methods' => self::pairs(OwnLists::choices('disposal_methods')), 'evidence' => $evidence, 'today' => now()->toDateString(),
             'month_start' => now()->startOfMonth()->toDateString(), 'can_mark_down' => Erp::canAnywhere('grocery.markdowns')];
     }
 

@@ -4,6 +4,7 @@ namespace App\Domain\Service;
 
 use App\Domain\Inventory\StockLedger;
 use App\Domain\Messaging\Notifier;
+use App\Domain\Org\OwnLists;
 use App\Domain\Pricing\PriceResolver;
 use App\Domain\Pricing\TaxCalculator;
 use App\Domain\Sales\InvoiceService;
@@ -84,7 +85,7 @@ final class Maintenance
             $isNew = ! $a->exists;
             $a->forceFill([
                 'name' => mb_substr($name, 0, 255), 'owner' => $owner, 'customer_id' => $owner === 'customer' ? $customer : null, 'branch_id' => $branch,
-                'category' => isset(MaintenanceAsset::CATEGORIES[$d['category'] ?? '']) ? $d['category'] : ($a->category ?? 'other'),
+                'category' => OwnLists::has('equipment_categories', $d['category'] ?? null) ? $d['category'] : ($a->category ?? 'other'),
                 'location' => $keep('location'), 'make' => $keep('make'), 'model' => $keep('model'), 'serial_no' => $keep('serial_no'),
                 'product_id' => $keep('product_id'), 'supplier_id' => $keep('supplier_id'), 'fixed_asset_id' => $owner === 'own' ? $keep('fixed_asset_id') : null,
                 'acquired_on' => $keep('acquired_on'), 'warranty_until' => $keep('warranty_until'), 'contract_until' => $keep('contract_until'),

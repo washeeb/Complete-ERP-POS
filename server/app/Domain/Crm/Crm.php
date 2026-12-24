@@ -6,6 +6,7 @@ use App\Domain\Customers\CustomerService;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Messaging\Messenger;
 use App\Domain\Messaging\Phone;
+use App\Domain\Org\OwnLists;
 use App\Domain\Sales\CustomerOrderService;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
@@ -142,7 +143,7 @@ final class Crm
             $lead->forceFill([
                 'name' => mb_substr($name, 0, 255), 'company_name' => trim((string) ($d['company_name'] ?? $lead->company_name)) ?: null,
                 'phone' => $phone, 'email' => $email, 'branch_id' => $branch->id, 'status' => $status,
-                'source' => isset(CrmLead::SOURCES[$d['source'] ?? '']) ? $d['source'] : ($lead->source ?? 'other'),
+                'source' => OwnLists::has('lead_sources', $d['source'] ?? null) ? $d['source'] : ($lead->source ?? 'other'),
                 'interest' => array_key_exists('interest', $d) ? (trim((string) $d['interest']) ?: null) : $lead->interest,
                 'value_minor' => array_key_exists('value_minor', $d) ? ($d['value_minor'] === null ? null : max(0, (int) $d['value_minor'])) : $lead->value_minor,
                 'owner_id' => $this->ownerFor($d['owner_id'] ?? $lead->owner_id ?? $actor->id, $branch),

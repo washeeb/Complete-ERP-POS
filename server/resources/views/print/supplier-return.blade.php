@@ -13,7 +13,7 @@
             @if ($r->supplier->phone)<div class="small">{{ $r->supplier->phone }}</div>@endif
             @if ($r->supplier->address)<div class="small">{{ $r->supplier->address }}</div>@endif</div>
         <div class="box"><div class="small muted">From</div><strong>{{ $r->warehouse->code }} · {{ $r->warehouse->name }}</strong>
-            <div class="small">Reason: {{ \App\Models\SupplierReturn::REASONS[$r->reason] }}</div>
+            <div class="small">Reason: {{ \App\Domain\Org\OwnLists::label('supplier_return_reasons', $r->reason) }}</div>
             <div class="small">Requested: {{ \App\Models\SupplierReturn::SETTLEMENTS[$r->settlement] }}</div></div>
     </div>
     <table>

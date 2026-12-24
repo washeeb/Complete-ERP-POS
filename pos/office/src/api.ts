@@ -863,7 +863,7 @@ export type WorkingHoursData = { today: string; colours: Option[]; shifts: WorkS
   holidays: { date: string; name: string; is_holiday: boolean; statutory: boolean }[]; rules: WorkRules; modes: Option[] }
 export type LeaveRow = { id: string; employee: string | null; branch: string | null; department: string | null; type: string | null; starts_on: string | null; ends_on: string | null; days: number; reason: string | null; note: string | null
   status: string; status_label: string; tone: string; document: boolean; can_decide: boolean; can_cancel: boolean }
-export type LeaveList = Sorted & { filters: PeopleOptions; kinds: Option[]; total: number; waiting: number; page: number; per: number; statuses: Option[]; can_record: boolean; rows: LeaveRow[] }
+export type LeaveList = Sorted & { filters: PeopleOptions; kinds: Option[]; total: number; waiting: number; page: number; per: number; statuses: Option[]; can_record: boolean; can_types: boolean; rows: LeaveRow[] }
 export type PayrollRow = { id: string; number: string; month: string | null; people: number; gross: number; paye: number; net: number; status: string; status_label: string; tone: string }
 export type PayrollList = Sorted & { years: Option[]; currency: string; exponent: number; total: number; page: number; per: number; statuses: Option[]; can_prepare: boolean; can_items: boolean; months: Option[]
   now: { month: string; year: string; pay_date: string }; rows: PayrollRow[] }
@@ -1155,6 +1155,9 @@ export type DepartmentRow = Archivable & { id: string; code: string; name: strin
 export type DepartmentList = { can_create: boolean; rows: DepartmentRow[] }
 export type PayItemRow = Archivable & { id: string; code: string; name: string; kind: string; basis: string; taxable: boolean; follows_leave: boolean; value: string
   account_id: string; account: string | null; people: number; can_edit: boolean }
+export type OwnListRow = { code: string; name: string; own: boolean; shown: boolean; can_hide: boolean; flags: string[]; days?: string; paid?: boolean; needs_document?: boolean; used?: boolean }
+export type OwnList = { key: string; label: string; for: string; flags: { id: string; label: string; hint: string }[]; rows: OwnListRow[] }
+export type OwnListSave = { code: string; name: string; flags: string[]; days: string; paid: boolean; needs_document: boolean }
 export type PayItemList = { can_manage: boolean; kinds: Option[]; bases: Option[]; accounts: Option[]; rows: PayItemRow[] }
 export type PayItemSave = { name: string; kind: string; basis: string; value: string; taxable: boolean; follows_leave: boolean; account_id: string }
 /** One allowance or deduction on the employee form; months as 2026-09, empty = always had it / no end. */
@@ -2455,6 +2458,9 @@ export const api = {
   giveBonus: (body: BonusGive) => call<{ message: string }>('/office-api/bonuses', { method: 'POST', body: JSON.stringify(body) }),
   changeBonus: (id: string, amount: string) => call<{ message: string }>(`/office-api/bonuses/${id}`, { method: 'POST', body: JSON.stringify({ amount }) }),
   removeBonuses: (ids: string[]) => call<{ message: string }>('/office-api/bonuses/remove', { method: 'POST', body: JSON.stringify({ ids }) }),
+  ownLists: (_: string, signal?: AbortSignal) => call<{ lists: OwnList[] }>('/office-api/own-lists', { signal }),
+  saveOwnList: (list: string, body: OwnListSave) => call<{ message: string }>(`/office-api/own-lists/${list}`, { method: 'POST', body: JSON.stringify(body) }),
+  showOwnList: (list: string, code: string, shown: boolean) => call<{ message: string }>(`/office-api/own-lists/${list}/show`, { method: 'POST', body: JSON.stringify({ code, shown }) }),
   payItems: (query: string, signal?: AbortSignal) => call<PayItemList>(`/office-api/pay-items?${query}`, { signal }),
   savePayItem: (id: string | null, body: PayItemSave) => call<{ id: string; message: string }>(`/office-api/pay-items${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
   payItemArchive: (id: string, restore: boolean, reason: string) =>

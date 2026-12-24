@@ -164,6 +164,19 @@ For each staff member:
 
 Module settings (Grocery, Pharmacy, Restaurant, Fashion, Services) are explained in Chapter 8.
 
+## Step 6a — Your own lists
+
+**Setup → Your own lists** holds the lists people choose from: types of leave, reasons for changing stock, reasons for returns, lead sources, ticket types and more. You see the lists your role may change.
+
+1. Choose the list at the top.
+2. Press **Add your own** and type the name. **Why:** a reason in the list can be counted in reports; a note typed under *Other* cannot.
+3. Some lists ask how the entry works. For example, a stock adjustment reason can be **a loss** (it then needs a photo when you ask for photos of losses), and a return reason can say **the goods may not be sold again** (they then go to quarantine).
+4. Press **Hide** on an entry you never use. **Why hide and not delete:** old records keep showing what was chosen. **Show again** brings it back.
+
+**Types of leave** also take the working days a year, whether the leave is **paid** (unpaid days are taken from the salary) and whether it **needs a document**. Once someone has taken a type of leave, paid or unpaid stays as it is; add another type instead.
+
+The entries that come with the system cannot be renamed, and a few always stay because the system uses them. With branch servers, change the lists at head office; the branches receive them at the next sync.
+
 ## Step 6b — How the back office looks, favourites and profile photos
 
 The back office has two looks; each person chooses under their name at the top right, and can switch at any time:

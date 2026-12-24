@@ -122,7 +122,7 @@ The same customer, supplier, product, category or brand is easily entered twice:
 
 ![A new stock adjustment](img/stock-adjustment-new.png)
 
-1. **New stock adjustment:** the warehouse, the **reason** (damaged, expired, theft / missing, found / surplus, own use / sample, correction…) and an optional **reference** (e.g. a damage report number).
+1. **New stock adjustment:** the warehouse, the **reason** (damaged, expired, theft / missing, found / surplus, own use / sample, correction…) — add your own under **Setup → Your own lists**, chapter 7 — and an optional **reference** (e.g. a damage report number).
 2. **Lines** — for each product, one of:
    - **Increase (+)** — adds to stock (give the unit cost if you know it; otherwise the average cost is used);
    - **Decrease (−)** — takes away from stock;

@@ -2,7 +2,7 @@
 
 namespace App\Domain\Office;
 
-use App\Domain\Pos\ReturnService;
+use App\Domain\Org\OwnLists;
 use App\Models\Sale;
 use App\Models\SalePayment;
 use App\Models\User;
@@ -44,7 +44,7 @@ final class ReturnsScreen
     public function filtered(array $p): Builder
     {
         $q = $this->sales()->filtered(['kind' => 'return'] + array_intersect_key($p, array_flip(['q', 'period', 'from', 'to', 'teller', 'branch', 'item'])));
-        $reasons = array_values(array_intersect((array) ($p['reasons'] ?? []), array_keys(ReturnService::REASONS)));
+        $reasons = array_values(array_intersect((array) ($p['reasons'] ?? []), array_keys(OwnLists::labels('return_reasons'))));
         if ($reasons) {
             $q->whereIn('return_reason_code', $reasons);
         }
@@ -78,7 +78,7 @@ final class ReturnsScreen
         return [
             'id' => $r->id, 'receipt_no' => $r->receipt_no, 'occurred_at' => $r->occurred_at?->toIso8601String(), 'branch' => $r->branch?->code,
             'by' => $r->cashier_name, 'approved_by' => $r->discount_approved_by_name, 'renamed' => People::renamed(['by' => [$r->cashier_id, $r->cashier_name]]),
-            'reason' => (ReturnService::REASONS[$r->return_reason_code] ?? null) ?: $r->return_reason_code, 'details' => $r->return_reason,
+            'reason' => $r->return_reason_code ? OwnLists::label('return_reasons', $r->return_reason_code) : null, 'details' => $r->return_reason,
             'items' => $r->lines->map(fn ($l) => self::qty($l->qty).' '.$l->uom_code.' '.$l->name)->implode(', '),
             'to' => $r->lines->contains('returned_to', 'quarantine') ? 'Quarantine' : 'Shelf',
             'refund' => -(int) $r->total_minor, 'currency' => $r->currency_code,
@@ -124,7 +124,7 @@ final class ReturnsScreen
 
         return [
             'tellers' => $o['tellers'], 'branches' => $o['branches'], 'per' => self::PER_PAGE, 'summary' => $this->summary(),
-            'reasons' => PurchaseOrdersScreen::choices(ReturnService::REASONS),
+            'reasons' => PurchaseOrdersScreen::choices(OwnLists::labels('return_reasons')),
             'products' => DB::table('sale_lines')->whereIn('sale_id', $ids)->whereNotNull('product_id')->groupBy('product_id')
                 ->selectRaw('product_id, MAX(name) AS name')->orderBy('name')->limit(500)->get()->map(fn ($r) => ['id' => $r->product_id, 'label' => $r->name])->all(),
         ];

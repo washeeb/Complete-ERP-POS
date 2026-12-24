@@ -2,8 +2,8 @@
 
 namespace App\Domain\Office;
 
-use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\Preparers;
+use App\Domain\Org\OwnLists;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
@@ -133,7 +133,7 @@ final class StockScreen
             'per' => self::PER_PAGE,
             'can_adjust' => $adjust,
             'adjust_warehouses' => $adjust ? self::opt(Fields::warehouses('stock.adjust')) : [],
-            'reasons' => self::opt(InventoryService::ADJUSTMENT_REASONS),
+            'reasons' => self::opt(OwnLists::choices('adjustment_reasons')),
             'links' => array_filter(['import' => $adjust ? '/office/import?type=stock_adjustment' : null]),
         ];
     }

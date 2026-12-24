@@ -2,6 +2,7 @@
 
 namespace App\Domain\Purchasing;
 
+use App\Domain\Org\OwnLists;
 use App\Models\Supplier;
 use App\Support\Qty;
 use Illuminate\Support\Facades\DB;
@@ -50,7 +51,7 @@ final class SupplierScorecard
         $received = (int) DB::table('goods_receipts')->where('supplier_id', $s->id)->where('status', 'posted')->where('posted_at', '>=', $from)->sum('net_minor');
         if ($received > 0) {
             $bad = (int) DB::table('supplier_returns')->where('supplier_id', $s->id)->where('status', 'posted')->where('posted_at', '>=', $from)
-                ->whereNotIn('reason', ['expired', 'near_expiry'])->sum('total_minor');
+                ->whereIn('reason', OwnLists::that('supplier_return_reasons', 'fault'))->sum('total_minor');
             $out['quality_issues'] = round(100 * $bad / $received, 1);
         }
         $bills = DB::table('supplier_bills')->where('supplier_id', $s->id)->where('status', 'posted')->where('bill_date', '>=', $from->toDateString())

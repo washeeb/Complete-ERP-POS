@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Office\MaintenanceScreen;
 use App\Domain\Office\StockScreen;
 use App\Domain\Org\ArchiveService;
+use App\Domain\Org\OwnLists;
 use App\Domain\Service\Maintenance;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
@@ -68,7 +69,7 @@ class MaintenanceController extends Controller
     {
         $screen = $this->screen($request, $id ? MaintenanceScreen::canManage() : MaintenanceAssetRules::canCreate());
         $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'status' => ['nullable', Rule::in(array_keys(MaintenanceAsset::STATUSES))], 'owner' => ['required', 'in:own,customer'],
-            'category' => ['required', Rule::in(array_keys(MaintenanceAsset::CATEGORIES))], 'branch_id' => ['nullable', 'uuid'], 'location' => ['nullable', 'string', 'max:255'],
+            'category' => ['required', Rule::in(array_keys(OwnLists::labels('equipment_categories')))], 'branch_id' => ['nullable', 'uuid'], 'location' => ['nullable', 'string', 'max:255'],
             'customer_id' => ['nullable', 'uuid'], 'make' => ['nullable', 'string', 'max:80'], 'model' => ['nullable', 'string', 'max:80'], 'serial_no' => ['nullable', 'string', 'max:80'],
             'supplier_id' => ['nullable', 'uuid'], 'acquired_on' => ['nullable', 'date'], 'warranty_until' => ['nullable', 'date'], 'contract_until' => ['nullable', 'date'],
             'fixed_asset_id' => ['nullable', 'uuid'], 'meter_unit' => ['nullable', 'in:hours,km'], 'notes' => ['nullable', 'string', 'max:5000']],

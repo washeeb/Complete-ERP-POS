@@ -2,6 +2,7 @@
 
 namespace App\Domain\Office;
 
+use App\Domain\Org\OwnLists;
 use App\Models\Branch;
 use App\Models\MaintenanceAsset;
 use App\Models\Message;
@@ -68,7 +69,7 @@ final class ServiceDeskScreen
 
     private function from(Ticket $t): string
     {
-        return trim(($t->customer?->name ?? $t->contact_name ?? '').' · '.(Ticket::SOURCES[$t->source] ?? $t->source), ' ·');
+        return trim(($t->customer?->name ?? $t->contact_name ?? '').' · '.OwnLists::label('ticket_sources', $t->source), ' ·');
     }
 
     /** @param  array<string, mixed>  $p  q, open (1 by default, 0 closed, all), mine, late, kind, priority, page, per */
@@ -92,7 +93,7 @@ final class ServiceDeskScreen
             $q->whereIn('tickets.status', ['new', 'open'])->where(fn ($w) => $w->where(fn ($a) => $a->whereNull('first_response_at')->where('respond_by', '<', now()))
                 ->orWhere('resolve_by', '<', now()));
         }
-        foreach (['kind' => Ticket::KINDS, 'priority' => Ticket::PRIORITIES] as $k => $map) {
+        foreach (['kind' => OwnLists::labels('ticket_kinds'), 'priority' => Ticket::PRIORITIES] as $k => $map) {
             if (isset($map[$p[$k] ?? ''])) {
                 $q->where("tickets.{$k}", $p[$k]);
             }
@@ -101,11 +102,11 @@ final class ServiceDeskScreen
         $total = (clone $q)->count();
         $view = ServiceUi::can('helpdesk.view');
 
-        return ['total' => $total, 'page' => $page, 'per' => $per, 'open' => $open, 'kinds' => self::choices(Ticket::KINDS), 'priorities' => self::choices(Ticket::PRIORITIES),
+        return ['total' => $total, 'page' => $page, 'per' => $per, 'open' => $open, 'kinds' => self::choices(OwnLists::labels('ticket_kinds')), 'priorities' => self::choices(Ticket::PRIORITIES),
             'title' => $view ? 'Tickets' : 'My requests', 'all' => $view, 'work' => self::canWork(), 'can_create' => self::canCreate(),
             'create_label' => self::canWork() ? 'New ticket' : 'Ask for help', 'channels' => ServiceUi::can('helpdesk.manage') ? $this->channels() : null,
             'rows' => $q->orderByDesc('tickets.created_at')->forPage($page, $per)->get()->map(fn (Ticket $t) => ['id' => $t->id, 'number' => $t->number, 'subject' => $t->subject,
-                'from' => $this->from($t), 'kind' => Ticket::KINDS[$t->kind] ?? $t->kind, 'priority' => Ticket::PRIORITIES[$t->priority] ?? $t->priority,
+                'from' => $this->from($t), 'kind' => OwnLists::label('ticket_kinds', $t->kind), 'priority' => Ticket::PRIORITIES[$t->priority] ?? $t->priority,
                 'priority_tone' => self::PRIORITY_TONE[$t->priority] ?? 'informative', 'status_label' => Ticket::STATUSES[$t->status] ?? $t->status,
                 'tone' => self::STATUS_TONE[$t->status] ?? 'subtle', 'due' => $t->deadline()?->diffForHumans(), 'due_what' => $t->deadline() ? ($t->first_response_at ? 'to fix' : 'to answer') : null,
                 'late' => $t->late(), 'with' => $t->assignee?->name, 'opened' => $t->created_at?->diffForHumans()])->all()];
@@ -133,8 +134,8 @@ final class ServiceDeskScreen
     {
         $staffOnly = ! self::canWork();
 
-        return ['staff_only' => $staffOnly, 'kinds' => self::choices($staffOnly ? ['internal' => Ticket::KINDS['internal']] : Ticket::KINDS),
-            'priorities' => self::choices(Ticket::PRIORITIES), 'sources' => self::choices(['counter' => 'At the counter', 'phone' => 'Phone call', 'whatsapp' => 'WhatsApp', 'email' => 'E-mail']),
+        return ['staff_only' => $staffOnly, 'kinds' => self::choices($staffOnly ? ['internal' => Ticket::KINDS['internal']] : OwnLists::choices('ticket_kinds')),
+            'priorities' => self::choices(Ticket::PRIORITIES), 'sources' => self::choices(OwnLists::choices('ticket_sources')),
             'branches' => self::choices(Branch::where('is_active', true)->orderBy('code')->pluck('name', 'id')->all()), 'assets' => $this->assets(),
             'people' => $staffOnly ? [] : self::choices(ServiceUi::people('helpdesk.work')),
             'values' => ['kind' => $staffOnly ? 'internal' : 'support', 'priority' => 'normal', 'source' => 'counter', 'subject' => '', 'description' => '', 'customer_id' => '',
@@ -157,7 +158,7 @@ final class ServiceDeskScreen
 
         return ['id' => $t->id, 'number' => $t->number, 'subject' => $t->subject, 'status' => $t->status, 'status_label' => Ticket::STATUSES[$t->status] ?? $t->status,
             'tone' => self::STATUS_TONE[$t->status] ?? 'subtle', 'priority' => $t->priority, 'priority_label' => Ticket::PRIORITIES[$t->priority] ?? $t->priority,
-            'kind' => Ticket::KINDS[$t->kind] ?? $t->kind, 'source' => Ticket::SOURCES[$t->source] ?? $t->source, 'description' => $t->description,
+            'kind' => OwnLists::label('ticket_kinds', $t->kind), 'source' => OwnLists::label('ticket_sources', $t->source), 'description' => $t->description,
             'who' => $t->customer?->name ?? $t->contact_name, 'contact' => implode(' · ', array_filter([$t->contact_phone, $t->contact_email])),
             'with' => $t->assignee?->name, 'assigned_to' => $t->assigned_to,
             'answer' => $t->first_response_at ? ['done' => true, 'at' => $iso($t->first_response_at)] : ['done' => false, 'at' => $iso($t->respond_by),
@@ -169,7 +170,7 @@ final class ServiceDeskScreen
             }, 'asset' => $t->asset ? "{$t->asset->number} {$t->asset->name}" : null, 'asset_id' => $t->asset_id,
             'resolution' => $t->resolution, 'rating' => $t->rating,
             'messages' => $t->messages()->with('message')->orderBy('created_at')->get()->map(fn ($m) => ['id' => $m->id, 'direction' => $m->direction,
-                'who' => $m->author_name, 'channel' => $m->channel ? (Ticket::SOURCES[$m->channel] ?? ucfirst($m->channel)) : null, 'at' => $iso($m->created_at),
+                'who' => $m->author_name, 'channel' => $m->channel ? (OwnLists::labels('ticket_sources')[$m->channel] ?? ucfirst($m->channel)) : null, 'at' => $iso($m->created_at),
                 'delivery' => $m->message ? (Message::STATUSES[$m->message->status] ?? $m->message->status) : null, 'body' => $m->body])->all(),
             'channels' => self::choices($channels), 'priorities' => self::choices(Ticket::PRIORITIES), 'people' => $work ? self::choices(ServiceUi::people('helpdesk.work')) : [],
             'assets' => ServiceUi::can('maintenance.work') ? $this->assets() : [], 'me' => $this->user->id,

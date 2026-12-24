@@ -5,6 +5,7 @@ namespace App\Domain\Imports\Importers;
 use App\Domain\Imports\Importer;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockAdjustmentService;
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Models\Product;
@@ -70,7 +71,7 @@ final class StockAdjustmentImporter extends Importer
             ['name' => 'batch_no', 'required' => false, 'help' => 'Batch number (batch-tracked products: one row per batch).', 'example' => ''],
             ['name' => 'expires_on', 'required' => false, 'help' => 'Expiry date of that batch: needed for a new batch; a different date on an existing batch corrects it.', 'example' => ''],
             ['name' => 'serials', 'required' => false, 'help' => 'Serial / IMEI numbers, one per unit, separated by |.', 'example' => ''],
-            ['name' => 'reason', 'required' => false, 'help' => 'Reason code for this line if different: '.implode(', ', array_keys(InventoryService::ADJUSTMENT_REASONS)).'.', 'example' => ''],
+            ['name' => 'reason', 'required' => false, 'help' => 'Reason for this line if different: '.implode(', ', array_keys(OwnLists::choices('adjustment_reasons'))).'.', 'example' => ''],
             ['name' => 'note', 'required' => false, 'help' => 'Note on the line.', 'example' => ''],
             ['name' => 'barcode', 'required' => false, 'help' => 'Barcode (instead of the SKU).', 'example' => ''],
             ['name' => 'name', 'required' => false, 'help' => 'For information only (ignored).', 'example' => 'Perfumed rice 5 kg'],
@@ -125,7 +126,7 @@ final class StockAdjustmentImporter extends Importer
         $this->adjustments->addLine($actor, $context, ['product_id' => $product->id, 'product_uom_id' => $unit->id, 'mode' => $mode, 'qty' => $qty,
             'unit_cost' => $row['unit_cost'] ?? null, 'batch_no' => $row['batch_no'] ?? null,
             'expires_on' => self::has($row, 'expires_on') ? substr(self::date($row['expires_on'], 'expires_on'), 0, 10) : null,
-            'serials' => $row['serials'] ?? null, 'reason_code' => $row['reason'] ?? null, 'note' => $row['note'] ?? null]);
+            'serials' => $row['serials'] ?? null, 'reason_code' => self::has($row, 'reason') ? (OwnLists::find('adjustment_reasons', $row['reason']) ?? $row['reason']) : null, 'note' => $row['note'] ?? null]);
 
         return 'added';
     }
@@ -158,7 +159,7 @@ final class StockAdjustmentImporter extends Importer
         $base = ProductUom::with('uom')->where('product_id', $product->id)->where('is_base', true)->firstOrFail();
         $this->adjustments->addLine($actor, $adjustment, ['product_id' => $product->id, 'product_uom_id' => $base->id, 'mode' => $diff > 0 ? 'add' : 'remove',
             'qty' => Qty::format(abs($diff)), 'unit_cost' => $row['unit_cost'] ?? null, 'batch_no' => $batchNo, 'expires_on' => $expires ?? $batch?->expires_on?->toDateString(),
-            'reason_code' => $row['reason'] ?? null, 'note' => trim('Counted '.$qty.' '.$unit->uom->code.' of batch '.$batchNo.'. '.($row['note'] ?? ''))]);
+            'reason_code' => self::has($row, 'reason') ? (OwnLists::find('adjustment_reasons', $row['reason']) ?? $row['reason']) : null, 'note' => trim('Counted '.$qty.' '.$unit->uom->code.' of batch '.$batchNo.'. '.($row['note'] ?? ''))]);
 
         return 'added';
     }

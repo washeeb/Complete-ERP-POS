@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Org\OwnLists;
 use App\Domain\Service\ServiceDesk;
 use App\Domain\Support\DomainException;
 use App\Models\Tenant;
@@ -10,6 +11,7 @@ use App\Support\Settings;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 
 /**
  * The service desk's doors to the outside (paid add-on "service"):
@@ -23,7 +25,7 @@ class ServiceDeskPublicController extends Controller
     {
         $tenant = $this->tenantWithForm($company);
 
-        return view('service-help', ['company' => $tenant->name, 'done' => null]);
+        return view('service-help', ['company' => $tenant->name, 'done' => null, 'kinds' => self::kinds()]);
     }
 
     public function submit(Request $request, string $company)
@@ -35,7 +37,7 @@ class ServiceDeskPublicController extends Controller
         $data = $request->validate([
             'contact_name' => ['required', 'string', 'max:120'], 'contact_phone' => ['nullable', 'string', 'max:30', 'required_without:contact_email'],
             'contact_email' => ['nullable', 'email', 'max:255'], 'subject' => ['required', 'string', 'max:200'], 'description' => ['required', 'string', 'max:5000'],
-            'kind' => ['nullable', 'in:support,complaint,return,warranty'], 'receipt_no' => ['nullable', 'string', 'max:40'],
+            'kind' => ['nullable', Rule::in(array_keys(self::kinds()))], 'receipt_no' => ['nullable', 'string', 'max:40'],
         ]);
         try {
             $t = app(ServiceDesk::class)->fromWeb($tenant, $data);
@@ -92,6 +94,15 @@ class ServiceDeskPublicController extends Controller
         app(ServiceDesk::class)->fromEmail($tenant, trim($from), $name ? mb_substr((string) $name, 0, 120) : null, mb_substr($subject, 0, 255), mb_substr($body, 0, 20000));
 
         return response('', 204);
+    }
+
+    /** What a customer may say it is about, in their words for the system's own. @return array<string, string> */
+    private static function kinds(): array
+    {
+        $words = ['support' => 'A question or help', 'complaint' => 'A complaint', 'return' => 'Returning something', 'warranty' => 'Something under warranty'];
+
+        return array_replace(array_intersect_key(OwnLists::choices('ticket_kinds'), array_flip(OwnLists::that('ticket_kinds', 'public'))),
+            array_intersect_key($words, OwnLists::choices('ticket_kinds')));
     }
 
     private function tenantWithForm(string $slug): Tenant

@@ -2,6 +2,7 @@
 
 namespace App\Domain\Office;
 
+use App\Domain\Org\OwnLists;
 use App\Models\StockCount;
 use App\Models\StockCountLine;
 use App\Models\User;
@@ -144,11 +145,11 @@ final class CountsScreen
                 'difference' => $expected && $l->counted_qty !== null
                     ? ProductsScreen::qty(Qty::format(Qty::toMilli((string) $l->counted_qty) - Qty::toMilli((string) $l->expected_qty))) : null,
                 // Why it is short or over (2026-12-03); "needs" only where the person can see the difference.
-                'reason' => $l->reason, 'reason_label' => $l->reason ? (StockCountLine::REASONS[$l->reason] ?? $l->reason) : null,
+                'reason' => $l->reason, 'reason_label' => $l->reason ? OwnLists::label('count_reasons', $l->reason) : null,
                 'note' => $l->reason_note, 'reason_by' => $l->reason_by_name,
                 'needs_reason' => $expected && $l->differs() && ! $l->reason,
             ])->all(),
-            'reasons' => self::opt(StockCountLine::REASONS),
+            'reasons' => self::opt(OwnLists::choices('count_reasons')),
             'unexplained' => $expected ? $lines->filter(fn (StockCountLine $l) => $l->differs() && ! $l->reason)->count() : 0,
             'reasons_at_submit' => ! $c->blind,
             'counted' => $lines->whereNotNull('counted_qty')->count(),

@@ -84,6 +84,7 @@ use App\Office\Rules\MyHrRules;
 use App\Office\Rules\MyTimeRules;
 use App\Office\Rules\OfficeReturnRules;
 use App\Office\Rules\OwnerTodayRules;
+use App\Office\Rules\OwnListsRules;
 use App\Office\Rules\PayrollProfileRules;
 use App\Office\Rules\PayrollRunRules;
 use App\Office\Rules\PossibleDuplicatesRules;
@@ -269,6 +270,7 @@ final class MenuRegistry
             ['label' => 'Landed costs', 'group' => 'Purchasing', 'sort' => 6, 'order' => 110, 'icon' => 'o-truck', 'path' => '/office/landed-costs', 'admin' => '/admin/landed-costs', 'class' => LandedCostRules::class, 'badge' => false, 'create' => false, 'model' => 'landed cost'],
             ['label' => 'Leave', 'group' => 'HR & payroll', 'sort' => 3, 'order' => 111, 'icon' => 'o-sun', 'path' => '/office/leave', 'admin' => '/admin/leave-requests', 'class' => LeaveRequestRules::class, 'badge' => true, 'create' => false, 'model' => 'leave request'],
             ['label' => 'Legal entities', 'group' => 'Company', 'sort' => 3, 'order' => 112, 'icon' => 'o-building-library', 'path' => '/office/legal-entities', 'admin' => '/admin/legal-entities', 'class' => LegalEntityRules::class, 'badge' => false, 'create' => false, 'model' => 'legal entity'],
+            ['label' => 'Your own lists', 'group' => 'Company', 'sort' => 4, 'order' => 198, 'icon' => 'o-list-bullet', 'path' => '/office/own-lists', 'admin' => '/admin/own-lists', 'class' => OwnListsRules::class, 'badge' => false, 'create' => false, 'model' => null],
             ['label' => 'Equipment', 'group' => 'Maintenance', 'sort' => 1, 'order' => 114, 'icon' => 'o-cog-6-tooth', 'path' => '/office/maintenance/equipment', 'admin' => '/admin/equipment', 'class' => MaintenanceAssetRules::class, 'badge' => false, 'create' => true, 'model' => 'equipment'],
             ['label' => 'Work orders', 'group' => 'Maintenance', 'sort' => 2, 'order' => 115, 'icon' => 'o-wrench-screwdriver', 'path' => '/office/maintenance/orders', 'admin' => '/admin/maintenance-orders', 'class' => MaintenanceOrderRules::class, 'badge' => true, 'create' => true, 'model' => 'work order'],
             ['label' => 'Templates', 'group' => 'Messages', 'sort' => 2, 'order' => 118, 'icon' => 'o-pencil-square', 'path' => '/office/message-templates', 'admin' => '/admin/message-templates', 'class' => MessageTemplateRules::class, 'badge' => false, 'create' => false, 'model' => 'message template'],

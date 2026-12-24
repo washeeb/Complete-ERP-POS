@@ -2,6 +2,7 @@
 
 namespace App\Domain\Purchasing;
 
+use App\Domain\Org\OwnLists;
 use App\Domain\Pricing\PricingRules;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
@@ -107,7 +108,7 @@ final class LandedCostService
                 'note' => $note ? mb_substr(trim($note), 0, 255) : null, 'created_by' => $actor->id, 'created_by_name' => $actor->name, 'posted_at' => now()]);
             $doc->save();
             foreach ($charges as $c) {
-                (new LandedCostCharge)->forceFill(['landed_cost_id' => $doc->id, 'kind' => array_key_exists($c['kind'] ?? '', LandedCost::KINDS) ? $c['kind'] : 'other',
+                (new LandedCostCharge)->forceFill(['landed_cost_id' => $doc->id, 'kind' => OwnLists::has('import_costs', $c['kind'] ?? null) ? $c['kind'] : 'other',
                     'description' => mb_substr(trim((string) ($c['description'] ?? '')) ?: 'Charge', 0, 255), 'amount_minor' => (int) $c['amount_minor']])->save();
             }
             $toStock = 0;

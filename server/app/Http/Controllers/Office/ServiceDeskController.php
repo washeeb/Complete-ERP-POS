@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Office;
 
 use App\Domain\Office\ServiceDeskScreen;
+use App\Domain\Org\OwnLists;
 use App\Domain\Service\Maintenance;
 use App\Domain\Service\ServiceDesk;
 use App\Domain\Support\Actor;
@@ -54,8 +55,8 @@ class ServiceDeskController extends Controller
     public function store(Request $request, ServiceDesk $desk): JsonResponse
     {
         $this->screen($request, ServiceDeskScreen::canCreate());
-        $d = $request->validate(['kind' => ['required', Rule::in(array_keys(Ticket::KINDS))], 'priority' => ['required', Rule::in(array_keys(Ticket::PRIORITIES))],
-            'source' => ['nullable', 'in:counter,phone,whatsapp,email'], 'subject' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:10000'],
+        $d = $request->validate(['kind' => ['required', Rule::in(array_keys(OwnLists::labels('ticket_kinds')))], 'priority' => ['required', Rule::in(array_keys(Ticket::PRIORITIES))],
+            'source' => ['nullable', Rule::in(array_keys(OwnLists::choices('ticket_sources')))], 'subject' => ['required', 'string', 'max:255'], 'description' => ['nullable', 'string', 'max:10000'],
             'customer_id' => ['nullable', 'uuid'], 'contact_name' => ['nullable', 'string', 'max:120'], 'contact_phone' => ['nullable', 'string', 'max:30'],
             'contact_email' => ['nullable', 'string', 'max:255'], 'receipt_no' => ['nullable', 'string', 'max:40'], 'asset_id' => ['nullable', 'uuid'], 'branch_id' => ['nullable', 'uuid'],
             'assigned_to' => ['nullable', 'uuid']], ['subject.*' => 'Say in a few words what it is about.']);

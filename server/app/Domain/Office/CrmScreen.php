@@ -3,6 +3,7 @@
 namespace App\Domain\Office;
 
 use App\Domain\Crm\Crm;
+use App\Domain\Org\OwnLists;
 use App\Models\Branch;
 use App\Models\CrmActivity;
 use App\Models\CrmCampaign;
@@ -102,7 +103,7 @@ final class CrmScreen
             $q->where(fn ($w) => $w->where('crm_leads.number', 'ilike', "%{$s}%")->orWhere('crm_leads.name', 'ilike', "%{$s}%")->orWhere('crm_leads.company_name', 'ilike', "%{$s}%")
                 ->orWhere('crm_leads.phone', 'ilike', "%{$s}%")->orWhere('crm_leads.email', 'ilike', "%{$s}%"));
         }
-        foreach (['status' => CrmLead::STATUSES, 'source' => CrmLead::SOURCES] as $k => $map) {
+        foreach (['status' => CrmLead::STATUSES, 'source' => OwnLists::labels('lead_sources')] as $k => $map) {
             if (array_key_exists($p[$k] ?? '', $map)) {
                 $q->where("crm_leads.{$k}", $p[$k]);
             }
@@ -120,10 +121,10 @@ final class CrmScreen
         $total = (clone $q)->count();
         $manage = self::canManage();
 
-        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'open' => $open, 'statuses' => self::choices(CrmLead::STATUSES), 'sources' => self::choices(CrmLead::SOURCES),
+        return $this->m() + ['total' => $total, 'page' => $page, 'per' => $per, 'open' => $open, 'statuses' => self::choices(CrmLead::STATUSES), 'sources' => self::choices(OwnLists::labels('lead_sources')),
             'people' => self::choices(CrmUi::people()), 'can_create' => CrmLeadRules::canCreate(), 'can_convert' => $manage && Erp::canAnywhere('customers.manage'),
             'rows' => $q->orderByDesc('crm_leads.created_at')->forPage($page, $per)->get()->map(fn (CrmLead $l) => ['id' => $l->id, 'number' => $l->number, 'name' => $l->name,
-                'company' => $l->company_name, 'phone' => $l->phone, 'email' => $l->email, 'interest' => $l->interest, 'source' => CrmLead::SOURCES[$l->source] ?? $l->source,
+                'company' => $l->company_name, 'phone' => $l->phone, 'email' => $l->email, 'interest' => $l->interest, 'source' => OwnLists::label('lead_sources', $l->source),
                 'status' => $l->status, 'status_label' => CrmLead::STATUSES[$l->status] ?? $l->status, 'tone' => self::LEAD_TONE[$l->status] ?? 'warning',
                 'worth' => $l->value_minor === null ? null : (int) $l->value_minor, 'owner' => $l->owner?->name, 'open' => $l->isOpen()])->all()];
     }
@@ -139,7 +140,7 @@ final class CrmScreen
                 'interest' => (string) $l?->interest, 'value' => $this->amount($l?->value_minor), 'branch_id' => (string) ($l?->branch_id ?? array_key_first($branches) ?? ''),
                 'owner_id' => (string) ($l ? $l->owner_id : $this->user->id), 'notes' => (string) $l?->notes,
                 'consents' => collect(['sms', 'whatsapp', 'email'])->mapWithKeys(fn ($c) => [$c => (bool) (($l?->consents[$c] ?? [])['granted'] ?? false)])->all()],
-            'sources' => self::choices(CrmLead::SOURCES), 'statuses' => self::choices(array_slice(CrmLead::STATUSES, 0, 3, true)), 'branches' => self::choices($branches),
+            'sources' => self::choices(OwnLists::choices('lead_sources', $l?->source)), 'statuses' => self::choices(array_slice(CrmLead::STATUSES, 0, 3, true)), 'branches' => self::choices($branches),
             'people' => self::choices(CrmUi::people()), 'can_edit' => self::canManage() && (! $l || $l->isOpen()),
             'can_convert' => $l && $l->isOpen() && self::canManage() && Erp::canAnywhere('customers.manage'),
             'activities' => $l ? $this->activities($l->activities()->with('assignee')->latest()->get()) : []] + $this->followUpChoices();

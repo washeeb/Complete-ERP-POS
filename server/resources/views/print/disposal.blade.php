@@ -9,8 +9,8 @@
 @endsection
 @section('content')
     <div class="parties">
-        <div class="box"><div class="small muted">Reason</div><strong>{{ \App\Domain\Inventory\InventoryService::ADJUSTMENT_REASONS[$a->reason_code] ?? $a->reason_code }}</strong>
-            <div class="small">Method: {{ \App\Domain\Inventory\ExpiryService::DISPOSAL_METHODS[$a->disposal_method] ?? '—' }}</div>
+        <div class="box"><div class="small muted">Reason</div><strong>{{ \App\Domain\Org\OwnLists::labels('adjustment_reasons')[$a->reason_code] ?? $a->reason_code }}</strong>
+            <div class="small">Method: {{ \App\Domain\Org\OwnLists::labels('disposal_methods')[$a->disposal_method] ?? '—' }}</div>
             <div class="small">Disposed of on: {{ $a->disposed_on?->format('j M Y') ?? '—' }}</div></div>
         <div class="box"><div class="small muted">People</div>
             <div class="small">Prepared by: {{ $a->created_by_name }}</div>

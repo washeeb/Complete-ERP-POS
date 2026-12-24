@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Imports\ImportService;
 use App\Domain\Inventory\StockCountService;
 use App\Domain\Office\CountsScreen;
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -90,7 +91,7 @@ class CountsController extends Controller
     public function explain(Request $request, string $id, StockCountService $svc): JsonResponse
     {
         $this->allowed();
-        $d = $request->validate(['line_id' => ['required', 'uuid'], 'reason' => ['nullable', 'string', Rule::in(array_keys(StockCountLine::REASONS))],
+        $d = $request->validate(['line_id' => ['required', 'uuid'], 'reason' => ['nullable', 'string', Rule::in(array_keys(OwnLists::labels('count_reasons')))],
             'note' => ['nullable', 'string', 'max:500']]);
         $count = $this->find($id);
         $line = StockCountLine::where('stock_count_id', $count->id)->findOrFail($d['line_id']);

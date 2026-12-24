@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Imports\Importers\StockRows;
 use App\Domain\Inventory\InventoryService;
 use App\Domain\Office\StockScreen;
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -90,7 +91,7 @@ class StockController extends Controller
         $d = $request->validate([
             'type' => ['required', Rule::in(['opening', 'adjustment'])], 'warehouse_id' => ['required', 'uuid'], 'product_id' => ['required', 'uuid'],
             'product_uom_id' => ['required', 'uuid'], 'qty' => ['required', 'string', 'max:20'],
-            'reason' => ['required_if:type,adjustment', 'nullable', Rule::in(array_keys(InventoryService::ADJUSTMENT_REASONS))],
+            'reason' => ['required_if:type,adjustment', 'nullable', Rule::in(array_keys(OwnLists::labels('adjustment_reasons')))],
             'note' => ['nullable', 'string', 'max:200'], 'batch_no' => ['nullable', 'string', 'max:60'], 'expires_on' => ['nullable', 'date'],
             'unit_cost' => ['nullable', 'numeric', 'min:0'],
         ]);
