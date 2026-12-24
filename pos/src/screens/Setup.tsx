@@ -14,13 +14,19 @@ import { CloseSlipPrint } from './CloseSlip'
 import { noteLines, type CloseSlip } from '../closeSlip'
 
 /** First run on a new till: enter the one-time code an administrator got when registering this device. */
-export function Enroll({ onDone }: { onDone: () => void }) {
-  const [code, setCode] = useState('')
+export function Enroll({ onDone, code: given }: { onDone: () => void; code?: string | null }) {
+  const [code, setCode] = useState(given ?? '')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault()
+  // A code from the demo's "Open this branch's till" link: enrol at once, as if it had been typed.
+  const started = useRef(false)
+  useEffect(() => {
+    if (given && !started.current) { started.current = true; void submit() }
+  }, [given]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function submit(e?: React.FormEvent) {
+    e?.preventDefault()
     setBusy(true)
     setError('')
     try {

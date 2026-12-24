@@ -142,6 +142,7 @@ Route::prefix('office-auth')->middleware(['throttle:30,1,office-auth', TrackComp
     Route::post('choose', [OfficeSignInController::class, 'choose']);
     Route::post('cancel', [OfficeSignInController::class, 'cancel']);
     Route::post('new-password', [OfficeSignInController::class, 'newPassword']);
+    Route::post('demo-till', [OfficeSignInController::class, 'demoTill']); // the sales demo only (404 elsewhere)
     Route::post('forgot-username', [OfficePasswordResetController::class, 'username']);
     Route::post('forgot-password', [OfficePasswordResetController::class, 'start']);
     Route::post('forgot-password/code', [OfficePasswordResetController::class, 'code']);

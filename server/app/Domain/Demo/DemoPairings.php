@@ -28,7 +28,9 @@ final class DemoPairings
         }
 
         return DB::table('devices as d')->join('branches as b', 'b.id', '=', 'd.branch_id')->leftJoin('tills as t', 't.id', '=', 'd.till_id')
-            ->where('d.status', 'active')->where('d.enrolled_at', '>=', $built)->get(['d.*', 'b.code as _branch', 't.code as _till'])
+            // Only devices that have called in: the build's own tills never do (their keys are thrown away). Without this, a
+            // demo's own tills once counted as paired and were copied into every later demo (found 2026-12-24).
+            ->where('d.status', 'active')->where('d.enrolled_at', '>=', $built)->whereNotNull('d.last_seen_at')->get(['d.*', 'b.code as _branch', 't.code as _till'])
             ->map(fn (object $d) => ['branch' => $d->_branch, 'till' => $d->_till, 'device' => array_diff_key((array) $d, ['_branch' => 1, '_till' => 1]),
                 'tokens' => DB::table('personal_access_tokens')->where('tokenable_id', $d->id)->get()->map(fn (object $t) => (array) $t)->all()])->all();
     }

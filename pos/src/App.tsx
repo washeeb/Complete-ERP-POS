@@ -26,6 +26,7 @@ import './App.css'
 import { applyTheme, getTheme, THEMES, type ThemeChoice } from './theme'
 import { problemContext } from './problems'
 import { applyBrand } from './brand'
+import { forgetTill, mayRepairForDemo, takePairCode } from './pairLink'
 
 /** The customer screen is opened once per start of the till (Till settings opens or closes it after a change). */
 let customerOpened = false
@@ -63,6 +64,7 @@ export default function App() {
   const sending = useRef(false)
   const fixes = useRef<FixHandlers | null>(null)
   const stageRef = useRef<string>('loading')
+  const [pairCode, setPairCode] = useState<string | null>(null)
   const online = conn === 'online'
 
   useEffect(() => applyBrand(boot), [boot]) // the company's colour as the till's accent
@@ -91,7 +93,19 @@ export default function App() {
 
   const load = useCallback(async () => {
     step("opening this till's own storage on the PC")
-    const device = await getDevice()
+    let device = await getDevice()
+    const code = takePairCode()
+    if (code) {
+      // The demo's "Open this branch's till": a till paired with another branch becomes this one (demo only, nothing unsent).
+      if (device && (await mayRepairForDemo())) {
+        await forgetTill()
+        device = undefined
+      }
+      if (!device) {
+        setPairCode(code)
+        return setStage('enroll')
+      }
+    }
     if (!device) return setStage('enroll')
     if (device.kind === 'kds') return setStage('kitchen') // kitchen screen: the device itself, nobody signs in
     const session = await getSession()
@@ -269,7 +283,7 @@ export default function App() {
         <IdleLock key={boot.user.id} minutes={boot.idle_lock_minutes ?? 0} user={boot.user} onSignOut={logout} />
       )}
       {stage === 'loading' && <LogoLoader variant="page" text="Starting the till…" />}
-      {stage === 'enroll' && <Enroll onDone={load} />}
+      {stage === 'enroll' && <Enroll onDone={() => { setPairCode(null); void load() }} code={pairCode} />}
       {stage === 'login' && <SignInSide><Login onDone={load} /></SignInSide>}
       {stage === 'open-shift' && boot && <OpenShift boot={boot} online={online} onDone={load} onLogout={logout} />}
       {stage === 'sell' && boot && (

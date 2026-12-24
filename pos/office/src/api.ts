@@ -1132,7 +1132,7 @@ export type NotificationItem = { id: string; title: string; body: string | null;
 export type AuthChallenge = { provider: string; providers: { id: string; label: string }[]; recoverable: boolean; name: string }
 export type AuthState = { company: string; color: string; logo: string | null; logo_dark: string | null; tagline: string | null; signed_in: boolean
   challenge: AuthChallenge | null; passkey_message: string | null; powered_by: Frame['powered_by']
-  demo: { password: string; people: { who: string; username: string; pin: string | null; where: string }[] } | null
+  demo: { password: string; people: { who: string; username: string; pin: string | null; where: string }[]; tills?: { code: string; name: string }[] } | null
   change_password: { name: string } | null }
 export type ResetStep = { step: 'code' | 'asked' | 'second' | 'new' | 'done'; message?: string; login?: string }
 export type ReconfirmState = { confirmed: boolean; minutes: number; app: boolean; passkey: boolean; password: boolean; sent_to: string | null }
@@ -2652,6 +2652,7 @@ export const api = {
   authCancel: () => call<{ ok: boolean }>('/office-auth/cancel', { method: 'POST', body: '{}' }),
   authNewPassword: (password: string, confirmation: string) =>
     call<{ signed_in: boolean; open: string }>('/office-auth/new-password', { method: 'POST', body: JSON.stringify({ password, password_confirmation: confirmation }) }),
+  demoTill: (branch: string) => call<{ open: string }>('/office-auth/demo-till', { method: 'POST', body: JSON.stringify({ branch }) }),
   forgotUsername: (login: string) => call<{ message: string }>('/office-auth/forgot-username', { method: 'POST', body: JSON.stringify({ login }) }),
   forgotPassword: (login: string) => call<ResetStep>('/office-auth/forgot-password', { method: 'POST', body: JSON.stringify({ login }) }),
   resetCode: (code: string) => call<ResetStep>('/office-auth/forgot-password/code', { method: 'POST', body: JSON.stringify({ code }) }),

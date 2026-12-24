@@ -49,6 +49,26 @@ it('hands out its sign-ins on the presenter\'s own computer only, unless told ot
     expect(DemoMode::signIns('demo.example.com'))->not->toBeNull();
 });
 
+it('opens a branch\'s till in one click on the presenter\'s computer: a spare till and its one-time code', function () {
+    DemoMode::rememberSignIns([['who' => 'Ama (owner)', 'username' => $this->owner->username, 'pin' => null, 'where' => 'Back office']]);
+    $this->postJson('/office-auth/demo-till', ['branch' => $this->hq->code])->assertNotFound(); // not a demo: no such button
+    config(['demo.enabled' => true, 'demo.show_sign_ins' => null, 'demo.people.owner.username' => $this->owner->username]);
+    expect(collect($this->getJson('/office-auth/state')->json('demo.tills'))->pluck('code'))->toContain($this->hq->code);
+
+    $open = $this->postJson('/office-auth/demo-till', ['branch' => $this->hq->code])->assertOk()->json('open');
+    expect($open)->toMatch('~^/pos/#pair=[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$~');
+    $again = $this->postJson('/office-auth/demo-till', ['branch' => $this->hq->code])->assertOk()->json('open'); // the same spare till, a new code
+    expect(Device::where('name', 'Presenter till')->count())->toBe(1);
+    $this->postJson('/api/v1/devices/enroll', ['code' => substr($open, 11), 'public_key' => str_repeat('k', 64)])->assertUnauthorized(); // the old code no longer works
+    $this->postJson('/api/v1/devices/enroll', ['code' => substr($again, 11), 'public_key' => str_repeat('k', 64)])->assertCreated();
+    expect(Device::where('name', 'Presenter till')->sole()->status)->toBe('active');
+    $this->postJson('/office-auth/demo-till', ['branch' => $this->hq->code])->assertOk(); // paired: the next click makes another spare
+    expect(Device::where('name', 'Presenter till')->count())->toBe(2)
+        ->and($this->postJson('/office-auth/demo-till', ['branch' => 'NOPE'])->assertStatus(422)->json('message'))->toBe('That branch has no till in the demo.');
+    // A server others can reach does not hand them out.
+    $this->withServerVariables(['HTTP_HOST' => 'demo.example.com'])->postJson('http://demo.example.com/office-auth/demo-till', ['branch' => $this->hq->code])->assertNotFound();
+});
+
 it('plays a mobile money request out: approved after a moment, refused by a number ending in 00', function () {
     config(['demo.enabled' => true]);
     $momo = app(MomoCollections::class);
@@ -68,6 +88,8 @@ it('keeps the presenter\'s paired till when the demo is built again', function (
     DemoPairings::built();
     $this->travel(1)->minutes();
     [$device, $token] = ($this->pair)('Presenter');
+    ($this->pair)('Never called in'); // like the build's own tills: their keys are thrown away, so they are not carried
+    DB::table('devices')->where('id', $device->id)->update(['last_seen_at' => now()]); // the presenter's till has called in
     $paired = DemoPairings::read();
     expect($paired)->toHaveCount(1)->and($paired[0]['device']['name'])->toBe('Presenter');
 

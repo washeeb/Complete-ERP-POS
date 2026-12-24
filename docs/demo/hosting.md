@@ -24,6 +24,11 @@ The sign-in page lists everybody and fills in the password. The owner also needs
 `server/storage/app/demo-owner-authenticator.html` and scan it once. It keeps working after every rebuild. So does a
 till or tablet you have paired.
 
+To open a till, use **Demo: open a branch's till** on the sign-in page: choose the branch and press **Open this branch's
+till**. It pairs the browser with that branch's spare till (*Presenter till* under Setup → Devices) in a new tab, with no
+code to type. Only the sign-in page that lists the people has the button (this PC, or `ERP_DEMO_SHOW_SIGN_INS`).
+A tablet or phone needs the demo on `https://` to pair.
+
 ## On a SyncLytics server
 
 Use a server that holds no client. Why: the demo is open to visitors and is made again every night.

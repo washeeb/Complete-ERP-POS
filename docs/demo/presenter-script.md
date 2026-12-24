@@ -12,7 +12,9 @@ page's name in the search box at the top.
 - [ ] Start the demo and open the back office and the till once (the first opening is the slowest).
 - [ ] Check the date under **Sales → Till sales**: the last sales are from today or yesterday. If not, make a new demo.
 - [ ] Sign in once as the owner with the authenticator.
-- [ ] Pair a till at the branch you will show (**Setup → Devices**). It stays paired.
+- [ ] Pair a till at the branch you will show: on the sign-in page, under **Demo: open a branch's till**, choose the
+  branch and press **Open this branch's till**. The till opens in a new tab, paired. It stays paired after a rebuild;
+  press the button again for another branch (the same browser then becomes that branch's till).
 
 ## The same opening for everybody (4 minutes)
 
@@ -120,6 +122,17 @@ Sign in as the HR manager: **People → Clock-in devices.**
 2. **Scans:** cleaners, loaders and machine operators clock in without a sign-in. A second scan within two minutes is kept but not counted.
 3. **Numbers nobody has yet:** a new casual (number 1099) has scanned for three days. Press **Give to an employee** and choose anyone: those days now count on the timesheet.
 4. **Bring in a file:** works for any brand's Excel or CSV export. Say: only the number and the time are kept, never a fingerprint or a face.
+
+## Sending payslips (for HR, or any owner who still prints them)
+
+Sign in as the HR manager: **People → Payroll**, open last month's payroll (it is paid).
+1. Press **Send payslips**. Say: each person gets their payslip by e-mail as a **locked PDF**. It opens only with their
+   own payslip password, or their date of birth until they set one. A WhatsApp or SMS says it is ready, **without amounts**.
+2. **Payslips sent** lists everyone: the e-mail, the message, and what the PDF opens with. A few people have no e-mail
+   address, and the list says so: they still get the message. In the demo nothing really goes out, so each line says
+   *Not sent (practice company)*. On a real server it says *Sent*.
+3. Sign in as a member of staff (any teller): **My leave & payslips → Set payslip password**. Say: HR never sees it, and
+   it is not the sign-in password. A payslip forwarded by mistake cannot be opened by anyone else.
 
 ## Questions that come up
 

@@ -58,7 +58,7 @@ final class DemoMode
      * The demo's people and their password, for its sign-in page. On the presenter's own computer, or where
      * ERP_DEMO_SHOW_SIGN_INS says so: a hosted demo open to the internet does not hand out its password by itself.
      *
-     * @return array{password: string, people: list<array{who: string, username: string, pin: ?string, where: string}>}|null
+     * @return array{password: string, people: list<array{who: string, username: string, pin: ?string, where: string}>, tills: list<array{code: string, name: string}>}|null
      */
     public static function signIns(string $host): ?array
     {
@@ -71,6 +71,6 @@ final class DemoMode
             return null;
         }
 
-        return $people ? ['password' => (string) config('demo.password'), 'people' => $people] : null;
+        return $people ? ['password' => (string) config('demo.password'), 'people' => $people, 'tills' => DemoTill::branches()] : null;
     }
 }
