@@ -35,7 +35,7 @@ beforeEach(function () {
     $this->y = now()->year + 1; // a month after everything set up here, independent of today's date
     $mk = fn (string $name, array $extra) => $this->hr->saveEmployee(actorFor($this->hrm), new Employee, $extra + ['name' => $name, 'branch_id' => $this->hq->id,
         'hire_date' => "{$this->y}-01-01", 'employment_type' => 'permanent', 'pay_method' => 'cash']);
-    $this->esi = $mk('Esi Cashier', ['user_id' => $this->cashier->id, 'basic_salary_minor' => 200000, 'transport_allowance_minor' => 20000, 'overtime_junior' => true]);
+    $this->esi = $mk('Esi Cashier', ['user_id' => $this->cashier->id, 'basic_salary_minor' => 200000, 'pay_items' => [['code' => 'TRANSPORT', 'amount_minor' => 20000]], 'overtime_junior' => true]);
     $this->kofi = $mk('Kofi Manager', ['user_id' => $this->bm->id, 'basic_salary_minor' => 600000, 'pay_method' => 'bank', 'bank_name' => 'GCB', 'bank_account_no' => '1020304050',
         'tier3_bp' => 500, 'welfare_minor' => 2000]);
 });

@@ -3,20 +3,21 @@ import {
   ArchiveRegular, ArrowUndoRegular, PersonDeleteRegular, SaveRegular,
 } from '@fluentui/react-icons'
 import { useEffect, useRef, useState } from 'react'
-import { api, type EmployeeForm } from '../api'
+import { api, type EmployeeForm, type PayLine } from '../api'
 import { Ask } from '../form/Ask'
 import { Choose, LongText, TextField, Toggle, useFieldStyles } from '../form/Fields'
 import { usePageStyles } from '../list/ListParts'
 import { navigate } from '../nav'
 import { Panel, ToneBadge, useProcStyles } from './ProcurementParts'
 import { SaveBar } from '../form/SaveBar'
+import { PayLines, linesReady } from './PayLines'
 import { BackLink } from '../list/BackLink'
 
 type Dialog = 'terminate' | 'archive' | 'restore' | null
 
 /**
  * One employee (part 21), as the current form: the person (with their sign-in, for clocking in and self-service), the
- * job, pay per month (basic, allowances, overtime rate, junior overtime tax, SSNIT, Tier 3, welfare, commission,
+ * job, pay per month (basic, overtime rate, junior overtime tax, SSNIT, Tier 3, welfare, commission,
  * appointments) and how they are paid. End employment (last day and reason), Archive and Restore.
  */
 export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: (t: string) => void }) {
@@ -25,6 +26,7 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
   const f = useFieldStyles()
   const [form, setForm] = useState<EmployeeForm | null>(null)
   const [v, setV] = useState<Record<string, string | boolean>>({})
+  const [lines, setLines] = useState<PayLine[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [dialog, setDialog] = useState<Dialog>(null)
@@ -32,7 +34,7 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
   const [archived, setArchived] = useState<boolean | null>(null)
   const top = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    api.employeeForm(id).then((x) => { setForm(x); setV(x.values); onTitle(x.id ? `${x.number} · ${String(x.values.name)}` : 'New employee') })
+    api.employeeForm(id).then((x) => { setForm(x); setV(x.values); setLines(x.pay_items.rows); onTitle(x.id ? `${x.number} · ${String(x.values.name)}` : 'New employee') })
       .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
   }, [id, onTitle])
 
@@ -41,11 +43,11 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
   const put = (k: string) => (x: string | boolean) => setV((o) => ({ ...o, [k]: x }))
   const back = () => (history.length > 1 ? history.back() : navigate('/office/employees'))
   const ready = t('name').trim() !== '' && !!t('branch_id') && !!t('hire_date') && t('basic_salary') !== '' && (t('pay_method') !== 'bank' || t('bank_account_no').trim() !== '')
-    && (t('pay_method') !== 'momo' || t('momo_number').trim() !== '')
+    && (t('pay_method') !== 'momo' || t('momo_number').trim() !== '') && linesReady(lines)
   const save = () => {
     setBusy(true)
     setError('')
-    api.saveEmployee(form.id, v).then(() => navigate('/office/employees', true))
+    api.saveEmployee(form.id, { ...v, pay_items: lines }).then(() => navigate('/office/employees', true))
       .catch((e: unknown) => { setError(e instanceof Error ? e.message : String(e)); top.current?.scrollIntoView({ behavior: 'smooth' }) }).finally(() => setBusy(false))
   }
   const money = (k: string, label: string, required = false) => <TextField label={label} required={required} type="number" min={0} step="any" prefix={form.currency} value={t(k)} onChange={put(k)} />
@@ -93,8 +95,6 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
       <Panel title="Pay (per month)">
         <div className={f.grid}>
           {money('basic_salary', 'Basic salary', true)}
-          {money('transport_allowance', 'Transport allowance')}
-          {money('meal_allowance', 'Meal allowance')}
           <TextField label="Standard hours a day" type="number" min={1} max={24} step="1" value={t('standard_day_hours')} onChange={put('standard_day_hours')}
             hint={`Empty: ${form.company_day_hours}, the company's. For someone who works a straight day, enter their agreed hours, e.g. 12. Overtime starts after it.`} />
           <TextField label="Overtime rate (× hourly)" type="number" min={1} step="any" value={t('overtime_rate')} onChange={put('overtime_rate')} disabled={!v.overtime_paid} />
@@ -109,6 +109,7 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
           <Toggle label="Takes appointments (Services)" value={!!v.takes_appointments} onChange={put('takes_appointments')} hint="Shows them in the staff calendar and the till's &quot;done by&quot; list." />
         </div>
       </Panel>
+      <PayLines form={form} lines={lines} onChange={setLines} />
       <Panel title="Paid by">
         <div className={f.grid}>
           <Choose label="Pay method" required options={form.pay_methods} value={t('pay_method')} onChange={put('pay_method')} />
@@ -120,7 +121,7 @@ export function EmployeeFormPage({ id, onTitle }: { id: string | null; onTitle: 
           <LongText label="Notes" className={f.spanAll} maxLength={5000} value={t('notes')} onChange={put('notes')} />
         </div>
       </Panel>
-      <SaveBar value={v}>
+      <SaveBar value={{ v, lines }}>
         <Button onClick={back}>Cancel</Button>
         <Button appearance="primary" icon={<SaveRegular />} disabled={busy || !ready} onClick={save}>{busy ? 'Saving…' : form.id ? 'Save' : 'Add employee'}</Button>
       </SaveBar>

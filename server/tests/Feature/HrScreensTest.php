@@ -2,8 +2,10 @@
 
 use App\Domain\Hr\HrService;
 use App\Models\Employee;
+use App\Models\EmployeePayItem;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Models\PayItem;
 use App\Models\PayrollProfile;
 use App\Models\PayrollRun;
 use App\Security\ScopeType;
@@ -18,10 +20,10 @@ beforeEach(function () {
 
 it('adds an employee and prepares, approves and shows the payroll on screen', function () {
     $this->postJson('/office-api/employees', ['name' => 'Akosua Mensah', 'branch_id' => $this->branches['HQ']->id, 'employment_type' => 'permanent',
-        'hire_date' => now()->startOfMonth()->toDateString(), 'basic_salary' => '2500', 'transport_allowance' => '200', 'overtime_rate' => '1.5', 'tier3_pct' => '0',
+        'hire_date' => now()->startOfMonth()->toDateString(), 'basic_salary' => '2500', 'pay_items' => [['item' => PayItem::where('code', 'TRANSPORT')->sole()->id, 'value' => '200']], 'overtime_rate' => '1.5', 'tier3_pct' => '0',
         'pay_method' => 'momo', 'momo_number' => '0244000111', 'ssnit_no' => 'C123456789012'])->assertOk();
     $e = Employee::sole();
-    expect($e->basic_salary_minor)->toBe(250000)->and($e->transport_allowance_minor)->toBe(20000)->and($e->overtime_rate_bp)->toBe(15000);
+    expect($e->basic_salary_minor)->toBe(250000)->and(EmployeePayItem::sole()->amount_minor)->toBe(20000)->and($e->overtime_rate_bp)->toBe(15000);
     expect(collect($this->getJson('/office-api/employees')->assertOk()->json('rows'))->pluck('name'))->toContain('Akosua Mensah');
     $this->postJson('/office-api/payroll', ['month' => now()->month, 'year' => now()->year, 'pay_date' => now()->endOfMonth()->toDateString()])->assertOk();
     $run = PayrollRun::sole();

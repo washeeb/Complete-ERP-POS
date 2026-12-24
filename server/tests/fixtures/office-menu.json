@@ -4132,6 +4132,27 @@
                 ]
             },
             {
+                "label": "People",
+                "sections": [
+                    {
+                        "label": "HR & payroll",
+                        "groups": [
+                            {
+                                "label": null,
+                                "items": [
+                                    {
+                                        "label": "Tax and SSNIT rules",
+                                        "url": "/office/payroll-rules",
+                                        "icon": "o-scale",
+                                        "badge": null
+                                    }
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            {
                 "label": "Grocery",
                 "sections": [
                     {

@@ -756,10 +756,17 @@ final class AutoPoster
     private function payroll(Actor $actor, int $batch): int
     {
         $rows = $this->rows('payroll', $actor->tenantId, $batch, ['s.id', 's.number', 's.year', 's.month']);
+        $accounts = [];
         foreach ($rows as $run) {
             $lines = [];
             foreach (DB::table('payslips')->where('payroll_run_id', $run->id)->get() as $p) {
                 $b = $p->branch_id;
+                foreach (json_decode($p->lines, true) as $l) { // the company's own deductions, owed to whoever they are for
+                    if ($l['kind'] === 'deduction' && isset($l['item'])) {
+                        $own = ($l['account'] ?? null) ? $accounts[$l['account']] ??= Account::withoutGlobalScopes()->findOrFail($l['account']) : 'staff_deductions';
+                        $lines[] = ['account' => $own, 'amount' => -(int) $l['amount_minor'], 'branch_id' => $b, 'memo' => $l['name']];
+                    }
+                }
                 array_push($lines,
                     ['account' => 'salaries', 'amount' => (int) $p->gross_minor - (int) $p->tips_minor, 'branch_id' => $b],
                     ['account' => 'tips_payable', 'amount' => (int) $p->tips_minor, 'branch_id' => $b], // tips were owed since the sale

@@ -120,6 +120,22 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
         </div>
       </Panel>
 
+      {r.changes && (r.changes.total > 0 || r.changes.joined.length > 0 || r.changes.left.length > 0) && (
+        <Panel title={`Pay changed since ${r.changes.since}`} about="Salaries, allowances and deductions that differ from the payroll before this one. Check them before approving.">
+          {r.changes.joined.length > 0 && <Text block>New on the payroll: {r.changes.joined.join(', ')}.</Text>}
+          {r.changes.left.length > 0 && <Text block>No longer on it: {r.changes.left.join(', ')}.</Text>}
+          {r.changes.rows.length > 0 && (
+            <Table size="small" aria-label="Pay changes" style={{ marginTop: 8, maxWidth: 760 }}>
+              <TableHeader><TableRow><TableHeaderCell>Employee</TableHeaderCell><TableHeaderCell>What</TableHeaderCell>
+                <TableHeaderCell className={s.end} button={END}>Before</TableHeaderCell><TableHeaderCell className={s.end} button={END}>Now</TableHeaderCell></TableRow></TableHeader>
+              <TableBody>{r.changes.rows.map((x, i) => (
+                <TableRow key={i}><TableCell>{x.name}</TableCell><TableCell>{x.what}</TableCell>
+                  <TableCell className={s.end}>{x.before === null ? '—' : m(x.before)}</TableCell><TableCell className={s.end}>{x.after === null ? '—' : m(x.after)}</TableCell></TableRow>))}</TableBody>
+            </Table>
+          )}
+          {r.changes.total > r.changes.rows.length && <Text block className={s.muted} style={{ marginTop: 6 }}>{`The first ${r.changes.rows.length} of ${r.changes.total} changes.`}</Text>}
+        </Panel>
+      )}
       {r.attendance.waiting && (
         <MessageBar intent="warning" style={{ marginBottom: 12 }}>
           <MessageBarBody>Overtime of {r.attendance.waiting.people} ({r.attendance.waiting.hours} hours) is not approved, so it is not in these payslips. After approving it, recalculate. Approved later, it is paid with the next payroll.</MessageBarBody>

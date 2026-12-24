@@ -30,7 +30,7 @@ use Illuminate\Support\Str;
  */
 final class HrService
 {
-    public function __construct(private readonly Recorder $recorder, private readonly Authorizer $authz, private readonly DocumentNumbers $numbers) {}
+    public function __construct(private readonly Recorder $recorder, private readonly Authorizer $authz, private readonly DocumentNumbers $numbers, private readonly PayItems $items) {}
 
     public function saveEmployee(Actor $actor, Employee $e, array $data): Employee
     {
@@ -47,7 +47,7 @@ final class HrService
         if (($data['pay_method'] ?? '') === 'momo' && trim((string) ($data['momo_number'] ?? '')) === '') {
             throw new DomainException('Enter the mobile money number.');
         }
-        foreach (['basic_salary_minor', 'transport_allowance_minor', 'meal_allowance_minor', 'welfare_minor'] as $k) {
+        foreach (['basic_salary_minor', 'welfare_minor'] as $k) {
             if ((int) ($data[$k] ?? 0) < 0) {
                 throw new DomainException('Amounts cannot be negative.');
             }
@@ -68,7 +68,7 @@ final class HrService
             throw new DomainException('That sign-in already belongs to another employee.');
         }
         $fields = ['name', 'gender', 'date_of_birth', 'phone', 'email', 'address', 'ghana_card_no', 'ssnit_no', 'department_id', 'branch_id', 'job_title', 'employment_type',
-            'hire_date', 'contract_end', 'pay_method', 'bank_name', 'bank_account_no', 'momo_number', 'basic_salary_minor', 'transport_allowance_minor', 'meal_allowance_minor',
+            'hire_date', 'contract_end', 'pay_method', 'bank_name', 'bank_account_no', 'momo_number', 'basic_salary_minor',
             'overtime_rate_bp', 'standard_day_hours', 'overtime_paid', 'overtime_junior', 'tier3_bp', 'welfare_minor', 'ssnit_exempt', 'notes', 'user_id', 'takes_appointments', 'commission_bp'];
 
         return $this->recorder->transaction(function () use ($actor, $e, $data, $fields) {
@@ -84,7 +84,12 @@ final class HrService
                 $e->status = 'active';
             }
 
-            return $this->recorder->save($actor, $e, $e->exists ? 'employee.updated' : 'employee.hired', branchId: $e->branch_id);
+            $this->recorder->save($actor, $e, $e->exists ? 'employee.updated' : 'employee.hired', branchId: $e->branch_id);
+            if (array_key_exists('pay_items', $data)) {
+                $this->items->give($actor, $e, $data['pay_items'] ?? []);
+            }
+
+            return $e;
         });
     }
 
@@ -264,7 +269,7 @@ final class HrService
      */
     public function verifyProfile(Actor $actor, PayrollProfile $p, array $rules, ?string $from = null): PayrollProfile
     {
-        $this->require($actor, 'payroll.approve');
+        $this->requireRules($actor);
         self::checkRules($rules);
 
         return $this->recorder->transaction(function () use ($actor, $p, $rules, $from) {
@@ -289,7 +294,7 @@ final class HrService
     /** New tax and SSNIT rules from the month they start; the months before keep theirs. */
     public function addProfile(Actor $actor, string $from, array $rules): PayrollProfile
     {
-        $this->require($actor, 'payroll.approve');
+        $this->requireRules($actor);
         self::checkRules($rules);
 
         return $this->recorder->transaction(function () use ($actor, $from, $rules) {
@@ -326,6 +331,14 @@ final class HrService
             if (($width !== null && (int) $width <= 0) || (int) $bp < 0 || (int) $bp > 10000 || ($width === null && $i !== count($rules['paye_bands']) - 1)) {
                 throw new DomainException('Each PAYE band needs a width above zero and a rate from 0 to 100 %; only the last band is open-ended.');
             }
+        }
+    }
+
+    /** Whoever approves payroll, or the accountant, who sees the rules but nobody's pay. */
+    private function requireRules(Actor $actor): void
+    {
+        if (! $actor->user || ! ($this->authz->allows($actor->user, 'payroll.rules') || $this->authz->allows($actor->user, 'payroll.approve'))) {
+            throw new AccessDenied;
         }
     }
 

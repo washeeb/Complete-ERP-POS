@@ -1794,6 +1794,13 @@ try {
       }
       await page.getByRole('navigation', { name: 'Menu' }).getByRole('button', { name: /People/ }).first().click()
       await page.getByRole('navigation', { name: 'People' }).getByRole('link', { name: menuName('Payroll') }).first().click()
+      // Allowances and deductions opens from Payroll too, with its dialog (nothing saved).
+      await page.getByRole('button', { name: 'Allowances and deductions' }).click()
+      await page.waitForURL(/\/office\/pay-items$/, { timeout: 15000 }).catch(() => problems.push(`${look} ${w}: Allowances and deductions did not open (${page.url()})`))
+      await page.getByRole('table', { name: 'Allowances and deductions' }).getByRole('row').nth(1).waitFor({ timeout: 20000 })
+        .catch(() => problems.push(`${look} ${w}: Allowances and deductions did not load`))
+      await page.screenshot({ path: out(`pay-items-${look}-${w}`) })
+      await page.getByRole('main').getByRole('button', { name: 'Payroll' }).first().click()
       await page.getByRole('button', { name: 'Tax and SSNIT rules' }).click()
       await page.waitForURL(/\/office\/payroll-rules$/, { timeout: 15000 }).catch(() => problems.push(`${look} ${w}: Tax and SSNIT rules did not open the new screen (${page.url()})`))
       await page.getByRole('table', { name: 'PAYE bands' }).or(page.getByText('No payroll profile is set up.')).first().waitFor({ timeout: 20000 })

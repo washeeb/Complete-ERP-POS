@@ -42,6 +42,7 @@ final class ArchiveRules
         Models\User::class => ['user', 'user', 'admin.users.manage', 'replaced', false],
         Models\Employee::class => ['employee', 'employee', 'hr.manage', 'none', false],
         Models\Department::class => ['department', 'department', 'hr.manage', 'none', false],
+        Models\PayItem::class => ['allowance or deduction', 'pay_item', 'payroll.prepare', 'none', false],
         Models\WorkShift::class => ['shift', 'work_shift', 'hr.manage', 'none', false],
         Models\WorkPattern::class => ['weekly hours', 'work_pattern', 'hr.manage', 'none', false],
         Models\ClockDevice::class => ['clock-in device', 'clock_device', 'clock.manage', 'replaced', true],
@@ -125,6 +126,9 @@ final class ArchiveRules
                 $add(self::onlyOwner($r), 'They are the only owner. Give the owner role to someone else first.'),
             ],
             $r instanceof Models\Employee => $add(! $r->termination_date, 'They still work here. Record their leaving date first.'),
+            $r instanceof Models\PayItem => $add(($n = Models\EmployeePayItem::where('pay_item_id', $r->id)->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))
+                ->whereHas('employee', fn ($q) => $q->whereNull('termination_date')->whereNull('archived_at'))->distinct()->count('employee_id')) > 0,
+                Words::count($n, 'employee').' still '.Words::verb($n, 'has', 'have').' it. Give it a last month, or remove it, on each one first.'),
             $r instanceof Models\Department => $add(($n = Models\Employee::where('department_id', $r->id)->whereNull('termination_date')->count()) > 0,
                 Words::count($n, 'employee').' '.Words::verb($n, 'is still', 'are still').' in it. Move them to another department first.'),
             $r instanceof Models\WorkShift => [
@@ -146,6 +150,8 @@ final class ArchiveRules
                 $add((bool) $r->system_key, 'The system posts to it. Point that setting at another account first.'),
                 $add(Models\Account::where('parent_id', $r->id)->whereNull('archived_at')->exists(), 'Accounts in use sit under it. Archive or move them first.'),
                 $add(Models\BankAccount::where('account_id', $r->id)->whereNull('archived_at')->exists(), 'A bank account in use books to it. Archive the bank account first.'),
+                $add(($n = Models\PayItem::where('account_id', $r->id)->whereNull('archived_at')->count()) > 0,
+                    Words::count($n, 'deduction').' from pay '.Words::verb($n, 'is', 'are').' owed on it. Choose another account there first.'),
                 $add($r->isBalanceSheet() && (int) DB::table('journal_lines')->where('account_id', $r->id)->sum('amount_minor') !== 0,
                     'It still has a balance. Move the balance with a journal first.'),
             ],

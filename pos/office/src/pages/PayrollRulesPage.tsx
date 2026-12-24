@@ -39,7 +39,7 @@ export function PayrollRulesPage() {
   const open = (add: boolean) => { if (!p) return; setDone(''); setAdding(add); setFrom(add ? '' : p.from); setV(p.values) }
   return (
     <div className={page.page}>
-      <BackLink onClick={() => navigate('/office/payroll')}>Payroll</BackLink>
+      {d?.can_payroll && <BackLink onClick={() => navigate('/office/payroll')}>Payroll</BackLink>}
       <PageHead title="Tax and SSNIT rules" hint="The PAYE bands and SSNIT rates payroll uses. An accountant checks and confirms them." />
       <div className={s.bar}>
         {d && d.sets.length > 1 && (

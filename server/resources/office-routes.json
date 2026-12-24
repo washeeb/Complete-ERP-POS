@@ -562,6 +562,10 @@
    "office": "/office/office-returns/{record}"
   },
   {
+   "admin": "/admin/pay-items",
+   "office": "/office/pay-items"
+  },
+  {
    "admin": "/admin/payroll-rules",
    "office": "/office/payroll-rules"
   },

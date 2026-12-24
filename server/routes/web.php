@@ -788,6 +788,9 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('departments', [OfficeHrSetupController::class, 'departments']);
     Route::post('departments/{id?}', [OfficeHrSetupController::class, 'departmentSave'])->whereUuid('id');
     Route::post('departments/{id}/archive', [OfficeHrSetupController::class, 'departmentArchive'])->whereUuid('id');
+    Route::get('pay-items', [OfficeHrSetupController::class, 'payItems']);
+    Route::post('pay-items/{id?}', [OfficeHrSetupController::class, 'payItemSave'])->whereUuid('id');
+    Route::post('pay-items/{id}/archive', [OfficeHrSetupController::class, 'payItemArchive'])->whereUuid('id');
     Route::get('payroll-rules', [OfficeHrSetupController::class, 'rules']);
     Route::post('payroll-rules', [OfficeHrSetupController::class, 'addRules']);
     Route::post('payroll-rules/verify', [OfficeHrSetupController::class, 'verify']);
