@@ -43,8 +43,10 @@ export function PayrollRulesPage() {
       <PageHead title="Tax and SSNIT rules" hint="The PAYE bands and SSNIT rates payroll uses. An accountant checks and confirms them." />
       <div className={s.bar}>
         {d && d.sets.length > 1 && (
-          <Choose label="Rules in use from" value={p?.id ?? ''} onChange={(x) => { setDone(''); setId(x) }}
-            options={d.sets.map((x) => ({ id: x.id, label: `${x.from}${x.current ? ' (in use now)' : ''}${x.checked ? '' : ' · not checked'}` }))} />
+          <div style={{ width: 340, maxWidth: '100%' }}>
+            <Choose label="Rules in use from" required value={p?.id ?? ''} onChange={(x) => { setDone(''); setId(x) }}
+              options={d.sets.map((x) => ({ id: x.id, label: `${x.from}${x.current ? ' (in use now)' : ''}${x.checked ? '' : ' · not checked'}` }))} />
+          </div>
         )}
         <span className={s.grow} />
         {p && <ExportMenu url="/office-api/payroll-rules/export" query={`id=${p.id}`} total={p.bands.length} />}
@@ -53,7 +55,7 @@ export function PayrollRulesPage() {
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
-      {!d ? <Spinner label="Opening the rules…" /> : !p ? <Panel title="Rules"><Text>No payroll profile is set up.</Text></Panel> : (
+      {!d ? !error && <Spinner label="Opening the rules…" /> : !p ? <Panel title="Rules"><Text>No payroll profile is set up.</Text></Panel> : (
         <Panel title={p.name}>
           {p.verified ? <Text block className={s.muted} style={{ marginBottom: 10 }}>{p.verified}</Text>
             : <MessageBar intent="warning" style={{ marginBottom: 10 }}><MessageBarBody>NOT YET CHECKED — an accountant must confirm these against current GRA and SSNIT rules before the first real payroll.</MessageBarBody></MessageBar>}
