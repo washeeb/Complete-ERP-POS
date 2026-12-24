@@ -14,6 +14,7 @@ use App\Models\Employee;
 use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\OvertimeApproval;
+use App\Models\PayrollBonus;
 use App\Models\PayrollProfile;
 use App\Models\PayrollRun;
 use App\Models\Payslip;
@@ -58,8 +59,11 @@ final class PayrollService
 
             $tz = Tenant::find($actor->tenantId)->timezone ?: 'UTC';
             $working = HrService::workingDays($start->toDateString(), $end->toDateString());
+            $bonuses = PayrollBonus::where('year', $year)->where('month', $month)->orderBy('name')->get()->groupBy('employee_id');
+            $bonusUsed = $bonuses->isEmpty() ? collect() : Bonuses::usedThisYear($year, $run->id);
             $employees = Employee::where('hire_date', '<=', $end)->where(fn ($q) => $q->whereNull('termination_date')->orWhere('termination_date', '>=', $start))
-                ->where(fn ($q) => $q->where('basic_salary_minor', '>', 0) // and commission-only staff who earned commission this month
+                ->where(fn ($q) => $q->where('basic_salary_minor', '>', 0) // and commission-only staff who earned commission or get a bonus this month
+                    ->orWhereIn('id', $bonuses->keys())
                     ->orWhereExists(fn ($c) => $c->from('commissions')->whereColumn('commissions.employee_id', 'employees.id')
                         ->whereBetween('commissions.occurred_at', [$start->copy()->subDay(), $end->copy()->addDays(2)])))
                 ->with('department')->orderBy('number')->get();
@@ -85,7 +89,8 @@ final class PayrollService
                         'overtime_centi_hours' => $attendance['overtime']['normal'], 'overtime_rest_centi' => $attendance['overtime']['rest'], 'overtime_holiday_centi' => $attendance['overtime']['holiday'],
                         'rest_rate_bp' => $rules['rest_rate_bp'], 'holiday_rate_bp' => $rules['holiday_rate_bp'], 'planned_minutes' => $sheet['planned_minutes'],
                         'absent_days' => $attendance['absent']['deducted'] ? $sheet['absent_days'] : 0, 'absent_minutes' => $attendance['absent']['deducted'] ? $sheet['absent_minutes'] : 0,
-                        'late_minutes' => $attendance['late']['deducted'] ? $sheet['late_minutes'] : 0, 'items' => $items->get($e->id) ?? [], 'loans' => $loans, 'tips_minor' => $this->tips($e->user_id, $start, $end, $tz),
+                        'late_minutes' => $attendance['late']['deducted'] ? $sheet['late_minutes'] : 0, 'items' => $items->get($e->id) ?? [], 'bonus_used_minor' => $bonusUsed[$e->id] ?? 0,
+                        'bonuses' => ($bonuses->get($e->id) ?? collect())->map(fn ($b) => ['name' => $b->name, 'amount_minor' => $b->amount_minor])->values()->all(), 'loans' => $loans, 'tips_minor' => $this->tips($e->user_id, $start, $end, $tz),
                         'commission_minor' => CommissionService::total($e->id, $start, $end, $tz)]);
                 Payslip::create(['id' => (string) Str::uuid7(), 'tenant_id' => $e->tenant_id, 'payroll_run_id' => $run->id, 'employee_id' => $e->id, 'branch_id' => $e->branch_id,
                     'employee' => ['name' => $e->name, 'number' => $e->number, 'job_title' => $e->job_title, 'department' => $e->department?->name, 'employment_type' => $e->employment_type,
@@ -189,6 +194,12 @@ final class PayrollService
             if ($run->payslips()->count() === 0) {
                 throw new DomainException('This payroll has no payslips.');
             }
+            if (Bonuses::changedSince($run)) {
+                throw new DomainException('Bonuses for this month, or this year\'s bonus tax limit, have changed since. Recalculate this payroll first.');
+            }
+            if (PayrollBonus::where('year', $run->year)->where('month', $run->month)->where('created_by', $actor->id)->exists()) {
+                throw new DomainException('You entered bonuses in this payroll, so someone else must approve it.', 'own_document');
+            }
             if ($run->rulesChanged()) {
                 throw new DomainException('The tax and SSNIT rules for this month have changed since. Recalculate this payroll first.');
             }
@@ -252,7 +263,7 @@ final class PayrollService
 
     private function totals(PayrollRun $run): array
     {
-        $cols = ['gross_minor', 'paye_minor', 'ssnit_employee_minor', 'ssnit_employer_minor', 'tier1_minor', 'tier2_minor', 'tier3_minor', 'welfare_minor', 'loans_minor', 'net_minor'];
+        $cols = ['gross_minor', 'paye_minor', 'ssnit_employee_minor', 'ssnit_employer_minor', 'tier1_minor', 'tier2_minor', 'tier3_minor', 'welfare_minor', 'loans_minor', 'net_minor', 'bonus_minor'];
         $sum = DB::table('payslips')->where('payroll_run_id', $run->id)->selectRaw('COUNT(*) AS n, '.implode(', ', array_map(fn ($c) => "COALESCE(SUM({$c}), 0) AS {$c}", $cols)))->first();
 
         return array_map('intval', (array) $sum);

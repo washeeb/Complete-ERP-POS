@@ -4,6 +4,7 @@ namespace App\Domain\Office;
 
 use App\Domain\Clock\ClockService;
 use App\Domain\Hr\AttendanceService;
+use App\Domain\Hr\Bonuses;
 use App\Domain\Hr\HrService;
 use App\Domain\Hr\PayslipList;
 use App\Models\Account;
@@ -16,6 +17,7 @@ use App\Models\LeaveRequest;
 use App\Models\LeaveType;
 use App\Models\Message;
 use App\Models\PayItem;
+use App\Models\PayrollBonus;
 use App\Models\PayrollProfile;
 use App\Models\PayrollRun;
 use App\Models\Payslip;
@@ -35,6 +37,7 @@ use App\Support\People;
 use App\Support\Ui\FinanceUi;
 use App\Support\Words;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 /**
  * HR & payroll in the new back office (part 21 of the rewrite), as the current pages: Employees, Leave,
@@ -344,11 +347,37 @@ final class HrScreen
             'payslips' => $rows->map(fn (array $x) => ['id' => $x['slip']->id, 'employee' => $x['name'], 'number' => $x['number'], 'job_title' => $x['job_title'], 'branch' => $x['branch'],
                 'department' => $x['department'], 'type' => $x['type'], 'left' => $x['status'] !== 'active', 'gross' => $x['gross'], 'ssnit' => $x['ssnit'], 'paye' => $x['paye'], 'net' => $x['net'],
                 'paid_by' => $x['pay'], 'in_group' => ($g = PayslipList::group($p)) ? $x[$g] : '', 'open' => "/print/payslip/{$x['slip']->id}"])->all(),
-            'attendance' => $this->attendance($r), 'changes' => $this->payChanges($r),
+            'attendance' => $this->attendance($r), 'changes' => $this->payChanges($r), 'bonuses' => $this->bonusesOf($r),
             'actions' => ['recalculate' => $r->status === 'draft' && Erp::canAnywhere('payroll.prepare'),
                 'approve' => $r->status === 'draft' && Erp::canAnywhere('payroll.approve') && $r->prepared_by !== $this->user->id,
                 'pay' => $pay ? ['accounts' => self::choices(FinanceUi::moneyAccounts()), 'bank' => (string) Account::where('system_key', 'bank')->value('id'),
                     'cash' => (string) Account::where('system_key', 'cash_office')->value('id'), 'today' => now()->toDateString()] : null]];
+    }
+
+    /** The bonuses this payroll pays, for whoever approves it. */
+    private function bonusesOf(PayrollRun $r): array
+    {
+        $rows = $r->payslips()->where('bonus_minor', '>', 0)->get(['employee', 'bonus_minor', 'lines', 'bonus_low_minor']);
+
+        return ['people' => $rows->count(), 'total' => (int) $rows->sum('bonus_minor'), 'changed' => $r->status === 'draft' && Bonuses::changedSince($r), 'month' => $r->period_start->format('Y-m'),
+            'names' => $rows->flatMap(fn ($p) => $p->lines)->where('code', 'BONUS')->groupBy('label')->map(fn ($l, $name) => ['name' => (string) $name, 'people' => $l->count(), 'total' => (int) $l->sum('amount_minor')])->values()->all()];
+    }
+
+    /** The bonuses of one month (2026-12), and what is needed to add more. */
+    public function bonuses(string $month): array
+    {
+        [$y, $m] = array_map('intval', explode('-', $month));
+        $run = PayrollRun::where('year', $y)->where('month', $m)->first();
+        $can = Erp::canAnywhere('payroll.prepare');
+        $open = ! $run || $run->status === 'draft';
+        $rows = PayrollBonus::with('employee.branch', 'employee.department')->where('year', $y)->where('month', $m)->get()->sortBy([fn ($a, $b) => strcasecmp($a->name, $b->name) ?: strcasecmp($a->employee->name, $b->employee->name)]);
+        $end = Carbon::create($y, $m, 1)->endOfMonth();
+
+        return $this->m() + ['month' => $month, 'label' => $end->format('F Y'), 'open' => $open, 'can_manage' => $can && $open, 'run' => $run ? ['id' => $run->id, 'number' => $run->number, 'status' => PayrollRun::STATUSES[$run->status]] : null,
+            'total' => (int) $rows->sum('amount_minor'), 'bases' => self::choices(Bonuses::BASES), 'filters' => $can ? PeopleFilter::options(null) : ['branches' => [], 'departments' => [], 'types' => []],
+            'people' => $can && $open ? self::choices(Employee::where('status', 'active')->whereNull('archived_at')->where('hire_date', '<=', $end->toDateString())->orderBy('name')->get(['id', 'name', 'number'])->mapWithKeys(fn ($e) => [$e->id => "{$e->name} ({$e->number})"])->all()) : [],
+            'rows' => $rows->map(fn (PayrollBonus $b) => ['id' => $b->id, 'name' => $b->name, 'employee' => $b->employee->name, 'number' => $b->employee->number, 'branch' => $b->employee->branch?->code,
+                'department' => $b->employee->department?->name, 'amount' => $b->amount_minor, 'how' => $b->how, 'by' => $b->created_by_name])->values()->all()];
     }
 
     /**

@@ -562,6 +562,10 @@
    "office": "/office/office-returns/{record}"
   },
   {
+   "admin": "/admin/bonuses",
+   "office": "/office/bonuses"
+  },
+  {
    "admin": "/admin/pay-items",
    "office": "/office/pay-items"
   },

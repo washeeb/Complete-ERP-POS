@@ -10,6 +10,7 @@ use App\Domain\Finance\AutoPoster;
 use App\Domain\Finance\GeneralLedger;
 use App\Domain\Finance\JournalService;
 use App\Domain\Finance\PeriodService;
+use App\Domain\Hr\Bonuses;
 use App\Domain\Hr\PayrollService;
 use App\Domain\Payables\BillService;
 use App\Domain\Payables\SupplierPaymentService;
@@ -21,6 +22,7 @@ use App\Models\AssetClass;
 use App\Models\BankAccount;
 use App\Models\BankStatementLine;
 use App\Models\Branch;
+use App\Models\Employee;
 use App\Models\ExpenseClaim;
 use App\Models\FiscalPeriod;
 use App\Models\PayrollRun;
@@ -108,6 +110,7 @@ final class DemoBooks
         private readonly BudgetService $budgets,
         private readonly ExpenseService $expenses,
         private readonly PayrollService $payroll,
+        private readonly Bonuses $bonuses,
         private readonly BillService $bills,
         private readonly SupplierPaymentService $payments,
         private readonly SupplierService $supplierService,
@@ -356,6 +359,12 @@ final class DemoBooks
 
     private function preparePayroll(CarbonImmutable $day): void
     {
+        // 13th month in December, and a bonus for the shop floor at the end of each other quarter.
+        if ($day->month === 12) {
+            $this->bonuses->give($this->hr, Employee::where('status', 'active')->get(), '13th month', $day->year, 12, 'percent', 10000, true);
+        } elseif ($day->month % 3 === 0) {
+            $this->bonuses->give($this->hr, Employee::where('status', 'active')->whereHas('department', fn ($q) => $q->where('name', 'Shop floor'))->get(), 'Sales bonus', $day->year, $day->month, 'percent', 1500, false);
+        }
         $this->payroll->prepare($this->hr, $day->year, $day->month, $day->setDay(28)->toDateString());
     }
 
@@ -377,7 +386,7 @@ final class DemoBooks
     /** By the 14th: last month's PAYE to GRA, and SSNIT, pensions and welfare to their funds. */
     private function remitPayroll(CarbonImmutable $day, CarbonImmutable $month): void
     {
-        $this->payOver($day, $this->balances(['2220', '2230', '2231', '2232', '2233'], $month, $month->endOfMonth(), creditsOnly: true),
+        $this->payOver($day, $this->balances(['2220', '2230', '2231', '2232', '2233', '2234'], $month, $month->endOfMonth(), creditsOnly: true),
             'PAYE, SSNIT and pensions for '.$month->format('F Y'));
     }
 

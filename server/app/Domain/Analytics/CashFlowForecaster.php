@@ -37,7 +37,7 @@ final class CashFlowForecaster
             ->where('paid_on', '>=', $from8->toDateString())->where('paid_on', '<', $today->toDateString())->sum('amount_minor') / 8);
         $lastRun = DB::table('payroll_runs')->where('tenant_id', $tenantId)->whereIn('status', ['approved', 'paid'])->orderByDesc('period_end')->value('totals');
         $totals = $lastRun ? json_decode($lastRun, true) : [];
-        $payroll = (int) (($totals['gross_minor'] ?? 0) + ($totals['ssnit_employer_minor'] ?? 0));
+        $payroll = (int) (($totals['gross_minor'] ?? 0) - ($totals['bonus_minor'] ?? 0) /* one-off: not every month */ + ($totals['ssnit_employer_minor'] ?? 0));
 
         $receivable = $this->openByDue('customer_ledger', $tenantId);
         $payable = $this->openByDue('supplier_ledger', $tenantId);

@@ -875,6 +875,7 @@ export type PayrollDetail = { currency: string; exponent: number; id: string; nu
   people: number; shown: PayTotals; group: string; groups: (PayTotals & { name: string })[]; sort: string; dir: 'asc' | 'desc'
   filters: PeopleOptions & { pay: Option[]; statuses: Option[]; groups: Option[] }; payslips: PayslipRow[]
   changes: { since: string; total: number; joined: string[]; left: string[]; rows: { name: string; what: string; before: number | null; after: number | null }[] } | null
+  bonuses: { people: number; total: number; changed: boolean; month: string; names: { name: string; people: number; total: number }[] }
   attendance: { waiting: { people: string; hours: string; month: string; can_open: boolean } | null; can_decide: boolean
     rows: { employee: string; name: string; kind: 'late' | 'absent'; what: string; amount: number; status: 'suggested' | 'deducted' | 'removed'; by: string | null }[] }
   actions: { recalculate: boolean; approve: boolean; pay: { accounts: Option[]; bank: string; cash: string; today: string } | null } }
@@ -1157,8 +1158,12 @@ export type PayItemList = { can_manage: boolean; kinds: Option[]; bases: Option[
 export type PayItemSave = { name: string; kind: string; basis: string; value: string; taxable: boolean; follows_leave: boolean; account_id: string }
 /** One allowance or deduction on the employee form; months as 2026-09, empty = always had it / no end. */
 export type PayLine = { id: string | null; item: string; value: string; from: string; to: string }
+export type BonusRow = { id: string; name: string; employee: string; number: string; branch: string | null; department: string | null; amount: number; how: string | null; by: string | null }
+export type BonusData = { currency: string; exponent: number; month: string; label: string; open: boolean; can_manage: boolean; run: { id: string; number: string; status: string } | null
+  total: number; bases: Option[]; filters: PeopleOptions; people: Option[]; rows: BonusRow[] }
+export type BonusGive = { name: string; month: string; basis: string; value: string; share: boolean; who: string; branch: string[]; department: string[]; type: string[]; people: string[] }
 export type PayrollRuleValues = { bands: { width: string; rate: string }[]; employee: string; employer: string; tier1: string; tier3_relief: string; ot_threshold: string
-  ot_low: string; ot_high: string; hours: string; max_basic: string }
+  ot_low: string; ot_high: string; hours: string; max_basic: string; bonus_rate: string; bonus_limit: string }
 export type PayrollRules = { can_verify: boolean; can_payroll: boolean; sets: { id: string; from: string; current: boolean; checked: boolean }[]
   profile: { id: string; name: string; from: string; current: boolean; used: string | null; own: boolean; verified: string | null; bands: { band: string; rate: string }[]; note: string; values: PayrollRuleValues } | null }
 export type SetupBranch = { name: string; is_hq: boolean; tills: string; modules: string[] }
@@ -2442,6 +2447,10 @@ export const api = {
     call<{ id: string; message: string }>(`/office-api/departments${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify({ name }) }),
   departmentArchive: (id: string, restore: boolean, reason: string) =>
     call<{ message: string }>(`/office-api/departments/${id}/archive`, { method: 'POST', body: JSON.stringify({ restore, reason: restore ? null : reason }) }),
+  bonuses: (month: string) => call<BonusData>(`/office-api/bonuses?month=${month}`),
+  giveBonus: (body: BonusGive) => call<{ message: string }>('/office-api/bonuses', { method: 'POST', body: JSON.stringify(body) }),
+  changeBonus: (id: string, amount: string) => call<{ message: string }>(`/office-api/bonuses/${id}`, { method: 'POST', body: JSON.stringify({ amount }) }),
+  removeBonuses: (ids: string[]) => call<{ message: string }>('/office-api/bonuses/remove', { method: 'POST', body: JSON.stringify({ ids }) }),
   payItems: (query: string, signal?: AbortSignal) => call<PayItemList>(`/office-api/pay-items?${query}`, { signal }),
   savePayItem: (id: string | null, body: PayItemSave) => call<{ id: string; message: string }>(`/office-api/pay-items${id ? `/${id}` : ''}`, { method: 'POST', body: JSON.stringify(body) }),
   payItemArchive: (id: string, restore: boolean, reason: string) =>

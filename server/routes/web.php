@@ -18,6 +18,7 @@ use App\Http\Controllers\Office\AdjustmentsController as OfficeAdjustmentsContro
 use App\Http\Controllers\Office\AssetsController as OfficeAssetsController;
 use App\Http\Controllers\Office\BankingController as OfficeBankingController;
 use App\Http\Controllers\Office\BatchesController as OfficeBatchesController;
+use App\Http\Controllers\Office\BonusController as OfficeBonusController;
 use App\Http\Controllers\Office\BooksController as OfficeBooksController;
 use App\Http\Controllers\Office\CashController as OfficeCashController;
 use App\Http\Controllers\Office\CatalogToolsController as OfficeCatalogToolsController;
@@ -788,6 +789,10 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::get('departments', [OfficeHrSetupController::class, 'departments']);
     Route::post('departments/{id?}', [OfficeHrSetupController::class, 'departmentSave'])->whereUuid('id');
     Route::post('departments/{id}/archive', [OfficeHrSetupController::class, 'departmentArchive'])->whereUuid('id');
+    Route::get('bonuses', [OfficeBonusController::class, 'index']);
+    Route::post('bonuses', [OfficeBonusController::class, 'give']);
+    Route::post('bonuses/remove', [OfficeBonusController::class, 'remove']);
+    Route::post('bonuses/{id}', [OfficeBonusController::class, 'change'])->whereUuid('id');
     Route::get('pay-items', [OfficeHrSetupController::class, 'payItems']);
     Route::post('pay-items/{id?}', [OfficeHrSetupController::class, 'payItemSave'])->whereUuid('id');
     Route::post('pay-items/{id}/archive', [OfficeHrSetupController::class, 'payItemArchive'])->whereUuid('id');

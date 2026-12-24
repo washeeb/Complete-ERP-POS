@@ -27,7 +27,7 @@ use Illuminate\Support\Str;
 final class PayItems
 {
     /** The codes payslips use for lines of their own. */
-    public const RESERVED = ['BASIC', 'UNPAID', 'ABSENT', 'LATE', 'OVERTIME', 'OVERTIME_REST', 'OVERTIME_HOLIDAY', 'TIPS', 'COMMISSION', 'BONUS', 'SSNIT', 'PAYE', 'OT_TAX',
+    public const RESERVED = ['BASIC', 'UNPAID', 'ABSENT', 'LATE', 'OVERTIME', 'OVERTIME_REST', 'OVERTIME_HOLIDAY', 'TIPS', 'COMMISSION', 'BONUS', 'BONUS_TAX', 'SSNIT', 'PAYE', 'OT_TAX',
         'TIER3', 'WELFARE', 'LOANS', 'SSNIT_ER'];
 
     /** Every company starts with these two; payroll had them before types could be added. */

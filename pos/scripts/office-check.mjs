@@ -1801,6 +1801,13 @@ try {
         .catch(() => problems.push(`${look} ${w}: Allowances and deductions did not load`))
       await page.screenshot({ path: out(`pay-items-${look}-${w}`) })
       await page.getByRole('main').getByRole('button', { name: 'Payroll' }).first().click()
+      // Bonuses opens from Payroll too, with its dialog (nothing saved).
+      await page.getByRole('button', { name: 'Bonuses' }).click()
+      await page.waitForURL(/\/office\/bonuses$/, { timeout: 15000 }).catch(() => problems.push(`${look} ${w}: Bonuses did not open (${page.url()})`))
+      await page.getByRole('button', { name: 'Give a bonus' }).click({ timeout: 20000 }).catch(() => problems.push(`${look} ${w}: Bonuses did not load`))
+      await page.screenshot({ path: out(`bonuses-${look}-${w}`) })
+      await page.getByRole('dialog').getByRole('button', { name: 'Back' }).click().catch(() => problems.push(`${look} ${w}: the bonus dialog did not open`))
+      await page.getByRole('main').getByRole('button', { name: 'Payroll' }).first().click()
       await page.getByRole('button', { name: 'Tax and SSNIT rules' }).click()
       await page.waitForURL(/\/office\/payroll-rules$/, { timeout: 15000 }).catch(() => problems.push(`${look} ${w}: Tax and SSNIT rules did not open the new screen (${page.url()})`))
       await page.getByRole('table', { name: 'PAYE bands' }).or(page.getByText('No payroll profile is set up.')).first().waitFor({ timeout: 20000 })

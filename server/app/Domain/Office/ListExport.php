@@ -578,7 +578,7 @@ final class ListExport
         if (! $short) { // each allowance and deduction of its own, beside the amounts every payroll has
             $own = fn (string $kind) => $rows->flatMap(fn ($r) => $r['slip']->lines)->filter(fn ($l) => $l['kind'] === $kind && (isset($l['item']) || in_array($l['code'], ['TRANSPORT', 'MEAL'], true)))
                 ->unique('code')->sortBy('label')->mapWithKeys(fn ($l) => [isset($columns[$n = $l['name'] ?? $l['label']]) ? "{$n} ({$l['code']})" : $n => 'line:'.$l['code']])->all();
-            $columns = ['Basic' => 'basic_minor'] + $own('earning') + array_slice($columns, 1, 6) + $own('deduction') + $columns;
+            $columns = ['Basic' => 'basic_minor'] + $own('earning') + ($rows->contains(fn ($r) => $r['slip']->bonus_minor > 0) ? ['Bonus' => 'bonus_minor'] : []) + array_slice($columns, 1, 6) + $own('deduction') + $columns;
         }
         $value = fn ($slip, string $c) => str_starts_with($c, 'line:') ? (int) collect($slip->lines)->where('code', substr($c, 5))->sum('amount_minor') : (int) $slip->{$c};
         $who = $short ? ['Number', 'Name', 'Branch', 'Department', 'Type'] : ['Number', 'Name', 'Job title', 'Branch', 'Department', 'Type', 'SSNIT no.', 'Ghana Card', 'Days worked', 'Overtime hours'];

@@ -166,7 +166,7 @@ class HrSetupController extends Controller
         return "SSNIT: employee {$p($r['ssnit']['employee_bp'])} %, employer {$p($r['ssnit']['employer_bp'])} % of basic — Tier 1 {$p($r['ssnit']['tier1_bp'])} %, Tier 2 {$p($r['ssnit']['tier2_bp'])} %. "
             .(($max = (int) ($r['ssnit']['max_basic_minor'] ?? 0)) ? 'Contributions stop at a basic of GHS '.number_format($max / 100, 2).' a month. ' : '')
             ."Tier 3 relieved up to {$p($r['tier3_relief_bp'] ?? 0)} % of basic. Junior staff overtime: {$p($r['overtime_junior']['low_bp'])} % up to {$p($r['overtime_junior']['threshold_bp'])} % of basic, "
-            ."{$p($r['overtime_junior']['high_bp'])} % above. Standard day ".($r['standard_day_hours'] ?? 8).' hours (time beyond it is overtime).';
+            ."{$p($r['overtime_junior']['high_bp'])} % above. Bonuses in a year: {$p($r['bonus']['rate_bp'] ?? 0)} % up to {$p($r['bonus']['limit_bp'] ?? 0)} % of the annual basic, the rest in the bands. Standard day ".($r['standard_day_hours'] ?? 8).' hours (time beyond it is overtime).';
     }
 
     public function rules(Request $request): JsonResponse
@@ -191,7 +191,8 @@ class HrSetupController extends Controller
                     'employee' => self::pct($r['ssnit']['employee_bp']), 'employer' => self::pct($r['ssnit']['employer_bp']), 'tier1' => self::pct($r['ssnit']['tier1_bp']),
                     'max_basic' => ($r['ssnit']['max_basic_minor'] ?? 0) ? number_format($r['ssnit']['max_basic_minor'] / 100, 2, '.', '') : '',
                     'tier3_relief' => self::pct($r['tier3_relief_bp'] ?? 0), 'ot_threshold' => self::pct($r['overtime_junior']['threshold_bp']),
-                    'ot_low' => self::pct($r['overtime_junior']['low_bp']), 'ot_high' => self::pct($r['overtime_junior']['high_bp']), 'hours' => (string) ($r['standard_day_hours'] ?? 8)]]]);
+                    'ot_low' => self::pct($r['overtime_junior']['low_bp']), 'ot_high' => self::pct($r['overtime_junior']['high_bp']), 'hours' => (string) ($r['standard_day_hours'] ?? 8),
+                    'bonus_rate' => self::pct($r['bonus']['rate_bp'] ?? 0), 'bonus_limit' => self::pct($r['bonus']['limit_bp'] ?? 0)]]]);
     }
 
     /** Check and confirm: the accountant's figures replace the rules (unless a payroll used them), and they are recorded as the person who checked them. */
@@ -223,7 +224,7 @@ class HrSetupController extends Controller
     {
         $n = ['required', 'numeric', 'min:0', 'max:100'];
         $d = $request->validate(['bands' => ['required', 'array', 'min:1'], 'bands.*.width' => ['nullable', 'numeric', 'min:0.01'], 'bands.*.rate' => $n,
-            'employee' => $n, 'employer' => $n, 'tier1' => $n, 'tier3_relief' => $n, 'ot_threshold' => ['required', 'numeric', 'min:0'], 'ot_low' => $n, 'ot_high' => $n,
+            'employee' => $n, 'employer' => $n, 'tier1' => $n, 'tier3_relief' => $n, 'ot_threshold' => ['required', 'numeric', 'min:0'], 'ot_low' => $n, 'ot_high' => $n, 'bonus_rate' => ['sometimes', ...$n], 'bonus_limit' => ['sometimes', ...$n],
             'max_basic' => ['nullable', 'numeric', 'min:0', 'max:1000000000'], 'from' => [$new ? 'required' : 'nullable', 'date_format:Y-m'],
             'hours' => ['required', 'integer', 'min:1', 'max:24']], ['bands.*' => 'Add the PAYE bands.', 'bands.*.rate.*' => 'Each band needs a rate from 0 to 100 %.',
                 'from.*' => 'Choose the month these rules start.']);
@@ -234,6 +235,9 @@ class HrSetupController extends Controller
         $rules['tier3_relief_bp'] = $bp($d['tier3_relief']);
         $rules['overtime_junior'] = ['threshold_bp' => $bp($d['ot_threshold']), 'low_bp' => $bp($d['ot_low']), 'high_bp' => $bp($d['ot_high'])];
         $rules['standard_day_hours'] = (int) $d['hours'];
+        if (isset($d['bonus_rate'], $d['bonus_limit'])) {
+            $rules['bonus'] = ['rate_bp' => $bp($d['bonus_rate']), 'limit_bp' => $bp($d['bonus_limit'])];
+        }
 
         return [$rules, ($d['from'] ?? null) ? $d['from'].'-01' : null];
     }

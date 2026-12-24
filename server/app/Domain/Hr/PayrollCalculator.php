@@ -14,7 +14,9 @@ use App\Support\Words;
  *                   days off and public holidays may have their own rate)
  *   allowances    = the company's own (transport, meal, housing…): an amount, or a % of the monthly basic; smaller with unpaid
  *                   leave only where the allowance says so
- *   gross         = basic earned + allowances + overtime
+ *   bonus         = taxed on its own at 5 % while the year's bonuses are within 15 % of the annual basic (12 × basic); the rest
+ *                   goes into taxable; no SSNIT, which is on basic salary
+ *   gross         = basic earned + allowances + overtime + bonus
  *   SSNIT (5.5 %) on basic earned, up to the maximum insurable earnings; Tier 3 relieved up to the profile's % of basic
  *   taxable       = gross − allowances that are not taxed − SSNIT − relieved Tier 3 (− overtime of qualifying junior staff, taxed separately at 5 % / 10 %)
  *   PAYE          = monthly bands on taxable
@@ -26,7 +28,7 @@ final class PayrollCalculator
 {
     /**
      * @param  array{basic_salary_minor: int, overtime_rate_bp: int, standard_day_hours?: ?int, overtime_paid?: ?bool, overtime_junior: bool, tier3_bp: int, welfare_minor: int, ssnit_exempt: bool}  $e
-     * @param  array{working_days: int, unpaid_days?: int, overtime_centi_hours?: int, overtime_rest_centi?: int, overtime_holiday_centi?: int, rest_rate_bp?: ?int, holiday_rate_bp?: ?int, planned_minutes?: int, absent_minutes?: int, absent_days?: int, late_minutes?: int, tips_minor?: int, commission_minor?: int, items?: list<array<string, mixed>>, loans?: list<array{id: string, monthly_minor: int, balance_minor: int}>}  $month  items: PayItems::forMonth()
+     * @param  array{working_days: int, unpaid_days?: int, overtime_centi_hours?: int, overtime_rest_centi?: int, overtime_holiday_centi?: int, rest_rate_bp?: ?int, holiday_rate_bp?: ?int, planned_minutes?: int, absent_minutes?: int, absent_days?: int, late_minutes?: int, tips_minor?: int, commission_minor?: int, items?: list<array<string, mixed>>, bonuses?: list<array{name: string, amount_minor: int}>, bonus_used_minor?: int, loans?: list<array{id: string, monthly_minor: int, balance_minor: int}>}  $month  items: PayItems::forMonth()
      */
     public static function compute(array $e, array $rules, array $month): array
     {
@@ -68,7 +70,12 @@ final class PayrollCalculator
         }
         $tips = max(0, (int) ($month['tips_minor'] ?? 0)); // Restaurant: tips received through the till, taxable income
         $commission = (int) ($month['commission_minor'] ?? 0); // Services: commission on work done (net of returns), taxable income
-        $gross = $basicEarned + $allowances + $overtime + $tips + $commission;
+        $bonuses = $month['bonuses'] ?? [];
+        $bonus = array_sum(array_column($bonuses, 'amount_minor'));
+        $bonusRoom = $bonus > 0 ? self::pct($basic * 12, (int) ($rules['bonus']['limit_bp'] ?? 0)) : 0;
+        $bonusLow = min($bonus, max(0, $bonusRoom - (int) ($month['bonus_used_minor'] ?? 0)));
+        $bonusTax = self::pct($bonusLow, (int) ($rules['bonus']['rate_bp'] ?? 0));
+        $gross = $basicEarned + $allowances + $overtime + $tips + $commission + $bonus;
 
         $s = $rules['ssnit'];
         $insured = $e['ssnit_exempt'] ? 0 : min($basicEarned, (int) ($s['max_basic_minor'] ?? 0) ?: $basicEarned); // SSNIT's maximum insurable earnings
@@ -87,11 +94,11 @@ final class PayrollCalculator
             $otTax = self::pct(min($overtime, $cap), $j['low_bp']) + self::pct(max(0, $overtime - $cap), $j['high_bp']);
             $taxableOt = 0;
         }
-        $taxable = max(0, $basicEarned + $taxedAllowances + $taxableOt + $tips + $commission - $ssnitEmp - $tier3Relief);
+        $taxable = max(0, $basicEarned + $taxedAllowances + $taxableOt + $tips + $commission + ($bonus - $bonusLow) - $ssnitEmp - $tier3Relief);
         $paye = self::paye($taxable, $rules['paye_bands']);
 
         $welfare = (int) $e['welfare_minor'];
-        $available = $gross - $ssnitEmp - $paye - $otTax - $tier3 - $welfare;
+        $available = $gross - $ssnitEmp - $paye - $otTax - $bonusTax - $tier3 - $welfare;
         foreach ($own['deduction'] as &$l) {
             $l['amount_minor'] = max(0, min($l['amount_minor'], $available)); // what is left of the pay, never below zero
             $available -= $l['amount_minor'];
@@ -107,7 +114,7 @@ final class PayrollCalculator
             }
         }
         $loans = array_sum(array_column($loanDeductions, 'amount_minor'));
-        $net = $gross - $ssnitEmp - $paye - $otTax - $tier3 - $welfare - $deductions - $loans;
+        $net = $gross - $ssnitEmp - $paye - $otTax - $bonusTax - $tier3 - $welfare - $deductions - $loans;
 
         $lines = array_values(array_filter([
             ['code' => 'BASIC', 'label' => 'Basic salary', 'kind' => 'earning', 'amount_minor' => $basic],
@@ -118,9 +125,11 @@ final class PayrollCalculator
             ...$otLines,
             ['code' => 'TIPS', 'label' => 'Tips', 'kind' => 'earning', 'amount_minor' => $tips],
             ['code' => 'COMMISSION', 'label' => 'Commission', 'kind' => 'earning', 'amount_minor' => $commission],
+            ...array_map(fn ($b) => ['code' => 'BONUS', 'label' => $b['name'], 'kind' => 'earning', 'amount_minor' => $b['amount_minor']], $bonuses),
             ['code' => 'SSNIT', 'label' => 'SSNIT (employee '.($s['employee_bp'] / 100).' %)', 'kind' => 'deduction', 'amount_minor' => $ssnitEmp],
             ['code' => 'PAYE', 'label' => 'Income tax (PAYE)', 'kind' => 'deduction', 'amount_minor' => $paye],
             ['code' => 'OT_TAX', 'label' => 'Tax on overtime', 'kind' => 'deduction', 'amount_minor' => $otTax],
+            ['code' => 'BONUS_TAX', 'label' => 'Tax on bonus ('.(($rules['bonus']['rate_bp'] ?? 0) / 100).' %)', 'kind' => 'deduction', 'amount_minor' => $bonusTax],
             ['code' => 'TIER3', 'label' => 'Provident fund (Tier 3)', 'kind' => 'deduction', 'amount_minor' => $tier3],
             ['code' => 'WELFARE', 'label' => 'Staff welfare', 'kind' => 'deduction', 'amount_minor' => $welfare],
             ...$own['deduction'],
@@ -128,7 +137,7 @@ final class PayrollCalculator
             ['code' => 'SSNIT_ER', 'label' => 'SSNIT (employer '.($s['employer_bp'] / 100).' %)', 'kind' => 'employer', 'amount_minor' => $ssnitEr],
         ], fn ($l) => $l['amount_minor'] !== 0 || $l['code'] === 'BASIC'));
 
-        return ['basic_minor' => $basicEarned, 'gross_minor' => $gross, 'taxable_minor' => $taxable, 'paye_minor' => $paye + $otTax,
+        return ['basic_minor' => $basicEarned, 'gross_minor' => $gross, 'taxable_minor' => $taxable, 'paye_minor' => $paye + $otTax + $bonusTax, 'bonus_minor' => $bonus, 'bonus_low_minor' => $bonusLow, 'bonus_room_minor' => $bonusRoom,
             'ssnit_employee_minor' => $ssnitEmp, 'ssnit_employer_minor' => $ssnitEr, 'tier1_minor' => $tier1, 'tier2_minor' => $tier2, 'tier3_minor' => $tier3,
             'welfare_minor' => $welfare, 'loans_minor' => $loans, 'net_minor' => $net, 'tips_minor' => $tips, 'commission_minor' => $commission, 'lines' => $lines, 'loan_deductions' => $loanDeductions,
             'unpaid_leave_days' => $unpaidDays, 'overtime_hours' => $otCenti / 100];

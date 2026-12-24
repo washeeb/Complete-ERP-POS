@@ -35,7 +35,7 @@ export function PayrollRulesPage() {
   const put = (k: Exclude<keyof PayrollRuleValues, 'bands'>) => (x: string) => setV((o) => (o ? { ...o, [k]: x } : o))
   const band = (i: number, k: 'width' | 'rate', x: string) => setV((o) => (o ? { ...o, bands: o.bands.map((b, j) => (j === i ? { ...b, [k]: x } : b)) } : o))
   const ready = !!v && v.bands.length > 0 && v.bands.every((b, i) => b.rate !== '' && (i === v.bands.length - 1 || Number(b.width) > 0))
-    && [v.employee, v.employer, v.tier1, v.tier3_relief, v.ot_threshold, v.ot_low, v.ot_high, v.hours].every((x) => x !== '') && from !== ''
+    && [v.employee, v.employer, v.tier1, v.tier3_relief, v.ot_threshold, v.ot_low, v.ot_high, v.hours, v.bonus_rate, v.bonus_limit].every((x) => x !== '') && from !== ''
   const open = (add: boolean) => { if (!p) return; setDone(''); setAdding(add); setFrom(add ? '' : p.from); setV(p.values) }
   return (
     <div className={page.page}>
@@ -94,6 +94,11 @@ export function PayrollRulesPage() {
               <TextField label="Of which Tier 1" required type="number" step="any" value={v.tier1} onChange={put('tier1')} />
               <TextField label="Tier 3 tax relief up to" required type="number" step="any" value={v.tier3_relief} onChange={put('tier3_relief')} />
               <TextField label="Highest basic SSNIT counts (GHS a month)" hint="SSNIT's maximum insurable earnings. Empty = no limit." type="number" min={0} step="any" value={v.max_basic} onChange={put('max_basic')} />
+            </div>
+            <Text weight="semibold">Bonuses and 13th month (a year's total)</Text>
+            <div className={f.grid}>
+              <TextField label="Tax on bonus %" required type="number" min={0} max={100} step="any" value={v.bonus_rate} onChange={put('bonus_rate')} />
+              <TextField label="Up to (% of annual basic)" required type="number" min={0} max={100} step="any" value={v.bonus_limit} onChange={put('bonus_limit')} hint="Above this, the bonus is taxed in the PAYE bands." />
             </div>
             <Text weight="semibold">Overtime of qualifying junior staff</Text>
             <div className={f.grid}>
