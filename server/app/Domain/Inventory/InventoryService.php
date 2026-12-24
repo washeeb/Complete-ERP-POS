@@ -2,6 +2,7 @@
 
 namespace App\Domain\Inventory;
 
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -125,7 +126,7 @@ final class InventoryService
         if (! in_array($type, ['opening', 'adjustment'], true)) {
             throw new DomainException('Unknown stock change type.');
         }
-        if ($type === 'adjustment' && ! array_key_exists($reasonCode, self::ADJUSTMENT_REASONS)) {
+        if ($type === 'adjustment' && ! OwnLists::has('adjustment_reasons', $reasonCode)) {
             throw new DomainException('Choose a reason for the adjustment.');
         }
         if (! $product->track_stock) {
@@ -165,7 +166,7 @@ final class InventoryService
         if ($received && ($cost === null || $cost <= 0 || $milli <= 0)) {
             throw new DomainException('Stock received with a cost: enter the quantity coming in and its cost.');
         }
-        $reason = $type === 'opening' ? 'Opening balance' : self::ADJUSTMENT_REASONS[$reasonCode].($note ? ": {$note}" : '');
+        $reason = $type === 'opening' ? 'Opening balance' : OwnLists::label('adjustment_reasons', $reasonCode).($note ? ": {$note}" : '');
 
         return $this->recorder->transaction(function () use ($actor, $warehouse, $product, $unit, $milli, $type, $reason, $cost, $batchNo, $expiresOn, $serials, $received) {
             // Batch-tracked: a named batch (new or existing); without one, stock out is taken earliest expiry first.

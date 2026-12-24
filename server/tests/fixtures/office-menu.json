@@ -917,6 +917,12 @@
                                         "url": "/office/legal-entities",
                                         "icon": "o-building-library",
                                         "badge": null
+                                    },
+                                    {
+                                        "label": "Your own lists",
+                                        "url": "/office/own-lists",
+                                        "icon": "o-list-bullet",
+                                        "badge": null
                                     }
                                 ]
                             }
@@ -2123,6 +2129,12 @@
                                         "label": "Legal entities",
                                         "url": "/office/legal-entities",
                                         "icon": "o-building-library",
+                                        "badge": null
+                                    },
+                                    {
+                                        "label": "Your own lists",
+                                        "url": "/office/own-lists",
+                                        "icon": "o-list-bullet",
                                         "badge": null
                                     }
                                 ]
@@ -4922,6 +4934,22 @@
             {
                 "label": "Setup",
                 "sections": [
+                    {
+                        "label": "Company",
+                        "groups": [
+                            {
+                                "label": null,
+                                "items": [
+                                    {
+                                        "label": "Your own lists",
+                                        "url": "/office/own-lists",
+                                        "icon": "o-list-bullet",
+                                        "badge": null
+                                    }
+                                ]
+                            }
+                        ]
+                    },
                     {
                         "label": "System",
                         "groups": [

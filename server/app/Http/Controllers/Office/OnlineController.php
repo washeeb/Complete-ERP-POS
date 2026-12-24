@@ -9,6 +9,7 @@ use App\Domain\Channels\WhatsappOrders;
 use App\Domain\Office\OnlineScreen;
 use App\Domain\Office\StockScreen;
 use App\Domain\Org\ArchiveService;
+use App\Domain\Org\OwnLists;
 use App\Domain\Service\ServiceDesk;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
@@ -192,7 +193,7 @@ class OnlineController extends Controller
                 return $this->act(fn (Actor $actor) => ['message' => $svc->decline($actor, $o, $reason) ? 'Declined; the customer was told.' : '']);
             case 'ticket':
                 $this->allowed(ServiceUi::can('helpdesk.work'));
-                $d = $request->validate(['kind' => ['required', Rule::in(array_keys(array_diff_key(Ticket::KINDS, ['internal' => 1])))], 'priority' => ['required', Rule::in(array_keys(Ticket::PRIORITIES))]]);
+                $d = $request->validate(['kind' => ['required', Rule::in(array_keys(array_diff_key(OwnLists::labels('ticket_kinds'), ['internal' => 1])))], 'priority' => ['required', Rule::in(array_keys(Ticket::PRIORITIES))]]);
 
                 return $this->act(fn (Actor $actor) => ['message' => 'Ticket opened.', 'open' => '/office/tickets/'.app(ServiceDesk::class)->fromWhatsappOrder($actor, $o, $d)->id]);
         }

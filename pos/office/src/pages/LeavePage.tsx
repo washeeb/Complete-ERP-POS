@@ -10,6 +10,7 @@ import { Cards, PageHead, usePageStyles } from '../list/ListParts'
 import { FilterChips, Filters, peopleFields } from '../list/PeopleFilters'
 import { serialize, str, useQueryParams } from '../list/query'
 import { useList } from '../list/useList'
+import { navigate } from '../nav'
 import { day, ToneBadge, useProcStyles } from './ProcurementParts'
 
 /**
@@ -85,6 +86,7 @@ export function LeavePage() {
         <Filters fields={fields} params={params} set={set} />
         <span className={s.grow} />
         <ExportMenu list="leave" query={serialize(params)} total={data?.total ?? null} />
+        {data?.can_types && <Button onClick={() => navigate('/office/own-lists?list=leave_types')}>Types of leave</Button>}
         {data?.can_record && <Button appearance="primary" icon={<AddRegular />} onClick={() => { setDone(''); setAsking(true) }}>Record leave for someone</Button>}
       </div>
       {error && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error}</MessageBarBody></MessageBar>}

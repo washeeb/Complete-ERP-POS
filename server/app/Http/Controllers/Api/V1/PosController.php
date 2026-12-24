@@ -15,6 +15,7 @@ use App\Domain\Licensing\LicenseManager;
 use App\Domain\Messaging\ReceiptSender;
 use App\Domain\Messaging\Templates;
 use App\Domain\Modules\ModuleService;
+use App\Domain\Org\OwnLists;
 use App\Domain\Payments\MomoCollections;
 use App\Domain\Pos\CashControl;
 use App\Domain\Pos\DisplayImages;
@@ -91,7 +92,7 @@ class PosController extends Controller
             'receipt_footer' => $settings->get('receipt.footer', $device->tenant_id),
             'show_stock' => (bool) $settings->get('pos.show_stock', $device->tenant_id),
             'returns' => ['approval' => (string) $settings->get('returns.manager_approval', $device->tenant_id), 'above_minor' => (int) $settings->get('returns.approval_above_minor', $device->tenant_id),
-                'reasons' => ReturnService::REASONS],
+                'reasons' => OwnLists::choices('return_reasons')],
             'auto_print_receipt' => (bool) $settings->get('pos.auto_print_receipt', $device->tenant_id),
             'close_slip' => (bool) $settings->get('pos.close_slip', $device->tenant_id),
             'shift_per_person' => (bool) $settings->get('pos.shift_per_person', $device->tenant_id), // another person's open shift: close it first

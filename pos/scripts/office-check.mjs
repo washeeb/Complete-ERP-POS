@@ -1800,6 +1800,13 @@ try {
       await page.getByRole('table', { name: 'Allowances and deductions' }).getByRole('row').nth(1).waitFor({ timeout: 20000 })
         .catch(() => problems.push(`${look} ${w}: Allowances and deductions did not load`))
       await page.screenshot({ path: out(`pay-items-${look}-${w}`) })
+      // Your own lists, from Setup, with its dialog (nothing saved).
+      await page.goto(`${base}/office/own-lists?list=leave_types`)
+      await page.getByRole('table', { name: 'Types of leave' }).getByRole('row').nth(1).waitFor({ timeout: 20000 }).catch(() => problems.push(`${look} ${w}: Your own lists did not load`))
+      await page.getByRole('button', { name: 'Add your own' }).click()
+      await page.screenshot({ path: out(`own-lists-${look}-${w}`) })
+      await page.getByRole('dialog').getByRole('button', { name: 'Back' }).click().catch(() => problems.push(`${look} ${w}: the dialog of Your own lists did not open`))
+      await page.goto(`${base}/office/pay-items`)
       await page.getByRole('main').getByRole('button', { name: 'Payroll' }).first().click()
       // Bonuses opens from Payroll too, with its dialog (nothing saved).
       await page.getByRole('button', { name: 'Bonuses' }).click()

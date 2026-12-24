@@ -54,6 +54,7 @@ use App\Http\Controllers\Office\MessagingController as OfficeMessagingController
 use App\Http\Controllers\Office\NotificationsController as OfficeNotificationsController;
 use App\Http\Controllers\Office\OfficeController;
 use App\Http\Controllers\Office\OnlineController as OfficeOnlineController;
+use App\Http\Controllers\Office\OwnListsController as OfficeOwnListsController;
 use App\Http\Controllers\Office\PasswordResetController as OfficePasswordResetController;
 use App\Http\Controllers\Office\PricingController as OfficePricingController;
 use App\Http\Controllers\Office\ProcurementController as OfficeProcurementController;
@@ -795,6 +796,9 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::post('bonuses', [OfficeBonusController::class, 'give']);
     Route::post('bonuses/remove', [OfficeBonusController::class, 'remove']);
     Route::post('bonuses/{id}', [OfficeBonusController::class, 'change'])->whereUuid('id');
+    Route::get('own-lists', [OfficeOwnListsController::class, 'index']);
+    Route::post('own-lists/{list}', [OfficeOwnListsController::class, 'save'])->where('list', '[a-z_]+');
+    Route::post('own-lists/{list}/show', [OfficeOwnListsController::class, 'show'])->where('list', '[a-z_]+');
     Route::get('pay-items', [OfficeHrSetupController::class, 'payItems']);
     Route::post('pay-items/{id?}', [OfficeHrSetupController::class, 'payItemSave'])->whereUuid('id');
     Route::post('pay-items/{id}/archive', [OfficeHrSetupController::class, 'payItemArchive'])->whereUuid('id');

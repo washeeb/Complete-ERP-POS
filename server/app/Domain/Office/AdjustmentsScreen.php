@@ -2,9 +2,8 @@
 
 namespace App\Domain\Office;
 
-use App\Domain\Inventory\ExpiryService;
-use App\Domain\Inventory\InventoryService;
 use App\Domain\Inventory\StockAdjustmentService;
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\Actor;
 use App\Models\StockAdjustment;
 use App\Models\StockAdjustmentLine;
@@ -52,7 +51,7 @@ final class AdjustmentsScreen
         if (($s = trim((string) ($p['q'] ?? ''))) !== '') {
             $q->where(fn ($w) => $w->where('number', 'ilike', "%{$s}%")->orWhere('reference', 'ilike', "%{$s}%"));
         }
-        foreach (['status' => StockAdjustment::STATUSES, 'kind' => StockAdjustment::KINDS, 'reason_code' => InventoryService::ADJUSTMENT_REASONS] as $k => $allowed) {
+        foreach (['status' => StockAdjustment::STATUSES, 'kind' => StockAdjustment::KINDS, 'reason_code' => OwnLists::labels('adjustment_reasons')] as $k => $allowed) {
             $v = (string) ($p[$k === 'reason_code' ? 'reason' : $k] ?? '');
             if (isset($allowed[$v])) {
                 $q->where($k, $v);
@@ -85,7 +84,7 @@ final class AdjustmentsScreen
     {
         return [
             'id' => $a->id, 'number' => $a->number, 'created_at' => $a->created_at?->toIso8601String(), 'warehouse' => $a->warehouse?->code,
-            'reason' => InventoryService::ADJUSTMENT_REASONS[$a->reason_code] ?? $a->reason_code, 'disposal' => $a->kind === 'disposal',
+            'reason' => OwnLists::label('adjustment_reasons', $a->reason_code), 'disposal' => $a->kind === 'disposal',
             'reference' => $a->reference, 'lines' => (int) $a->lines_count, 'value' => $a->status === 'posted' ? (int) $a->value_minor : null,
             'status' => $a->status, 'status_label' => StockAdjustment::STATUSES[$a->status] ?? $a->status, 'by' => $a->created_by_name,
         ];
@@ -111,7 +110,7 @@ final class AdjustmentsScreen
     {
         return [
             'statuses' => self::opt(StockAdjustment::STATUSES), 'kinds' => self::opt(StockAdjustment::KINDS),
-            'reasons' => self::opt(InventoryService::ADJUSTMENT_REASONS), 'warehouses' => self::opt(Fields::warehouses('stock.view')),
+            'reasons' => self::opt(OwnLists::labels('adjustment_reasons')), 'warehouses' => self::opt(Fields::warehouses('stock.view')),
             'per' => self::PER_PAGE, 'can_create' => StockAdjustmentRules::canCreate(),
             'links' => array_filter([
                 'import' => StockAdjustmentRules::canCreate() ? '/office/import?type=stock_adjustment' : null,
@@ -135,14 +134,14 @@ final class AdjustmentsScreen
             'id' => $a->id, 'number' => $a->number, 'status' => $a->status, 'status_label' => StockAdjustment::STATUSES[$a->status] ?? $a->status,
             'kind' => $a->kind, 'renamed' => People::renamed(['Submitted by' => [$a->submitted_by, $a->submitted_by_name]]), 'facts' => array_filter([
                 'Warehouse' => "{$a->warehouse?->code} · {$a->warehouse?->name}",
-                'Reason' => InventoryService::ADJUSTMENT_REASONS[$a->reason_code] ?? $a->reason_code,
+                'Reason' => OwnLists::label('adjustment_reasons', $a->reason_code),
                 'Reference' => $a->reference ?: '—', 'Prepared by' => $a->created_by_name,
                 'Submitted by' => $a->submitted_by_name ?: null,
                 'Approved and posted by' => $a->posted_by_name ? $a->posted_by_name.' · '.$a->posted_at?->timezone($this->user->tenant?->timezone ?: 'UTC')->format('j M Y H:i') : null,
             ]),
             'note' => $a->note,
             'disposal' => $a->kind === 'disposal' ? [
-                'method' => ExpiryService::DISPOSAL_METHODS[$a->disposal_method] ?? $a->disposal_method, 'disposed_on' => $a->disposed_on?->toDateString(),
+                'method' => $a->disposal_method ? OwnLists::label('disposal_methods', $a->disposal_method) : null, 'disposed_on' => $a->disposed_on?->toDateString(),
                 'witness' => $a->witness_name, 'certificate' => $a->certificate_path ? route('disposal.certificate', $a) : null,
             ] : null,
             'lines' => ['headings' => $t['headings'], 'rows' => $t['rows'], 'numeric' => [0, 5, 6, 7]],
@@ -177,7 +176,7 @@ final class AdjustmentsScreen
             'id' => $a?->id, 'number' => $a?->number, 'currency' => $this->currency(), 'exponent' => $exp,
             'values' => ['warehouse_id' => $a?->warehouse_id ?? (count($w = Fields::warehouses('stock.adjust')) === 1 ? (string) array_key_first($w) : ''),
                 'reason_code' => $a?->reason_code ?? 'correction', 'reference' => $a?->reference ?? '', 'note' => $a?->note ?? '', 'lines' => $lines],
-            'choices' => ['warehouses' => self::opt(Fields::warehouses('stock.adjust')), 'reasons' => self::opt(InventoryService::ADJUSTMENT_REASONS),
+            'choices' => ['warehouses' => self::opt(Fields::warehouses('stock.adjust')), 'reasons' => self::opt(OwnLists::choices('adjustment_reasons', $a?->reason_code)),
                 'modes' => self::opt(StockAdjustment::MODES)],
             'photos' => $photos !== 'off', 'photos_required' => $photos === 'losses',
             'approval_limit' => (int) app(Settings::class)->get('stock.adjustment_approval_minor', $this->user->tenant_id),

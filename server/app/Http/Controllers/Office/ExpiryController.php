@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Inventory\ExpiryService;
 use App\Domain\Inventory\MarkdownService;
 use App\Domain\Office\ExpiryScreen;
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
@@ -74,7 +75,7 @@ class ExpiryController extends Controller
     {
         $this->allowed(ExpiryScreen::canView());
         $d = $request->validate(self::KEYS + ['supplier' => ['required', 'uuid'], 'settlement' => ['required', Rule::in(array_keys(SupplierReturn::SETTLEMENTS))],
-            'reason' => ['required', Rule::in(array_keys(SupplierReturn::REASONS))], 'note' => ['nullable', 'string', 'max:500']],
+            'reason' => ['required', Rule::in(array_keys(OwnLists::labels('supplier_return_reasons')))], 'note' => ['nullable', 'string', 'max:500']],
             self::TICK + ['supplier.*' => 'Choose the supplier.', 'settlement.*' => 'Choose what the supplier gives.', 'reason.*' => 'Choose the reason.']);
 
         return $this->act(function (Actor $actor) use ($expiry, $d) {

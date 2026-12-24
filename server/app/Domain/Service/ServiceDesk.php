@@ -6,6 +6,7 @@ use App\Domain\Customers\CustomerService;
 use App\Domain\Licensing\LicenseManager;
 use App\Domain\Messaging\Messenger;
 use App\Domain\Messaging\Notifier;
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DocumentNumbers;
@@ -99,7 +100,7 @@ final class ServiceDesk
         if ($subject === '') {
             throw new DomainException('Say in a few words what it is about.');
         }
-        $kind = isset(Ticket::KINDS[$d['kind'] ?? '']) ? $d['kind'] : 'support';
+        $kind = OwnLists::has('ticket_kinds', $d['kind'] ?? null) ? $d['kind'] : 'support';
         $priority = isset(Ticket::PRIORITIES[$d['priority'] ?? '']) ? $d['priority'] : 'normal';
         $phone = ($d['contact_phone'] ?? null) ? CustomerService::normalisePhone((string) $d['contact_phone']) : null;
         $email = ($d['contact_email'] ?? null) ? strtolower(trim((string) $d['contact_email'])) : null;
@@ -117,7 +118,7 @@ final class ServiceDesk
             throw new DomainException("{$assignee->name} does not handle tickets.");
         }
         $receipt = trim((string) ($d['receipt_no'] ?? '')) ?: null;
-        $warranty = in_array($kind, ['warranty', 'return'], true) ? $this->warranty($receipt, $asset) : null;
+        $warranty = in_array($kind, OwnLists::that('ticket_kinds', 'warranty'), true) ? $this->warranty($receipt, $asset) : null;
         $now = CarbonImmutable::now();
         $level = ServiceLevel::where('priority', $priority)->first();
 
@@ -125,7 +126,7 @@ final class ServiceDesk
             $t = (new Ticket)->forceFill([
                 'tenant_id' => $actor->tenantId, 'number' => $this->numbers->next($actor->tenantId, 'ticket'), 'subject' => mb_substr($subject, 0, 255),
                 'description' => $d['description'] ?? null, 'kind' => $kind, 'priority' => $priority, 'status' => $assignee ? 'open' : 'new',
-                'source' => isset(Ticket::SOURCES[$d['source'] ?? '']) ? $d['source'] : ($internal ? 'staff' : 'counter'),
+                'source' => OwnLists::has('ticket_sources', $d['source'] ?? null) ? $d['source'] : ($internal ? 'staff' : 'counter'),
                 'customer_id' => $customer?->id, 'contact_name' => mb_substr((string) ($d['contact_name'] ?? $customer?->contact_name ?? $customer?->name ?? ($internal ? $actor->name : '')), 0, 120) ?: null,
                 'contact_phone' => $phone ?? $customer?->phone, 'contact_email' => $email ?? $customer?->email, 'branch_id' => $branch?->id, 'assigned_to' => $assignee?->id,
                 'asset_id' => $asset?->id, 'receipt_no' => $receipt, 'under_warranty' => $warranty,

@@ -4,12 +4,12 @@ namespace App\Domain\Imports\Importers;
 
 use App\Domain\Imports\Importer;
 use App\Domain\Inventory\StockCountService;
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Models\Barcode;
 use App\Models\Bin;
 use App\Models\StockCount;
-use App\Models\StockCountLine;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -58,7 +58,7 @@ final class StockCountImporter extends Importer
             ['name' => 'barcode', 'required' => false, 'help' => 'Barcode (instead of the SKU).', 'example' => ''],
             ['name' => 'name', 'required' => false, 'help' => 'For information only (ignored).', 'example' => 'Perfumed rice 5 kg'],
             ['name' => 'expected_qty', 'required' => false, 'help' => 'For information only — empty on blind counts (ignored).', 'example' => ''],
-            ['name' => 'reason', 'required' => false, 'help' => 'Why it is short or over: '.implode(', ', array_keys(StockCountLine::REASONS)).'. Empty = no reason yet.', 'example' => 'damaged'],
+            ['name' => 'reason', 'required' => false, 'help' => 'Why it is short or over: '.implode(', ', array_keys(OwnLists::choices('count_reasons'))).'. Empty = no reason yet.', 'example' => 'damaged'],
             ['name' => 'note', 'required' => false, 'help' => 'A short note on the reason (needed with "other").', 'example' => '2 bottles broken on the shelf'],
         ];
     }
@@ -77,9 +77,7 @@ final class StockCountImporter extends Importer
             ?? throw new DomainException("Unknown bin {$row['bin']} in this warehouse.")) : null;
         $line = $this->counts->record($actor, $context, $product, $unit, self::number($row['counted_qty'], 'counted_qty'), $binId);
         if (self::has($row, 'reason')) {
-            $reason = strtolower(trim($row['reason']));
-            $reason = isset(StockCountLine::REASONS[$reason]) ? $reason
-                : (array_search(strtolower($reason), array_map('strtolower', StockCountLine::REASONS), true) ?: throw new DomainException("Unknown reason {$row['reason']}."));
+            $reason = OwnLists::find('count_reasons', $row['reason']) ?? throw new DomainException("Unknown reason {$row['reason']}.");
             $this->counts->explain($actor, $context, $line, $reason, self::has($row, 'note') ? $row['note'] : null);
         }
 

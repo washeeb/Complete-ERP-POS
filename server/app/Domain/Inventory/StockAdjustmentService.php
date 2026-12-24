@@ -2,6 +2,7 @@
 
 namespace App\Domain\Inventory;
 
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DocumentNumbers;
@@ -45,7 +46,7 @@ final class StockAdjustmentService
     {
         $this->require($actor, 'stock.adjust', $warehouse);
         $reason = (string) ($data['reason_code'] ?? '');
-        if (! array_key_exists($reason, InventoryService::ADJUSTMENT_REASONS)) {
+        if (! OwnLists::has('adjustment_reasons', $reason)) {
             throw new DomainException('Choose the reason for the adjustment.');
         }
 
@@ -89,7 +90,7 @@ final class StockAdjustmentService
     public function update(Actor $actor, StockAdjustment $a, array $data): StockAdjustment
     {
         $this->draft($actor, $a);
-        if (isset($data['reason_code']) && ! array_key_exists($data['reason_code'], InventoryService::ADJUSTMENT_REASONS)) {
+        if (isset($data['reason_code']) && ! OwnLists::has('adjustment_reasons', $data['reason_code'])) {
             throw new DomainException('Choose the reason for the adjustment.');
         }
         $a->forceFill(array_intersect_key($data, array_flip(['reason_code', 'reference', 'note'])));
@@ -140,7 +141,7 @@ final class StockAdjustmentService
             throw new DomainException("{$product->sku}: tracks batches — give the batch number (and expiry) of what comes in.");
         }
         $reason = trim((string) ($l['reason_code'] ?? '')) ?: null;
-        if ($reason && ! array_key_exists($reason, InventoryService::ADJUSTMENT_REASONS)) {
+        if ($reason && ! OwnLists::has('adjustment_reasons', $reason)) {
             throw new DomainException("{$product->sku}: unknown reason \"{$reason}\".");
         }
         $cost = isset($l['unit_cost']) && trim((string) $l['unit_cost']) !== '' ? Money::toMinor((string) $l['unit_cost'], Tenant::find($a->tenant_id)->currency_code) : null;
@@ -189,16 +190,14 @@ final class StockAdjustmentService
         if ($this->settings->get('stock.adjustment_photos', $a->tenant_id) !== 'losses') {
             return;
         }
+        $losses = OwnLists::that('adjustment_reasons', 'photo');
         foreach ($a->lines()->orderBy('line_no')->get() as $l) {
             $reason = $l->reason_code ?: $a->reason_code;
-            if ($l->mode === 'remove' && in_array($reason, self::PHOTO_REASONS, true) && ! $l->photo_path) {
-                throw new DomainException("Line {$l->line_no}: add a photo of the goods (".InventoryService::ADJUSTMENT_REASONS[$reason].').');
+            if ($l->mode === 'remove' && in_array($reason, $losses, true) && ! $l->photo_path) {
+                throw new DomainException("Line {$l->line_no}: add a photo of the goods (".OwnLists::label('adjustment_reasons', $reason).').');
             }
         }
     }
-
-    /** Reasons that need a photo when the company requires them. */
-    public const PHOTO_REASONS = ['damaged', 'expired', 'spoilage', 'theft'];
 
     /** A photo uploaded on this screen (private disk, stock-photos/); anything else is ignored. */
     private static function photo(?string $path): ?string
@@ -285,7 +284,7 @@ final class StockAdjustmentService
                     'qty_milli' => $l->mode === 'set' ? $p['change'] : ($l->mode === 'add' ? 1 : -1) * Qty::toMilli((string) $l->qty),
                     'unit_cost_minor' => $l->unit_cost_minor, 'serials' => $l->serials] + $batch;
             }
-            $reason = ($a->kind === 'disposal' ? 'disposal, ' : '').InventoryService::ADJUSTMENT_REASONS[$a->reason_code].($a->reference ? " ({$a->reference})" : '');
+            $reason = ($a->kind === 'disposal' ? 'disposal, ' : '').OwnLists::label('adjustment_reasons', $a->reason_code).($a->reference ? " ({$a->reference})" : '');
             if ($a->reason_code === 'received_costed' && collect($entries)->contains(fn ($e) => $e['qty_milli'] <= 0 || (int) $e['unit_cost_minor'] <= 0)) {
                 throw new DomainException('Stock received with a cost: every line adds stock and has its cost.');
             }

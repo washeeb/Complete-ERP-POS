@@ -3,6 +3,7 @@
 namespace App\Domain\Office;
 
 use App\Domain\Messaging\PhonePush;
+use App\Domain\Org\OwnLists;
 use App\Domain\Pos\OfficeReturns;
 use App\Domain\Pos\ReturnService;
 use App\Domain\Pos\TillApprovals;
@@ -154,7 +155,7 @@ final class SalesDeskScreen
             'statuses' => self::choices(OfficeReturn::STATUSES),
             'rows' => $q->orderByDesc('office_returns.created_at')->forPage($page, $per)->get()->map(fn (OfficeReturn $r) => ['id' => $r->id, 'number' => $r->number,
                 'entered' => $r->created_at?->toIso8601String(), 'receipt' => $r->original?->receipt_no, 'refund' => (int) $r->total_minor,
-                'refund_as' => OfficeReturn::REFUNDS[$r->refund_method] ?? $r->refund_method, 'reason' => ReturnService::REASONS[$r->reason_code] ?? $r->reason_code,
+                'refund_as' => OfficeReturn::REFUNDS[$r->refund_method] ?? $r->refund_method, 'reason' => OwnLists::label('return_reasons', $r->reason_code),
                 'status' => $r->status, 'status_label' => OfficeReturn::STATUSES[$r->status] ?? $r->status, 'by' => $r->created_by_name])->all()];
     }
 
@@ -168,7 +169,7 @@ final class SalesDeskScreen
             'status_label' => OfficeReturn::STATUSES[$r->status] ?? $r->status, 'receipt' => $r->original?->receipt_no,
             'original' => $r->original_sale_id && SalesScreen::canView() ? "/office/sales/{$r->original_sale_id}" : null,
             'refund' => (int) $r->total_minor, 'refund_as' => OfficeReturn::REFUNDS[$r->refund_method] ?? $r->refund_method, 'paid_from' => $r->account?->name,
-            'reason' => ReturnService::REASONS[$r->reason_code] ?? $r->reason_code, 'details' => $r->reason, 'reference' => $r->reference,
+            'reason' => OwnLists::label('return_reasons', $r->reason_code), 'details' => $r->reason, 'reference' => $r->reference,
             'goes_to' => $r->warehouse?->name, 'entered_by' => $r->created_by_name, 'approved_by' => $r->posted_by_name, 'return_no' => $r->sale?->receipt_no,
             'cancel_reason' => $r->cancel_reason,
             'lines' => collect($r->lines)->map(fn ($l) => ['item' => $names[$l['line_id']]->name ?? '—',
@@ -187,7 +188,7 @@ final class SalesDeskScreen
             ->map(fn ($l) => ['line_id' => $l['id'], 'name' => $l['name'], 'can' => rtrim(rtrim($l['returnable_qty'], '0'), '.').' '.$l['uom']])->values()->all();
 
         return ['lines' => $lines, 'warehouse_id' => (string) $sale->warehouse_id, 'warehouses' => self::choices(Fields::warehouses('returns.office')),
-            'reasons' => self::choices(ReturnService::REASONS), 'refunds' => self::choices(OfficeReturn::REFUNDS), 'accounts' => self::choices(FinanceUi::moneyAccounts())];
+            'reasons' => self::choices(OwnLists::choices('return_reasons')), 'refunds' => self::choices(OfficeReturn::REFUNDS), 'accounts' => self::choices(FinanceUi::moneyAccounts())];
     }
 
     // -------------------------------------------------------------------------------------------- Review queue

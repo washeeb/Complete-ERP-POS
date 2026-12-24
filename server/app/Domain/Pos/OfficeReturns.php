@@ -2,6 +2,7 @@
 
 namespace App\Domain\Pos;
 
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DocumentNumbers;
@@ -38,7 +39,7 @@ final class OfficeReturns
         if ($sale->kind !== 'sale') {
             throw new DomainException('Choose the original sale, not a return.');
         }
-        if (! array_key_exists((string) ($d['reason_code'] ?? ''), ReturnService::REASONS)) {
+        if (! OwnLists::has('return_reasons', $d['reason_code'] ?? null)) {
             throw new DomainException('Choose the reason for the return.');
         }
         $method = (string) ($d['refund_method'] ?? '');

@@ -4,6 +4,7 @@ namespace App\Domain\Office;
 
 use App\Domain\Finance\GeneralLedger;
 use App\Domain\Inventory\StockCostRuns;
+use App\Domain\Org\OwnLists;
 use App\Domain\Purchasing\SpendAnalytics;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
@@ -119,7 +120,7 @@ final class CostingScreen
     public function landedLines(LandedCost $r): array
     {
         return $this->m() + ['number' => $r->number, 'note' => $r->note,
-            'charges' => $r->charges->map(fn ($c) => ['kind' => LandedCost::KINDS[$c->kind] ?? $c->kind, 'description' => $c->description, 'amount' => (int) $c->amount_minor])->all(),
+            'charges' => $r->charges->map(fn ($c) => ['kind' => OwnLists::label('import_costs', $c->kind), 'description' => $c->description, 'amount' => (int) $c->amount_minor])->all(),
             'lines' => $r->lines()->with('product')->get()->map(fn (LandedCostLine $l) => ['product' => $l->product?->name ?? '—', 'allocated' => (int) $l->allocated_minor,
                 'to_stock' => (int) $l->to_stock_minor, 'to_cogs' => (int) $l->to_cogs_minor, 'before' => $this->perUnit($l->avg_before), 'after' => $this->perUnit($l->avg_after)])->all()];
     }
@@ -127,7 +128,7 @@ final class CostingScreen
     /** The spread form: posted deliveries of the last six months, the ways to spread and the kinds of charge. */
     public function spreadForm(): array
     {
-        return $this->m() + ['methods' => self::choices(LandedCost::METHODS), 'kinds' => self::choices(LandedCost::KINDS),
+        return $this->m() + ['methods' => self::choices(LandedCost::METHODS), 'kinds' => self::choices(OwnLists::choices('import_costs')),
             'receipts' => GoodsReceipt::with('supplier')->where('status', 'posted')->where('posted_at', '>=', now()->subMonths(6))->orderByDesc('posted_at')->limit(300)->get()
                 ->map(fn (GoodsReceipt $g) => ['id' => $g->id, 'label' => "{$g->number} · ".($g->supplier?->name ?? '—').' · '.$g->posted_at?->format('j M').' · '.FinanceUi::money((int) $g->net_minor)])->all()];
     }

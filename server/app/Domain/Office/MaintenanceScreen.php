@@ -2,6 +2,7 @@
 
 namespace App\Domain\Office;
 
+use App\Domain\Org\OwnLists;
 use App\Models\Branch;
 use App\Models\FixedAsset;
 use App\Models\MaintenanceAsset;
@@ -95,7 +96,7 @@ final class MaintenanceScreen
         if (in_array($p['owner'] ?? '', ['own', 'customer'], true)) {
             $q->where('owner', $p['owner']);
         }
-        foreach (['status' => MaintenanceAsset::STATUSES, 'category' => MaintenanceAsset::CATEGORIES] as $k => $map) {
+        foreach (['status' => MaintenanceAsset::STATUSES, 'category' => OwnLists::labels('equipment_categories')] as $k => $map) {
             if (isset($map[$p[$k] ?? ''])) {
                 $q->where("maintenance_assets.{$k}", $p[$k]);
             }
@@ -107,11 +108,11 @@ final class MaintenanceScreen
         $total = (clone $q)->count();
         $archive = new CompanyScreen($this->user);
 
-        return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(MaintenanceAsset::STATUSES), 'categories' => self::choices(MaintenanceAsset::CATEGORIES),
+        return ['total' => $total, 'page' => $page, 'per' => $per, 'statuses' => self::choices(MaintenanceAsset::STATUSES), 'categories' => self::choices(OwnLists::labels('equipment_categories')),
             'can_create' => MaintenanceAssetRules::canCreate(),
             'rows' => $q->orderBy('maintenance_assets.number')->forPage($page, $per)->get()->map(fn (MaintenanceAsset $a) => ['id' => $a->id, 'number' => $a->number, 'name' => $a->name,
                 'where' => $a->owner === 'customer' ? 'Customer: '.$a->customer?->name : trim(($a->branch?->name ?? '').' · '.($a->location ?? ''), ' ·'),
-                'category' => MaintenanceAsset::CATEGORIES[$a->category] ?? $a->category, 'status' => $a->status, 'status_label' => MaintenanceAsset::STATUSES[$a->status] ?? $a->status,
+                'category' => OwnLists::label('equipment_categories', $a->category), 'status' => $a->status, 'status_label' => MaintenanceAsset::STATUSES[$a->status] ?? $a->status,
                 'tone' => self::ASSET_TONE[$a->status] ?? 'subtle', 'warranty' => $a->warranty_until?->toDateString(), 'warranty_over' => $a->warranty_until && ! $a->underWarranty(),
                 'meter' => $a->meter_reading === null ? null : self::num($a->meter_reading).' '.($a->meter_unit === 'km' ? 'km' : 'h'),
                 'next' => $a->plans()->where('is_active', true)->whereNotNull('next_due_on')->min('next_due_on')] + $archive->archiveOf($a))->all()];
@@ -123,7 +124,7 @@ final class MaintenanceScreen
         $work = self::canWork();
         $base = $this->m() + ['id' => $a?->id, 'number' => $a?->number, 'status_label' => $a ? MaintenanceAsset::STATUSES[$a->status] ?? $a->status : null,
             'tone' => $a ? self::ASSET_TONE[$a->status] ?? 'subtle' : null, 'statuses' => self::choices(MaintenanceAsset::STATUSES),
-            'categories' => self::choices(MaintenanceAsset::CATEGORIES), 'branches' => self::choices(Branch::where('is_active', true)->orderBy('code')->pluck('name', 'id')->all()),
+            'categories' => self::choices(OwnLists::choices('equipment_categories', $a?->category)), 'branches' => self::choices(Branch::where('is_active', true)->orderBy('code')->pluck('name', 'id')->all()),
             'suppliers' => self::choices(Supplier::orderBy('name')->pluck('name', 'id')->all()),
             'fixed_assets' => self::choices(FixedAsset::where('status', 'active')->orderBy('number')->get()->mapWithKeys(fn ($f) => [$f->id => "{$f->number} {$f->name}"])->all()),
             'values' => ['name' => (string) $a?->name, 'status' => $a?->status ?? 'working', 'owner' => $a?->owner ?? 'own', 'category' => $a?->category ?? 'other',

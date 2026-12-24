@@ -15,7 +15,7 @@
                 <tr><td>{{ $a->posted_at->format('j M Y') }}</td><td>{{ $a->number }}</td>
                     <td>{{ $l->product->name }}@if ($l->product->drug_schedule === 'controlled') <span class="small">(controlled)</span>@endif</td>
                     <td>{{ $l->batch_no }}</td><td>{{ $l->expires_on?->format('j M Y') }}</td><td class="num">{{ $q($l) }}</td>
-                    <td class="small">{{ \App\Domain\Inventory\ExpiryService::DISPOSAL_METHODS[$a->disposal_method] ?? '—' }} · {{ $a->witness_name ?? '—' }}</td>
+                    <td class="small">{{ \App\Domain\Org\OwnLists::labels('disposal_methods')[$a->disposal_method] ?? '—' }} · {{ $a->witness_name ?? '—' }}</td>
                     <td class="small">{{ $a->created_by_name }} / {{ $a->posted_by_name }}</td></tr>
             @endforeach
         @empty

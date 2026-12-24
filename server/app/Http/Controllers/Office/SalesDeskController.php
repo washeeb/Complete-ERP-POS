@@ -6,8 +6,8 @@ use App\Domain\Customers\StoredValues;
 use App\Domain\Messaging\PhonePush;
 use App\Domain\Office\CustomerOrdersScreen;
 use App\Domain\Office\SalesDeskScreen;
+use App\Domain\Org\OwnLists;
 use App\Domain\Pos\OfficeReturns;
-use App\Domain\Pos\ReturnService;
 use App\Domain\Support\Actor;
 use App\Domain\Sync\ReviewQueue;
 use App\Http\Controllers\Controller;
@@ -119,7 +119,7 @@ class SalesDeskController extends Controller
         $s = $this->sale($sale);
         $d = $request->validate([
             'lines' => ['required', 'array', 'min:1'], 'lines.*.line_id' => ['required', 'uuid'], 'lines.*.qty' => ['nullable', 'numeric', 'min:0'], 'lines.*.damaged' => ['boolean'],
-            'warehouse_id' => ['required', Rule::in(array_keys(Fields::warehouses('returns.office')))], 'reason_code' => ['required', Rule::in(array_keys(ReturnService::REASONS))],
+            'warehouse_id' => ['required', Rule::in(array_keys(Fields::warehouses('returns.office')))], 'reason_code' => ['required', Rule::in(array_keys(OwnLists::labels('return_reasons')))],
             'reason' => ['nullable', 'string', 'max:255'], 'refund_method' => ['required', Rule::in(array_keys(OfficeReturn::REFUNDS))],
             'account_id' => ['required_if:refund_method,money', 'nullable', Rule::in(array_keys(FinanceUi::moneyAccounts()))],
             'reference' => ['required_if:refund_method,money', 'nullable', 'string', 'max:80'],

@@ -5,6 +5,7 @@ namespace App\Domain\Office;
 use App\Domain\Channels\Connectors\ConnectorRegistry;
 use App\Domain\Channels\OnlineOrderService;
 use App\Domain\Channels\WhatsappOrders;
+use App\Domain\Org\OwnLists;
 use App\Http\Controllers\StorefrontController;
 use App\Models\Branch;
 use App\Models\ChannelJob;
@@ -236,7 +237,7 @@ final class OnlineScreen
             'media' => collect($o->media ?? [])->map(fn ($m, $i) => ! ($m['path'] ?? null)
                 ? ['url' => null, 'image' => false, 'name' => ($m['tries'] ?? 0) >= WhatsappOrders::MEDIA_TRIES ? 'Not fetched: '.($m['error'] ?? 'unknown') : 'Fetching from WhatsApp…']
                 : ['url' => route('whatsapp.file', ['order' => $o->id, 'index' => $i]), 'image' => str_starts_with((string) $m['mime'], 'image/'), 'name' => $m['name'] ?? 'Document'])->values()->all(),
-            'branches' => self::choices($branches), 'kinds' => self::choices(array_diff_key(Ticket::KINDS, ['internal' => 1])), 'priorities' => self::choices(Ticket::PRIORITIES),
+            'branches' => self::choices($branches), 'kinds' => self::choices(array_diff_key(OwnLists::choices('ticket_kinds'), ['internal' => 1])), 'priorities' => self::choices(Ticket::PRIORITIES),
             'actions' => ['make_order' => $new, 'reply' => true, 'decline' => $new, 'ticket' => $new && ServiceUi::can('helpdesk.work')]];
     }
 }

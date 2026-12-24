@@ -22,6 +22,7 @@ const REBUILT: { admin: RegExp; app: (m: RegExpMatchArray, query: URLSearchParam
   { admin: /^\/admin\/departments\/?$/, app: () => `${APP}/departments` },
   { admin: /^\/admin\/bonuses\/?$/, app: () => `${APP}/bonuses` },
   { admin: /^\/admin\/pay-items\/?$/, app: () => `${APP}/pay-items` },
+  { admin: /^\/admin\/own-lists\/?$/, app: () => `${APP}/own-lists` },
   { admin: /^\/admin\/payroll-rules\/?$/, app: () => `${APP}/payroll-rules` },
   { admin: /^\/admin\/setup-wizard\/?$/, app: () => `${APP}/setup-wizard` },
   { admin: /^\/admin\/profile\/?$/, app: () => `${APP}/profile` },
@@ -306,7 +307,7 @@ export type Route = { page: 'home' } | { page: 'module'; key: string; id: string
  
   | { page: 'projects' } | { page: 'project'; id: string | null } | { page: 'my-time' } | { page: 'time-approvals' } | { page: 'project-rates' }
   | { page: 'tickets' } | { page: 'ticket-new' } | { page: 'ticket'; id: string } | { page: 'service-levels' }
-  | { page: 'ask' } | { page: 'alerts' } | { page: 'ai-usage' } | { page: 'entry-checks' } | { page: 'today' } | { page: 'departments' } | { page: 'bonuses' } | { page: 'pay-items' } | { page: 'payroll-rules' } | { page: 'setup-wizard' } | { page: 'profile' } | { page: 'confirm-its-you' }
+  | { page: 'ask' } | { page: 'alerts' } | { page: 'ai-usage' } | { page: 'entry-checks' } | { page: 'today' } | { page: 'departments' } | { page: 'bonuses' } | { page: 'pay-items' } | { page: 'own-lists' } | { page: 'payroll-rules' } | { page: 'setup-wizard' } | { page: 'profile' } | { page: 'confirm-its-you' }
  
   | { page: 'mnt-equipment' } | { page: 'mnt-asset'; id: string | null } | { page: 'mnt-orders' } | { page: 'mnt-order-new' } | { page: 'mnt-order'; id: string }
   | { page: 'iot-sensors' } | { page: 'iot-sensor'; id: string | null } | { page: 'iot-alarms' } | { page: 'iot-log' } | { page: 'iot-clouds' }
@@ -473,6 +474,7 @@ export function routeOf(path: string, search = ''): Route {
   if (/^\/office\/departments\/?$/.test(path)) return { page: 'departments' }
   if (/^\/office\/bonuses\/?$/.test(path)) return { page: 'bonuses' }
   if (/^\/office\/pay-items\/?$/.test(path)) return { page: 'pay-items' }
+  if (/^\/office\/own-lists\/?$/.test(path)) return { page: 'own-lists' }
   if (/^\/office\/payroll-rules\/?$/.test(path)) return { page: 'payroll-rules' }
   if (/^\/office\/setup-wizard\/?$/.test(path)) return { page: 'setup-wizard' }
   if (/^\/office\/profile\/?$/.test(path)) return { page: 'profile' }
@@ -716,6 +718,7 @@ export function adminEquivalent(route: Route): string | null {
     case 'departments': return '/admin/departments'
     case 'bonuses': return '/admin/bonuses'
     case 'pay-items': return '/admin/pay-items'
+    case 'own-lists': return '/admin/own-lists'
     case 'payroll-rules': return '/admin/payroll-rules'
     case 'setup-wizard': return '/admin/setup-wizard'
     case 'profile': return '/admin/profile'

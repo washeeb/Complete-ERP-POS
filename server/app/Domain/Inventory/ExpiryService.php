@@ -2,6 +2,7 @@
 
 namespace App\Domain\Inventory;
 
+use App\Domain\Org\OwnLists;
 use App\Domain\Payables\SupplierLedger;
 use App\Domain\Support\AccessDenied;
 use App\Domain\Support\Actor;
@@ -99,7 +100,7 @@ final class ExpiryService
         $method = trim((string) ($data['method'] ?? ''));
         $witness = trim((string) ($data['witness'] ?? ''));
         $controlled = collect($rows)->contains('controlled', true);
-        if ($evidence !== 'reason' && ! isset(self::DISPOSAL_METHODS[$method])) {
+        if ($evidence !== 'reason' && ! OwnLists::has('disposal_methods', $method)) {
             throw new DomainException('Choose how the stock is disposed of.');
         }
         if (($evidence !== 'reason' || $controlled) && $witness === '') {
@@ -139,7 +140,7 @@ final class ExpiryService
         if (! isset(SupplierReturn::SETTLEMENTS[$settlement])) {
             throw new DomainException('Choose how the supplier settles the return.');
         }
-        $reason = isset(SupplierReturn::REASONS[$reason]) ? $reason : 'expired';
+        $reason = OwnLists::has('supplier_return_reasons', $reason) ? $reason : 'expired';
 
         return $this->recorder->transaction(function () use ($actor, $warehouse, $rows, $supplier, $settlement, $reason, $note) {
             $r = (new SupplierReturn)->forceFill(['tenant_id' => $actor->tenantId, 'number' => $this->numbers->next($actor->tenantId, 'supplier_return'),

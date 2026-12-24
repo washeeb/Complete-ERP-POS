@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Office;
 use App\Domain\Crm\Crm;
 use App\Domain\Office\CrmScreen;
 use App\Domain\Org\ArchiveService;
+use App\Domain\Org\OwnLists;
 use App\Domain\Support\Actor;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Office\Concerns\ActsOnAccess;
@@ -60,7 +61,7 @@ class CrmController extends Controller
     public function leadSave(Request $request, Crm $crm, ?string $id = null): JsonResponse
     {
         $screen = $this->screen($request, CrmScreen::canManage());
-        $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'company_name' => ['nullable', 'string', 'max:255'], 'source' => ['required', Rule::in(array_keys(CrmLead::SOURCES))],
+        $d = $request->validate(['name' => ['required', 'string', 'max:255'], 'company_name' => ['nullable', 'string', 'max:255'], 'source' => ['required', Rule::in(array_keys(OwnLists::labels('lead_sources')))],
             'phone' => ['nullable', 'string', 'max:30'], 'email' => ['nullable', 'string', 'max:255'], 'status' => ['required', 'in:new,contacted,qualified'],
             'interest' => ['nullable', 'string', 'max:255'], 'value' => ['nullable', 'numeric', 'min:0'], 'branch_id' => ['required', 'uuid'], 'owner_id' => ['nullable', 'uuid'],
             'notes' => ['nullable', 'string', 'max:5000'], 'consents' => ['nullable', 'array'], 'consents.*' => ['boolean']], ['name.*' => 'Enter the person\'s name.', 'branch_id.*' => 'Choose the branch.']);
