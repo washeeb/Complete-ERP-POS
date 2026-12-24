@@ -2,10 +2,10 @@ import {
   Button, Dropdown, Field, Link, MessageBar, MessageBarActions, MessageBarBody, Option, Radio, RadioGroup, SearchBox, Spinner, Table, TableBody, TableCell, TableHeader, TableHeaderCell, TableRow, Text, tokens,
 } from '@fluentui/react-components'
 import {
-  ArrowDownloadRegular, ArrowSyncRegular, CheckmarkRegular, ClipboardTaskListLtrRegular, MoneyRegular, PrintRegular,
+  ArrowDownloadRegular, ArrowSyncRegular, CheckmarkRegular, ClipboardTaskListLtrRegular, MailRegular, MoneyRegular, PrintRegular,
 } from '@fluentui/react-icons'
 import { useEffect, useState } from 'react'
-import { api, type PayslipRow } from '../api'
+import { api, type PayslipRow, type PayslipSends } from '../api'
 import { Ask } from '../form/Ask'
 import { Choose, TextField } from '../form/Fields'
 import { money } from '../home/format'
@@ -37,7 +37,9 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
   const { data: r, loading, error: failed } = useList((q) => api.payrollRun(id, q), serialize(params), refresh)
   const [error, setError] = useState('')
   const [done, setDone] = useState('')
-  const [dialog, setDialog] = useState<'approve' | 'pay' | 'print' | null>(null)
+  const [dialog, setDialog] = useState<'approve' | 'pay' | 'print' | 'send' | null>(null)
+  const [sends, setSends] = useState<PayslipSends | null>(null)
+  const [skipped, setSkipped] = useState<{ name: string; why: string }[]>([])
   const [pay, setPay] = useState({ bank_account_id: '', cash_account_id: '', paid_on: '' })
   const [paper, setPaper] = useState(lastPaper)
   const [busy, setBusy] = useState(false)
@@ -45,6 +47,14 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
   const [q, setQ] = useState(str(params, 'q'))
   const title = r ? `${r.number} · ${r.month ?? ''}` : ''
   useEffect(() => { if (title) onTitle(title) }, [title, onTitle])
+  // Who was sent their payslip, once the payroll is paid.
+  const paidRun = r?.status === 'paid'
+  useEffect(() => {
+    if (!paidRun) return
+    let live = true
+    api.payslipSends(id).then((x) => { if (live) setSends(x) }).catch(() => { if (live) setSends(null) })
+    return () => { live = false }
+  }, [id, paidRun, refresh])
   useEffect(() => {
     const t = setTimeout(() => { if (q !== str(params, 'q')) set({ q }) }, 300)
     return () => clearTimeout(t)
@@ -137,6 +147,7 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
       <div className={s.head} style={{ marginTop: 4 }}>
         <h2 className={s.h2}>Payslips</h2>
         <div className={s.actions}>
+          {sends?.can_send && <Button icon={<MailRegular />} disabled={!r.payslips.length} onClick={() => { setSkipped([]); setDialog('send') }}>Send payslips</Button>}
           <Button icon={<PrintRegular />} disabled={!r.payslips.length || tooMany} onClick={() => setDialog('print')}>Print payslips</Button>
           <Button icon={<ClipboardTaskListLtrRegular />} disabled={!r.payslips.length || tooMany} onClick={() => open(printUrl(r.print.sheet, params, only))}>Pay sheet</Button>
           <Button icon={<ArrowDownloadRegular />} disabled={!r.payslips.length || tooMany} as="a" href={printUrl(r.print.list, params, only)}>Bank / MoMo list (CSV)</Button>
@@ -185,6 +196,31 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
           { key: 'paid_by', label: 'Paid by', render: (p) => p.paid_by },
         ]} />
 
+      {sends && sends.rows.length > 0 && (
+        <Panel title="Payslips sent">
+          {skipped.length > 0 && <MessageBar intent="warning" style={{ marginBottom: 8 }}><MessageBarBody>
+            Not sent: {skipped.map((x) => `${x.name} (${x.why})`).join('; ')}.</MessageBarBody></MessageBar>}
+          <Table size="small" aria-label="Payslips sent" style={{ minWidth: 720 }}>
+            <TableHeader><TableRow>{['Employee', 'E-mail', 'Notice', 'Opens with', 'Sent'].map((h) => <TableHeaderCell key={h}>{h}</TableHeaderCell>)}</TableRow></TableHeader>
+            <TableBody>
+              {sends.rows.map((x) => (
+                <TableRow key={x.id}><TableCell>{x.name}</TableCell><TableCell>{x.email}</TableCell><TableCell>{x.notice}</TableCell><TableCell>{x.password}</TableCell>
+                  <TableCell><Text size={200}>{x.when}</Text><Text size={200} block className={s.muted}>{x.by}</Text></TableCell></TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Panel>
+      )}
+      {dialog === 'send' && (
+        <Ask title="Send payslips" go="Send" ready onClose={() => setDialog(null)}
+          run={() => api.sendPayslips(r.id, ids).then((x) => { setDialog(null); setDone(x.message); setSkipped(x.skipped); setRefresh((n) => n + 1) })}>
+          <div className={s.one}>
+            <Text>For {ids.length ? people(ids.length) + ' ticked' : `everyone in this payroll (${people(r.people)})`}.</Text>
+            <Text>Each person gets their payslip by e-mail as a PDF locked with their own payslip password (set under My leave &amp; payslips), or their date of birth (DDMMYYYY) until they set one. A WhatsApp or SMS says it is ready, without amounts.</Text>
+            <Text className={s.muted}>People without an e-mail address or a date of birth get the notice only; the list below says who and why.</Text>
+          </div>
+        </Ask>
+      )}
       {dialog === 'approve' && (
         <Ask title="Approve this payroll?" go="Approve" ready onClose={() => setDialog(null)} run={() => act('approve')}>
           <Text>Approving locks the payslips and posts the payroll to the books (wages, SSNIT, PAYE, Tier 2 and 3, loan repayments).</Text>

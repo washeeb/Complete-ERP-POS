@@ -13,9 +13,11 @@ use App\Models\Employee;
 use App\Models\EmployeeLoan;
 use App\Models\LeaveRequest;
 use App\Models\LeaveType;
+use App\Models\Message;
 use App\Models\PayrollProfile;
 use App\Models\PayrollRun;
 use App\Models\Payslip;
+use App\Models\PayslipSend;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Office\Rules\EmployeeLoanRules;
@@ -444,6 +446,27 @@ final class HrScreen
             'requests' => LeaveRequest::with('leaveType', 'employee')->where('employee_id', $e->id)->orderByDesc('starts_on')->limit(20)->get()
                 ->map(fn (LeaveRequest $r) => ['can_decide' => false] + $this->leaveRow($r))->all(),
             'payslips' => Payslip::with('run')->where('employee_id', $e->id)->whereHas('run', fn ($q) => $q->whereIn('status', ['approved', 'paid']))->orderByDesc('created_at')->limit(24)->get()
-                ->map(fn (Payslip $p) => ['id' => $p->id, 'month' => $p->run?->period_start?->format('F Y'), 'net' => (int) $p->net_minor, 'open' => "/print/payslip/{$p->id}"])->all()];
+                ->map(fn (Payslip $p) => ['id' => $p->id, 'month' => $p->run?->period_start?->format('F Y'), 'net' => (int) $p->net_minor, 'open' => "/print/payslip/{$p->id}"])->all(),
+            'payslip_password' => ['set' => (string) $e->payslip_password !== '', 'set_on' => $e->payslip_password_set_at?->format('j M Y'),
+                'birth' => $e->date_of_birth !== null]];
+    }
+
+    /** Who was sent what for one payroll (newest first), and how each message went. */
+    public function payslipSends(PayrollRun $run): array
+    {
+        $tz = $this->tz();
+        $rows = PayslipSend::where('payroll_run_id', $run->id)->orderByDesc('created_at')->limit(2000)->get();
+        $messages = Message::whereIn('id', $rows->pluck('email_message_id')->merge($rows->pluck('notice_message_id'))->filter()->unique())->get(['id', 'status', 'error'])->keyBy('id');
+        $names = Employee::whereIn('id', $rows->pluck('employee_id'))->pluck('name', 'id');
+        $how = fn (?string $id, string $status, ?string $note) => $id && isset($messages[$id])
+            ? (Message::STATUSES[$messages[$id]->status] ?? $messages[$id]->status).($messages[$id]->status === 'failed' && $messages[$id]->error ? ': '.mb_substr((string) $messages[$id]->error, 0, 120) : '')
+            : ($note ?: 'Not sent');
+
+        return ['can_send' => $run->status === 'paid' && (Erp::canAnywhere('payroll.prepare') || Erp::canAnywhere('payroll.pay')),
+            'rows' => $rows->map(fn (PayslipSend $s) => ['id' => $s->id, 'payslip_id' => $s->payslip_id, 'name' => $names[$s->employee_id] ?? '—',
+                'when' => $s->created_at->setTimezone($tz)->format('j M Y H:i'), 'by' => $s->sent_by_name,
+                'email' => $s->email_to ? $s->email_to.' · '.$how($s->email_message_id, $s->email_status, $s->email_note) : $how(null, $s->email_status, $s->email_note),
+                'notice' => $s->notice_to ? (Message::CHANNELS[$s->notice_channel] ?? $s->notice_channel).' '.$s->notice_to.' · '.$how($s->notice_message_id, $s->notice_status, $s->notice_note) : $how(null, $s->notice_status, $s->notice_note),
+                'password' => ['own' => 'Their own', 'birth' => 'Date of birth'][$s->password_kind] ?? '—'])->all()];
     }
 }

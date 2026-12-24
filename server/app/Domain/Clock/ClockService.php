@@ -73,9 +73,12 @@ final class ClockService
         if (! in_array($brand, self::brands(), true) && ! $d->exists) {
             throw new DomainException('That brand is not switched on here yet.');
         }
-        $connection = $in['connection'] ?? $d->connection ?? 'push';
+        $connection = in_array($brand, Fetchers::FETCH_ONLY, true) ? 'fetch' : ($in['connection'] ?? $d->connection ?? 'push'); // Suprema and Anviz are only asked
         if ($brand === 'zkteco' && $connection !== 'push') {
             throw new DomainException('ZKTeco devices send their scans themselves (ADMS); this server cannot ask them.');
+        }
+        if (in_array($brand, Fetchers::FETCH_ONLY, true) && ! $d->exists && (trim((string) ($in['username'] ?? '')) === '' || (string) ($in['password'] ?? '') === '')) {
+            throw new DomainException($brand === 'anviz' ? 'Enter the CrossChex Cloud API key and secret (Developer mode in the account).' : 'Enter a BioStar 2 user and password this server signs in with.');
         }
         $serial = $brand === 'zkteco' ? strtoupper(trim((string) ($in['serial_no'] ?? $d->serial_no))) : null;
         if ($brand === 'zkteco' && $serial === '') {
@@ -85,7 +88,7 @@ final class ClockService
             throw new DomainException('Another device already has that serial number.');
         }
         $host = trim((string) ($in['host'] ?? $d->host));
-        if (in_array($connection, ['fetch', 'both'], true) && $host === '') {
+        if (in_array($connection, ['fetch', 'both'], true) && $host === '' && $brand !== 'anviz') { // Anviz: its cloud, unless another region is entered
             throw new DomainException('Enter the device\'s address in the building (for example 192.168.1.64) for this server to ask it.');
         }
 

@@ -18,6 +18,7 @@ param(
   [string]$Email = '',                                         # for Let's Encrypt expiry notices (with -Domain)
   [int]$Workers = 8,                                           # PHP worker processes (each serves one request at a time; too few and a sale waits)
   [string]$CaddyVersion = '2.10.0',                            # Caddy web server build from GitHub (checksum-verified)
+  [string]$QpdfVersion = '12.4.4',                             # qpdf from GitHub (checksum-verified): locks payslips sent by e-mail
   [string]$PhpDir = 'C:\php',
   [string]$PgVersion = '17.6-1',                               # PostgreSQL build from get.enterprisedb.com (binaries ZIP)
   [string]$PgDir = "$Dir\pgsql",
@@ -69,7 +70,7 @@ if ($OfflinePack) {
     if (-not (Test-Path $from) -or (Get-FileHash $from -Algorithm SHA256).Hash.ToLower() -ne $f.sha256.ToLower()) { Die "$($f.file) in the offline pack is missing or damaged (fingerprint differs). Copy the pack again." }
     Copy-Item $from (Join-Path $dl $f.file) -Force
   }
-  $PgVersion = $pack.postgresql; $CaddyVersion = $pack.caddy
+  $PgVersion = $pack.postgresql; $CaddyVersion = $pack.caddy; if ($pack.qpdf) { $QpdfVersion = $pack.qpdf }
   Say "   Using the offline pack in $OfflinePack (made $($pack.made)): nothing is downloaded"
 }
 
@@ -151,6 +152,18 @@ if (-not (Test-Path $caddy) -or -not ((& $caddy version) -match "^v$([regex]::Es
   $want = ((Get-Content $sums | Where-Object { $_ -match "\s$([regex]::Escape($name))$" }) -split '\s+')[0]
   if (-not $want -or (Get-FileHash $zip -Algorithm SHA512).Hash.ToLower() -ne $want.ToLower()) { Remove-Item $zip, $sums -Force; Die 'The Caddy download is damaged (checksum differs). Run again.' }
   Expand-Archive $zip -DestinationPath "$Dir\caddy" -Force
+}
+# qpdf locks the payslip PDFs sent by e-mail with each person's password (AES-256). Without it payslips are not e-mailed.
+$qpdf = "$Dir\qpdf\qpdf-$QpdfVersion-msvc64\bin\qpdf.exe"
+if (-not (Test-Path $qpdf)) {
+  $name = "qpdf-$QpdfVersion-msvc64.zip"; $sumsName = "qpdf-$QpdfVersion.sha256"
+  $base = "https://github.com/qpdf/qpdf/releases/download/v$QpdfVersion"
+  $zip = "$dl\$name"; $sums = "$dl\$sumsName"
+  Get-Download "$base/$name" $zip
+  Get-Download "$base/$sumsName" $sums
+  $want = ((Get-Content $sums | Where-Object { $_ -match "\s\*?$([regex]::Escape($name))$" }) -split '\s+')[0]
+  if (-not $want -or (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $want.ToLower()) { Remove-Item $zip, $sums -Force; Die 'The qpdf download is damaged (checksum differs). Run again.' }
+  Expand-Archive $zip -DestinationPath "$Dir\qpdf" -Force
 }
 # The web server's data holds this server's certificate authority key: administrators and the system only.
 New-Item -ItemType Directory -Force "$Dir\caddy\data" | Out-Null
@@ -352,7 +365,7 @@ if ($newInstall) {
 # Live updates: browsers and tills connect through the web server (https, port 443); the server itself sends to the
 # live-updates service on this PC. The app keys are made once, like the other keys.
 foreach ($kv in @(@('APP_URL', $siteUrl), @('SESSION_SECURE_COOKIE', 'true'), @('REVERB_HOST', $sites[0]), @('REVERB_PORT', '443'), @('REVERB_SCHEME', 'https'),
-    @('REVERB_PUBLISH_HOST', '127.0.0.1'), @('REVERB_PUBLISH_PORT', '8080'), @('REVERB_PUBLISH_SCHEME', 'http'))) {
+    @('REVERB_PUBLISH_HOST', '127.0.0.1'), @('REVERB_PUBLISH_PORT', '8080'), @('REVERB_PUBLISH_SCHEME', 'http'), @('ERP_QPDF', $qpdf))) {
   Set-EnvValue .env $kv[0] $kv[1]
 }
 foreach ($k in 'REVERB_APP_ID', 'REVERB_APP_KEY', 'REVERB_APP_SECRET') {

@@ -132,7 +132,7 @@ curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 https://dl.cloudsmith.io
 curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt -o /etc/apt/sources.list.d/caddy-stable.list
 apt_update
 apt-get install -y -q caddy "php${PHP_V}-fpm" "php${PHP_V}-cli" "php${PHP_V}-pgsql" "php${PHP_V}-intl" "php${PHP_V}-bcmath" "php${PHP_V}-mbstring" \
-  "php${PHP_V}-xml" "php${PHP_V}-curl" "php${PHP_V}-zip" "php${PHP_V}-gd" "postgresql-${PG_MAJOR}" "postgresql-client-${PG_MAJOR}"
+  "php${PHP_V}-xml" "php${PHP_V}-curl" "php${PHP_V}-zip" "php${PHP_V}-gd" "postgresql-${PG_MAJOR}" "postgresql-client-${PG_MAJOR}" qpdf  # qpdf: locks payslips sent by e-mail
 if ! command -v composer >/dev/null; then
   curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 https://getcomposer.org/installer -o /tmp/composer-setup.php
   php /tmp/composer-setup.php --install-dir=/usr/local/bin --filename=composer --quiet

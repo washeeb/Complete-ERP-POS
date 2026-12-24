@@ -319,6 +319,9 @@ Only the person's number on the device and the time are kept. Fingerprints and f
 **Which devices work**
 - **Hikvision** face and fingerprint terminals: the device sends each scan to the server, or a server in the same building asks the device every 5 minutes.
 - **ZKTeco**, and devices built on it (eSSL and others), that have **ADMS** or **Cloud server** in their menu: the device sends its scans to the server.
+- **Suprema** terminals run by a **BioStar 2** server (2.7.14 or newer): this server asks BioStar 2 for new scans every 5 minutes.
+- **Anviz** terminals on **CrossChex Cloud**: this server asks CrossChex Cloud for new scans every 5 minutes.
+- **Dahua:** bring in a file of scans for now. The direct connection needs Dahua's partner programme first.
 - **Any other brand:** export the scans from the device's own software (Excel or CSV) and bring the file in. **Why:** this works for every device, even one with no network.
 
 The connection to each brand is switched on only once it has been tested on a real device of that brand. Until then, **Add a device** offers only the brands that are switched on, and files of scans work for every brand.
@@ -328,6 +331,10 @@ The connection to each brand is switched on only once it has been tested on a re
 **2. Add the device.** **People → Clock-in devices → Add a device**: its name, its branch and its brand.
 - **ZKTeco:** type its serial number (on the label, or Menu → System Info → Device Info).
 - **Hikvision:** choose how scans arrive. *The device sends each scan* works anywhere with internet. *This server asks the device* needs the server in the same building, plus the device's address (such as `192.168.1.64`), a user and a password. An operator account is enough; the password is kept encrypted.
+- **Suprema:** type the BioStar 2 server's address (such as `192.168.1.30`), its port (usually 443), and a BioStar 2 user and password this server signs in with. Make a user in BioStar 2 just for this, allowed to see events only. **Why:** this server only reads the scans; nothing in BioStar 2 can be changed from it. A BioStar 2 server in the same building may use its own certificate; one on the internet needs a proper certificate.
+- **Anviz:** ask Anviz to switch **Developer mode** on for your CrossChex Cloud account, then copy its **API key** and **API secret** into the device's form. Leave the API address empty unless Anviz gives you another one. **Why:** CrossChex Cloud gives scans to other programs only with that key, and the secret is kept encrypted.
+
+Suprema and Anviz need no step 3: press **Test** on the device's row. It shows the BioStar 2 or CrossChex Cloud answer, or what was refused.
 
 **3. Type the server into the device.** On the device's row, open the menu and choose **What to type into it**. It lists the steps for that brand, with copy buttons.
 - **ZKTeco:** Menu → Comm. → Cloud Server Setting: the server address and port.
