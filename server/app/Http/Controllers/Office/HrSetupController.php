@@ -69,9 +69,12 @@ class HrSetupController extends Controller
 
     // -------------------------------------------------------------------------------------------- Tax and SSNIT rules
 
-    private static function profile(): ?PayrollProfile
+    /** The set asked for, or the one in force this month. */
+    private static function profile(Request $request): ?PayrollProfile
     {
-        return PayrollProfile::orderByDesc('effective_from')->first();
+        $id = $request->validate(['id' => ['nullable', 'uuid']])['id'] ?? null;
+
+        return $id ? PayrollProfile::findOrFail($id) : PayrollProfile::inForce() ?? PayrollProfile::orderBy('effective_from')->first();
     }
 
     private static function pct(int $bp): string
@@ -100,6 +103,7 @@ class HrSetupController extends Controller
         $p = fn ($bp) => self::pct((int) $bp);
 
         return "SSNIT: employee {$p($r['ssnit']['employee_bp'])} %, employer {$p($r['ssnit']['employer_bp'])} % of basic — Tier 1 {$p($r['ssnit']['tier1_bp'])} %, Tier 2 {$p($r['ssnit']['tier2_bp'])} %. "
+            .(($max = (int) ($r['ssnit']['max_basic_minor'] ?? 0)) ? 'Contributions stop at a basic of GHS '.number_format($max / 100, 2).' a month. ' : '')
             ."Tier 3 relieved up to {$p($r['tier3_relief_bp'] ?? 0)} % of basic. Junior staff overtime: {$p($r['overtime_junior']['low_bp'])} % up to {$p($r['overtime_junior']['threshold_bp'])} % of basic, "
             ."{$p($r['overtime_junior']['high_bp'])} % above. Standard day ".($r['standard_day_hours'] ?? 8).' hours (time beyond it is overtime).';
     }
@@ -107,46 +111,76 @@ class HrSetupController extends Controller
     public function rules(Request $request): JsonResponse
     {
         $this->allowed(PayrollProfileRules::canAccess());
-        $p = self::profile();
+        $p = self::profile($request);
         if (! $p) {
-            return response()->json(['profile' => null, 'can_verify' => false]);
+            return response()->json(['profile' => null, 'can_verify' => false, 'sets' => []]);
         }
         $r = $p->rules;
+        $sets = PayrollProfile::orderByDesc('effective_from')->get();
+        $now = PayrollProfile::inForce()?->id;
+        $used = $p->usedBy();
 
-        return response()->json(['can_verify' => Erp::canAnywhere('payroll.approve'), 'profile' => ['name' => $p->name,
-            'verified' => $p->verified_at ? 'Checked by '.$p->verified_by_name.' on '.$p->verified_at->format('j M Y') : null,
-            'bands' => self::bands($r), 'note' => self::note($r),
-            'values' => ['bands' => array_map(fn ($b) => ['width' => $b[0] === null ? '' : number_format($b[0] / 100, 2, '.', ''), 'rate' => self::pct((int) $b[1])], $r['paye_bands']),
-                'employee' => self::pct($r['ssnit']['employee_bp']), 'employer' => self::pct($r['ssnit']['employer_bp']), 'tier1' => self::pct($r['ssnit']['tier1_bp']),
-                'tier3_relief' => self::pct($r['tier3_relief_bp'] ?? 0), 'ot_threshold' => self::pct($r['overtime_junior']['threshold_bp']),
-                'ot_low' => self::pct($r['overtime_junior']['low_bp']), 'ot_high' => self::pct($r['overtime_junior']['high_bp']), 'hours' => (string) ($r['standard_day_hours'] ?? 8)]]]);
+        return response()->json(['can_verify' => Erp::canAnywhere('payroll.approve'),
+            'sets' => $sets->map(fn ($x) => ['id' => $x->id, 'from' => $x->effective_from->format('F Y'), 'current' => $x->id === $now, 'checked' => $x->verified_at !== null])->all(),
+            'profile' => ['id' => $p->id, 'name' => $p->name, 'from' => $p->effective_from->format('Y-m'), 'current' => $p->id === $now,
+                'used' => $used?->period_start->format('F Y'), 'own' => str_starts_with($p->code, 'OWN-'),
+                'verified' => $p->verified_at ? 'Checked by '.$p->verified_by_name.' on '.$p->verified_at->format('j M Y') : null,
+                'bands' => self::bands($r), 'note' => self::note($r),
+                'values' => ['bands' => array_map(fn ($b) => ['width' => $b[0] === null ? '' : number_format($b[0] / 100, 2, '.', ''), 'rate' => self::pct((int) $b[1])], $r['paye_bands']),
+                    'employee' => self::pct($r['ssnit']['employee_bp']), 'employer' => self::pct($r['ssnit']['employer_bp']), 'tier1' => self::pct($r['ssnit']['tier1_bp']),
+                    'max_basic' => ($r['ssnit']['max_basic_minor'] ?? 0) ? number_format($r['ssnit']['max_basic_minor'] / 100, 2, '.', '') : '',
+                    'tier3_relief' => self::pct($r['tier3_relief_bp'] ?? 0), 'ot_threshold' => self::pct($r['overtime_junior']['threshold_bp']),
+                    'ot_low' => self::pct($r['overtime_junior']['low_bp']), 'ot_high' => self::pct($r['overtime_junior']['high_bp']), 'hours' => (string) ($r['standard_day_hours'] ?? 8)]]]);
     }
 
-    /** Check and confirm: the accountant's figures replace the rules, and they are recorded as the person who checked them. */
+    /** Check and confirm: the accountant's figures replace the rules (unless a payroll used them), and they are recorded as the person who checked them. */
     public function verify(Request $request, HrService $svc): JsonResponse
     {
         $this->allowed(PayrollProfileRules::canAccess() && Erp::canAnywhere('payroll.approve'));
-        $p = self::profile() ?? abort(404);
+        $p = self::profile($request) ?? abort(404);
+        [$rules, $from] = self::figures($request, $p->rules, false);
+
+        return $this->act(fn (Actor $actor) => ['message' => $svc->verifyProfile($actor, $p, $rules, str_starts_with($p->code, 'OWN-') ? $from : null) ? 'Rules confirmed.' : '']);
+    }
+
+    /** New rules: another set of figures from the month it starts, copied from the set on screen and changed. */
+    public function addRules(Request $request, HrService $svc): JsonResponse
+    {
+        $this->allowed(PayrollProfileRules::canAccess() && Erp::canAnywhere('payroll.approve'));
+        $p = self::profile($request) ?? abort(404);
+        [$rules, $from] = self::figures($request, $p->rules, true);
+
+        return $this->act(function (Actor $actor) use ($svc, $from, $rules) {
+            $new = $svc->addProfile($actor, $from, $rules);
+
+            return ['id' => $new->id, 'message' => "Saved. Payroll uses these rules from {$new->effective_from->format('F Y')}; earlier months keep theirs."];
+        });
+    }
+
+    /** @return array{0: array<string, mixed>, 1: ?string}  the rules, and the first day of the month they start */
+    private static function figures(Request $request, array $rules, bool $new): array
+    {
         $n = ['required', 'numeric', 'min:0', 'max:100'];
         $d = $request->validate(['bands' => ['required', 'array', 'min:1'], 'bands.*.width' => ['nullable', 'numeric', 'min:0.01'], 'bands.*.rate' => $n,
             'employee' => $n, 'employer' => $n, 'tier1' => $n, 'tier3_relief' => $n, 'ot_threshold' => ['required', 'numeric', 'min:0'], 'ot_low' => $n, 'ot_high' => $n,
-            'hours' => ['required', 'integer', 'min:1', 'max:24']], ['bands.*' => 'Add the PAYE bands.', 'bands.*.rate.*' => 'Each band needs a rate from 0 to 100 %.']);
+            'max_basic' => ['nullable', 'numeric', 'min:0', 'max:1000000000'], 'from' => [$new ? 'required' : 'nullable', 'date_format:Y-m'],
+            'hours' => ['required', 'integer', 'min:1', 'max:24']], ['bands.*' => 'Add the PAYE bands.', 'bands.*.rate.*' => 'Each band needs a rate from 0 to 100 %.',
+                'from.*' => 'Choose the month these rules start.']);
         $bp = fn ($v) => (int) round((float) $v * 100);
-        $rules = $p->rules;
         $rules['paye_bands'] = array_values(array_map(fn ($b) => [($b['width'] ?? '') === '' || $b['width'] === null ? null : (int) round((float) $b['width'] * 100), $bp($b['rate'])], $d['bands']));
         $rules['ssnit'] = ['employee_bp' => $bp($d['employee']), 'employer_bp' => $bp($d['employer']), 'tier1_bp' => $bp($d['tier1']),
-            'tier2_bp' => $bp($d['employee']) + $bp($d['employer']) - $bp($d['tier1'])];
+            'tier2_bp' => $bp($d['employee']) + $bp($d['employer']) - $bp($d['tier1'])] + (($max = $bp($d['max_basic'] ?? 0)) ? ['max_basic_minor' => $max] : []);
         $rules['tier3_relief_bp'] = $bp($d['tier3_relief']);
         $rules['overtime_junior'] = ['threshold_bp' => $bp($d['ot_threshold']), 'low_bp' => $bp($d['ot_low']), 'high_bp' => $bp($d['ot_high'])];
         $rules['standard_day_hours'] = (int) $d['hours'];
 
-        return $this->act(fn (Actor $actor) => ['message' => $svc->verifyProfile($actor, $p, $rules) ? 'Rules confirmed.' : '']);
+        return [$rules, ($d['from'] ?? null) ? $d['from'].'-01' : null];
     }
 
     public function rulesExport(Request $request, Exporter $exporter): StreamedResponse|JsonResponse
     {
         $this->allowed(PayrollProfileRules::canAccess());
-        $p = self::profile() ?? abort(404);
+        $p = self::profile($request) ?? abort(404);
         $format = (string) $request->query('format', 'xlsx');
         abort_unless(in_array($format, ['xlsx', 'csv', 'pdf'], true), 422, 'Choose Excel, CSV or PDF.');
         $sheets = [['title' => $p->name, 'headings' => ['Monthly taxable income', 'Rate'], 'rows' => array_map(fn ($b) => [$b['band'], $b['rate']], self::bands($p->rules)),

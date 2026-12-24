@@ -179,7 +179,7 @@ final class HrScreen
                 'tier3_pct' => $e ? (string) ($e->tier3_bp / 100) : '0', 'commission_pct' => $e ? (string) ($e->commission_bp / 100) : '0',
                 'standard_day_hours' => (string) ($e?->standard_day_hours ?? ''), 'overtime_paid' => (bool) ($e?->overtime_paid ?? true),
                 'overtime_junior' => (bool) $e?->overtime_junior, 'ssnit_exempt' => (bool) $e?->ssnit_exempt, 'takes_appointments' => (bool) $e?->takes_appointments],
-            'company_day_hours' => (int) (PayrollProfile::orderByDesc('effective_from')->first()?->rules['standard_day_hours'] ?? 8),
+            'company_day_hours' => (int) (PayrollProfile::inForce()?->rules['standard_day_hours'] ?? 8),
             'genders' => self::choices(['female' => 'Female', 'male' => 'Male']), 'users' => self::choices($users), 'branches' => self::choices(FinanceUi::branches()),
             'departments' => self::choices(Department::where(fn ($q) => $q->whereNull('archived_at')->orWhere('id', $e?->department_id))->orderBy('name')->pluck('name', 'id')->all()),
             'types' => self::choices(Employee::TYPES), 'pay_methods' => self::choices(Employee::PAY_METHODS)]
@@ -322,7 +322,7 @@ final class HrScreen
             'status_label' => PayrollRun::STATUSES[$r->status] ?? $r->status, 'tone' => self::RUN_TONE[$r->status] ?? 'informative', 'pay_date' => $r->pay_date?->toDateString(),
             'gross' => $t('gross_minor'), 'paye' => $t('paye_minor'), 'ssnit' => $t('ssnit_employee_minor') + $t('ssnit_employer_minor'), 'net' => $t('net_minor'),
             'prepared_by' => $r->prepared_by_name, 'renamed' => People::renamed(['prepared_by' => [$r->prepared_by, $r->prepared_by_name]]), 'approved_by' => $r->approved_by_name, 'paid' => $r->paid_by_name ? "{$r->paid_by_name}, ".$r->paid_on?->format('j M Y') : null,
-            'profile' => $r->profile?->name, 'checked' => $r->profile?->verified_at ? "Checked by {$r->profile->verified_by_name}" : null,
+            'profile' => $r->profile?->name, 'checked' => $r->profile?->verified_at ? "Checked by {$r->profile->verified_by_name}" : null, 'rules_changed' => $r->status === 'draft' && $r->rulesChanged(),
             'print' => ['payslips' => "/print/payroll/{$r->id}/payslips", 'sheet' => "/print/payroll/{$r->id}/pay-sheet", 'list' => "/print/payroll/{$r->id}/pay-list.csv"],
             'people' => (int) ($r->totals['n'] ?? 0), 'filters' => $list->options(), 'shown' => PayslipList::totals($rows), 'group' => PayslipList::group($p) ?? '',
             'groups' => PayslipList::groups($rows, PayslipList::group($p)), 'sort' => PayslipList::sort($p), 'dir' => PayslipList::dir($p),

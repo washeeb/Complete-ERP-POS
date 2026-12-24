@@ -42,7 +42,7 @@ beforeEach(function () {
 
 it('runs a month of payroll from clock-ins, leave and an advance to payslips and the books (done-when)', function () {
     $y = $this->y;
-    expect(PayrollProfile::sole()->code)->toBe('GH-2024')->and(LeaveType::count())->toBe(5)->and($this->esi->number)->toStartWith('EMP-');
+    expect(PayrollProfile::orderBy('effective_from')->pluck('code')->all())->toBe(['GH-2024', 'GH-2026-01', 'GH-2026-09'])->and(LeaveType::count())->toBe(5)->and($this->esi->number)->toStartWith('EMP-');
 
     // Clocking on the till: online with the PIN, and one shift recorded offline and sent later with the offline sign-in.
     Carbon::setTestNow(Carbon::create($y, 3, 2, 7, 0, 0, 'UTC'));

@@ -41,7 +41,7 @@ final class PayrollService
         $this->require($actor, 'payroll.prepare');
         $start = Carbon::create($year, $month, 1);
         $end = $start->copy()->endOfMonth();
-        $profile = PayrollProfile::where('effective_from', '<=', $end)->orderByDesc('effective_from')->first()
+        $profile = PayrollProfile::inForce($end)
             ?? throw new DomainException('There is no payroll profile (PAYE and SSNIT rules) for this month.');
 
         return $this->recorder->transaction(function () use ($actor, $year, $month, $start, $end, $profile, $payDate) {
@@ -187,6 +187,9 @@ final class PayrollService
             }
             if ($run->payslips()->count() === 0) {
                 throw new DomainException('This payroll has no payslips.');
+            }
+            if ($run->rulesChanged()) {
+                throw new DomainException('The tax and SSNIT rules for this month have changed since. Recalculate this payroll first.');
             }
             if ($run->payslips->contains(fn ($p) => $p->attendance === null)) { // prepared before overtime needed approval
                 throw new DomainException('Recalculate this payroll first: overtime is now paid only after a manager approves it (Timesheets).');

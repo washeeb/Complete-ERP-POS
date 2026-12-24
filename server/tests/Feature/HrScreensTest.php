@@ -36,7 +36,7 @@ it('adds an employee and prepares, approves and shows the payroll on screen', fu
     $this->get(route('print.pay-sheet', $run))->assertOk()->assertSee('0244000111');
     // The accountant (finance manager) checks the rules and confirms them.
     $this->postJson('/office-api/payroll-rules/verify', $this->getJson('/office-api/payroll-rules')->assertOk()->json('profile.values'))->assertOk();
-    expect(PayrollProfile::sole()->verified_by_name)->toBe('Kwame')->and($this->getJson('/office-api/payroll-rules')->json('profile.verified'))->toStartWith('Checked by Kwame');
+    expect(PayrollProfile::inForce()->verified_by_name)->toBe('Kwame')->and($this->getJson('/office-api/payroll-rules')->json('profile.verified'))->toStartWith('Checked by Kwame');
 });
 
 it('lets staff request leave and see payslips themselves, and managers approve it', function () {

@@ -104,7 +104,8 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
       </div>
       {(error || failed) && <MessageBar intent="error" style={{ marginBottom: 12 }}><MessageBarBody>{error || failed}</MessageBarBody></MessageBar>}
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
-      {r.profile && !r.checked && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>The tax and SSNIT rules ({r.profile}) are NOT YET CHECKED BY AN ACCOUNTANT.</MessageBarBody></MessageBar>}
+      {r.profile && !r.checked && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>The tax and SSNIT rules ({r.profile}) are NOT YET CHECKED BY AN ACCOUNTANT.</MessageBarBody><MessageBarActions><Button size="small" onClick={() => navigate('/office/payroll-rules')}>See the rules</Button></MessageBarActions></MessageBar>}
+      {r.rules_changed && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>The tax and SSNIT rules for this month have changed since this payroll was worked out. Recalculate it before it is approved.</MessageBarBody></MessageBar>}
       <Panel title="Details">
         <div className={s.facts}>
           <Fact label="Pay day">{day(r.pay_date)}</Fact>
@@ -224,6 +225,7 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
       {dialog === 'approve' && (
         <Ask title="Approve this payroll?" go="Approve" ready onClose={() => setDialog(null)} run={() => act('approve')}>
           <Text>Approving locks the payslips and posts the payroll to the books (wages, SSNIT, PAYE, Tier 2 and 3, loan repayments).</Text>
+          {!r.checked && <MessageBar intent="warning" style={{ marginTop: 10 }}><MessageBarBody>No accountant has checked the tax and SSNIT rules this payroll uses. Tax worked out on wrong rules has to be corrected with GRA and with each person.</MessageBarBody></MessageBar>}
         </Ask>
       )}
       {dialog === 'print' && (

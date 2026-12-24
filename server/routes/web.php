@@ -789,6 +789,7 @@ Route::prefix('office-api')->middleware(['auth', 'throttle:120,1,office', TrackC
     Route::post('departments/{id?}', [OfficeHrSetupController::class, 'departmentSave'])->whereUuid('id');
     Route::post('departments/{id}/archive', [OfficeHrSetupController::class, 'departmentArchive'])->whereUuid('id');
     Route::get('payroll-rules', [OfficeHrSetupController::class, 'rules']);
+    Route::post('payroll-rules', [OfficeHrSetupController::class, 'addRules']);
     Route::post('payroll-rules/verify', [OfficeHrSetupController::class, 'verify']);
     Route::get('payroll-rules/export', [OfficeHrSetupController::class, 'rulesExport']);
     Route::get('setup-wizard', [OfficeSetupWizardController::class, 'show']);

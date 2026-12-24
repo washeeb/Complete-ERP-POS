@@ -196,7 +196,7 @@ final class WorkTimeScreen
             ->whereBetween('occurred_at', [CarbonImmutable::parse($from, $tz)->startOfDay()->utc(), CarbonImmutable::parse($to, $tz)->addDay()->endOfDay()->utc()])->orderBy('occurred_at')->orderBy('id')->get();
         $voided = $list->whereNotNull('voids_id')->pluck('voids_id')->flip();
 
-        return ['id' => $e->id, 'name' => $e->name, 'branch' => $e->branch?->name, 'day_hours' => $e->dayHours(PayrollProfile::orderByDesc('effective_from')->first()?->rules),
+        return ['id' => $e->id, 'name' => $e->name, 'branch' => $e->branch?->name, 'day_hours' => $e->dayHours(PayrollProfile::inForce()?->rules),
             'mine' => $e->user_id === $this->user->id, 'days' => array_values(array_map(self::dayRow(...), $s['days'])),
             'events' => $list->map(fn ($r) => ['id' => $r->id, 'kind' => $r->kind, 'at' => CarbonImmutable::parse($r->occurred_at, 'UTC')->setTimezone($tz)->format('D j M H:i'),
                 'source' => $r->source, 'reason' => $r->reason, 'by' => $r->recorded_by_name, 'voided' => isset($voided[$r->id]), 'is_void' => (bool) $r->voids_id])->values()->all()];

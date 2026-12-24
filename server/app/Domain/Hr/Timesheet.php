@@ -44,7 +44,7 @@ final class Timesheet
     public function __construct(Collection $people, public readonly string $from, public readonly string $to, private readonly string $tz)
     {
         $this->rules = AttendanceRule::current();
-        $payroll = PayrollProfile::orderByDesc('effective_from')->first()?->rules;
+        $payroll = PayrollProfile::inForce($to)?->rules;
         // From the Monday before, so weekly hours and a night shift that began the day before are complete.
         $first = CarbonImmutable::parse($from)->startOfWeek()->subDay()->toDateString();
         $last = CarbonImmutable::parse($to)->addDay()->toDateString();

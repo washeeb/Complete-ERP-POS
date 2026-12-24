@@ -13,7 +13,7 @@ use App\Support\Words;
  *   overtime      = basic ÷ (working days × standard hours) × overtime hours × overtime rate (none when not paid to them;
  *                   days off and public holidays may have their own rate)
  *   gross         = basic earned + transport + meal + overtime
- *   SSNIT (5.5 %) on basic earned; Tier 3 relieved up to the profile's % of basic
+ *   SSNIT (5.5 %) on basic earned, up to the maximum insurable earnings; Tier 3 relieved up to the profile's % of basic
  *   taxable       = gross − SSNIT − relieved Tier 3 (− overtime of qualifying junior staff, taxed separately at 5 % / 10 %)
  *   PAYE          = monthly bands on taxable
  *   net           = gross − SSNIT − PAYE − overtime tax − Tier 3 − welfare − loan repayments (never below zero)
@@ -57,9 +57,10 @@ final class PayrollCalculator
         $gross = $basicEarned + $transport + $meal + $overtime + $tips + $commission;
 
         $s = $rules['ssnit'];
-        $ssnitEmp = $e['ssnit_exempt'] ? 0 : self::pct($basicEarned, $s['employee_bp']);
-        $ssnitEr = $e['ssnit_exempt'] ? 0 : self::pct($basicEarned, $s['employer_bp']);
-        $tier1 = $e['ssnit_exempt'] ? 0 : self::pct($basicEarned, $s['tier1_bp']);
+        $insured = $e['ssnit_exempt'] ? 0 : min($basicEarned, (int) ($s['max_basic_minor'] ?? 0) ?: $basicEarned); // SSNIT's maximum insurable earnings
+        $ssnitEmp = self::pct($insured, $s['employee_bp']);
+        $ssnitEr = self::pct($insured, $s['employer_bp']);
+        $tier1 = self::pct($insured, $s['tier1_bp']);
         $tier2 = $ssnitEmp + $ssnitEr - $tier1; // the rest of the 18.5 %, so the split always adds up
         $tier3 = self::pct($basicEarned, (int) $e['tier3_bp']);
         $tier3Relief = min($tier3, self::pct($basicEarned, (int) ($rules['tier3_relief_bp'] ?? 0)));
@@ -99,13 +100,13 @@ final class PayrollCalculator
             ...$otLines,
             ['code' => 'TIPS', 'label' => 'Tips', 'kind' => 'earning', 'amount_minor' => $tips],
             ['code' => 'COMMISSION', 'label' => 'Commission', 'kind' => 'earning', 'amount_minor' => $commission],
-            ['code' => 'SSNIT', 'label' => 'SSNIT (employee 5.5 %)', 'kind' => 'deduction', 'amount_minor' => $ssnitEmp],
+            ['code' => 'SSNIT', 'label' => 'SSNIT (employee '.($s['employee_bp'] / 100).' %)', 'kind' => 'deduction', 'amount_minor' => $ssnitEmp],
             ['code' => 'PAYE', 'label' => 'Income tax (PAYE)', 'kind' => 'deduction', 'amount_minor' => $paye],
             ['code' => 'OT_TAX', 'label' => 'Tax on overtime', 'kind' => 'deduction', 'amount_minor' => $otTax],
             ['code' => 'TIER3', 'label' => 'Provident fund (Tier 3)', 'kind' => 'deduction', 'amount_minor' => $tier3],
             ['code' => 'WELFARE', 'label' => 'Staff welfare', 'kind' => 'deduction', 'amount_minor' => $welfare],
             ['code' => 'LOANS', 'label' => 'Loan / advance repayment', 'kind' => 'deduction', 'amount_minor' => $loans],
-            ['code' => 'SSNIT_ER', 'label' => 'SSNIT (employer 13 %)', 'kind' => 'employer', 'amount_minor' => $ssnitEr],
+            ['code' => 'SSNIT_ER', 'label' => 'SSNIT (employer '.($s['employer_bp'] / 100).' %)', 'kind' => 'employer', 'amount_minor' => $ssnitEr],
         ], fn ($l) => $l['amount_minor'] !== 0 || $l['code'] === 'BASIC'));
 
         return ['basic_minor' => $basicEarned, 'gross_minor' => $gross, 'taxable_minor' => $taxable, 'paye_minor' => $paye + $otTax,
