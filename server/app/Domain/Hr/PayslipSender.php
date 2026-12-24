@@ -80,7 +80,7 @@ final class PayslipSender
                     $files[$p->id] = [$this->lockedPdf($run, $p, $year[$p->employee_id] ?? null, $password, $qpdf), $kind];
                 } catch (Throwable $x) {
                     report($x);
-                    $files[$p->id] = [null, $kind];
+                    $files[$p->id] = [null, $kind, mb_substr($x->getMessage(), 0, 90)];
                 }
             }
         }
@@ -94,7 +94,7 @@ final class PayslipSender
                 $company = PrintController::companyOf($tenant->id, $p->branch_id);
                 $name = Str::before(trim($e->name), ' ') ?: $e->name;
                 $vars = ['company' => ($company['trading_name'] ?? null) ?: $company['name'], 'name' => $name, 'month' => $month];
-                [$path, $kind] = $files[$p->id] ?? [null, self::password($e)[1]];
+                [$path, $kind, $failed] = ($files[$p->id] ?? [null, self::password($e)[1]]) + [2 => null];
                 $row = ['tenant_id' => $tenant->id, 'payroll_run_id' => $run->id, 'payslip_id' => $p->id, 'employee_id' => $e->id, 'sent_by_name' => mb_substr($actor->name, 0, 120),
                     'password_kind' => $kind, 'email_status' => 'skipped', 'notice_status' => 'skipped'];
                 $email = filter_var((string) $e->email, FILTER_VALIDATE_EMAIL) ? (string) $e->email : null;
@@ -103,7 +103,7 @@ final class PayslipSender
                     ! $email => 'No e-mail address',
                     ! $qpdf => 'qpdf is not installed on the server, so the PDF cannot be locked',
                     $kind === null => 'No payslip password and no date of birth',
-                    $path === null => 'The PDF could not be made',
+                    $path === null => mb_substr('The PDF could not be made'.($failed ? ": {$failed}" : ''), 0, 120),
                     default => null,
                 };
                 if ($why === null) {
@@ -191,7 +191,8 @@ final class PayslipSender
             file_put_contents($args, implode("\n", ['--encrypt', $password, Str::random(32), '256', '--print=full', '--modify=none', '--extract=n', '--']));
             $run = new Process([$qpdf, "@{$args}", $plain, Storage::disk('local')->path($locked)]);
             $run->setTimeout(60)->run();
-            if (! $run->isSuccessful()) {
+            // 3: done, with warnings about the PDF itself (older qpdf versions give some on generated PDFs).
+            if (! in_array($run->getExitCode(), [0, 3], true) || ! is_file(Storage::disk('local')->path($locked))) {
                 throw new \RuntimeException('qpdf: '.mb_substr(trim($run->getErrorOutput() ?: $run->getOutput()), 0, 300));
             }
         } finally {

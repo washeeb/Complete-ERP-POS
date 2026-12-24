@@ -61,7 +61,8 @@ it('sends a locked PDF by e-mail and a notice without amounts, once the payroll 
         ->and(json_encode(DB::table('audit_events')->where('action', 'employee.payslip_password_set')->get()))->not->toContain('mango-77');
 
     $r = $this->actingAs($this->hrm, 'web')->postJson("/office-api/payroll/{$this->run->id}/send")->assertOk()->json();
-    expect($r['message'])->toBe('2 payslips e-mailed, 3 notices sent.')->and($r['skipped'])->toBe([]);
+    expect(PayslipSend::pluck('email_note')->filter()->values()->all())->toBe(['No e-mail address']) // Kojo only; else it says why the PDF failed
+        ->and($r['message'])->toBe('2 payslips e-mailed, 3 notices sent.')->and($r['skipped'])->toBe([]);
 
     $mails = Message::where('channel', 'email')->where('template_key', 'payslip')->get()->keyBy('to');
     expect($mails)->toHaveCount(2)
