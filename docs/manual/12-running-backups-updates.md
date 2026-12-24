@@ -266,6 +266,12 @@ Then open the employee (**People → Employees**), and under **Allowances and de
 
 **Your accountant and the tax rules.** Someone with the Accountant role finds **People → Tax and SSNIT rules** in their menu. They can check and confirm the rules there but cannot see anyone's pay.
 
+**Bonuses and 13th month.** Open **People → Payroll → Bonuses**, choose the month and press **Give a bonus**, or **13th month**, which is already filled in as one full month's basic salary. Choose who gets it: everyone, some branches, departments or employment types, or people you pick. Turn on **Less for people who joined this year** to give new staff the share of the months they worked. Then prepare that month's payroll, or press **Recalculate** if it is already prepared.
+
+- **Tax:** bonuses are taxed at 5% until they reach 15% of the person's yearly basic salary; anything above is taxed like salary. The system adds up the whole year for you. **Why:** GRA counts all the bonuses of a year together, not each one alone.
+- Press a bonus to change its amount, or tick some and press **Remove**, until the payroll is approved.
+- **Whoever enters a bonus cannot approve that payroll.** **Why:** nobody should be able to give extra pay and approve it alone.
+
 **Sending payslips.** When the payroll is paid, **People → Payroll** shows **Send payslips**. It sends to everyone in the month, or only the people you ticked. Each person gets:
 
 - an **e-mail** with their payslip as a **locked PDF**. It opens only with their own **payslip password**, or until they set one, their **date of birth** written as DDMMYYYY (14 March 1990 is `14031990`). The e-mail says which one, never the password itself;

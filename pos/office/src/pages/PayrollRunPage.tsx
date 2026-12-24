@@ -106,6 +106,7 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
       {done && <MessageBar intent="success" style={{ marginBottom: 12 }}><MessageBarBody>{done}</MessageBarBody></MessageBar>}
       {r.profile && !r.checked && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>The tax and SSNIT rules ({r.profile}) are NOT YET CHECKED BY AN ACCOUNTANT.</MessageBarBody><MessageBarActions><Button size="small" onClick={() => navigate('/office/payroll-rules')}>See the rules</Button></MessageBarActions></MessageBar>}
       {r.rules_changed && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>The tax and SSNIT rules for this month have changed since this payroll was worked out. Recalculate it before it is approved.</MessageBarBody></MessageBar>}
+      {r.bonuses.changed && <MessageBar intent="warning" style={{ marginBottom: 12 }}><MessageBarBody>Bonuses for this month, or this year's bonus tax limit, have changed since this payroll was worked out. Recalculate it before it is approved.</MessageBarBody></MessageBar>}
       <Panel title="Details">
         <div className={s.facts}>
           <Fact label="Pay day">{day(r.pay_date)}</Fact>
@@ -120,6 +121,11 @@ export function PayrollRunPage({ id, onTitle }: { id: string; onTitle: (t: strin
         </div>
       </Panel>
 
+      {r.bonuses.people > 0 && (
+        <Panel title="Bonuses in this payroll" actions={<Button size="small" onClick={() => navigate(`/office/bonuses?month=${r.bonuses.month}`)}>See each person</Button>}>
+          {r.bonuses.names.map((x) => <Text key={x.name} block><b>{x.name}</b>: {m(x.total)} for {people(x.people)}</Text>)}
+        </Panel>
+      )}
       {r.changes && (r.changes.total > 0 || r.changes.joined.length > 0 || r.changes.left.length > 0) && (
         <Panel title={`Pay changed since ${r.changes.since}`} about="Salaries, allowances and deductions that differ from the payroll before this one. Check them before approving.">
           {r.changes.joined.length > 0 && <Text block>New on the payroll: {r.changes.joined.join(', ')}.</Text>}

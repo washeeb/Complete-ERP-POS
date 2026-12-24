@@ -31,6 +31,7 @@ final class HrBaseline
         'ssnit' => ['employee_bp' => 550, 'employer_bp' => 1300, 'tier1_bp' => 1350, 'tier2_bp' => 500],
         'tier3_relief_bp' => 1650, // employee Tier 3 contributions relieved from tax up to this % of basic
         'overtime_junior' => ['threshold_bp' => 5000, 'low_bp' => 500, 'high_bp' => 1000], // ≤ 50 % of basic at 5 %, the rest at 10 %
+        'bonus' => ['rate_bp' => 500, 'limit_bp' => 1500], // a year's bonuses: 5 % up to 15 % of the annual basic salary, the rest in the bands (gra.gov.gh)
         'allowances_taxable' => true,
         'standard_day_hours' => 8,
     ];
