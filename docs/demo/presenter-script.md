@@ -134,10 +134,27 @@ Sign in as the HR manager: **People → Payroll**, open last month's payroll (it
 3. Sign in as a member of staff (any teller): **My leave & payslips → Set payslip password**. Say: HR never sees it, and
    it is not the sign-in password. A payslip forwarded by mistake cannot be opened by anyone else.
 
+## Payroll the client can shape (for HR, or any owner who works salaries out in Excel)
+
+Sign in as the HR manager.
+1. **People → Payroll → Allowances and deductions:** beside transport and meals the group has its own *Housing allowance*
+   and *Staff union dues*. Press **New allowance or deduction** to show how quickly another is made. Say: you decide
+   whether it is taxed, and whether it shrinks with unpaid leave.
+2. **People → Employees**, open anyone: their allowances and deductions, each with its first and last month. Press **Change
+   salary**: the table shows every salary and the month it started. Say: enter a rise the day it is agreed, and payroll
+   starts paying it in the right month.
+3. **People → Payroll → Bonuses → Give a bonus:** a 13th month for everybody in one step. Say: it is taxed at the bonus
+   rate, and whoever enters a bonus cannot approve that payroll.
+4. **People → Employees → Import from Excel:** many people at once, checked before anything is saved.
+5. **Setup → Your own lists:** add a type of leave, for example *Study leave*. A manager with company-wide access sees the
+   other lists here too: reasons for stock changes and returns, lead sources, ticket types. Say: you never wait for us to
+   add a reason.
+
 ## Questions that come up
 
 - **"Is my money safe with mobile money?"** The till waits for the provider's answer. A message on the phone is not enough.
 - **"What if the internet goes?"** The till keeps selling and sends the sales when the connection is back. Show it by
   switching off the Wi-Fi on the till.
-- **"Are these real payroll rates?"** The calculation is real. The rates must be confirmed by the client's accountant
-  before the first payroll.
+- **"Are these real payroll rates?"** The calculation is real, and each set of rates has the date it starts, so a change in
+  the law does not touch months already paid. The client's accountant confirms the rates (**People → Tax and SSNIT rules**)
+  before the first payroll, and does not see anyone's pay.

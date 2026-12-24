@@ -2679,3 +2679,118 @@ by bin. `DemoBuildTest` checks what is left for the presenter, and that rider ca
 - **Front end:** `form/InvoiceTotals.tsx` (`useWorkedOut`, `InvoiceTotalsFields`, `CorrectPurchase`, `Corrections`).
 - **Tests:** `SupplierInvoiceTest` (15), additions to `OfficeDirectPurchasesTest` and `OfficeSupplierBillsTest`;
   `office-check.mjs` fills in the totals and opens Correct.
+
+# Resume note: clock-in devices (HR part 3), 2026-12-20
+
+Branch `hr-clock-devices`.
+- **Server**
+  - Domain: `app/Domain/Clock/` (ClockService, Zkteco, Hikvision, ClockFile).
+  - Models: ClockDevice and ClockScan.
+  - Migration: `2027_02_10_100001_clock_devices`.
+  - Device routes: `routes/clock.php` (loaded in `bootstrap/app.php`) and `api/v1/clock/hikvision/{token}`.
+  - Office: ClockDevicesScreen, ClockDevicesController, ClockDevicesRules (menu order 185; Logistics and Wholesale moved up by 1).
+  - Scheduled command: `erp:clock`.
+  - Config: `config/clock.php` (`CLOCK_DEVICE_BRANDS`).
+- **Front end:** `pos/office/src/pages/ClockDevicesPage.tsx`, plus the Clock-in number field on the employee form.
+- **Tests:** `tests/Feature/ClockDevicesTest.php` simulates both brands and files.
+- **SES Licensing** PR 11 adds `clock_devices`, waiting for the owner to merge.
+- **Next:**
+  - prove each brand on a real device, then add it to `CLOCK_DEVICE_BRANDS` at that site (and as the default once proven);
+  - Hikvision partner-portal documents, once the owner's registration is approved;
+  - part 4: Suprema, Anviz, Dahua and payslip sending.
+
+## HR lists and payslips (part 1 of the HR and time plan, 2026-12-20)
+- `PeopleFilter` (branch, department, type) is shared by every People list; `PayslipList` filters, sorts and groups one month's payslips for the screen, the export and the printouts; `PayslipPaper` chooses the paper.
+- Front end: `list/PeopleFilters.tsx` (fields, panel, chips) and `pages/payslipPrint.ts`. `ExportMenu` has **Print** (`&print=1` serves the PDF inline).
+- Payslip snapshots now keep `employment_type`; older payslips fall back to the employee record.
+- Next: part 2, shifts, rota, public holidays, overtime approved by a manager, lateness rules, and filters and export for Timesheets. Then clock-in devices (paid option), then more brands and sending payslips.
+
+## Details behind report figures (2026-12-20)
+- Server: `App\Domain\Office\ReportDetail` is the one shape for every panel (cards, tables, previous / next, links, note); controllers send it with the `SendsReportDetail` trait as `…/detail?detail=month:2026-08` and `…/detail/export`. A table is cut at 200 rows on the screen, never in the file.
+- A row of a `ReportTables` table opens a panel when it has `drill: {detail: '…'}`.
+- Front end: `list/DetailsPanel.tsx` with `useDetail()` (the open figure lives in the address). To add a report: a `…Detail()` method in its screen class, the two routes, and `<DetailsPanel>` on the page.
+- Percentages: write them with `percent()` (`home/format.ts`); `percent.test.ts` fails on a plain `{n} %`. Text from the server keeps an ordinary space and is joined on the screen by `keepMoneyTogether`.
+- Next: part 2 of the HR and time plan (shifts, rota, holidays, overtime approval, lateness, Timesheets filters and export).
+
+# HR part 2: shifts, rota, overtime (2026-12-20)
+
+- Server: `app/Domain/Hr/{Timesheet,WorkPlan,WorkTimeService,Holidays}.php`, `app/Domain/Office/WorkTimeScreen.php`,
+  `WorkTimeController`, migration `2027_02_09_100001`. Payroll reads `Timesheet`; `PayrollService::decideDeductions`.
+- Screens: `TimesheetsPage`, `RotaPage`, `WorkingHoursPage`, the attendance panel on `PayrollRunPage`, `MyHrPage`.
+- Tests: `WorkTimeTest` (night shifts, rota, holidays, approval once, weekly limit, deductions, branch scope).
+- Next: part 3 clock-in devices (paid licence option, like Sensors): hub, Hikvision, ZKTeco and lookalikes, file import;
+  `attendance_events.user_id` is NOT NULL, so staff without a sign-in need a way in. Part 4: Suprema, Anviz, Dahua,
+  payslips by e-mail, WhatsApp or SMS notice.
+
+# Resume note: demo clock-in devices, 2026-12-21
+
+Branch `demo-clock-devices`.
+- `DemoPeople::clocks()`: where the add-on is on, a Hikvision device sits at the last manufacturing branch and a ZKTeco device at the last retail_wholesale branch. Their staff without a sign-in get numbers 1001 and up.
+- `DemoPeople::scans()`: in and out every working day through `ClockService::record`. Number 1099 is left unlinked for the last three days.
+- `erp:demo-live` sends heartbeats, so the devices stay "Working".
+- `config/clock.php`: in a demo copy (`ERP_DEMO`) both brands are on by default.
+- `DemoBuildTest` checks the devices, the counted scans and the waiting number.
+
+# Allowances and deductions (part 2 of the payroll items plan)
+
+- `pay_items` (types) and `employee_pay_items` (who, how much, from and to), `App\Domain\Hr\PayItems`: `save()` needs `payroll.prepare`, `give()` needs `hr.manage`, `forMonth()` feeds `PayrollCalculator`. Migration `2027_02_16_100001` moves `employees.transport_allowance_minor` and `meal_allowance_minor` into rows and drops the columns; `down()` puts them back.
+- Payslip `lines` of these carry `item`, `name` and `account`; `AutoPoster::payroll` posts deductions from them (`staff_deductions`, 2234, when no account was chosen).
+- `HrScreen::payChanges()`: what differs from the payroll before it. Pages: `PayItemsPage`, `PayLines` (employee form).
+- Permission `payroll.rules` (Accountant, Finance Manager, Owner): `PayrollProfileRules::canConfirm()`. The menu shows the rules only to people who cannot open Payroll.
+- Tests: `PayItemsTest`, `PayrollCalculatorTest`.
+- Next, all free: one-off pay (bonus, 13th month) with GRA's bonus rule; employee and pay import, dated salary changes; client-made entries for the fixed lists.
+
+# Bonuses and 13th month pay (part 3 of the payroll items plan)
+
+- `payroll_bonuses` (person, name, year, month, amount), `App\Domain\Hr\Bonuses`: `give()`, `change()`, `remove()` need `payroll.prepare` and a payroll that is not approved yet. `usedThisYear()` sums what other approved payrolls of the year taxed at the bonus rate; `changedSince()` stops approval of an outdated draft.
+- `PayrollCalculator`: lines `BONUS` and `BONUS_TAX`; `paye_minor` includes the bonus tax. Payslips keep `bonus_minor`, `bonus_low_minor` (taxed at the bonus rate) and `bonus_room_minor` (the year's limit).
+- Rules key `bonus` (`rate_bp`, `limit_bp`), added to every set of rules by migration `2027_02_18_100001`.
+- Page `BonusesPage` (`/office/bonuses?month=2026-12`), `BonusController`, `HrScreen::bonuses()`. Demo: a 13th month in December, a sales bonus at the end of the other quarters.
+- Tests: `BonusesTest`.
+- Next, all free: employee and pay import with dated salary changes; client-made entries for the fixed lists.
+
+# Demo: one-click till, payslips, duplicate tills (2026-12-24)
+
+- `App\Domain\Demo\DemoTill`: one pending "Presenter till" per branch's first till (reissued code while waiting; a new one once paired). `POST /office-auth/demo-till` (404 unless `DemoMode::signIns()` is on: demo + this PC or ERP_DEMO_SHOW_SIGN_INS). Sign-in page: `DemoTill` in `pos/office/src/auth/SignIn.tsx`.
+- Till: `pos/src/pairLink.ts` reads `#pair=CODE` once (removed from the address), enrols by itself; an already paired browser re-pairs only when the cached bootstrap says demo and nothing is queued.
+- `DemoPairings::read()` carries only devices with `last_seen_at` (the build's own tills never call in).
+- `DemoPeople`: employee e-mail = user's, else `first.last@demo.zionex.test`; every 7th without a sign-in has none.
+
+# Your own lists (part 5, the last of the payroll items plan)
+
+- `App\Domain\Org\OwnLists` holds every list (`LISTS`): permission, code length, flags (how an entry behaves) and the system's entries that cannot be hidden. The system's entries stay as constants; `list_entries` (migration `2027_02_21_100001`) keeps a company's own ones and the system's ones it hides.
+- **Use it instead of the constants:** `label()` to show a record, `choices($list, $current)` to offer, `has()` to accept, `find()` for a file, `that($list, $flag)` for behaviour. Read once per request (`RequestMemo`, forgotten when an entry is saved).
+- Changes need the list's permission company-wide, at head office. `list_entry` is in the `org` sync group, so branch servers and their tills get them; a till gets return reasons with its settings.
+- Types of leave have their own table (`leave_types`) and go through `App\Domain\Hr\LeaveTypes`, on the same page.
+- Page: `OwnListsPage` (`/office/own-lists?list=…`), also from **Leave → Types of leave**. Tests: `OwnListsTest`.
+- To add another list: a constant, an entry in `LISTS` and `builtIn()`, and the helpers where it is used. The code length must fit the column (a test checks it).
+
+# Payroll rules by date (part 1 of the payroll items plan)
+
+- `HrBaseline::GHANA_CHANGES`: every change in the law since 2024 with its first month; `ensure()` adds the missing ones on top of the company's own figures, also on an update (migration `2027_02_14_100001`). A new law = a new entry, never an edit.
+- `PayrollProfile::inForce($day)` replaces "the newest profile" everywhere; `usedBy()` locks a set once a payroll was approved with it. `PayrollRun::rulesChanged()` blocks approving a stale draft.
+- `POST /office-api/payroll-rules` adds a set (`payroll.approve`); `?id=` reads, confirms or exports one set.
+- Tests: `PayrollRulesByDateTest`, `PayrollCalculatorTest`.
+- Next, all free: own allowances and deductions; one-off pay (bonus, 13th month) with GRA's bonus rule; employee and pay import, dated salary changes; client-made entries for the fixed lists.
+
+# HR part 4: payslip sending, Suprema and Anviz (2026-12-24)
+
+Done (branch hr-part4):
+- `App\Domain\Hr\PayslipSender`: paid runs only; payroll.prepare or payroll.pay; dompdf → `print.payslip-pdf` → qpdf with a QPDFJob JSON file (`--job-json-file`; password never on the command line; the file is deleted with the unlocked copy). An @file of arguments did not work with Ubuntu's qpdf 11. Rows in `payslip_sends`; messages through `Messenger::queue` (now takes an attachment). Audit `payroll.payslips_sent` + outbox.
+- Employee `payslip_password` (encrypted cast, hidden), set by `HrService::setPayslipPassword` (own record only).
+- Routes: `POST office-api/payroll/{id}/send`, `GET office-api/payroll/{id}/sends`, `POST office-api/my-hr/payslip-password`.
+- `App\Domain\Clock\Suprema`, `Anviz`, `Fetchers` (brand → fetcher; `clock:fetch` and the Test button use it).
+- Tests: `PayslipSendingTest` (skips the PDF part when qpdf is missing; CI installs qpdf), `ClockMoreBrandsTest`.
+
+Waiting on the owner: a real Suprema / Anviz device to switch the brands on; Dahua partner registration.
+Unconfirmed from vendor documents: which BioStar 2 event codes are successful scans (0x1000-0x10FF, 0x1300-0x13FF assumed), and the meaning of Anviz `checktype` (in/out comes from the order of the day).
+Dev: qpdf for local tests is in the main checkout's `server/storage/app/tools/qpdf/…/qpdf.exe` (git-ignored); point `ERP_QPDF` at it.
+
+# Dated salaries and employee import (part 4 of the payroll items plan)
+
+- `employee_salaries` (employee, `starts_on` = first of a month, amount, reason) replaces `employees.basic_salary_minor`. Migration `2027_02_20_100001` makes one row for each employee from the month they joined; `down()` puts today's salary back.
+- `App\Domain\Hr\Salaries`: `on(ids, day)`, `of(employee, day)`, `set()`, `remove()`, `openMonth()` (first month that can change), `changedSince(run)`. `HrService::saveEmployee` still takes `basic_salary_minor`: a new person's holds from when they joined, a different one starts in the first open month.
+- `EmployeesImporter` (`employees` in `ImportService::TYPES`). `Importer` has `available()` (not on a branch server) and `confidential()` (uploads wait in `imports/confidential`; deleted after import, or after two days by `erp:imports`). `GoLiveScreen::importRecord()` limits results to the kinds a person may import.
+- Pages: `SalaryPanel` on the employee form; the Employees list has **Import from Excel**.
+- Tests: `SalariesAndImportTest`.
+- Next, free: client-made entries for the fixed lists (part 5).

@@ -3372,3 +3372,161 @@ paper, and there was no place for the discount. Leaving the box unticked would h
 - **Money really paid above the right total stays as supplier credit,** because it did leave the account.
 - **Nobody raises what is owed on their own entry,** nor accepts a difference on it.
 - **Old purchases are listed, not changed.** Only someone with the paper can tell what is right.
+
+# Clock-in devices (HR part 3), 2026-12-20
+
+**Found**
+- Clock events belonged to a sign-in (`attendance_events.user_id` NOT NULL). The demo alone has 34 employees with no sign-in, and staff such as cleaners and guards usually have none, so they could not clock in.
+- No test device exists yet and no client needs one soon (owner, 2026-12-20). ZKTeco's push protocol document is only on distributors' sites. Two copies refused automated reading, and a third held only the introduction (it confirms HTTP and the device families). Hikvision's ISAPI pages need its partner portal. The owner is registering SyncLytics there.
+
+**Decided**
+- Paid add-on `clock_devices` (owner). Also added to SES Licensing (PR washeeb/SES-Licensing#11).
+- Clock events belong to the employee: `employee_id` added and filled for every event (one-time fill in the migration, with the append-only trigger paused for it). `user_id` is optional. The timesheet reads by employee, and by sign-in for events made before the employee was linked. A branch server that sends events without the column gets it filled at head office.
+- One clock-in number per employee, the same on every device (`employees.clock_no`, unique per company).
+- Scans are kept as they came (`clock_scans`: number, time, the device's in/out and code) and then counted:
+  - the in/out pressed on the device, else the order of the day (first in, next out, up to 16 hours for night shifts);
+  - a repeat within 2 minutes is kept but not counted;
+  - an unknown number waits until HR gives it to someone;
+  - a time more than 5 minutes ahead is kept as "device clock fast".
+  - The same scan sent twice is kept once.
+- No fingerprints or faces are ever stored. ZKTeco is told to send attendance logs only. Photos in Hikvision events are dropped.
+- **ZKTeco:** `/iclock/cdata` (handshake and ATTLOG, answered `OK: n`), `/iclock/getrequest` (no commands) and `/iclock/devicecmd`, at the root without sessions (the device's path is fixed).
+  - An unknown or switched-off serial number gets 404, so the device keeps its scans for later.
+  - The serial number is not secret. The optional "only from this address" setting closes that gap where the branch has a fixed address.
+  - Old firmware needs plain http: the guide adds `/iclock/*` to the plain-http block.
+- **Hikvision:**
+  - Push goes to `/api/v1/clock/hikvision/{40-character secret}`, as JSON or multipart; heartbeats only mark the device alive.
+  - Fetch uses `POST /ISAPI/AccessControl/AcsEvent?format=json` with digest auth: major 5, all minors, 30 per page, from 10 minutes before the last fetch.
+  - "Test the connection" reads `/ISAPI/System/deviceInfo`.
+  - A scan is an access-control event (major 5) with `employeeNoString`. Events without a person (a door opening, a face not recognised) are not counted. The device's code is kept on each scan to check this on a real device.
+- **Proven-on-a-device switch:** `CLOCK_DEVICE_BRANDS` (empty by default). Each brand's live connection stays off for clients until it has been tested on a real device. File import works with the add-on alone.
+- **Head office only**, like the rota: employees and their numbers live there. Fetching runs `erp:clock` every 5 minutes.
+- **Access:** HR sets devices up (new permission `clock.manage`, HR manager and owner). Branch managers see their branches' devices and scans (`attendance.manage`). IT Admin gets nothing implicitly.
+
+**Not done yet**
+- Proof on real devices. Sending names and numbers to the devices (Hikvision UserInfo, ZKTeco DATA UPDATE USERINFO). Suprema, Anviz and Dahua (part 4).
+
+## 2026-12-20 HR lists and payslips
+- **Owner's decisions:** filters, exports and payslip printing are free. Branch managers handle time (staff list, shifts, clock-ins, overtime) and never see pay. Overtime will be paid only after a manager approves it.
+- **Payslips are printed by the browser**, not made as a PDF on the server: the page sets its own paper size, and a long payslip is set a little smaller until it fits. Checked as real PDFs with 5 and 14 lines in all nine paper and direction choices: one page a person (or one sheet for two), nothing cut off.
+- **Filtering a payroll uses the payslip, not the employee today:** branch, department and payment method are as they were that month. Employment type was not kept before; older payslips use today's.
+- **Ticked people go in the page address**, so at most 150 at a time; more than that is done with the filters.
+- **SSNIT and Ghana Card numbers** are exported only for people who manage HR.
+
+## 2026-12-20 Details behind report figures
+- **Owner's decisions:** details open in a side panel, not on a page of their own; every report that adds things up gets it, not only Spend analytics.
+- **The panel adds up the same lines as the report**, through the same class and the same branch limits, so its total is always the figure that was clicked.
+- **A month still running is compared with the same days of the month before**, not with the whole of it.
+- **Supplier bills are listed only for people who may see supplier bills.** Others get the totals and a line saying why.
+- **% sign:** the server keeps an ordinary space, because the same text goes out by SMS, where a no-break space makes the message cost double. The screens join the number and its sign.
+- **Found on the way:** Spend analytics did not apply branch limits, so a manager of one branch saw the whole company's spend. It now shows the branches where the person may see payables or approve purchases.
+- **Found on the way:** Print on report exports downloaded the PDF, because only list exports knew about printing. The exporter itself now handles it.
+
+# Shifts, rota, overtime approval and lateness (HR part 2, 2026-12-20)
+
+**Asked:** set up shifts and overtime; look everywhere for the same need. Owner's answers: free; a manager approves
+overtime before it is paid; lateness and absence are only reported unless HR chooses to suggest or make deductions;
+fixed weeks plus a rota per branch; branch managers handle time, never pay.
+
+**Decided, and why**
+- The plan for a day: published rota → the person's weekly hours → the department's → none. With no plan nobody is late
+  or absent: a company that sets nothing up sees no false alarms. A draft rota counts for nothing.
+- Shifts and weekly hours keep their earlier times (`versions`, from a date), so a change never rewrites a month already
+  worked. Assignments have a start date for the same reason.
+- Overtime is what goes beyond the person's standard day (or the weekly limit), not beyond the shift: the standard day
+  is what their hourly pay is worked out from. On a planned day off all hours count; on a holiday only if HR says so.
+- A decision on overtime keeps the hours it was made on. If a clock correction changes them, it waits again.
+- `overtime_from` is set to the day after the last approved payroll when updating, so no hour is paid twice. Later
+  approvals go into the next payroll as their own line ("from an earlier month").
+- Payroll cannot be approved if overtime was decided after it was calculated: recalculate first.
+- A deduction costs basic pay ÷ the minutes planned that month, so a month of absence is never dearer than the month's
+  basic. The Labour Act limits deductions: the page says to check the contracts first, and the standard is report only.
+- Nobody approves their own overtime. Managers decide for the branches of their `attendance.manage` scope; the setup
+  needs `hr.manage`.
+- The break is taken off after six hours of work, unless the person clocked out for it.
+- More than 20 hours between in and out is a missing clock event, not a very long shift.
+
+**Known limits**
+- Someone who left and whose overtime is approved after their last payroll must be paid by hand.
+- Someone without a sign-in cannot clock in yet; the clock-in devices (part 3) will need that.
+
+# Demo clock-in devices, 2026-12-21
+
+- **Asked:** the owner asked for a sample device and scans in the demo (2026-12-21).
+- **Decided:**
+  - Two devices, one per brand, at branches whose staff work away from the till (a factory and a warehouse). The scans come only from staff without a sign-in, so the page shows what tills cannot do.
+  - One waiting number gives the presenter something to do on the spot.
+  - Both brands are on in a demo copy by default, because a demo never talks to a real device. Real installs stay off until each brand is proven.
+  - The demo's every-minute task keeps the devices in touch. Otherwise every device would show "Quiet" a day after the nightly build, and the menu would show a warning.
+
+# Allowances and deductions
+
+- **Found:** only transport and meal existed, as two columns on the employee, always taxed, with no dates. Union dues or a credit union could only be put under staff welfare.
+- **Decided (owner, free for every client):** the company makes its own types. Whoever prepares payroll adds a type; HR gives it to people; the approver sees every change since the last payroll.
+- **Whole months:** payroll is monthly, so an item counts from the first day of its first month to the last day of its last. The same item twice for one month is refused.
+- **% of basic** means the monthly basic salary, before unpaid leave. An allowance shrinks with unpaid leave only where the type says so (off by default, as transport and meal always worked).
+- **Deductions never take pay below zero:** they take what is left after tax, SSNIT, Tier 3 and welfare, and come before loans. A shortfall is not carried to the next month.
+- **What a type is** (allowance or deduction, amount or %) cannot change once people have it: their amounts would change meaning. Name, tax and account can.
+- **Kept apart:** welfare and Tier 3 stay their own fields, since they have their own accounts and tax rule. Benefits in kind (car, housing) come later.
+- **Accountants:** confirming the rules used to need the permission to approve payroll, which also shows pay. It is now a permission of its own; people who approve payroll still have it.
+
+# Bonuses and 13th month pay
+
+- **Found:** GRA (gra.gov.gh, PAYE) taxes "total bonus payments … in a year of assessment" at 5% up to 15% of the annual basic salary, and adds the excess to income at the graduated rates. The page does not mention a 13th month or SSNIT on bonuses.
+- **13th month is treated as a bonus**, the usual reading, and no SSNIT is taken because SSNIT is on basic salary. The accountant can set the rate and limit in the rules.
+- **Annual basic** is 12 × the basic salary of the month the bonus is paid, also for people who joined during the year. GRA's page does not say otherwise.
+- **The year's limit is counted from approved payrolls.** If another month is approved after a draft was worked out, the draft must be recalculated, so the limit cannot be used twice.
+- **Non-residents** (20% on bonuses and overtime, per the same page) are not handled: payroll does not record residence. Left for later.
+- **Paid with the month's payroll**, not as a run of its own: payroll has one run per month, so there is one payslip, one approval and one payment. A bonus for a month already approved goes with a later month.
+- **Two people:** whoever enters or changes a bonus cannot approve that payroll, even if someone else prepared it.
+- Bonuses earned but not paid until later are not accrued month by month; the cost is booked in the month they are paid.
+
+# Demo till in one click; duplicate demo tills (2026-12-24)
+
+**Found.** Setup → Devices in the demo listed every till twice. `DemoPairings` treats any active device enrolled after the last build as the presenter's; the build's own tills once matched, and each restore stamps `enrolled_at = now()`, so they were copied into every rebuild. The presenter's real pairings are the only ones that have called in (`last_seen_at`).
+
+**Asked.** Can the existing demo tills be used without making a new one? No: an enrolled device never enrols again (that is what stops a copied browser posing as a till), and the build throws their keys away.
+
+**Decided (owner, 2026-12-24).** A one-click "Open this branch's till" on the demo sign-in page, demo only, on the pages that already hand out the demo's sign-ins. The till accepts `#pair=CODE` anywhere (it is only the code typed for you), but forgets an existing pairing only in the demo with nothing unsent.
+
+# Your own lists
+
+- **Found:** ten lists people choose from were fixed in code, and types of leave could only be changed in the database. A company with a reason of its own chose *Other* and wrote a note, which reports cannot group.
+- **The system's entries stay in code.** Rules depend on some of them (damaged goods go to quarantine, a stock received with a cost needs one), so they cannot be renamed. They can be hidden, except those that forms or services start from.
+- **An own entry says how it behaves.** Without that, a loss under an own reason would skip the photo the company asks for.
+- **Nothing is deleted.** Records keep the code of their entry, so an entry is hidden instead.
+- **Company-wide permission.** Every branch chooses from the same list, so a branch's manager cannot change it. Each list follows the permission of its own area.
+- **No colon in a name.** Stock movements keep "reason: note" and the shrink report groups by what is before the colon.
+- **Paid or unpaid cannot change once a type of leave was taken:** it would change what payroll works out for a month still open.
+- **Own ticket types are not shown to customers** on the web form unless the company says so.
+- **Left as they are:** lists whose every entry has its own rules or accounts (payment methods, account types, statuses), and the rider's reasons, which already take any text under *Other*.
+
+# Payroll rules by date
+
+- **Found:** payroll still used the 2024 PAYE bands. GRA's PAYE page lists new ones from 1 September 2026 (Act 1178). The page could only overwrite the one set, so a correction would also have changed the rules of earlier months. SSNIT's maximum insurable earnings were not applied at all. The payroll page warned about unchecked rules, but nothing said so when approving.
+- **Decided:** rules are sets with a first month. The two known changes ship with the product and are left unchecked, so each company's accountant still confirms them. Unchecked rules warn and do not block: a payroll must not be stopped because the accountant is away.
+- **SSNIT maximum:** applied to the whole 18.5 %, Tier 2 included, since both tiers are shares of the same contribution. The accountant can change or clear it.
+- **Sources:** gra.gov.gh (Pay As You Earn), SSNIT public notice of January 2026 (GHS 69,000 a month; highest contribution GHS 9,315). Some payroll blogs print other band widths; GRA's own table was used.
+- **Not built:** a report of tax overpaid since September 2026. The owner confirmed no client has run payroll for those months.
+
+# Payslip sending and two more clock-in brands (2026-12-24)
+
+**Found.** dompdf can only lock a PDF with RC4, which is broken. BioStar 2's local API (login → `bs-session-id`, `POST /api/events/search`) and Anviz CrossChex Cloud (`authorize.token`, `attendance.record/getrecord`) are documented publicly; Dahua's HTTP API is under NDA.
+
+**Decided (owner, 2026-12-21).**
+- Payslips: HR presses Send (all or ticked) on a paid payroll; e-mail with a PDF locked with AES-256 by qpdf; the notice by WhatsApp/SMS carries no amounts. Free.
+- Password: each person sets their own; until then their date of birth (DDMMYYYY). Stored encrypted (qpdf needs it back), never shown; the e-mail names which password, never the password.
+- No qpdf → no e-mail (never an unlocked payslip), and the sent list says why. Installers add qpdf on Docker, Ubuntu and Windows (Windows checks qpdf's published SHA-256).
+- Suprema and Anviz now, off until proven on a real device (as Hikvision and ZKTeco). Dahua waits for the partner programme; files work meanwhile.
+
+**Why.** Pay is private: a payslip forwarded by mistake or read on a shared mailbox cannot be opened, and a phone's lock screen shows no amounts. Asking the vendor server (BioStar 2, CrossChex Cloud) works with any of their terminals without touching each device.
+
+# Dated salaries and employee import
+
+- **Found:** the employee held one salary figure. A rise agreed for next month had to be typed after this month's payroll, and the old figure was only in the audit log. There was no way to enter many employees at once.
+- **Whole months:** payroll is monthly, so a salary holds from the first of a month. A rise from the 15th is entered as the next month, or the difference is given as an allowance for one month.
+- **Paid months do not change.** A change starts after the last approved payroll. Back pay is given as an allowance (for example *Salary arrears*) for one month, so it is taxed as salary; a bonus would be taxed at the bonus rate.
+- **History before the upgrade is not known.** Each person starts with one row, from the month they joined, whose reason says the history began with the upgrade.
+- **Bank and MoMo details of existing employees are refused in a file.** Changing them on the page asks the person to prove who they are, because redirecting wages is a common fraud; a file would get round that. New people's details are taken.
+- **Matching:** employee number, else Ghana Card, else SSNIT number. A name alone never matches; the same name again is refused unless the row shows another card, SSNIT or phone number.
+- **Found on the way:** import history listed every kind of import to anyone who could import anything. With pay in files that matters more, so history, results and error reports now follow the permission of each kind.

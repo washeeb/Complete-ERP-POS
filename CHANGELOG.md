@@ -2,6 +2,74 @@
 
 ## [Unreleased]
 ### Added
+- **Clock-in devices** (paid add-on "Clock-in devices"): face, fingerprint and card terminals send each scan to the timesheets. **Hikvision** terminals send each scan, or a server in the same building asks them every 5 minutes; **ZKTeco** and devices built on it (ADMS / cloud server) send their scans. **Any brand:** bring in an Excel or CSV file of scans, look at it first, choose the columns when the file uses its own names. Only the person's number and the time are kept, never a fingerprint or a face.
+- **People → Clock-in devices:** each device with how it is doing (working, quiet, cannot reach it), its last scan and today's count, and what to type into it, with copy buttons. The scans, with filters, Export and Print. Numbers nobody has yet wait until HR gives them to an employee; then those scans count, in order. The menu shows a number when a device goes quiet or numbers are waiting.
+- **Clock-in number** on the employee form, the same on every device.
+- In or out comes from the device, or from the order of the day (first in, next out, night shifts too); a second scan within two minutes is kept but not counted. Optional: refuse scans from anywhere but the branch's fixed internet address.
+- Each brand's live connection is switched on only once it has been proven on a real device (`CLOCK_DEVICE_BRANDS`); files work for every brand.
+- **Payslips print one person to a page.** Choose A4, A5, or two people on an A4 sheet to cut apart, upright or sideways (automatic picks the way that suits the payslip). Each payslip has its own heading, with the person's branch, and the year so far. Print everyone, the people shown, or only those ticked.
+- **Payroll by department, branch, employment type, status and how people are paid**, with sorting, search and totals for each group. The pay sheet, the bank / MoMo list and a new export follow the same choice. A bank list that is not everybody has "part" in its name.
+- **Employees, Leave and Loans & advances** filter by branch, department and employment type, sort by any column, and export or print what they show. Employees also finds contracts that are ending, people without a sign-in and missing SSNIT or Ghana Card numbers. Payroll months and Users can be exported too.
+- **Print** next to Export on every list: the PDF opens ready for the printer.
+- **Click a figure in a report to see what is behind it.** A panel slides in with the key figures, a comparison with the time before, the figure split in other ways, and the bills or sales it adds up from. Each of those opens its own page, and Back returns to the panel. Arrows go to the month before and after. Export and Print give everything in the panel.
+- It works in: **Spend analytics** (months, suppliers, categories, departments, how it was bought, and the figures at the top), the **monthly trend on Home**, **Shrink**, **Insights** (customer groups, the cash-flow weeks, cashiers), **Rep performance** and **Tips & voids**. Top items, customers on a van route and commission receipts now open their own pages.
+- **Shifts, weekly hours and a rota.** HR sets the shifts (night shifts too, with the unpaid break) and the weekly hours of a person or a department. Branch managers plan each week on the new **Rota** page: pick days, choose the shift, copy the week before, publish, print. It warns when someone is on leave or has under 8 hours of rest.
+- **Lateness, leaving early and absence** on the timesheets, worked out from the rota or the weekly hours. HR chooses what payroll does with them: only show them, suggest a deduction HR accepts or removes in the draft, or deduct automatically. Only showing them is the standard.
+- **Overtime rules:** the rates for days off and public holidays, a weekly limit, and the shortest overtime that counts.
+- **Public holidays** are filled in for Ghana; add Eid or move a day under **Working hours**.
+- **My leave & payslips** shows your shifts for the next two weeks, your hours this month and any clock-out that is missing.
+- **The sales demo has clock-in devices:** a Hikvision face terminal at the factory and a ZKTeco fingerprint reader at the wholesale warehouse. Staff there without a sign-in scan in and out each day, with the odd double scan. A new casual's number waits for HR to give it to someone. The devices stay "Working" while the demo runs. The presenter script has the walk-through.
+- **Your own allowances and deductions (free for every client).** Payroll → **Allowances and deductions**: add housing, fuel, phone, risk… or union dues, credit union… as an amount or a % of basic salary. An allowance is taxed or not, and may get smaller with unpaid leave. A deduction names the account it is owed on until it is paid over. Transport and meal are the first two in the list.
+- **On the employee's page:** give any of them, with a first and last month, so a rise or an end date is entered once and payroll follows it.
+- **Pay changed since last month** on each payroll: every salary, allowance and deduction that differs, who is new and who has gone, for the person who approves.
+- The payslip spreadsheet has a column for each allowance and deduction.
+- **Accountants can open and confirm the tax and SSNIT rules** (new permission *See and confirm the PAYE and SSNIT rules*) without seeing anyone's pay.
+- **Bonuses and 13th month pay (free for every client).** Payroll → **Bonuses**: give one to everyone, to a branch, department or employment type, or to people you choose, as an amount or a % of a month's basic salary. People who joined this year can get the share of the months they worked. It is paid with the payroll of the month you choose.
+- **GRA's bonus tax:** a year's bonuses are taxed at 5% up to 15% of the annual basic salary, added up across all the payrolls of the year. The rest is taxed in the PAYE bands. No SSNIT is taken, since that is on basic salary. The payslip shows the bonus and its tax on their own lines.
+- **For the approver:** the payroll lists the bonuses in it. Whoever entered one cannot approve that payroll, and a payroll must be recalculated when a bonus changed after it was worked out.
+- The bonus rate and limit are part of the **Tax and SSNIT rules**, and the payslip spreadsheet has a bonus column.
+- **Sales demo: Open this branch's till.** The demo sign-in page (on the presenter's own PC) pairs the browser with a branch's spare till in one click, in a new tab, with no code to type. A browser already paired with another branch becomes that branch's till when nothing is waiting to be sent. Real installs have no such button.
+- **Sales demo: payslips by e-mail.** Demo staff have made-up e-mail addresses (a few have none), so **Send payslips** shows the locked PDF, the notice and the "why not" list. The presenter script has a *Sending payslips* section.
+- **Your own lists (free for every client).** **Setup → Your own lists** adds your own entries to the lists people choose from: types of leave, stock adjustment and stock count reasons, customer and supplier return reasons, disposal methods, import cost types, lead sources, ticket types and sources, and equipment categories. Entries you never use can be hidden. Nothing is deleted, so old records keep what was chosen.
+- An entry of your own can behave like the system's: an adjustment reason can be a loss that needs a photo, a return reason can send goods to quarantine, a supplier return reason can count in the supplier's score, a ticket type can look up the warranty or show on the web form.
+- **Types of leave:** HR sets the working days a year, whether it is paid and whether it needs a document.
+- **Tax and SSNIT rules by date.** Each set of rules starts in a month, and payroll uses the set in force for the month it pays. **New rules** (Payroll → Tax and SSNIT rules) copies the set on screen so the accountant changes only what the law changed; earlier months keep theirs.
+- **SSNIT's maximum insurable earnings:** contributions stop at a basic of GHS 69,000 a month from January 2026 (SSNIT public notice), and the limit can be changed on the same page.
+- **Send payslips** (free): on a paid payroll, HR sends to everyone or the people ticked. Each person gets an e-mail with their payslip as a PDF locked with AES-256 by their own payslip password (or, until they set one, their date of birth as DDMMYYYY), and a WhatsApp or SMS that it is ready, without amounts. **Payslips sent** lists each person, whether each message went and why not (with no SMS provider yet, the message is kept and shows *Not sent (no provider set up)*).
+- **My leave & payslips → Set payslip password**: kept encrypted, never shown to HR; only that it was set goes in the audit log.
+- Message wording *Payslip sent to a member of staff* (e-mail, WhatsApp, SMS) under Messaging → Templates.
+- **Clock-in devices: Suprema** (through the BioStar 2 server, 2.7.14 or newer) and **Anviz** (through CrossChex Cloud): this server asks for new scans every 5 minutes, and **Test** shows the answer. Both stay off (`CLOCK_DEVICE_BRANDS`) until proven on a real device. Dahua: files of scans until the partner programme gives its API.
+- **Pay rises from a month (free for every client).** On an employee's page, **Change salary** takes the new basic salary, the month it starts and the reason. Enter it as soon as it is agreed: payroll switches by itself, and the page keeps the history.
+- **Employees and pay from Excel (free for every client).** People → Employees → **Import from Excel**: add everyone at once, or download the current list, change salaries and allowances, give the month they start, and import it again. Every one of your own allowances and deductions has its column.
+### Changed
+- **Staff without a sign-in** can clock in (on a device or by a manager's correction) and are listed on the timesheets. Clock events now belong to the employee; every event so far was given its employee.
+- **Payroll pays overtime only after a manager approved it** (Timesheets, one day or all at once; not your own). What is approved after the month is paid comes with the next payroll. Months already paid are not touched. Waiting overtime shows in To-do and on the draft payroll.
+- **Timesheets** filter by branch, department, employment type and problem (late, absent, overtime waiting, clock-in or -out missing), for a month or any dates, and export or print as totals or day by day.
+- **Leave days** follow the person's weekly hours and no longer use up public holidays.
+- A clock-in and -out on two sides of midnight, or of the end of a month, counts as one shift on the day it started.
+- Transport and meal allowances moved from the employee's pay fields into the list, with the same amounts. Payslips already made are unchanged.
+- A new account, *Other deductions from pay payable* (2234), holds deductions with no account of their own.
+- The cash flow forecast leaves bonuses out when it uses the last payroll to estimate the coming ones.
+- Stock adjustment files accept the reason's name as well as its code.
+- The entry checks show the name of an adjustment's reason instead of its code.
+- **PAYE follows the Income Tax (Amendment) Act, 2026 (Act 1178) from September 2026:** first GHS 588 free, then 5, 10, 17.5, 25, 30 and 35 % above GHS 50,000 (gra.gov.gh). Months up to August 2026 keep the 2024 bands. The new set waits for an accountant to check and confirm it.
+- Rules an approved payroll used can be confirmed but no longer changed; a change is a new set from a later month.
+- A draft payroll worked out on rules that have changed since must be recalculated before it can be approved. Approving on rules no accountant has checked shows a warning.
+- The installers add **qpdf** (Docker image, Ubuntu packages, Windows download checked against qpdf's published SHA-256, and the Windows offline pack). Without it, payslips are not e-mailed and HR is told why (`ERP_QPDF`).
+- A draft payroll must be recalculated when a salary changed after it was worked out.
+- HR managers now see **Import data**, with the employee import only.
+### Fixed
+- The payslip heading showed only once for the whole set, and always the company's; it is now on every payslip, with the person's own branch.
+- **The % sign no longer drops to the line below its number**, anywhere in the back office or on the till. Large amounts stay inside their cards too.
+- On a phone, the figures in report tables show next to the names instead of off the edge of the screen.
+- **Print** on a report opens the PDF ready to print instead of downloading it.
+- **Sales demo:** each rebuild copied the demo's own tills as if the presenter had paired them, so Setup → Devices showed every till twice. Only devices that have called in are carried over now.
+- The import history, results and error reports are shown only to people who may run that kind of import. Before, anyone who could import one thing could open the results of all.
+### Security
+- Printing payslips or the pay sheet, and downloading the bank list, are now in the audit log (who, which month, how many people, which filters).
+- **Spend analytics shows branch managers only their own branches' spend.** It showed the whole company's before. It also follows the industry and branch chosen at the top of the page.
+- An import cannot change the bank or MoMo details of someone already employed; that is done on their page, with a check of who is making the change. Employee files are deleted from the server once imported, or after two days if they never are.
+### Added
 - **Supplier discounts, free goods and delivery.** On direct purchases and supplier bills: a discount on the whole
   invoice or on one product (an amount or a percentage), bonus goods, and delivery on the same invoice. They go into
   what each product really cost.
