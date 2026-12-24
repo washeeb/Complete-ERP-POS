@@ -96,9 +96,15 @@ it('says why a payslip could not go, and sends nothing for someone without the r
     ($this->paid)();
     config(['erp.qpdf' => 'no-such-qpdf-here']);
     $r = $this->actingAs($this->hrm, 'web')->postJson("/office-api/payroll/{$this->run->id}/send")->assertOk()->json();
-    expect($r['message'])->toBe('3 not sent.')
-        ->and(collect($r['skipped'])->pluck('why')->unique()->values()->all())->toBe(['qpdf is not installed on the server, so the PDF cannot be locked', 'No e-mail address'])
-        ->and(Message::where('template_key', 'payslip')->count())->toBe(0);
+    // No SMS provider yet: the notices are still kept (the relay then says "no provider set up"), never an unlocked PDF.
+    expect($r['message'])->toBe('3 notices sent.')->and($r['skipped'])->toBe([])
+        ->and(PayslipSend::pluck('email_note')->unique()->sort()->values()->all())->toBe(['No e-mail address', 'qpdf is not installed on the server, so the PDF cannot be locked'])
+        ->and(Message::where('template_key', 'payslip')->pluck('channel')->unique()->all())->toBe(['sms']);
+    // With the payslip message switched off too, nothing goes, and HR is told why for each person.
+    DB::table('message_templates')->where('key', 'payslip')->update(['is_active' => false]);
+    $r = $this->postJson("/office-api/payroll/{$this->run->id}/send")->assertOk()->json();
+    expect($r['message'])->toBe('3 not sent.')->and(collect($r['skipped'])->pluck('why')->unique()->values()->all())
+        ->toBe(['Payslips by e-mail are switched off (Messaging → Templates)']);
     expect(fn () => app(PayslipSender::class)->send(actorFor($this->cashier), $this->run->fresh()))->toThrow(AccessDenied::class);
     $this->actingAs($this->cashier, 'web')->postJson('/office-api/my-hr/payslip-password', ['password' => 'abc', 'password_confirmation' => 'abc'])->assertStatus(422);
 });

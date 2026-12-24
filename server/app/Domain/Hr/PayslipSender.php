@@ -63,7 +63,9 @@ final class PayslipSender
         $wa = Templates::find($tenant->id, 'payslip', 'whatsapp');
         $sms = Templates::find($tenant->id, 'payslip', 'sms');
         $useWa = $wa?->is_active && $this->messenger->provider($tenant->id, 'whatsapp');
-        $notice = $useWa ? $wa : ($sms?->is_active && $this->messenger->provider($tenant->id, 'sms') ? $sms : null);
+        // WhatsApp when it is set up, else SMS, as other messages: with no SMS provider yet the message is still kept, and the
+        // sent list says "Not sent (no provider set up)", so HR sees what is missing.
+        $notice = $useWa ? $wa : ($sms?->is_active ? $sms : null);
         $qpdf = $mail?->is_active ? self::qpdf() : null;
         $people = Employee::whereIn('id', $slips->pluck('employee_id'))->get()->keyBy('id');
         $year = PayslipList::yearSoFar($run, $slips->pluck('employee_id')->all());
@@ -99,7 +101,7 @@ final class PayslipSender
                     'password_kind' => $kind, 'email_status' => 'skipped', 'notice_status' => 'skipped'];
                 $email = filter_var((string) $e->email, FILTER_VALIDATE_EMAIL) ? (string) $e->email : null;
                 $why = match (true) {
-                    ! $mail?->is_active => 'Payslips by e-mail are switched off (Setup → Templates)',
+                    ! $mail?->is_active => 'Payslips by e-mail are switched off (Messaging → Templates)',
                     ! $email => 'No e-mail address',
                     ! $qpdf => 'qpdf is not installed on the server, so the PDF cannot be locked',
                     $kind === null => 'No payslip password and no date of birth',
@@ -125,7 +127,7 @@ final class PayslipSender
                     $row['notice_status'] = $m ? 'queued' : 'skipped';
                     $tally['noticed'] += $m ? 1 : 0;
                 } else {
-                    $row['notice_note'] = ! $notice ? 'No WhatsApp or SMS set up for payslips' : 'No phone number';
+                    $row['notice_note'] = ! $notice ? 'Payslip messages are switched off (Messaging → Templates)' : 'No phone number';
                 }
                 PayslipSend::create($row);
                 if ($row['email_status'] !== 'queued' && $row['notice_status'] !== 'queued') {

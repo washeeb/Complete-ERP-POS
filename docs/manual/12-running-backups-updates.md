@@ -259,7 +259,7 @@ Leave **Direction** on **Automatic** unless you want portrait or landscape yours
 **Sending payslips.** When the payroll is paid, **People → Payroll** shows **Send payslips**. It sends to everyone in the month, or only the people you ticked. Each person gets:
 
 - an **e-mail** with their payslip as a **locked PDF**. It opens only with their own **payslip password**, or until they set one, their **date of birth** written as DDMMYYYY (14 March 1990 is `14031990`). The e-mail says which one, never the password itself;
-- a **WhatsApp or SMS** saying the payslip is ready, **without amounts** (WhatsApp when it is set up for messages, else SMS).
+- a **WhatsApp or SMS** saying the payslip is ready, **without amounts** (WhatsApp when it is set up for messages, else SMS; with no SMS provider set up yet, the list says *Not sent (no provider set up)*).
 
 Staff set their payslip password under **My leave & payslips → Set payslip password**. It is not their sign-in password, and HR never sees it. **Why:** pay is private: a payslip forwarded by mistake, or read on a shared e-mail, cannot be opened by anyone else, and a message on a phone's lock screen shows no amounts.
 
