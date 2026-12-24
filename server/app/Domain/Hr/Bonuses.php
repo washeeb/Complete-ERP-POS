@@ -47,9 +47,10 @@ final class Bonuses
         }
         $start = Carbon::create($year, $month, 1);
         $end = $start->copy()->endOfMonth();
-        $currency = Tenant::find($actor->tenantId)->currency_code;
+        $places = Money::exponent(Tenant::find($actor->tenantId)->currency_code);
+        $money = fn (int $minor) => number_format($minor / 10 ** $places, $places);
 
-        return $this->recorder->transaction(function () use ($actor, $people, $name, $year, $month, $basis, $value, $share, $start, $end, $currency) {
+        return $this->recorder->transaction(function () use ($actor, $people, $name, $year, $month, $basis, $value, $share, $start, $end, $money) {
             $this->open($year, $month);
             $has = PayrollBonus::where('year', $year)->where('month', $month)->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->pluck('employee_id')->flip();
             $n = ['given' => 0, 'had' => 0, 'none' => 0];
@@ -67,9 +68,9 @@ final class Bonuses
 
                     continue;
                 }
-                $how = $basis === 'percent' ? ($value / 100).'% of '.Money::format($e->basic_salary_minor, $currency) : null;
+                $how = $basis === 'percent' ? ($value / 100).'% of '.$money($e->basic_salary_minor) : null;
                 if ($share && $worked < $month) {
-                    $how = ($how ?? Money::format($value, $currency)).", {$worked} of {$month} months";
+                    $how = ($how ?? $money($value)).", {$worked} of {$month} months";
                 }
                 $b = (new PayrollBonus)->forceFill(['tenant_id' => $actor->tenantId, 'employee_id' => $e->id, 'name' => $name, 'year' => $year, 'month' => $month,
                     'amount_minor' => $amount, 'how' => $how, 'created_by' => $actor->user->id, 'created_by_name' => $actor->name]);
