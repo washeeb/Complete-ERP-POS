@@ -189,7 +189,8 @@ final class PayslipSender
             // The password goes to qpdf in a file of its own (@file), never on its command line where others could read it.
             $args = Storage::disk('local')->path("{$dir}/{$p->id}.args");
             file_put_contents($args, implode("\n", ['--encrypt', $password, Str::random(32), '256', '--print=full', '--modify=none', '--extract=n', '--']));
-            $run = new Process([$qpdf, "@{$args}", $plain, Storage::disk('local')->path($locked)]);
+            // Files first, then @file, as qpdf's documentation shows it (qpdf 11 on Ubuntu refused the files after @file).
+            $run = new Process([$qpdf, $plain, Storage::disk('local')->path($locked), "@{$args}"]);
             $run->setTimeout(60)->run();
             // 3: done, with warnings about the PDF itself (older qpdf versions give some on generated PDFs).
             if (! in_array($run->getExitCode(), [0, 3], true) || ! is_file(Storage::disk('local')->path($locked))) {
