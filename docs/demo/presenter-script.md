@@ -140,11 +140,12 @@ Sign in as the HR manager.
 1. **People → Payroll → Allowances and deductions:** beside transport and meals the group has its own *Housing allowance*
    and *Staff union dues*. Press **New allowance or deduction** to show how quickly another is made. Say: you decide
    whether it is taxed, and whether it shrinks with unpaid leave.
-2. **People → Employees**, open anyone: their allowances and deductions, each with its first and last month. Press **Change
-   salary**: the table shows every salary and the month it started. Say: enter a rise the day it is agreed, and payroll
-   starts paying it in the right month.
-3. **People → Payroll → Bonuses → Give a bonus:** a 13th month for everybody in one step. Say: it is taxed at the bonus
-   rate, and whoever enters a bonus cannot approve that payroll.
+2. **People → Employees**, open Kojo Asante, who had a rise after the first month: the allowances and deductions, each
+   with its first and last month. The table under **Change salary** shows every salary and the month it started. Say:
+   enter a rise the day it is agreed, and payroll starts paying it in the right month.
+3. **People → Payroll → Bonuses → 13th month:** one full month's basic salary for everybody, already filled in. **Give a
+   bonus** beside it is for any other bonus. Say: it is taxed at the bonus rate, and whoever enters a bonus cannot approve
+   that payroll.
 4. **People → Employees → Import from Excel:** many people at once, checked before anything is saved.
 5. **Setup → Your own lists:** add a type of leave, for example *Study leave*. A manager with company-wide access sees the
    other lists here too: reasons for stock changes and returns, lead sources, ticket types. Say: you never wait for us to
