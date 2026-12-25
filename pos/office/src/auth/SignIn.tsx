@@ -231,11 +231,11 @@ export function SignInApp() {
           </div>}
           <Button appearance="primary" type="submit" disabled={busy || f.login.trim() === '' || f.password === ''}>{busy ? 'Signing in…' : 'Sign in'}</Button>
           {st.demo && (
-            <Field label="Demo: sign in as" hint="Fills in the name and password. The owner also needs the demo authenticator.">
+            <Field label="Demo: sign in as" hint="Fills in the name and password. At a till, type the username and PIN shown beside the name. The owner also needs the demo authenticator.">
               <Dropdown placeholder="Choose a person" listbox={{ style: { maxHeight: 'min(300px, 40vh)' } }} positioning={{ position: 'below', align: 'start', fallbackPositions: ['above-start'] }}
                 onOptionSelect={(_, x) => x.optionValue && setF({ ...f, login: x.optionValue, password: st.demo!.password })}>
                 {st.demo.people.map((p) => {
-                  const text = `${p.who}${p.pin ? ` · till PIN ${p.pin}` : ''}`
+                  const text = `${p.who}${p.pin ? ` · at the till: ${p.username}, PIN ${p.pin}` : ''}`
                   return <Option key={p.username} value={p.username} text={text}>{text}</Option>
                 })}
               </Dropdown>
