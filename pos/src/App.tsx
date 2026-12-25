@@ -16,6 +16,7 @@ import { Sell } from './screens/Sell'
 import type { Bootstrap, PostedSale, Product } from './types'
 import { setSignedInName } from './screens/SignedIn'
 import { IdleLock } from './screens/IdleLock'
+import { clearIdle } from './idle'
 import { LogoLoader } from './screens/LogoLoader'
 
 // Screens only some devices use load when needed (a till never downloads the kitchen screen at start-up).
@@ -284,7 +285,7 @@ export default function App() {
       )}
       {stage === 'loading' && <LogoLoader variant="page" text="Starting the till…" />}
       {stage === 'enroll' && <Enroll onDone={() => { setPairCode(null); void load() }} code={pairCode} />}
-      {stage === 'login' && <SignInSide><Login onDone={load} /></SignInSide>}
+      {stage === 'login' && <SignInSide><Login onDone={() => { clearIdle(); void load() }} /></SignInSide>}
       {stage === 'open-shift' && boot && <OpenShift boot={boot} online={online} onDone={load} onLogout={logout} />}
       {stage === 'sell' && boot && (
         <Sell boot={boot} products={products} online={online} catalogVersion={catalogVersion} queue={queue}

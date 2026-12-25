@@ -36,7 +36,7 @@ const bootstrap = (shift: unknown) => ({
   drawer: { payout_approval_minor: 10000, cash_limit_minor: 15000, categories: [{ id: 'acc-transport', name: 'Transport and fuel' }] }, catalog_version: 'v1', server_time: new Date().toISOString(),
 })
 
-type Server = { up: boolean; shift: unknown; syncBodies: { body: string; signature: string | null }[]; sales: unknown[]; expired?: boolean; drawer?: Record<string, unknown>[]; slowSalesMs?: number }
+type Server = { idleMinutes?: number; up: boolean; shift: unknown; syncBodies: { body: string; signature: string | null }[]; sales: unknown[]; expired?: boolean; drawer?: Record<string, unknown>[]; slowSalesMs?: number }
 
 async function mockServer(page: Page, s: Server) {
   const json = (route: Route, status: number, body: unknown) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) })
@@ -50,7 +50,7 @@ async function mockServer(page: Page, s: Server) {
     switch (`${req.method()} ${path}`) {
       case 'POST devices/enroll': return json(route, 201, { device_id: 'dev-1', token: 'device-token' })
       case 'POST pos/login': s.expired = false; return json(route, 200, { token: 'staff-token', expires_at: null, user: { id: 'u-esi', name: 'Esi Cashier' }, offline_grant: grant })
-      case 'GET pos/bootstrap': return json(route, 200, bootstrap(s.shift))
+      case 'GET pos/bootstrap': return json(route, 200, { ...bootstrap(s.shift), idle_lock_minutes: s.idleMinutes ?? 0 })
       case 'GET pos/catalog': return req.headers()['if-none-match'] === '"v1"' ? route.fulfill({ status: 304 }) : json(route, 200, catalog)
       case 'POST pos/shifts/open': {
         const b = req.postDataJSON()
@@ -244,4 +244,51 @@ test('a slow server does not hold up the receipt: the till carries on and sends 
   s.slowSalesMs = 0
   await page.getByRole('button', { name: 'New sale' }).click()
   await expect.poll(() => s.syncBodies.some((b) => b.body.includes('"type":"sale"')), { timeout: 20_000 }).toBe(true)
+})
+
+test('a locked till stays locked when the page is reloaded or opened again later, online and offline', async ({ page }) => {
+  const s: Server = { up: true, shift: null, syncBodies: [], sales: [], idleMinutes: 5 }
+  await page.clock.install()
+  await mockServer(page, s)
+  await page.goto('/')
+  await page.getByPlaceholder('ABCD-EFGH-JKMN').fill('ABCD-EFGH-JKMN')
+  await page.getByRole('button', { name: 'Enrol this device' }).click()
+  await signIn(page)
+  await page.getByPlaceholder('0.00').fill('100')
+  await page.getByRole('button', { name: 'Open shift' }).click()
+  const scan = page.getByLabel('Scan or search')
+  const lock = page.getByRole('dialog', { name: /locked/i })
+  await expect(scan).toBeVisible()
+  await page.reload() // a reload while someone is selling does not ask for the PIN
+  await expect(scan).toBeVisible()
+  await expect(lock).toBeHidden()
+
+  await page.clock.runFor(6 * 60_000)
+  await expect(lock).toBeVisible()
+  await page.reload()
+  await expect(scan).toBeVisible()
+  await expect(lock).toBeVisible() // F5 is not a way round the PIN
+  await lock.getByLabel('PIN').fill('111999')
+  await lock.getByRole('button', { name: 'Unlock' }).click()
+  await expect(lock.getByText('4 tries left')).toBeVisible()
+  await page.reload() // ... nor a way to more tries
+  await lock.getByLabel('PIN').fill('111999')
+  await lock.getByRole('button', { name: 'Unlock' }).click()
+  await expect(lock.getByText('3 tries left')).toBeVisible()
+  await lock.getByLabel(/PIN/).fill(PIN)
+  await lock.getByRole('button', { name: /Unlock/ }).click()
+  await expect(lock).toBeHidden()
+
+  // Closed (here: away on another page, so nothing runs) and opened again after the idle time, with the server down.
+  s.up = false
+  await page.goto('about:blank')
+  await page.clock.setSystemTime(Date.now() + 3600_000)
+  await page.goto('/')
+  await expect(lock).toBeVisible()
+
+  // Signing out and in again starts afresh.
+  await lock.getByRole('button', { name: /Sign out/ }).click()
+  await signIn(page)
+  await expect(scan).toBeVisible()
+  await expect(lock).toBeHidden()
 })

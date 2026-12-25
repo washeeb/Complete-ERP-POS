@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { lockedOnOpen, readIdle, saveIdle } from '../idle'
 import { grantFor, pinMatches } from '../offline'
 import { personColor } from '../person'
 
@@ -7,18 +8,31 @@ const TRIES = 5
 /**
  * After a few idle minutes (Settings → Tills and cash) the till locks with the signed-in person's name on it. She unlocks
  * with her own PIN (checked on the till, so it works offline) and the sale on screen stays; anyone else signs her out
- * and signs in as themselves. Five wrong PINs sign her out.
+ * and signs in as themselves. Five wrong PINs sign her out. The lock is kept on the device (idle.ts): reloading or
+ * reopening the till does not lift it.
  */
 export function IdleLock({ minutes, user, onSignOut }: { minutes: number; user: { id: string; name: string }; onSignOut: () => void }) {
+  const [kept] = useState(() => readIdle(user.id))
+  const [locked, setLocked] = useState(() => lockedOnOpen(kept, minutes, Date.now()))
   const last = useRef(Date.now())
-  const [locked, setLocked] = useState(false)
+  const saved = useRef(0)
   const [pin, setPin] = useState('')
-  const [tries, setTries] = useState(0)
+  const [tries, setTries] = useState(kept?.tries ?? 0)
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!minutes) return
-    const touch = () => { last.current = Date.now() }
+    if (locked) { // kept with the wrong PINs so far, so a reload gives no new tries
+      saveIdle({ user: user.id, at: last.current, locked: true, tries })
+      return
+    }
+    const touch = () => {
+      last.current = Date.now()
+      if (last.current - saved.current < 2_000) return // once in a while is enough while someone is typing
+      saved.current = last.current
+      saveIdle({ user: user.id, at: last.current, locked: false, tries: 0 })
+    }
+    touch()
     const events = ['pointerdown', 'keydown', 'touchstart', 'wheel'] as const
     events.forEach((e) => window.addEventListener(e, touch, { passive: true }))
     const id = setInterval(() => { if (Date.now() - last.current >= minutes * 60_000) setLocked(true) }, 10_000)
@@ -26,7 +40,7 @@ export function IdleLock({ minutes, user, onSignOut }: { minutes: number; user: 
       events.forEach((e) => window.removeEventListener(e, touch))
       clearInterval(id)
     }
-  }, [minutes])
+  }, [minutes, locked, tries, user.id])
 
   if (!locked) return null
 
