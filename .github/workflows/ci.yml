@@ -1,6 +1,7 @@
 name: CI
 
-# Pull requests are checked once (not once for the push and again for the pull request), and main after each merge.
+# Pull requests are checked once (not once for the push and again for the pull request). Main is checked after a merge only
+# when its files differ from the ones the pull request was tested with. Changes to documents alone skip the server tests.
 # A newer push to the same branch cancels the older run. GitHub Actions minutes are paid on a private repository.
 on:
   push:
@@ -18,7 +19,26 @@ permissions:
   contents: read
 
 jobs:
+  scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      checks: read
+    outputs:
+      server: ${{ steps.scope.outputs.server }}
+      pos: ${{ steps.scope.outputs.pos }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - id: scope
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/ci-scope.sh "$GITHUB_EVENT_NAME" "$GITHUB_REPOSITORY" | tee -a "$GITHUB_OUTPUT"
+
   server:
+    needs: scope
+    if: needs.scope.outputs.server == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -67,6 +87,8 @@ jobs:
   # Every role, company-wide and at a branch, opens every link the back office shows (no 403, no error), and one link of
   # each kind on every page with sample data (owner request 2026-10-22). Pull requests only, in parallel with the rest.
   pos:
+    needs: scope
+    if: needs.scope.outputs.pos == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
