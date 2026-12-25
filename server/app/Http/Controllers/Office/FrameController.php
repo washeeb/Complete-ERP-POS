@@ -59,9 +59,7 @@ class FrameController extends Controller
             $out[] = ['kind' => 'licence', 'tone' => $s['read_only'] ? 'error' : 'warning', 'text' => ($s['read_only'] ? 'Read-only: ' : '').$s['message'],
                 'link' => '/office/licence', 'link_label' => 'Licence'];
         }
-        if (DemoMode::on()) {
-            $out[] = ['kind' => 'demo', 'tone' => 'practice', 'link' => null, 'link_label' => null, 'text' => DemoMode::NOTICE];
-        } elseif (Tenant::isPractice($user->tenant_id)) {
+        if (! DemoMode::on() && Tenant::isPractice($user->tenant_id)) { // the sales demo looks like the real product: no bar
             $out[] = ['kind' => 'practice', 'tone' => 'practice', 'link' => null, 'link_label' => null,
                 'text' => 'PRACTICE COMPANY — nothing here is real. Sales, stock and money are made up; nothing is sent to GRA, customers or online stores.'];
         }

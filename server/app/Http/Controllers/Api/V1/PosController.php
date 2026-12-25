@@ -80,7 +80,7 @@ class PosController extends Controller
 
         return response()->json([
             'company' => ['name' => $entity?->name ?: $tenant->name, 'group_name' => $tenant->name, 'currency' => $tenant->currency_code, 'exponent' => Money::exponent($tenant->currency_code), 'practice' => (bool) $tenant->is_practice,
-                'demo' => DemoMode::on() ? DemoMode::NOTICE : null,
+                'demo' => DemoMode::on(), // the till may be paired again from a link (pairLink.ts); nothing is shown
                 'timezone' => $branch->timezone ?? $tenant->timezone, 'legal_name' => $entity?->name, 'tin' => $entity?->tin, 'vat_no' => $entity?->vat_no],
             'branch' => ['id' => $branch->id, 'code' => $branch->code, 'name' => $branch->name, 'address' => $branch->address, 'phone' => $branch->phone],
             'till' => $till ? ['id' => $till->id, 'code' => $till->code, 'name' => $till->name, 'warehouse' => $till->warehouse->name] : null,

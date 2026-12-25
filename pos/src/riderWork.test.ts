@@ -9,7 +9,7 @@ const job = (id: string, more: Partial<RiderJob> = {}): RiderJob => ({
   packages: 1, note: null, promised_at: null, collect_minor: 0, collected_minor: 0, paid_method: null, received_by: null, reason: null, has_code: true, ...more,
 })
 const day = (jobs: RiderJob[], status: 'planned' | 'out' = 'out', cash = 0): RiderDay => ({
-  user: { id: 'u', name: 'Kwesi' }, branch: { id: 'b', code: 'HQ', name: 'Head Office', country: 'Ghana' }, company: { name: 'Demo', currency: 'GHS', demo: null },
+  user: { id: 'u', name: 'Kwesi' }, branch: { id: 'b', code: 'HQ', name: 'Head Office', country: 'Ghana' }, company: { name: 'Demo', currency: 'GHS' },
   methods: [], reasons: [], runs: [{ id: 'r', number: 'RUN-1', status, vehicle_no: null, note: null, cash_minor: cash, jobs }],
 })
 const q = (type: QueueItem['type'], payload: Record<string, unknown>, status: QueueItem['status'] = 'pending') => ({ type, payload, status })

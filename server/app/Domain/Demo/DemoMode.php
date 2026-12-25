@@ -12,11 +12,10 @@ use Throwable;
  * This copy is the sales demo (ERP_DEMO=true): nothing leaves it. Its company counts as a practice company
  * (Tenant::isPractice), so GRA, customers, online stores and webhooks hear nothing; here every other way out is shut too.
  * Mobile money requests are played out (MomoProviders). Never on a client's installation.
+ * No bar says so on the screens: they look exactly as a client's would (owner 2026-12-25); the sign-in page shows it is the demo.
  */
 final class DemoMode
 {
-    public const NOTICE = 'DEMO — made-up data. Nothing is sent to GRA, customers, banks or online stores.';
-
     private const SIGN_INS = 'demo_sign_ins';
 
     public static function on(): bool

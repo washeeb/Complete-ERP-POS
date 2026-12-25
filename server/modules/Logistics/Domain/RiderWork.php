@@ -2,7 +2,6 @@
 
 namespace Modules\Logistics\Domain;
 
-use App\Domain\Demo\DemoMode;
 use App\Domain\Support\Actor;
 use App\Domain\Support\DomainException;
 use App\Domain\Sync\ReviewQueue;
@@ -41,7 +40,7 @@ final class RiderWork
             ->orderByRaw("case status when 'out' then 0 when 'planned' then 1 when 'back' then 2 else 3 end")->orderBy('created_at')->limit(30)->get();
 
         return ['user' => ['id' => $user->id, 'name' => $user->name], 'branch' => ['id' => $branch->id, 'code' => $branch->code, 'name' => $branch->name, 'country' => self::country($tenant)],
-            'company' => ['name' => $tenant->name, 'currency' => $tenant->currency_code, 'demo' => DemoMode::on() ? DemoMode::NOTICE : null],
+            'company' => ['name' => $tenant->name, 'currency' => $tenant->currency_code],
             'methods' => array_map(fn ($k, $v) => ['value' => $k, 'label' => $v], array_keys(DeliveryService::PAID), DeliveryService::PAID), 'reasons' => self::REASONS,
             'vehicles' => DeliveryVehicle::where('branch_id', $branch->id)->whereNull('archived_at')->whereNotIn('fuel', ['none', 'electric'])->orderBy('reg_no')->get()->map(fn ($v) => ['id' => $v->id, 'label' => $v->name ? "{$v->reg_no} ({$v->name})" : $v->reg_no, 'km' => $v->odometer_km])->all(),
             'runs' => $runs->map(fn (DeliveryRun $r) => ['id' => $r->id, 'number' => $r->number, 'status' => $r->status, 'vehicle_no' => $r->vehicle_no, 'note' => $r->status === 'closed' ? null : $r->note,

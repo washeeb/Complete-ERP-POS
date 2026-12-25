@@ -26,7 +26,6 @@
 </head>
 <body>
 <main>
-    @if (\App\Domain\Demo\DemoMode::on())<p class="card" role="status">{{ \App\Domain\Demo\DemoMode::NOTICE }}</p>@endif
     @if ($brand['has_logo'])<img class="brand" src="{{ $brand['logo_url'] }}" alt="{{ $company }}">@else<strong>{{ $company }}</strong>@endif
     @php($step = ['waiting' => 1, 'planned' => 1, 'out' => 2, 'delivered' => 3][$t['status']] ?? 0)
     <section class="card">

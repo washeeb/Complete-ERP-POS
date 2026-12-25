@@ -273,7 +273,6 @@ export default function App() {
     <div className="app">
       <ThemePicker />
       <div className={`status status-${conn} no-print`} role="status">{LABELS[conn]}{online && live === 'live' ? ' · live' : ''}</div>
-      {boot?.company.demo && <div className="banner practice no-print" role="status">{boot.company.demo}</div>}
       {boot?.company.practice && !boot.company.demo && (
         <div className="banner practice no-print" role="status">PRACTICE — nothing here is real: made-up sales, no money, nothing sent to GRA or customers.</div>
       )}

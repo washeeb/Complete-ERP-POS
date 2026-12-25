@@ -28,7 +28,7 @@ beforeEach(function () {
     };
 });
 
-it('calls no outside system but the ones named, and says so on every screen', function () {
+it('calls no outside system but the ones named, and looks like the real product', function () {
     expect(Tenant::isPractice($this->tenant->id))->toBeFalse();
     config(['demo.enabled' => true]);
     DemoMode::boot();
@@ -37,7 +37,7 @@ it('calls no outside system but the ones named, and says so on every screen', fu
         ->and(config('mail.default'))->toBe('array')
         ->and(Tenant::isPractice($this->tenant->id))->toBeTrue(); // GRA, webhooks, online stores and messages ask this
     $this->actingAs(withMfa($this->owner), 'web');
-    expect(collect($this->getJson('/office-api/frame')->assertOk()->json('banners'))->firstWhere('kind', 'demo')['text'])->toBe(DemoMode::NOTICE);
+    expect(collect($this->getJson('/office-api/frame')->assertOk()->json('banners'))->pluck('kind')->intersect(['demo', 'practice']))->toBeEmpty(); // no bar on the screens (owner 2026-12-25)
 });
 
 it('hands out its sign-ins on the presenter\'s own computer only, unless told otherwise', function () {
