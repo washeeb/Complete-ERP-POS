@@ -11,6 +11,7 @@ use App\Models\MessageProvider;
 use App\Models\PayslipSend;
 use App\Models\Till;
 use App\Security\ScopeType;
+use App\Support\PdfLock;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\Process\Process;
@@ -47,7 +48,7 @@ function opensWith(string $file, string $password): bool
 }
 
 it('sends a locked PDF by e-mail and a notice without amounts, once the payroll is paid, and keeps how each went', function () {
-    if (! PayslipSender::qpdf()) {
+    if (! PdfLock::qpdf()) {
         $this->markTestSkipped('qpdf is not installed here (ERP_QPDF).');
     }
     (new MessageProvider)->forceFill(['tenant_id' => $this->tenant->id, 'channel' => 'sms', 'provider' => 'webhook', 'credentials' => ['url' => 'https://sms.example.test'], 'is_active' => true])->save();
