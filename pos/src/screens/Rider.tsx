@@ -117,7 +117,6 @@ export function Rider({ onLogout }: { onLogout: () => void }) {
         <div><strong>{day.user.name}</strong><div className="muted small">{day.branch.name}</div></div>
         <button onClick={onLogout}>Sign out</button>
       </header>
-      {day.company.demo && <p className="banner practice" role="status">{day.company.demo}</p>}
       {(state.offline || state.pending > 0) && (
         <p className="banner warn" role="status">
           {state.offline ? `No connection. Carry on: your work is kept on this phone.${state.savedAt ? ` Runs as of ${time(state.savedAt)}.` : ''} ` : ''}

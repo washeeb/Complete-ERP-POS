@@ -48,7 +48,6 @@
 <body>
 <div data-shop="{{ $shop->id }}" data-currency="{{ $shop->priceList->currency_code }}" data-exponent="{{ \App\Support\Money::exponent($shop->priceList->currency_code) }}" data-zero="{{ \App\Support\Money::display(0, $shop->priceList->currency_code) }}"
      data-realtime="{{ ($rt = \App\Http\Controllers\StorefrontController::realtime()) ? json_encode($rt) : '' }}">
-@if (\App\Domain\Demo\DemoMode::on())<div class="notice" role="status" style="border-radius:0;text-align:center">{{ \App\Domain\Demo\DemoMode::NOTICE }}</div>@endif
 <header>
     <a href="{{ route('shop.index', $shop->settings['slug']) }}" aria-label="{{ $shop->name }} — home">
         @if ($brand['has_logo'])

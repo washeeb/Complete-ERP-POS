@@ -107,7 +107,7 @@ export type OwnVault = { id: string; name: string; float_minor: number; lent_by:
 export type PersonalVaults = { flow: 'manager' | 'teller'; trays: 'tray' | 'till' | 'shared'; mine: OwnVault[]; branch: { id: string; name: string; holder: string | null }[] }
 
 export type Bootstrap = {
-  company: { name: string; group_name?: string; currency: string; exponent: number; timezone: string; legal_name: string | null; tin: string | null; vat_no: string | null; practice?: boolean; demo?: string | null }
+  company: { name: string; group_name?: string; currency: string; exponent: number; timezone: string; legal_name: string | null; tin: string | null; vat_no: string | null; practice?: boolean; demo?: boolean }
   branch: { id: string; code: string; name: string; address: string | null; phone: string | null }
   till: { id: string; code: string; name: string; warehouse: string } | null
   device: { id: string; name: string; receipt_series: string | null }
@@ -186,7 +186,7 @@ export type RiderJob = {
 }
 export type RiderRun = { id: string; number: string; status: 'planned' | 'out' | 'back' | 'closed'; vehicle_no: string | null; note: string | null; cash_minor: number; jobs: RiderJob[] }
 export type RiderDay = {
-  user: { id: string; name: string }; branch: { id: string; code: string; name: string; country: string | null }; company: { name: string; currency: string; demo: string | null }
+  user: { id: string; name: string }; branch: { id: string; code: string; name: string; country: string | null }; company: { name: string; currency: string }
   methods: { value: string; label: string }[]; reasons: string[]; runs: RiderRun[]
   vehicles?: { id: string; label: string; km: number | null }[] // missing in a copy kept from before 2026-12-18
 }
