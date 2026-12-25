@@ -3530,3 +3530,29 @@ fixed weeks plus a rota per branch; branch managers handle time, never pay.
 - **Bank and MoMo details of existing employees are refused in a file.** Changing them on the page asks the person to prove who they are, because redirecting wages is a common fraud; a file would get round that. New people's details are taken.
 - **Matching:** employee number, else Ghana Card, else SSNIT number. A name alone never matches; the same name again is refused unless the row shows another card, SSNIT or phone number.
 - **Found on the way:** import history listed every kind of import to anyone who could import anything. With pay in files that matters more, so history, results and error reports now follow the permission of each kind.
+
+# Sales demo without the DEMO bar
+
+- **Owner 2026-12-25:** the bar got in the way of how the product looks when presenting. Removed from every screen.
+- The protection does not depend on the bar: outside systems, messages and real payments stay blocked by `DemoMode`.
+- The sign-in page still shows that it is the demo. A hosted demo should use a web address that says so, because its online shop no longer does.
+
+# Till usernames in the demo's sign-in list
+
+- **Found:** the list showed the till PIN but not the username the till asks for first, so the presenter had to look it up.
+- **Decided:** both are shown together, for people with a till PIN only. Others sign in to the back office, where choosing the name fills everything in.
+
+# Payslip locking checked on every install route
+
+- **Found:** payslip locking was tested only on the development PC. The Docker image, Ubuntu and Windows each bring their own qpdf version, and older ones had already behaved differently (warnings, and argument files that are not read).
+- **Decided:** a command that uses the same code as sending, run by the packaging tests on each route. It also gives support one line to run on a client's server.
+- `qpdf --show-encryption` answers even with a wrong password, so the check uses `--check`, which refuses.
+- **Found by the check's first run on Ubuntu 26.04:** its AppArmor profile for `/usr/bin/qpdf` allows only `.pdf` and `.json` files under `/tmp`, `/var/tmp`, home and mounted folders. Locking failed under `/var/www`, `/opt` and `/srv`.
+- **Decided:** work in a private temporary folder instead of changing the server's AppArmor rules: no security rule is loosened, nothing to install, the same on every system.
+
+# The till's idle lock survives a reload
+
+- **Found** while testing offline mode in Chrome and Edge: the lock lived only in the open page, so F5 or reopening the browser opened a locked till without a PIN.
+- **Decided:** keep the lock on the device. localStorage, because it is read before the first screen is drawn, so the sale never shows for a moment. It holds no secret; clearing the browser's data also removes the till's pairing and sign-in.
+- **A reload while someone is working does not ask for the PIN.** Only the idle time counts, so nothing changes for a cashier in the middle of a sale.
+- A clock set back by more than a minute locks the till, because the idle time cannot be known.

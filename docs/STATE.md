@@ -2794,3 +2794,24 @@ Dev: qpdf for local tests is in the main checkout's `server/storage/app/tools/qp
 - Pages: `SalaryPanel` on the employee form; the Employees list has **Import from Excel**.
 - Tests: `SalariesAndImportTest`.
 - Next, free: client-made entries for the fixed lists (part 5).
+
+# Sales demo without the DEMO bar (2026-12-25)
+
+- `DemoMode::NOTICE` and its bar are removed everywhere. The till's bootstrap still says `company.demo: true`, because pairing again from a link is allowed only in the demo.
+- A client's practice company keeps its own PRACTICE bar.
+
+# Demo: till usernames in the sign-in list (2026-12-25)
+
+- `SignIn.tsx` shows `at the till: <username>, PIN <pin>` for people with a till PIN. The server already sent the username; nothing else changed, and only a demo copy has the list.
+
+# Payslip locking checked on every install route (2026-12-25)
+
+- Locking moved from `PayslipSender` to `App\Support\PdfLock` (same qpdf job file), so the check and the real sending use the same code.
+- `erp:payslip-lock-check` makes, locks and opens a test PDF. The Packaging workflow runs it in the Docker container as `www-data`, on Ubuntu, and on Windows online and offline. A change to `PdfLock.php` starts that workflow.
+- `PdfLock` runs qpdf in its own 0700 folder under the system's temporary folder, with only `.pdf` and `.json` files. The Packaging workflow installs on Ubuntu 24.04 and 26.04.
+
+# The till's idle lock survives a reload (2026-12-25)
+
+- `pos/src/idle.ts` keeps who was signed in, the last touch, locked or not, and the wrong PINs in localStorage (`till.idle`). `IdleLock` starts from it; signing in clears it.
+- Offline selling was tested in real Chrome 159 and Edge 159 with a real server stopped and started again: reload, browser closed and reopened, wrong and right PIN offline, network cut. Every sale reached the server once.
+- Tests: `idle.test.ts`, and "a locked till stays locked…" in `e2e/offline-till.spec.ts`.

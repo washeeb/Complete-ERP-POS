@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 ### Added
+- **`php artisan erp:payslip-lock-check`** proves on a server that payslips sent by e-mail are locked: it locks a test PDF, checks that it opens with its password only, and deletes it. Every way of installing (Docker, Ubuntu, Windows, and the Windows offline pack) is tested with it before a release.
+### Changed
+- **Sales demo: the purple DEMO bar is gone** from the back office, till, rider pages, online shop and delivery tracking, so the demo looks exactly like the real product. Nothing else changed: the demo still sends nothing to GRA, customers, banks or online stores.
+- **Sales demo:** the sign-in list shows each person's till username beside their PIN, so the presenter can sign in at a till without looking it up.
+### Fixed
+- **Payslips can be locked on Ubuntu 26.04.** That version lets the locking program (qpdf) work only in temporary and home folders, so payslips could not be locked and e-mailed there. The locking now happens in a private temporary folder that is deleted afterwards. Ubuntu 24.04, Docker and Windows were not affected.
+### Security
+- **A locked till stays locked.** Reloading the page (F5), or closing the till and opening it again, lifted the idle lock without a PIN and gave new PIN tries. The till now remembers the lock and the wrong PINs on the device, online and offline. A till opened again after the idle time asks for the PIN too.
+### Documentation
+- **Presenter script:** a scene for selling while the server is down and for the till lock, and what to say now that the demo has no DEMO bar.
+- **Presenter script:** how to open the till's shift before the visitor comes, when the till says a shift was left open.
+### Added
 - **Clock-in devices** (paid add-on "Clock-in devices"): face, fingerprint and card terminals send each scan to the timesheets. **Hikvision** terminals send each scan, or a server in the same building asks them every 5 minutes; **ZKTeco** and devices built on it (ADMS / cloud server) send their scans. **Any brand:** bring in an Excel or CSV file of scans, look at it first, choose the columns when the file uses its own names. Only the person's number and the time are kept, never a fingerprint or a face.
 - **People → Clock-in devices:** each device with how it is doing (working, quiet, cannot reach it), its last scan and today's count, and what to type into it, with copy buttons. The scans, with filters, Export and Print. Numbers nobody has yet wait until HR gives them to an employee; then those scans count, in order. The menu shows a number when a device goes quiet or numbers are waiting.
 - **Clock-in number** on the employee form, the same on every device.
