@@ -18,6 +18,9 @@ page's name in the search box at the top.
 - [ ] Pair a till at the branch you will show: on the sign-in page, under **Demo: open a branch's till**, choose the
   branch and press **Open this branch's till**. The till opens in a new tab, paired. It stays paired after a rebuild;
   press the button again for another branch (the same browser then becomes that branch's till).
+- [ ] Sign in at that till and open its shift now, not in front of the visitor. It says **A shift was left open on this
+  till**, because the demo leaves today's shift open at every branch. Press **Open a new shift instead** and enter an opening
+  amount. If it asks for a manager, use that business's manager from the sign-in list (for example `mgr.grocery`) and any reason.
 
 ## The same opening for everybody (4 minutes)
 
