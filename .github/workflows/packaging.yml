@@ -51,7 +51,9 @@ jobs:
           docker compose -f installer/docker/docker-compose.yml exec -T app sh -c 'tail -n 80 storage/logs/*.log' || true
 
   ubuntu-script:
-    runs-on: ubuntu-24.04
+    # 24.04 is what the guide recommends; 26.04 restricts some programs (qpdf, found 2026-12-25), so it is tested too.
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-24.04, ubuntu-26.04] } }
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
