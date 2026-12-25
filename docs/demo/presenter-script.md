@@ -9,7 +9,10 @@ page's name in the search box at the top.
 
 ## Before the visitor comes
 
-- [ ] Start the demo and open the back office and the till once (the first opening is the slowest).
+- [ ] Start the demo and open the back office and the till once (the first opening is the slowest). If a page was already
+  open before a new demo was made, press **F5** on it, and close and reopen the till.
+- [ ] The screens look exactly like a client's: no bar says it is a demo. Tell the visitor at the start that the names and
+  figures are made up. Nothing is sent to GRA, customers or banks.
 - [ ] Check the date under **Sales → Till sales**: the last sales are from today or yesterday. If not, make a new demo.
 - [ ] Sign in once as the owner with the authenticator.
 - [ ] Pair a till at the branch you will show: on the sign-in page, under **Demo: open a branch's till**, choose the
@@ -24,6 +27,17 @@ page's name in the search box at the top.
 3. Back in the office the sale is under **Sales → Till sales**, the stock has moved, and the books follow by themselves.
 4. Still as the owner, **Insights → Check entries** and **Alerts**: one teller in the restaurant is often a little short. Ask the visitor how
    they would find that today.
+
+## When the internet goes, and when the teller walks away (3 minutes, good for everybody)
+
+1. Have the till signed in with its shift open, and sell one item. Then **stop the demo:** close the window that started it.
+   Say: this is the server or the internet going down.
+2. The till says **Working offline**. Sell twice more: the receipts carry on with the next numbers. Press **F5**, or close
+   the browser and open the till again: it still opens and sells, and the sales wait on the till.
+3. Start the demo again. In about 15 seconds the waiting sales are sent by themselves. Show them under **Sales → Till sales**:
+   each one is there once.
+4. **The till locks by itself** after five minutes without use, with the teller's name on it. Press **F5**: it still asks for
+   the PIN, so nobody can sell in someone else's name. Leave the till alone while you show the back office, then come back to it.
 
 ## Pharmacy
 
