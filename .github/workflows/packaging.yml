@@ -6,7 +6,7 @@ name: Packaging
 # long jobs (the Windows ones count double against the paid minutes).
 on:
   pull_request:
-    paths: ['installer/**', 'pos/src-tauri/**', '.github/workflows/packaging.yml', 'server/composer.lock']
+    paths: ['installer/**', 'pos/src-tauri/**', '.github/workflows/packaging.yml', 'server/composer.lock', 'server/app/Support/PdfLock.php']
   push:
     tags: ['v*']
   workflow_dispatch:
@@ -41,6 +41,10 @@ jobs:
           docker compose -f installer/docker/docker-compose.yml exec -T app php artisan erp:backup || true
           docker compose -f installer/docker/docker-compose.yml exec -T app php artisan erp:backup --verify
           docker compose -f installer/docker/docker-compose.yml exec -T app php artisan erp:health || true
+      - name: Payslips sent by e-mail are locked (qpdf in the image, as the web server's user)
+        run: |
+          docker compose -f installer/docker/docker-compose.yml exec -T app qpdf --version | head -1
+          docker compose -f installer/docker/docker-compose.yml exec -T -u www-data app php artisan erp:payslip-lock-check
       - if: failure()
         run: |
           docker compose -f installer/docker/docker-compose.yml logs --tail 200
@@ -82,6 +86,7 @@ jobs:
           sudo bash installer/ubuntu/install.sh --source "$GITHUB_WORKSPACE" --ci
           curl -fsS https://localhost/up
           cd /var/www/seslabs/server && sudo -u www-data php artisan erp:backup && sudo -u www-data php artisan erp:backup --verify
+          sudo -u www-data php artisan erp:payslip-lock-check   # qpdf locks the payslips sent by e-mail
       - name: An update carries on when only PHP's package source is unreadable (it is mid-update about every hour)
         run: |
           echo '127.0.0.1 packages.sury.org' | sudo tee -a /etc/hosts >/dev/null
@@ -133,6 +138,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'update run failed' }
           if (-not ((Invoke-WebRequest https://localhost/office/sign-in -UseBasicParsing).Content -match '/office/assets/')) { throw 'login page missing after the update run' }
           Set-Location C:\SESLabs\server; C:\php\php.exe artisan erp:backup; C:\php\php.exe artisan erp:backup --verify
+          C:\php\php.exe artisan erp:payslip-lock-check   # qpdf locks the payslips sent by e-mail
+          if ($LASTEXITCODE -ne 0) { throw 'payslips cannot be locked' }
       - name: Build setup.exe
         shell: pwsh
         run: |
@@ -191,6 +198,8 @@ jobs:
         run: |
           if (-not ((Invoke-WebRequest https://localhost/office/sign-in -UseBasicParsing).Content -match '/office/assets/')) { throw 'login page missing' }
           Set-Location C:\SESLabs\server; C:\php\php.exe artisan erp:backup
+          C:\php\php.exe artisan erp:payslip-lock-check   # qpdf came from the offline pack
+          if ($LASTEXITCODE -ne 0) { throw 'payslips cannot be locked' }
 
   desktop-till:
     runs-on: windows-latest

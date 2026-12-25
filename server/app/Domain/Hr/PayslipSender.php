@@ -17,11 +17,11 @@ use App\Models\Payslip;
 use App\Models\PayslipSend;
 use App\Models\Tenant;
 use App\Security\Authorizer;
+use App\Support\PdfLock;
 use App\Support\PdfOptions;
 use Dompdf\Dompdf;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Symfony\Component\Process\Process;
 use Throwable;
 
 /**
@@ -66,7 +66,7 @@ final class PayslipSender
         // WhatsApp when it is set up, else SMS, as other messages: with no SMS provider yet the message is still kept, and the
         // sent list says "Not sent (no provider set up)", so HR sees what is missing.
         $notice = $useWa ? $wa : ($sms?->is_active ? $sms : null);
-        $qpdf = $mail?->is_active ? self::qpdf() : null;
+        $qpdf = $mail?->is_active ? PdfLock::qpdf() : null;
         $people = Employee::whereIn('id', $slips->pluck('employee_id'))->get()->keyBy('id');
         $year = PayslipList::yearSoFar($run, $slips->pluck('employee_id')->all());
         $month = $run->period_start->format('F Y');
@@ -156,20 +156,6 @@ final class PayslipSender
         return $e->date_of_birth ? [$e->date_of_birth->format('dmY'), 'birth'] : [null, null];
     }
 
-    /** qpdf's path when it runs here, else null. */
-    public static function qpdf(): ?string
-    {
-        $bin = (string) config('erp.qpdf', 'qpdf');
-        try {
-            $p = new Process([$bin, '--version']);
-            $p->setTimeout(10)->run();
-
-            return $p->isSuccessful() && str_contains($p->getOutput(), 'qpdf') ? $bin : null;
-        } catch (Throwable) {
-            return null;
-        }
-    }
-
     /** The payslip as a PDF on the private disk, locked (AES-256) by the password; the unlocked copy never stays. */
     private function lockedPdf(PayrollRun $run, Payslip $p, ?array $year, string $password, string $qpdf): string
     {
@@ -188,21 +174,9 @@ final class PayslipSender
         $locked = "{$dir}/{$p->id}.pdf";
         file_put_contents($plain, $pdf->output());
         try {
-            // The password goes to qpdf in a job file of its own (QPDFJob JSON), never on its command line where others on the
-            // server could read it. (An @file of arguments is not read by the qpdf 11 that Ubuntu ships; the job file is.)
-            $args = Storage::disk('local')->path("{$dir}/{$p->id}.json");
-            file_put_contents($args, json_encode(['inputFile' => $plain, 'outputFile' => Storage::disk('local')->path($locked),
-                'encrypt' => ['userPassword' => $password, 'ownerPassword' => Str::random(32), '256bit' => ['print' => 'full', 'modify' => 'none', 'extract' => 'n']]],
-                JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
-            $run = new Process([$qpdf, '--job-json-file='.$args]);
-            $run->setTimeout(60)->run();
-            // 3: done, with warnings about the PDF itself (older qpdf versions give some on generated PDFs).
-            if (! in_array($run->getExitCode(), [0, 3], true) || ! is_file(Storage::disk('local')->path($locked))) {
-                throw new \RuntimeException('qpdf: '.mb_substr(trim($run->getErrorOutput() ?: $run->getOutput()), 0, 300));
-            }
+            PdfLock::lock($qpdf, $plain, Storage::disk('local')->path($locked), $password);
         } finally {
             @unlink($plain);
-            @unlink($args ?? '');
         }
 
         return $locked;
