@@ -33,7 +33,24 @@ $ErrorActionPreference = 'Stop'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $ProgressPreference = 'SilentlyContinue'
 function Say($m) { Write-Host "`n==> $m" -ForegroundColor Cyan }
-function Die($m) { Write-Host "`nStopped: $m" -ForegroundColor Red; exit 1 }
+$script:stoppedServer = $false  # true between stopping what runs and replacing the software: a run that stops there starts it again
+function Start-Again {
+  if (-not $script:stoppedServer) { return }
+  $script:stoppedServer = $false
+  $before = @(Get-ScheduledTask -TaskName "$Brand *" -ErrorAction SilentlyContinue)
+  if (-not $before) { return }  # a first installation
+  $before | ForEach-Object { Start-ScheduledTask -InputObject $_ -ErrorAction SilentlyContinue }
+  Write-Host 'The version installed before is running again.' -ForegroundColor Yellow
+}
+function Die($m) { Write-Host "`nStopped: $m" -ForegroundColor Red; Start-Again; exit 1 }
+trap { Start-Again; break }     # an unexpected error: the same, then the error is shown
+# Windows' own tar unpacks a release in seconds; Expand-Archive takes minutes for the same files (kept for older Windows).
+function Expand-Zip($zip, $to) {
+  New-Item -ItemType Directory -Force $to | Out-Null
+  $tar = "$env:SystemRoot\System32\tar.exe"
+  if (Test-Path $tar) { & $tar -xf $zip -C $to; if ($LASTEXITCODE -eq 0) { return } }
+  Expand-Archive $zip -DestinationPath $to -Force
+}
 function Set-EnvValue($file, $key, $value) {  # replace KEY=... in .env, or add it
   $t = Get-Content $file -Raw
   if ($t -match "(?m)^$key=") { $t = $t -replace "(?m)^$key=.*$", "$key=$value" } else { $t = $t.TrimEnd() + "`n$key=$value`n" }
@@ -80,7 +97,7 @@ $pgBin = "$PgDir\bin"
 if (-not (Test-Path "$pgBin\pg_ctl.exe")) {
   $zip = "$dl\postgresql-$PgVersion-binaries.zip"
   Get-Download "https://get.enterprisedb.com/postgresql/postgresql-$PgVersion-windows-x64-binaries.zip" $zip
-  Expand-Archive $zip -DestinationPath "$Dir\pg-extract" -Force
+  Expand-Zip $zip "$Dir\pg-extract"
   Move-Item "$Dir\pg-extract\pgsql" $PgDir -Force
   Remove-Item "$Dir\pg-extract" -Recurse -Force
 }
@@ -108,7 +125,7 @@ if (-not (Test-Path "$PhpDir\php.exe")) {
   $zip = "$dl\$phpZip"
   Get-Download "https://windows.php.net/downloads/releases/$phpZip" $zip
   if ((Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $phpSha.ToLower()) { Remove-Item $zip -Force; Die 'The PHP download is damaged (checksum differs). Run again.' }
-  Expand-Archive $zip -DestinationPath $PhpDir -Force
+  Expand-Zip $zip $PhpDir
 }
 $ini = "$PhpDir\php.ini"
 if (-not (Test-Path $ini)) { Copy-Item "$PhpDir\php.ini-production" $ini }
@@ -139,7 +156,15 @@ if (-not (Test-Path $composer)) { Get-Download 'https://getcomposer.org/download
 
 # ---------------------------------------------------------------------------------------------------------------
 Say '4/10 Caddy web server (why: serves the system over HTTPS, so passwords and sales cannot be read on the network)'
+# An update: back up the business first, with the version still installed, so a failed update can be undone. The server keeps
+# running meanwhile, and goes on running if the backup fails.
+if ((Test-Path "$Dir\server\.env") -and (Test-Path "$Dir\server\artisan") -and -not $SkipBackup) {
+  Say '   Backing up before the update (why: so the update can be undone)'
+  Push-Location "$Dir\server"; & $php artisan erp:backup --no-interaction; $ok = $LASTEXITCODE -eq 0; Pop-Location
+  if (-not $ok) { Die 'The backup before the update failed, so nothing was changed. Fix it (System -> Backups), or run the update again with -SkipBackup after taking a backup yourself.' }
+}
 # Stop what an earlier installation started (its files are in use while it runs; PHP's own test server is retired).
+$script:stoppedServer = $true
 Get-ScheduledTask -TaskName "$Brand *" -ErrorAction SilentlyContinue | ForEach-Object { Stop-ScheduledTask -InputObject $_ -ErrorAction SilentlyContinue }
 Get-Process caddy, php, php-cgi -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$Dir\*" -or $_.Path -like "$PhpDir\*" } | Stop-Process -Force
 $caddy = "$Dir\caddy\caddy.exe"
@@ -151,7 +176,7 @@ if (-not (Test-Path $caddy) -or -not ((& $caddy version) -match "^v$([regex]::Es
   Get-Download "$base/caddy_$($CaddyVersion)_checksums.txt" $sums
   $want = ((Get-Content $sums | Where-Object { $_ -match "\s$([regex]::Escape($name))$" }) -split '\s+')[0]
   if (-not $want -or (Get-FileHash $zip -Algorithm SHA512).Hash.ToLower() -ne $want.ToLower()) { Remove-Item $zip, $sums -Force; Die 'The Caddy download is damaged (checksum differs). Run again.' }
-  Expand-Archive $zip -DestinationPath "$Dir\caddy" -Force
+  Expand-Zip $zip "$Dir\caddy"
 }
 # qpdf locks the payslip PDFs sent by e-mail with each person's password (AES-256). Without it payslips are not e-mailed.
 $qpdf = "$Dir\qpdf\qpdf-$QpdfVersion-msvc64\bin\qpdf.exe"
@@ -163,7 +188,7 @@ if (-not (Test-Path $qpdf)) {
   Get-Download "$base/$sumsName" $sums
   $want = ((Get-Content $sums | Where-Object { $_ -match "\s\*?$([regex]::Escape($name))$" }) -split '\s+')[0]
   if (-not $want -or (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower() -ne $want.ToLower()) { Remove-Item $zip, $sums -Force; Die 'The qpdf download is damaged (checksum differs). Run again.' }
-  Expand-Archive $zip -DestinationPath "$Dir\qpdf" -Force
+  Expand-Zip $zip "$Dir\qpdf"
 }
 # The web server's data holds this server's certificate authority key: administrators and the system only.
 New-Item -ItemType Directory -Force "$Dir\caddy\data" | Out-Null
@@ -305,25 +330,26 @@ set OPENSSL_CONF=$Dir\server\resources\openssl\openssl.cnf
 ping -n 3 127.0.0.1 >nul
 goto run
 "@
+Set-Content "$Dir\scheduler.cmd" @"
+@echo off
+rem Written by install.ps1: the scheduler, with the same OpenSSL configuration (it sends the phone notifications).
+set OPENSSL_CONF=$Dir\server\resources\openssl\openssl.cnf
+"$PhpDir\php.exe" artisan schedule:work
+"@
 
 # ---------------------------------------------------------------------------------------------------------------
 Say "5/10 The software in $Dir\server"
 $src = $Release
 if ($Release -like '*.zip') {
   $src = "$Dir\release-extract"; if (Test-Path $src) { Remove-Item $src -Recurse -Force }
-  Expand-Archive $Release -DestinationPath $src -Force
+  Expand-Zip $Release $src
   $artisan = Get-ChildItem $src -Recurse -Filter artisan -Depth 3 | Where-Object { $_.Directory.Name -eq 'server' } | Select-Object -First 1
   if (-not $artisan) { Die 'No server\artisan in the release ZIP.' }
   $src = $artisan.Directory.Parent.FullName
 }
 if (-not (Test-Path "$src\server\artisan")) { Die "No server\artisan under $src." }
-# An update: back up the business first, with the version still installed, so a failed update can be undone.
-if ((Test-Path "$Dir\server\.env") -and (Test-Path "$Dir\server\artisan") -and -not $SkipBackup) {
-  Say '   Backing up before the update (why: so the update can be undone)'
-  Push-Location "$Dir\server"; & $php artisan erp:backup --no-interaction; $ok = $LASTEXITCODE -eq 0; Pop-Location
-  if (-not $ok) { Die 'The backup before the update failed, so nothing was changed. Fix it (System -> Backups), or run the update again with -SkipBackup after taking a backup yourself.' }
-}
 # Code is replaced; .env and storage (uploads, backups, logs) are kept on updates.
+$script:stoppedServer = $false  # from here the new software is going in: the old one cannot simply be started again
 robocopy "$src\server" "$Dir\server" /MIR /XD "$src\server\storage" "$src\server\vendor" /XF .env /NFL /NDL /NJH /NJS /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { Die 'Copying the software failed.' }
 # A release ZIP carries the PHP libraries (vendor\), exactly the tested versions: put them in place too, so step 7
@@ -333,9 +359,11 @@ if (Test-Path "$src\server\vendor\autoload.php") {
   if ($LASTEXITCODE -ge 8) { Die 'Copying the libraries failed.' }
 }
 # PHP on Windows comes without an OpenSSL configuration, and without one it cannot make keys: phone notifications (till
-# requests) could not be turned on or sent. Point every PHP the system starts at the one shipped with the server.
+# requests) could not be turned on or sent. php-worker.cmd and scheduler.cmd point PHP at the one
+# shipped with the server.
 $sslConf = "$Dir\server\resources\openssl\openssl.cnf"
-[Environment]::SetEnvironmentVariable('OPENSSL_CONF', $sslConf, 'Machine')
+# Earlier versions set this for the whole computer, where other programs read it too: taken back.
+if ([Environment]::GetEnvironmentVariable('OPENSSL_CONF', 'Machine') -eq $sslConf) { [Environment]::SetEnvironmentVariable('OPENSSL_CONF', $null, 'Machine') }
 $env:OPENSSL_CONF = $sslConf
 foreach ($d in 'storage\app\private', 'storage\framework\cache', 'storage\framework\sessions', 'storage\framework\views', 'storage\logs', 'bootstrap\cache') {
   New-Item -ItemType Directory -Force "$Dir\server\$d" | Out-Null
@@ -396,7 +424,7 @@ $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccou
 $trigger = New-ScheduledTaskTrigger -AtStartup
 # name => program, arguments, folder. Live updates listen on this PC only; the web server passes them on.
 $tasks = [ordered]@{
-  "$Brand Scheduler" = @($php, 'artisan schedule:work', "$Dir\server")
+  "$Brand Scheduler" = @("$env:SystemRoot\System32\cmd.exe", "/c `"`"$Dir\scheduler.cmd`"`"", "$Dir\server")
   "$Brand Live" = @($php, 'artisan reverb:start --host=127.0.0.1 --port=8080', "$Dir\server")
 }
 foreach ($i in 1..$Workers) { $tasks["$Brand PHP $i"] = @("$env:SystemRoot\System32\cmd.exe", "/c `"`"$Dir\php-worker.cmd`" $(9000 + $i)`"", "$Dir\server") }

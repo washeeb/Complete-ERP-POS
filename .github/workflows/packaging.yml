@@ -135,6 +135,14 @@ jobs:
           if (-not ((Invoke-WebRequest https://localhost/pos/some/deep/link -UseBasicParsing).Content -match '<div id="root">')) { throw 'till app fallback missing' }
           if (Get-NetTCPConnection -LocalPort 8010 -State Listen -ErrorAction SilentlyContinue) { throw 'the old http port 8010 is still open' }
           if (Get-NetTCPConnection -LocalPort 8080 -State Listen -ErrorAction SilentlyContinue | Where-Object LocalAddress -ne '127.0.0.1') { throw 'live updates listen beyond this PC' }
+          # A backup that cannot be made stops the update, and the version installed before must still be running.
+          $dump = "$(((Get-Content C:\SESLabs\server\.env) -match '^BACKUP_PG_BIN=' -replace 'BACKUP_PG_BIN=', '').Trim('"'))\pg_dump.exe"
+          Rename-Item $dump pg_dump.off
+          powershell -NoProfile -ExecutionPolicy Bypass -File installer\windows\install.ps1 -Release "$env:GITHUB_WORKSPACE" -Setup A -Ci
+          $code = $LASTEXITCODE; Rename-Item "$(Split-Path $dump)\pg_dump.off" pg_dump.exe
+          if ($code -eq 0) { throw 'the update went on without a backup' }
+          if ((Invoke-WebRequest https://localhost/up -UseBasicParsing).StatusCode -ne 200) { throw 'the server is off after an update that stopped' }
+          if ([Environment]::GetEnvironmentVariable('OPENSSL_CONF', 'Machine')) { throw 'OPENSSL_CONF is set for the whole computer' }
           # Run the installer again, as an update does: it must stop what is running, replace it and come back up.
           powershell -NoProfile -ExecutionPolicy Bypass -File installer\windows\install.ps1 -Release "$env:GITHUB_WORKSPACE" -Setup A -Ci
           if ($LASTEXITCODE -ne 0) { throw 'update run failed' }
