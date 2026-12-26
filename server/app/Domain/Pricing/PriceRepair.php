@@ -39,10 +39,12 @@ final class PriceRepair
             }
             $before = $price->amount_minor;
             $line = DB::table('goods_receipt_lines')->where('goods_receipt_id', $l->goods_receipt_id)->where('product_id', $l->product_id)->orderByDesc('line_no')->value('id');
-            $price->forceFill(['amount_minor' => (int) $l->new_price_minor, 'set_by_hand_at' => $l->posted_at, 'set_by_hand_cost_line_id' => $line,
-                'version' => $price->version + 1])->save();
-            app(AuditLog::class)->record($actor, 'price.restored', $price, ['amount_minor' => [$before, (int) $l->new_price_minor]],
-                "The selling price from {$l->number}, undone by the pricing rules from the same delivery ({$l->grn})");
+            DB::transaction(function () use ($price, $actor, $l, $line, $before) {
+                $price->forceFill(['amount_minor' => (int) $l->new_price_minor, 'set_by_hand_at' => $l->posted_at, 'set_by_hand_cost_line_id' => $line,
+                    'version' => $price->version + 1])->save();
+                app(AuditLog::class)->record($actor, 'price.restored', $price, ['amount_minor' => [$before, (int) $l->new_price_minor]],
+                    "The selling price from {$l->number}, undone by the pricing rules from the same delivery ({$l->grn})");
+            });
             $restored++;
         }
 

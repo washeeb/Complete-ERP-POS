@@ -264,18 +264,20 @@ final class PricingRules
 
     public function dismiss(Actor $actor, iterable $suggestions): int
     {
-        $n = 0;
-        foreach ($suggestions as $s) {
-            $s = $s instanceof PriceSuggestion ? $s : PriceSuggestion::find($s);
-            if ($s && $s->status === 'pending') {
-                $this->requirePricing($actor, $s->product?->industry_id);
-                $s->forceFill(['status' => 'dismissed', 'decided_by_name' => $actor->name, 'decided_at' => now()])->save();
-                $this->recorder->audit->record($actor, 'price_suggestion.dismissed', $s, ['suggested' => [$s->suggested_minor, null]]);
-                $n++;
+        return $this->recorder->transaction(function () use ($actor, $suggestions) {
+            $n = 0;
+            foreach ($suggestions as $s) {
+                $s = $s instanceof PriceSuggestion ? $s : PriceSuggestion::find($s);
+                if ($s && $s->status === 'pending') {
+                    $this->requirePricing($actor, $s->product?->industry_id);
+                    $s->forceFill(['status' => 'dismissed', 'decided_by_name' => $actor->name, 'decided_at' => now()])->save();
+                    $this->recorder->audit->record($actor, 'price_suggestion.dismissed', $s, ['suggested' => [$s->suggested_minor, null]]);
+                    $n++;
+                }
             }
-        }
 
-        return $n;
+            return $n;
+        });
     }
 
     /** $byHand: set on purpose (a direct purchase's new price), so the rules leave it until a newer delivery. */

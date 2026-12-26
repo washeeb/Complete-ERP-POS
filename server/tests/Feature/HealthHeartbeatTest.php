@@ -37,8 +37,8 @@ it('counts only changes head office has not received as not yet synced', functio
     $peer->forceFill(['tenant_id' => $tenant->id, 'node_id' => 'HQ', 'name' => 'Head office', 'role' => 'hq', 'secret' => 'made-up-secret',
         'groups' => [], 'origin_node' => 'BR1'])->save();
     $group = $peer->groupsWeSend()[0];
-    DB::table('outbox_events')->insert(['id' => (string) Str::uuid7(), 'tenant_id' => $tenant->id, 'origin_node' => 'BR1', 'aggregate_type' => 'sale',
-        'aggregate_id' => (string) Str::uuid7(), 'aggregate_version' => 1, 'event_type' => 'sale.posted', 'payload' => '{}', 'occurred_at' => now()->subHour(), 'sync_group' => $group]);
+    DB::transaction(fn () => DB::table('outbox_events')->insert(['id' => (string) Str::uuid7(), 'tenant_id' => $tenant->id, 'origin_node' => 'BR1', 'aggregate_type' => 'sale',
+        'aggregate_id' => (string) Str::uuid7(), 'aggregate_version' => 1, 'event_type' => 'sale.posted', 'payload' => '{}', 'occurred_at' => now()->subHour(), 'sync_group' => $group]));
     expect($waiting())->toBe('1');
 
     $peer->forceFill(['last_pushed_seq' => (int) DB::table('outbox_events')->max('seq')])->save();
